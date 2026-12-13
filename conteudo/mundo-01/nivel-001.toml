@@ -1,0 +1,98 @@
+id = "m01-n001"
+world = 1
+number = 1
+title = "O que há dentro de um computador"
+kind = "lesson"
+roadmap = "Computer Hardware Components"
+
+[[links]]
+label = "What is computer hardware? (IBM)"
+url = "https://www.ibm.com/think/topics/hardware"
+
+[[links]]
+label = "Vídeo: Computer Components for Dummies"
+url = "https://www.youtube.com/watch?v=cZs6kh0WFRY"
+
+[[cards]]
+title = "CPU, RAM e armazenamento"
+text = """
+A CPU (o processador) executa as instruções dos programas.
+
+A RAM é a memória de trabalho: guarda o que os programas estão a usar neste momento. É volátil, ou seja, o conteúdo perde-se quando o computador se desliga.
+
+O armazenamento (SSD ou disco rígido) guarda os ficheiros de forma persistente: continuam lá depois de desligar.
+
+Em segurança, esta diferença conta. O que está no disco pode ser lido por quem o levar, e por isso cifra-se o disco. O que está na RAM (palavras-passe em uso, chaves, programas a correr) desaparece ao desligar.
+"""
+
+[[cards]]
+title = "Motherboard, firmware e placa de rede"
+text = """
+A motherboard é a placa que liga todos os componentes entre si.
+
+O firmware (BIOS ou UEFI) é o primeiro código a correr quando ligas o computador, antes do sistema operativo. Testa o hardware e passa o controlo ao bootloader, que carrega o sistema operativo.
+
+A placa de rede (NIC, de network interface card) liga o computador à rede. Cada placa tem um MAC address: um identificador de 48 bits atribuído pelo fabricante. Pode ser alterado por software, técnica a que se chama MAC spoofing.
+"""
+
+[[cards]]
+title = "Porque é que o hardware interessa à segurança"
+text = """
+Tudo o resto assenta no hardware. Quem tem acesso físico a uma máquina tem muitas formas de a comprometer.
+
+Um exemplo clássico são as portas USB. Um dispositivo com aspeto de pen pode apresentar-se ao computador como um teclado e "escrever" comandos sozinho, em segundos. Por isso não se liga a um computador uma pen de origem desconhecida.
+"""
+
+[[exercises]]
+type = "choice"
+prompt = "Que componente perde o seu conteúdo quando o computador se desliga?"
+options = ["SSD", "RAM", "Motherboard", "Placa de rede"]
+answer = 1
+explanation = "A RAM é volátil. O SSD guarda os dados de forma persistente."
+
+[[exercises]]
+type = "truefalse"
+prompt = "O firmware (BIOS/UEFI) só começa a correr depois de o sistema operativo arrancar."
+answer = false
+explanation = "É ao contrário: o firmware é o primeiro código a correr, e é ele que inicia o arranque do sistema operativo."
+
+[[exercises]]
+type = "short"
+prompt = "Como se chama o identificador de 48 bits de uma placa de rede? (duas palavras, em inglês)"
+answers = ["MAC address", "endereço MAC", "MAC"]
+explanation = "MAC address. É atribuído pelo fabricante, mas pode ser alterado por software (MAC spoofing)."
+
+[[exercises]]
+type = "choice"
+prompt = "Um investigador encontra ligado o computador de um suspeito. Porque é que copia a memória antes de o desligar?"
+options = [
+  "Porque desligar apaga os ficheiros do disco",
+  "Porque o conteúdo da RAM se perde ao desligar",
+  "Porque o firmware se reinicia",
+  "Porque o MAC address muda a cada arranque",
+]
+answer = 1
+explanation = "A RAM pode conter chaves, palavras-passe e programas em execução, e tudo isso desaparece sem energia."
+
+[[exercises]]
+type = "order"
+prompt = "Põe por ordem os passos do arranque de um computador."
+items = [
+  "Carregas no botão de ligar",
+  "O firmware (UEFI) arranca e testa o hardware",
+  "O bootloader carrega o sistema operativo",
+  "Aparece o ecrã de login",
+]
+explanation = "O firmware corre primeiro, e só depois o sistema operativo."
+
+[[exercises]]
+type = "choice"
+prompt = "Encontras uma pen USB no parque de estacionamento do trabalho. Qual é o maior risco de a ligares ao teu computador?"
+options = [
+  "Pode gastar a bateria do portátil",
+  "Pode apresentar-se como um teclado e executar comandos",
+  "Pode alterar o teu MAC address",
+  "Pode apagar a RAM",
+]
+answer = 1
+explanation = "Um dispositivo USB malicioso pode fazer-se passar por um teclado ou trazer malware. Entrega-se à equipa de segurança, sem a ligar."
