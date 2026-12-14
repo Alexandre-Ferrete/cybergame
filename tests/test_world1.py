@@ -1,19 +1,21 @@
-"""Testes do conteúdo real do Mundo 1 (especificação da fase 2, versão 5, secções 10 e 2.4).
+"""Testes do conteúdo real do Mundo 1 (especificação da fase 2, versão 6, secções 10 e 2.4).
 
 Leem a pasta `conteudo` do repositório, sem lhe tocar: as soluções de referência
 são copiadas para uma pasta temporária antes de correrem.
 """
 
 import ast
+import copy
 import functools
 import importlib
 import re
 import sys
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 
-from cyberjogo import content, grading
+from cyberjogo import content, grading, progress
 
 REAL_CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
 WORLD_DIR = REAL_CONTENT / "mundo-01"
@@ -41,6 +43,8 @@ COUNT_ONES_REQUIRED = (("1011 0001", 4), ("", 0), ("0000", 0), ("1111 1111", 8))
 IS_HEX_TEXT_REQUIRED = (("1f", True), ("1F", True), ("1g", False), ("", False), ("0x1f", False), ("1 f", False))
 IS_WIRELESS_REJECTED_V5 = ("hdmi", "thunderbolt", "")
 BYTE_TO_HEX_REQUIRED_V5 = ((86, "56"), (129, "81"), (104, "68"))
+# Secção 10.2 e bloco v6: os casos de base de byte_to_hex (dois dígitos, minúsculas).
+BYTE_TO_HEX_BASIC = ((0, "00"), (10, "0a"), (16, "10"), (171, "ab"), (255, "ff"))
 MAC_REJECTED_V5 = ("00.1a.2b.3c.4d.5e", "00:1a:2z:3c:4d:5e", "00:1a:2b:zz:4d:5e", "001a2b3c4d5e")
 IPV4_REJECTED_V5 = ("1.2.300.4", "1a.2.3.4", "10.0.x0.1", "::1")
 
@@ -90,6 +94,8 @@ MAX_CARD_WORDS = 130
 MAX_EXPLANATION_WORDS = 80
 MAX_PRACTICAL = 2
 MAX_NETWORK_PROMPT_WORDS = 90
+MAX_IPV4_PROMPT_WORDS = 120   # [v6]
+MAX_IPV4_PROMPT_CALLS = 5     # [v6] a apresentação e até 4 exemplos
 MAX_PYTHON3_LINE = 64
 LAST = 15
 LESSON_NUMBERS = (1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14)
@@ -554,9 +560,10 @@ class TestWorld1CodeRules(unittest.TestCase):
 
     # Nível 7: is_hex_text ([v5], validação carácter a carácter antes do boss 10)
 
-    def test_cod02_level_seven_has_is_hex_text_besides_byte_to_hex(self):
-        codes = sorted(ex.function for ex in level(7).exercises if ex.type == "code")
-        self.assertEqual(codes, ["byte_to_hex", "is_hex_text"])
+    def test_cod02_level_seven_has_only_the_is_hex_text_code_exercise(self):
+        # [v6] o byte_to_hex passou para o nível 9; o is_hex_text é o único code do nível 7.
+        codes = [ex.function for ex in level(7).exercises if ex.type == "code"]
+        self.assertEqual(codes, ["is_hex_text"])
 
     def test_cod02_is_hex_text_has_at_most_eight_checks(self):
         ex = self.code_exercise(7, "is_hex_text")
@@ -579,16 +586,41 @@ class TestWorld1CodeRules(unittest.TestCase):
                 for value in expected:
                     self.assertIs(value, wanted)
 
-    def test_lic02_level_seven_has_at_most_seven_exercises(self):
-        self.assertLessEqual(len(level(7).exercises), 7)
+    def test_lic02_level_seven_has_four_to_six_exercises(self):
+        # [v6] o limite era 7 (bloco v5); passa a 6, com o mínimo geral de 4.
+        count = len(level(7).exercises)
+        self.assertGreaterEqual(count, 4)
+        self.assertLessEqual(count, 6)
 
-    # Nível 7: byte_to_hex
+    def test_lic05_level_seven_reference_no_longer_has_the_integer_division_line(self):
+        # [v6] sai do nível 7 a linha do reference sobre //, % e format (vai para o nível 9).
+        # "://" de um url não conta.
+        self.assertNotRegex(level(7).reference, r"(?<!:)//")
 
-    def test_cod02_level_seven_has_byte_to_hex(self):
-        self.code_exercise(7, "byte_to_hex")
+    # Nível 9: byte_to_hex ([v6], vem do nível 7)
+
+    def test_cod02_level_nine_has_byte_to_hex(self):
+        self.code_exercise(9, "byte_to_hex")
+
+    def test_cod02_byte_to_hex_is_the_last_exercise_of_level_nine(self):
+        exercises = level(9).exercises
+        self.assertGreaterEqual(len(exercises), 1)
+        last = exercises[-1]
+        self.assertEqual((last.type, last.function), ("code", "byte_to_hex"))
+
+    def test_cod02_byte_to_hex_has_the_basic_checks(self):
+        # Secção 10.2: "casos como 0, 10, 16, 171 e 255", com dois dígitos minúsculos.
+        ex = self.code_exercise(9, "byte_to_hex")
+        for argument, wanted in BYTE_TO_HEX_BASIC:
+            with self.subTest(argument=argument):
+                expected = self.expected_values(ex, argument)
+                self.assertGreaterEqual(len(expected), 1, "falta um check com este argumento")
+                for value in expected:
+                    self.assertIsInstance(value, str)
+                    self.assertEqual(value, wanted)
 
     def test_cod02_byte_to_hex_checks_exercise_every_hexadecimal_digit(self):
-        ex = self.code_exercise(7, "byte_to_hex")
+        ex = self.code_exercise(9, "byte_to_hex")
         for argument, wanted in BYTE_TO_HEX_REQUIRED:
             with self.subTest(argument=argument):
                 expected = self.expected_values(ex, argument)
@@ -597,7 +629,7 @@ class TestWorld1CodeRules(unittest.TestCase):
                     self.assertEqual(value, wanted)
 
     def test_cod02_byte_to_hex_has_the_v5_checks(self):
-        ex = self.code_exercise(7, "byte_to_hex")
+        ex = self.code_exercise(9, "byte_to_hex")
         for argument, wanted in BYTE_TO_HEX_REQUIRED_V5:
             with self.subTest(argument=argument):
                 expected = self.expected_values(ex, argument)
@@ -605,6 +637,49 @@ class TestWorld1CodeRules(unittest.TestCase):
                 for value in expected:
                     self.assertIsInstance(value, str)
                     self.assertEqual(value, wanted)
+
+    def test_cod05_byte_to_hex_has_at_least_two_hints(self):
+        self.assertGreaterEqual(len(self.code_exercise(9, "byte_to_hex").hints), 2)
+
+    def test_cod05_no_byte_to_hex_hint_contains_a_function_definition(self):
+        # [v6] "nenhuma [pista] com a solução": uma pista não traz a função escrita.
+        for number, hint in enumerate(self.code_exercise(9, "byte_to_hex").hints, start=1):
+            with self.subTest(hint=number):
+                self.assertNotIn("def byte_to_hex", hint)
+
+    # [v6r] O enunciado do byte_to_hex é autónomo: uma lição retomada salta os cartões.
+
+    def test_cod01_byte_to_hex_prompt_has_integer_division_and_remainder(self):
+        prompt = self.code_exercise(9, "byte_to_hex").prompt
+        for fragment in ("//", "%"):
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, prompt)
+
+    def test_cod01_byte_to_hex_prompt_has_an_indexing_example(self):
+        self.assertIn("[", self.code_exercise(9, "byte_to_hex").prompt)
+
+    def test_cod01_byte_to_hex_prompt_does_not_refer_to_the_cards(self):
+        # "cartão" e "cartões", com ou sem maiúscula.
+        prompt = self.code_exercise(9, "byte_to_hex").prompt
+        self.assertNotRegex(prompt.lower(), r"cart(ão|ões)")
+
+    def test_cod01_byte_to_hex_prompt_does_not_contain_the_solution(self):
+        # "hex(" é a função embutida: o "hex(" dentro de "byte_to_hex(" não conta.
+        prompt = self.code_exercise(9, "byte_to_hex").prompt
+        for fragment in ("def byte_to_hex", "format("):
+            with self.subTest(fragment=fragment):
+                self.assertNotIn(fragment, prompt)
+        self.assertNotRegex(prompt, r"(?<![\w])hex\(")
+
+    def test_cod02_level_seven_texts_never_mention_byte_to_hex(self):
+        # [v6] o byte_to_hex sai do nível 7: cartões, enunciados, explicações, pistas, reference.
+        for origin, text in player_texts(level(7)):
+            with self.subTest(origin=origin):
+                self.assertNotIn("byte_to_hex", text)
+
+    def test_cod02_no_other_level_has_byte_to_hex(self):
+        found = [lv.number for lv, _position, ex in exercises_of("code") if ex.function == "byte_to_hex"]
+        self.assertEqual(found, [9])
 
     # Nível 10: normalise_mac
 
@@ -656,6 +731,45 @@ class TestWorld1CodeRules(unittest.TestCase):
                 self.assertGreaterEqual(len(expected), 1, "falta um check com este argumento")
                 for value in expected:
                     self.assertIs(value, False)
+
+    def test_cod01_is_valid_ipv4_prompt_has_at_most_120_words(self):
+        # [v6] o enunciado é encurtado.
+        prompt = self.code_exercise(13, "is_valid_ipv4").prompt
+        self.assertLessEqual(len(prompt.split()), MAX_IPV4_PROMPT_WORDS)
+
+    def test_cod01_is_valid_ipv4_prompt_has_at_most_four_example_calls(self):
+        # [v6] a apresentação da função e até 4 exemplos: de 1 a 5 vezes "is_valid_ipv4(".
+        count = self.code_exercise(13, "is_valid_ipv4").prompt.count("is_valid_ipv4(")
+        self.assertGreaterEqual(count, 1)
+        self.assertLessEqual(count, MAX_IPV4_PROMPT_CALLS)
+
+    def test_cod01_is_valid_ipv4_prompt_says_the_tests_only_use_ascii_digits(self):
+        self.assertIn("ASCII", self.code_exercise(13, "is_valid_ipv4").prompt)
+
+    def test_cod01_is_valid_ipv4_prompt_states_the_range_up_to_255(self):
+        prompt = self.code_exercise(13, "is_valid_ipv4").prompt
+        self.assertRegex(prompt, r"(?<![0-9])255(?![0-9])")
+
+    def test_cod01_is_valid_ipv4_prompt_says_invalid_text_gives_false(self):
+        self.assertIn("False", self.code_exercise(13, "is_valid_ipv4").prompt)
+
+    def test_cod01_is_valid_ipv4_prompt_says_leading_zeros_are_not_tested(self):
+        # [v6r] "01.2.3.4" é aceite pela regra lida à letra e recusado por programas rigorosos.
+        self.assertIn("zeros à esquerda", self.code_exercise(13, "is_valid_ipv4").prompt)
+
+    def test_cod01_is_valid_ipv4_prompt_states_the_four_parts(self):
+        # [v6r] a regra completa: quatro partes separadas por pontos.
+        self.assertIn("quatro", self.code_exercise(13, "is_valid_ipv4").prompt.lower())
+
+    # Nível 5: o boss de zona não pede hexadecimal (secção 10.2, mantido no bloco v6)
+
+    def test_bos01_level_five_code_exercises_do_not_ask_for_hexadecimal(self):
+        codes = [ex for ex in level(5).exercises if ex.type == "code"]
+        self.assertGreaterEqual(len(codes), 1)
+        for ex in codes:
+            with self.subTest(function=ex.function):
+                self.assertNotIn(ex.function, ("byte_to_hex", "is_hex_text", "normalise_mac"))
+                self.assertNotIn("hexadecimal", ex.prompt.lower())
 
     def test_cod02_is_valid_ipv4_checks_reject_each_v5_argument(self):
         ex = self.code_exercise(13, "is_valid_ipv4")
@@ -751,12 +865,48 @@ class TestWorld1LessonContent(unittest.TestCase):
 
     # Nível 9
 
-    def test_mis01_level_nine_process_mission_uses_top_o_cpu_on_macos(self):
-        # [v5] o `top` do macOS ordena por pid; o comando certo é `top -o cpu`.
-        missions = [ex for ex in level(9).exercises if ex.type == "mission" and ex.confirm]
-        self.assertGreaterEqual(len(missions), 1, "o nível 9 devia ter uma missão com confirm")
-        text = "\n".join("\n".join((ex.prompt, *ex.hints)) for ex in missions)
-        self.assertIn("top -o cpu", text)
+    def test_lic05_level_nine_reference_uses_top_o_cpu_on_macos(self):
+        # [v5] o `top` do macOS ordena por pid; [v6] a regra passa a valer para o reference.
+        self.assertIn("top -o cpu", level(9).reference)
+
+    def test_lic05_level_nine_reference_has_integer_division_and_remainder(self):
+        # [v6] a linha de Python que saiu do nível 7.
+        reference = level(9).reference
+        for fragment in ("//", "%"):
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, reference)
+
+    def test_lic01_level_nine_has_three_or_four_cards(self):
+        # [v6] ganha um cartão: fica com 3, no máximo 4.
+        count = len(level(9).cards)
+        self.assertGreaterEqual(count, 3)
+        self.assertLessEqual(count, 4)
+
+    def test_lic01_a_level_nine_card_teaches_integer_division_and_remainder_by_16(self):
+        # [v6] o cartão que ensina o que o byte_to_hex pede contém //, % e 16.
+        texts = card_texts(9)
+        self.assertTrue(
+            any("//" in text and "%" in text and re.search(r"(?<![0-9])16(?![0-9])", text) for text in texts),
+            "nenhum cartão do nível 9 contém //, % e 16",
+        )
+
+    def test_lic02_level_nine_has_five_to_eight_exercises(self):
+        count = len(level(9).exercises)
+        self.assertGreaterEqual(count, 5)
+        self.assertLessEqual(count, 8)
+
+    def test_lic02_level_nine_has_exactly_one_pattern_mission_and_one_code(self):
+        # [v6] exatamente 2 práticos: a missão com patterns e o code byte_to_hex.
+        practical = [ex for ex in level(9).exercises if ex.type in ("code", "mission")]
+        kinds = sorted(
+            "mission-patterns" if ex.type == "mission" and ex.patterns else ex.type for ex in practical
+        )
+        self.assertEqual(kinds, ["code", "mission-patterns"])
+
+    def test_mis01_level_nine_has_no_confirm_mission(self):
+        # [v6] a missão de confirmação (ver o processo com mais CPU) sai.
+        confirms = [ex for ex in level(9).exercises if ex.type == "mission" and ex.confirm]
+        self.assertEqual(confirms, [])
 
     # Nível 11
 
@@ -1015,7 +1165,7 @@ class TestWorld1Code(unittest.TestCase):
 
     def code_exercises(self) -> list:
         found = exercises_of("code")
-        # [v4] Níveis 4, 5, 7, 10 e 13 têm de ter pelo menos um cada. Os dois de [v5]
+        # [v4] Níveis 4, 5, 7, 10 e 13 têm de ter pelo menos um cada ([v6] e o nível 9). Os dois de [v5]
         # (count_ones e is_hex_text) têm testes próprios; aqui o mínimo não sobe, para a
         # falta deles não impedir estes testes de correrem os exercícios que já existem.
         self.assertGreaterEqual(len(found), 5)
@@ -1070,6 +1220,50 @@ class TestWorld1Text(unittest.TestCase):
             for origin, text in player_texts(lv):
                 with self.subTest(level=lv.id, origin=origin):
                     self.assertNotIn(EM_DASH, text)
+
+
+class TestWorld1OldLayoutSessions(unittest.TestCase):
+    """[v6] Estado guardado: uma sessão a meio dos níveis 7 ou 9 gravada com a disposição
+    anterior é tratada pelas regras da secção 6.3 (índices fora do nível invalidam a sessão)."""
+
+    NOW = datetime(2026, 12, 1, 10, 0, 0)
+
+    def state_with_session(self, lv, queue: list, missed: list) -> tuple:
+        state = progress.new_state(self.NOW)
+        session = {"level_id": lv.id, "queue": queue, "missed": missed, "saved_at": self.NOW.isoformat()}
+        state["session"] = session
+        return state, copy.deepcopy(session)
+
+    def test_prg05_level_seven_session_with_its_last_index_is_still_usable(self):
+        # Controlo: com um índice dentro do nível, a sessão é devolvida.
+        lv = level(7)
+        last = len(lv.exercises) - 1
+        state, session = self.state_with_session(lv, [last], [last])
+        self.assertEqual(progress.get_session(state, lv), session)
+
+    def test_prg05_level_seven_session_in_queue_with_index_six_is_discarded(self):
+        # [v6] o nível 7 tem no máximo 6 exercícios: o índice 6 (base 0) fica fora.
+        lv = level(7)
+        state, session = self.state_with_session(lv, [6], [])
+        self.assertIsNone(progress.get_session(state, lv))
+        self.assertEqual(state["session"], session, "get_session não altera o estado")
+
+    def test_prg05_level_seven_session_in_missed_with_index_six_is_discarded(self):
+        lv = level(7)
+        state, _session = self.state_with_session(lv, [0], [0, 6])
+        self.assertIsNone(progress.get_session(state, lv))
+
+    def test_prg05_level_nine_session_with_its_last_index_is_still_usable(self):
+        lv = level(9)
+        last = len(lv.exercises) - 1
+        state, session = self.state_with_session(lv, [last], [])
+        self.assertEqual(progress.get_session(state, lv), session)
+
+    def test_prg05_level_nine_session_with_an_index_past_the_end_is_discarded(self):
+        lv = level(9)
+        state, session = self.state_with_session(lv, [len(lv.exercises)], [])
+        self.assertIsNone(progress.get_session(state, lv))
+        self.assertEqual(state["session"], session, "get_session não altera o estado")
 
 
 if __name__ == "__main__":

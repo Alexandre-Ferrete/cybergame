@@ -53,18 +53,20 @@ class TestGame(UICase):
             self.assertIn("0/15", self.app.screen.summary)
 
     async def test_locked_level_cannot_be_opened(self):
-        # 9.2: `enter` num nível bloqueado não abre nada. A especificação não diz se a seta
-        # para baixo pode ou não parar num nível bloqueado, por isso aceita-se que o realce
-        # fique no nível 1 (e o `enter` o abra) ou passe para o 2 (e o `enter` não abra nada);
-        # o que nunca pode acontecer é abrir-se um nível bloqueado.
+        # 9.2 (bloco v6): a seta para baixo para no nível 2, bloqueado, e o `enter` não abre
+        # nada; o resumo passa a avisar que o nível está bloqueado.
         async with self.app.run_test(size=SIZE) as pilot:
-            await pilot.pause()
-            map_screen = self.app.screen
-            await pilot.press("down", "enter")
             await ui.settle(pilot)
-            if self.app.screen is not map_screen:
-                self.assertIsInstance(self.app.screen, LessonScreen)
-                self.assertEqual(self.app.screen.level.id, self.levels[0].id)
+            map_screen = self.app.screen
+            await pilot.press("down")
+            await ui.settle(pilot)
+            self.assertEqual(ui.highlighted_id(map_screen), self.levels[1].id)
+            await pilot.press("enter")
+            await ui.settle(pilot)
+            self.assertIs(self.app.screen, map_screen)
+            self.assertIn("Bloqueado", map_screen.summary)
+        self.assertEqual(self.state["levels"], {})
+        self.assertFalse(self.path.exists())
 
     async def test_enter_on_each_locked_real_level_opens_nothing(self):
         async with self.app.run_test(size=SIZE) as pilot:

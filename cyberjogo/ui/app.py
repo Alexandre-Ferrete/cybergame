@@ -13,6 +13,7 @@ from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import VerticalScroll
 from textual.screen import Screen
+from textual.strip import Strip
 from textual.widgets import Footer, Header, OptionList, Static
 from textual.widgets.option_list import Option
 
@@ -141,6 +142,18 @@ def level_line(levels: list[Level], state: dict, level: Level) -> str:
     return start + fit(level.title, MAP_LINE_WIDTH - len(start) - len(end)) + end
 
 
+def next_level_index(level_indexes: list[int], current: int | None, step: int) -> int | None:
+    """Índice da linha de nível seguinte (step 1) ou anterior (step -1); None nas pontas.
+
+    `level_indexes` são as posições das linhas de nível na lista, por ordem; os cabeçalhos ficam de fora.
+    """
+    if current is None:
+        return level_indexes[0] if level_indexes else None
+    if step > 0:
+        return next((index for index in level_indexes if index > current), None)
+    return next((index for index in reversed(level_indexes) if index < current), None)
+
+
 def _section(title: str, entries: list[str]) -> list[str]:
     return [title, *(entries or ["  (ainda nada)"]), ""]
 
@@ -225,6 +238,41 @@ def weekly_text(weekly_state: dict) -> str:
     return "\n".join(lines)
 
 
+# --- lista de níveis --------------------------------------------------------------
+
+class HeaderOption(Option):
+    """Cabeçalho de mundo ou de zona: desativado e nunca desenhado como realçado."""
+
+
+class LevelList(OptionList):
+    """OptionList do mapa que mostra o realce também num nível bloqueado.
+
+    O OptionList desenha uma opção desativada sempre com o mesmo estilo, mesmo
+    quando é a realçada; aqui a linha realçada de um nível bloqueado ganha um
+    estilo próprio (definido no CSS da aplicação).
+    """
+
+    COMPONENT_CLASSES = OptionList.COMPONENT_CLASSES | {"level-list--locked-highlighted"}
+
+    def render_line(self, y: int) -> Strip:
+        index = self.highlighted
+        if index is None:
+            return super().render_line(y)
+        option = self.options[index]
+        if not option.disabled or isinstance(option, HeaderOption):
+            return super().render_line(y)
+        try:
+            option_index, line_offset = self._lines[self.scroll_offset.y + y]
+        except IndexError:
+            return super().render_line(y)
+        if option_index != index:
+            return super().render_line(y)
+        style = self.get_visual_style(
+            "option-list--option", "option-list--option-disabled", "level-list--locked-highlighted"
+        )
+        return self._get_option_render(option, style)[line_offset]
+
+
 # --- ecrãs ----------------------------------------------------------------------
 
 class MapScreen(Screen):
@@ -232,6 +280,9 @@ class MapScreen(Screen):
 
     BINDINGS = [
         Binding("enter", "open", "Entrar", priority=True),
+        # As setas param também nos níveis bloqueados (o OptionList salta as opções desativadas).
+        Binding("up", "move(-1)", show=False, priority=True),
+        Binding("down", "move(1)", show=False, priority=True),
         Binding("i", "inventory", "Inventário"),
         Binding("s", "weekly", "Semana"),
         Binding("q", "app.quit", "Sair"),
@@ -247,7 +298,7 @@ class MapScreen(Screen):
         yield Header()
         yield Static(id="summary")
         yield Static(MAP_LEGEND, id="legend", markup=False)
-        yield OptionList(id="levels")
+        yield LevelList(id="levels")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -256,10 +307,24 @@ class MapScreen(Screen):
         self.refresh_map()
 
     def _highlight_moved(self) -> None:
-        """Mudar o realce tira o aviso de nível bloqueado."""
-        if self.locked_warning:
+        """Mudar o realce tira o aviso de nível bloqueado e desiste do nível à espera do segundo Enter."""
+        option = self.query_one("#levels", OptionList).highlighted_option
+        left_pending = self.pending_level is not None and (option is None or option.id != self.pending_level)
+        if left_pending:
+            self.pending_level = None
+        if self.locked_warning or left_pending:
             self.locked_warning = False
             self.refresh_summary()
+
+    def action_move(self, step: int) -> None:
+        """Passa o realce para a linha de nível seguinte ou anterior, bloqueada ou não; salta os cabeçalhos."""
+        levels = self.query_one("#levels", OptionList)
+        level_ids = {level.id for level in self.app.levels}
+        level_indexes = [index for index, option in enumerate(levels.options) if option.id in level_ids]
+        target = next_level_index(level_indexes, levels.highlighted, step)
+        if target is not None:
+            levels.highlighted = target
+            levels.scroll_to_highlight()  # o OptionList só o faz sozinho para opções ativas
 
     def on_screen_resume(self) -> None:
         self.refresh_map()
@@ -277,7 +342,7 @@ class MapScreen(Screen):
         def add_header(option_id: str, label: str, style: str) -> None:
             if option_id not in seen:  # um id repetido faria o OptionList rebentar
                 seen.add(option_id)
-                options.append(Option(Text(label, style=style), id=option_id, disabled=True))
+                options.append(HeaderOption(Text(label, style=style), id=option_id, disabled=True))
 
         for level in app.levels:
             world_name = WORLD_NAMES.get(level.world, "")
@@ -330,12 +395,6 @@ class MapScreen(Screen):
         screen = WorldBossScreen(level) if level.kind == "world_boss" else LessonScreen(level)
         self.app.push_screen(screen)
 
-    def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
-        """Mudar o realce desiste do nível que estava à espera do segundo Enter."""
-        if self.pending_level is not None and event.option.id != self.pending_level:
-            self.pending_level = None
-            self.refresh_summary()
-
     def action_open(self) -> None:
         """Abre o nível realçado. Está no ecrã, e não só na lista, para a tecla aparecer no rodapé."""
         levels = self.query_one("#levels", OptionList)
@@ -345,6 +404,8 @@ class MapScreen(Screen):
             self.locked_warning = True  # nível bloqueado: não abre, mas diz porquê
             self.pending_level = None
             self.refresh_summary()
+            # O aviso ocupa mais uma linha e a lista encolhe: o nível realçado tem de continuar à vista.
+            self.call_after_refresh(levels.scroll_to_highlight)
             return
         levels.action_select()
 
@@ -444,6 +505,8 @@ class GameApp(App):
     /* Sem margem lateral: 80 colunas menos o espaçamento e a barra dão as 76 de MAP_LINE_WIDTH. */
     #legend { padding: 0 1; color: $text-muted; height: 1; }
     #levels { height: 1fr; border: none; }
+    /* Realce num nível bloqueado: mais apagado do que o de um nível disponível, mas visível. */
+    #levels > .level-list--locked-highlighted { background: $block-cursor-blurred-background; color: $text-muted; }
     .heading { padding: 0 2; text-style: bold; }
     #inventory-scroll, #weekly-scroll { padding: 1 2; height: 1fr; }
     """

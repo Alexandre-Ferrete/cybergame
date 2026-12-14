@@ -685,9 +685,11 @@ class BlockingRunner:
         self.release = threading.Event()
         self.calls = 0
         self.on_interface_thread = False
+        self.cancels = []           # o argumento `cancel` de cada chamada (9.4, bloco v6)
 
-    def __call__(self, path, exercise, python=None):
+    def __call__(self, path, exercise, python=None, cancel=None):
         self.calls += 1
+        self.cancels.append(cancel)
         self.started.set()
         if threading.current_thread() is threading.main_thread():
             self.on_interface_thread = True
@@ -2710,9 +2712,11 @@ class SecondRunBlocks:
         self.release = threading.Event()
         self.calls = 0
         self.on_interface_thread = False
+        self.cancels = []           # o argumento `cancel` de cada chamada (9.4, bloco v6)
 
-    def __call__(self, path, exercise, python=None):
+    def __call__(self, path, exercise, python=None, cancel=None):
         self.calls += 1
+        self.cancels.append(cancel)
         if self.calls == 1:
             return self.first
         self.started.set()

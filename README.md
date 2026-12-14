@@ -37,7 +37,7 @@ Joga-se só com o teclado. As teclas disponíveis aparecem sempre no rodapé.
 
 O mapa mostra os mundos, as zonas (5 níveis cada) e o estado de cada nível: estrelas numa lição concluída, `✔` num boss concluído, `▶` disponível, `–` bloqueado. O nível que deixaste a meio tem a indicação `a meio`. Um nível abre quando o anterior está concluído, e um nível concluído pode ser repetido. Por baixo do resumo há uma linha com a legenda destes símbolos.
 
-Enter num nível bloqueado não abre nada: o mapa mostra um aviso com o nível que é preciso concluir primeiro (por exemplo `Bloqueado: conclui primeiro o nível 4.`), que desaparece quando mudas de linha.
+As setas param em todos os níveis, também nos bloqueados, e só saltam os cabeçalhos dos mundos e das zonas. Enter num nível bloqueado não abre nada: o mapa mostra porquê, com o nível que é preciso concluir primeiro (por exemplo `Bloqueado: conclui primeiro o nível 4.`), e o aviso desaparece quando mudas de linha.
 
 Se tiveres um nível a meio e fizeres Enter noutra lição ou boss de zona, o mapa avisa primeiro que essa sessão se perde quando responderes a uma pergunta do outro nível, e só abre com um segundo Enter. Mudar de linha desiste.
 
@@ -66,6 +66,7 @@ Ctrl+Q sai do jogo em qualquer ecrã. Ctrl+C não sai: mostra um aviso com as te
 - Nos exercícios de código e nas missões podes verificar com F5 as vezes que quiseres: só saltar (F8) conta como falha. O jogo nunca mostra a solução, só pistas.
 - Um exercício de código ou uma missão que saltes volta no fim da lição. Se o saltares pela segunda vez, fica como falhado e já não volta: o nível pode acabar na mesma, e é a regra dos 70% que decide se passas. Vale também para os bosses de zona. Assim, um exercício prático nunca prende o nível.
 - Quando um teste do teu código não passa, o relatório mostra o nome do teste, a chamada que foi feita (por exemplo `is_even(4)`), o valor esperado e o obtido. Se o código levantar uma exceção, mostra também o número da linha no teu ficheiro.
+- Se saíres do exercício (Esc ou F8) ou do jogo enquanto os testes estão a correr, o teu programa é terminado logo, sem esperar pelo tempo limite.
 - O que o teu código escrever com `print()` não é mostrado no jogo. Para veres esse texto, corre o ficheiro no teu terminal.
 - As missões indicam sempre o alvo permitido. Umas pedem para colar o resultado de um comando, outras só para confirmar com F5. Com a caixa de colagem vazia, o F5 não faz nada.
 - Se apagares por engano o ficheiro de um exercício de código, o F4 ou o F5 voltam a criá-lo com o código inicial. Nesse caso o F5 não corre os testes: carrega outra vez depois de escreveres o código.
@@ -146,7 +147,7 @@ Um ficheiro de progresso feito com a disposição anterior do Mundo 1 (10 nívei
 .venv/bin/python -m unittest
 ```
 
-A suite completa (cerca de 1500 testes) demora perto de 7 minutos, quase tudo nos testes da interface. Para correr só uma parte, por exemplo: `.venv/bin/python -m unittest tests.test_weekly`.
+A suite completa (cerca de 1800 testes) demora perto de 10 minutos, quase tudo nos testes da interface. Para correr só uma parte, por exemplo: `.venv/bin/python -m unittest tests.test_weekly`.
 
 ## Conteúdo
 

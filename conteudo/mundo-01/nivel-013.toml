@@ -96,26 +96,20 @@ explanation = "Cada um dos quatro números tem de estar entre 0 e 255, e 300 pas
 [[exercises]]
 type = "code"
 prompt = """
-Um programa que recebe um endereço deve confirmar que ele tem exatamente o formato esperado antes de o usar: aceitar texto mal formado está na origem de muitas falhas de segurança.
+Um programa deve confirmar que um endereço tem o formato esperado: aceitar texto mal formado causa muitas falhas de segurança.
 
-Implementa is_valid_ipv4(text), que recebe um texto (str) e devolve True se for um endereço IPv4 válido, e False caso contrário.
-
-É válido só se cumprir tudo isto:
-- separado pelos pontos, o texto dá exatamente quatro partes;
-- cada parte tem pelo menos um carácter e só algarismos (sem letras, espaços, mudanças de linha, underscores, nem sinais como + ou -);
-- o valor de cada uma das quatro partes está entre 0 e 255.
+Implementa is_valid_ipv4(text), que devolve True se o texto for um endereço IPv4 válido:
+- separado pelos pontos, dá exatamente quatro partes;
+- cada parte tem pelo menos um carácter e só algarismos (sem espaços nem sinais);
+- cada parte vale de 0 a 255.
 
 Exemplos:
 is_valid_ipv4("192.168.0.255") devolve True
-is_valid_ipv4("256.1.1.1") devolve False (256 passa de 255)
-is_valid_ipv4("1.2.3.256") devolve False (o limite vale para todas as partes)
-is_valid_ipv4("10.0.0") devolve False (três partes)
+is_valid_ipv4("1.2.3.256") devolve False (passa de 255)
 is_valid_ipv4("1..2.3") devolve False (parte vazia)
-is_valid_ipv4("10.0.0.x") devolve False (letra)
 is_valid_ipv4("+1.2.3.4") devolve False (sinal)
-is_valid_ipv4(" 1.2.3.4") devolve False (espaço no início)
 
-A função nunca deve lançar uma exceção: para texto inválido devolve False. Os testes só usam caracteres ASCII (não usam algarismos de outros alfabetos), e partes com zeros à esquerda (como "01") não são testadas.
+Para texto inválido devolve False, sem lançar exceções. Os testes só usam caracteres ASCII e não testam partes com zeros à esquerda (como "01"). O relatório do F5 mostra a chamada de cada teste que falhe.
 """
 function = "is_valid_ipv4"
 starter = """

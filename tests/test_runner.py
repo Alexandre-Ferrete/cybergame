@@ -1,4 +1,4 @@
-"""Testes de cyberjogo.runner (especificação da fase 2, versão 5, secção 4; COD-01..03).
+"""Testes de cyberjogo.runner (especificação da fase 2, versão 6, secção 4; COD-01..03).
 
 Usam processos reais e pastas temporárias. O módulo é importado em cada teste,
 para a sua falta fazer falhar só estes testes e não a recolha dos restantes.
@@ -107,7 +107,8 @@ class TestDataTypes(unittest.TestCase):
         self.runner = load_runner()
 
     def test_statuses(self):
-        self.assertEqual(self.runner.STATUSES, ("passed", "failed", "timeout", "error"))
+        # [v6] Mais o estado "cancelled" (bloco v6, secção 4).
+        self.assertEqual(self.runner.STATUSES, ("passed", "failed", "timeout", "error", "cancelled"))
 
     def test_check_result_fields(self):
         result = self.runner.CheckResult("Teste 1", False, "esperado 4, obtido 3")
@@ -124,7 +125,7 @@ class TestDataTypes(unittest.TestCase):
 
     def test_run_report_passed_only_for_status_passed(self):
         self.assertIs(self.runner.RunReport("passed", (), "").passed, True)
-        for status in ("failed", "timeout", "error"):
+        for status in ("failed", "timeout", "error", "cancelled"):
             with self.subTest(status=status):
                 self.assertIs(self.runner.RunReport(status, (), "mensagem").passed, False)
 
@@ -1812,6 +1813,361 @@ class TestPlayerModuleNameV5(RunnerCase):
         report = self.run_double(source)
         self.assert_error_report(report)
         self.assertIn("SystemExit", report.message)
+
+
+# ---------------------------------------------------------------------------
+# [v6] Terceira ronda de correções: execução que se pode cancelar (secção 4)
+# ---------------------------------------------------------------------------
+
+# Prazo de guarda dos testes de cancelamento: o exercício tem um timeout muito maior
+# (CANCEL_TIMEOUT), por isso só um cancelamento a funcionar faz regressar antes dele.
+CANCEL_GUARD = 10.0
+CANCEL_TIMEOUT = 45.0
+
+
+def start_cancellable(runner, path: Path, exercise: Exercise, cancel):
+    """Lança `runner.run_checks(path, exercise, cancel=cancel)` numa thread daemon.
+
+    Devolve (thread, resultado); `resultado` recebe "report" ou "error" e "end"
+    (instante `time.monotonic()` em que a chamada regressou).
+    """
+    outcome = {}
+
+    def target() -> None:
+        try:
+            outcome["report"] = runner.run_checks(path, exercise, cancel=cancel)
+        except BaseException as error:  # devolvida à thread do teste
+            outcome["error"] = error
+        outcome["end"] = time.monotonic()
+
+    thread = threading.Thread(target=target, daemon=True)
+    thread.start()
+    return thread, outcome
+
+
+def finish_cancellable(case: unittest.TestCase, thread, outcome, deadline: float):
+    """Espera pela thread até `deadline` segundos; falha pelo nome se não regressar."""
+    thread.join(deadline)
+    if thread.is_alive():
+        case.fail(f"run_checks não regressou em {deadline:g} s")
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome["report"]
+
+
+def pid_writer(pid_file: Path) -> str:
+    """Código do jogador que escreve o seu pid num ficheiro (de forma atómica)."""
+    partial = pid_file.with_name(pid_file.name + ".parcial")
+    return (
+        f"with open({str(partial)!r}, 'w') as _handle:\n"
+        "    _handle.write(str(os.getpid()))\n"
+        f"os.replace({str(partial)!r}, {str(pid_file)!r})\n"
+    )
+
+
+def process_is_gone(pid: int, wait: float = 0.5) -> bool:
+    """POSIX: True se o processo deixar de existir dentro de `wait` segundos."""
+    deadline = time.monotonic() + wait
+    while True:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return True
+        except PermissionError:
+            return False
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.02)
+
+
+class TestCancelV6(RunnerCase):
+    """[v6] `run_checks(..., cancel=evento)`: cancelamento de outra thread (bloco v6, secção 4).
+
+    Todos os testes correm com uma pasta temporária só deles, para verificar que
+    nada fica para trás, e com o ficheiro do jogador numa pasta à parte.
+    """
+
+    MAX_TEXT = 1000
+
+    def setUp(self):
+        super().setUp()
+        private = tempfile.TemporaryDirectory()
+        self.addCleanup(private.cleanup)
+        self.private = Path(private.name)
+        self.work = self.root / "trabalho"
+        self.work.mkdir()
+        self.signals = self.root / "sinais"
+        self.signals.mkdir()
+        self.pid_file = self.signals / "pid.txt"
+        for target in (
+            mock.patch.object(tempfile, "tempdir", str(self.private)),
+            mock.patch.dict(os.environ, {"TMPDIR": str(self.private), "TEMP": str(self.private), "TMP": str(self.private)}),
+        ):
+            target.start()
+            self.addCleanup(target.stop)
+        # Se um teste falhar com o filho ainda vivo, não o deixar a gastar CPU.
+        self.addCleanup(self.kill_leftover_child)
+
+    def kill_leftover_child(self) -> None:
+        if os.name != "posix" or not self.pid_file.exists():
+            return
+        import signal
+
+        try:
+            os.kill(int(self.pid_file.read_text()), signal.SIGKILL)
+        except (OSError, ValueError):
+            pass
+
+    def write_player(self, source: str) -> Path:
+        path = self.work / "ex01_f.py"
+        path.write_bytes(source.encode("utf-8"))
+        return path
+
+    def run_with(self, source: str, exercise: Exercise, cancel, deadline: float = GUARD_DEADLINE):
+        """Corre até ao fim (sem pôr o evento). Devolve (caminho, relatório, segundos)."""
+        path = self.write_player(source)
+        start = time.monotonic()
+        thread, outcome = start_cancellable(self.runner, path, exercise, cancel)
+        report = finish_cancellable(self, thread, outcome, deadline)
+        return path, report, outcome["end"] - start
+
+    def run_and_cancel(self, source: str, exercise: Exercise):
+        """Põe o evento quando o código do jogador já está a correr (o pid foi escrito).
+
+        Devolve (caminho, relatório, segundos entre pôr o evento e o regresso, pid).
+        """
+        path = self.write_player(source)
+        cancel = threading.Event()
+        thread, outcome = start_cancellable(self.runner, path, exercise, cancel)
+        wait_until = time.monotonic() + CANCEL_GUARD
+        while not self.pid_file.exists() and thread.is_alive() and time.monotonic() < wait_until:
+            time.sleep(0.01)
+        if not thread.is_alive():
+            # Regressou sem o código do jogador ter arrancado: mostra o porquê.
+            report = finish_cancellable(self, thread, outcome, 0)
+            self.fail(f"run_checks regressou antes de o evento ser posto: {report}")
+        self.assertTrue(self.pid_file.exists(), "o código do jogador nunca arrancou")
+        pid = int(self.pid_file.read_text())
+        set_at = time.monotonic()
+        cancel.set()
+        report = finish_cancellable(self, thread, outcome, CANCEL_GUARD)
+        return path, report, outcome["end"] - set_at, pid
+
+    def assert_cancelled(self, report) -> None:
+        self.assertIsInstance(report, self.runner.RunReport)
+        self.assertEqual(report.status, "cancelled", report)
+        self.assertEqual(report.results, ())
+        self.assertIsInstance(report.message, str)
+        self.assertTrue(report.message.strip())
+        self.assertLessEqual(len(report.message), self.MAX_TEXT)
+        self.assertIs(report.passed, False)
+
+    def assert_nothing_left(self, path: Path, source: str) -> None:
+        self.assertEqual(sorted(entry.name for entry in self.private.iterdir()), [],
+                         "ficou lixo na pasta temporária")
+        self.assertEqual(sorted(entry.name for entry in self.work.iterdir()), [path.name],
+                         "ficou lixo ao lado do ficheiro do jogador")
+        self.assertEqual(path.read_bytes(), source.encode("utf-8"))
+
+    # --- estado e tipos
+
+    def test_cod03_cancelled_is_one_of_the_statuses(self):
+        self.assertIn("cancelled", self.runner.STATUSES)
+
+    def test_cod03_cancelled_report_is_not_passed(self):
+        self.assertIs(self.runner.RunReport("cancelled", (), "Cancelado.").passed, False)
+
+    # --- sem cancelamento: tudo como antes
+
+    def test_cod02_cancel_none_gives_the_same_passing_report(self):
+        exercise = code_exercise("double", DOUBLE_CHECKS)
+        path, with_none, _elapsed = self.run_with(DOUBLE, exercise, None)
+        self.assertEqual(with_none.status, "passed", with_none)
+        self.assertEqual(with_none, self.runner.run_checks(path, exercise))
+
+    def test_cod02_cancel_none_gives_the_same_failing_report(self):
+        source = "def double(n):\n    return n + 1\n"
+        exercise = code_exercise("double", DOUBLE_CHECKS)
+        path, with_none, _elapsed = self.run_with(source, exercise, None)
+        self.assertEqual(with_none.status, "failed", with_none)
+        self.assertEqual(with_none, self.runner.run_checks(path, exercise))
+
+    def test_cod02_unset_event_gives_the_same_passing_report(self):
+        exercise = code_exercise("double", DOUBLE_CHECKS)
+        path, report, _elapsed = self.run_with(DOUBLE, exercise, threading.Event())
+        self.assertEqual(report.status, "passed", report)
+        self.assertEqual([r.passed for r in report.results], [True, True, True])
+        self.assertEqual(report, self.runner.run_checks(path, exercise))
+
+    def test_cod02_unset_event_gives_the_same_failing_report(self):
+        source = "def double(n):\n    return 4\n"
+        exercise = code_exercise("double", DOUBLE_CHECKS)
+        path, report, _elapsed = self.run_with(source, exercise, threading.Event())
+        self.assertEqual(report.status, "failed", report)
+        self.assertEqual([r.passed for r in report.results], [True, False, False])
+        self.assertEqual(report, self.runner.run_checks(path, exercise))
+
+    def test_cod03_unset_event_does_not_delay_a_simple_exercise(self):
+        # Timeout de 45 s: um código simples tem de regressar logo que os checks acabam.
+        exercise = code_exercise("double", DOUBLE_CHECKS, timeout=CANCEL_TIMEOUT)
+        _path, report, elapsed = self.run_with(DOUBLE, exercise, threading.Event())
+        self.assertEqual(report.status, "passed", report)
+        self.assertLess(elapsed, 5.0)
+
+    def test_cod03_unset_event_keeps_the_timeout(self):
+        source = "def double(n):\n    while True:\n        pass\n"
+        exercise = code_exercise("double", DOUBLE_CHECKS, timeout=1.0)
+        path, report, elapsed = self.run_with(source, exercise, threading.Event())
+        self.assertEqual(report.status, "timeout", report)
+        self.assertEqual(report.results, ())
+        self.assertTrue(report.message.strip())
+        self.assertLess(elapsed, 1.0 + 3)
+        self.assert_nothing_left(path, source)
+
+    # --- ValueError continua a vir primeiro
+
+    def test_value_error_for_non_code_exercise_even_with_a_set_event(self):
+        path = self.write_player(DOUBLE)
+        others = (
+            Exercise("choice", "?", options=("a", "b"), answer=0),
+            Exercise("mission", "?", target="O teu computador", confirm=True),
+        )
+        for exercise in others:
+            set_event = threading.Event()
+            set_event.set()
+            for label, cancel in (("sem evento", None), ("evento por pôr", threading.Event()),
+                                  ("evento posto", set_event)):
+                with self.subTest(type=exercise.type, cancel=label):
+                    with self.assertRaises(ValueError):
+                        self.runner.run_checks(path, exercise, cancel=cancel)
+
+    # --- evento já posto à entrada
+
+    def test_cod03_event_already_set_gives_cancelled(self):
+        cancel = threading.Event()
+        cancel.set()
+        exercise = code_exercise("double", DOUBLE_CHECKS)
+        path, report, elapsed = self.run_with(DOUBLE, exercise, cancel)
+        self.assert_cancelled(report)
+        self.assertLess(elapsed, 2.0, "com o evento já posto devolve logo")
+        self.assert_nothing_left(path, DOUBLE)
+
+    def test_cod03_event_already_set_does_not_run_the_player_code(self):
+        marker = self.signals / "correu.txt"
+        source = f"open({str(marker)!r}, 'w').close()\n\n" + DOUBLE
+        cancel = threading.Event()
+        cancel.set()
+        path, report, _elapsed = self.run_with(source, code_exercise("double", DOUBLE_CHECKS), cancel)
+        self.assert_cancelled(report)
+        # Dar tempo a um filho lançado por engano para escrever o marcador.
+        time.sleep(0.5)
+        self.assertFalse(marker.exists(), "o código do jogador correu com o evento já posto")
+        self.assert_nothing_left(path, source)
+
+    def test_cod03_event_already_set_with_a_missing_file_is_still_cancelled(self):
+        # O evento é visto antes de qualquer outra coisa: nem se olha para o ficheiro.
+        cancel = threading.Event()
+        cancel.set()
+        exercise = code_exercise("double", DOUBLE_CHECKS)
+        thread, outcome = start_cancellable(self.runner, self.work / "nao-existe.py", exercise, cancel)
+        self.assert_cancelled(finish_cancellable(self, thread, outcome, GUARD_DEADLINE))
+
+    # --- evento posto durante a execução
+
+    LOOP_AT_IMPORT = "import os\n\n{writer}\nwhile True:\n    pass\n\ndef spin(n):\n    return n\n"
+    LOOP_IN_FUNCTION = "import os\n\ndef spin(n):\n{writer}    while True:\n        pass\n"
+
+    def loop_at_import(self) -> str:
+        return self.LOOP_AT_IMPORT.format(writer=pid_writer(self.pid_file))
+
+    def loop_in_function(self) -> str:
+        writer = "".join("    " + line + "\n" for line in pid_writer(self.pid_file).splitlines())
+        return self.LOOP_IN_FUNCTION.format(writer=writer)
+
+    def spin_exercise(self) -> Exercise:
+        return code_exercise("spin", [("a", (1,), 1), ("b", (2,), 2)], timeout=CANCEL_TIMEOUT)
+
+    def test_cod03_cancel_during_an_infinite_loop_at_import(self):
+        path, report, after_set, _pid = self.run_and_cancel(self.loop_at_import(), self.spin_exercise())
+        self.assert_cancelled(report)
+        self.assertLess(after_set, 2.0)
+
+    def test_cod03_cancel_during_an_infinite_loop_in_the_function(self):
+        path, report, after_set, _pid = self.run_and_cancel(self.loop_in_function(), self.spin_exercise())
+        self.assert_cancelled(report)
+        self.assertLess(after_set, 2.0)
+
+    def test_cod03_cancel_during_a_sleep(self):
+        source = "import os\nimport time\n\n" + pid_writer(self.pid_file) + "\ntime.sleep(300)\n\ndef spin(n):\n    return n\n"
+        path, report, after_set, _pid = self.run_and_cancel(source, self.spin_exercise())
+        self.assert_cancelled(report)
+        self.assertLess(after_set, 2.0)
+
+    def test_cod03_cancel_leaves_the_player_file_and_no_temporary_files(self):
+        source = self.loop_in_function()
+        path, report, _after_set, _pid = self.run_and_cancel(source, self.spin_exercise())
+        self.assert_cancelled(report)
+        self.assert_nothing_left(path, source)
+
+    @unittest.skipUnless(os.name == "posix", "verificação do processo por PID só em POSIX")
+    def test_cod03_child_process_no_longer_exists_after_cancel(self):
+        _path, report, _after_set, pid = self.run_and_cancel(self.loop_at_import(), self.spin_exercise())
+        self.assert_cancelled(report)
+        self.assertNotEqual(pid, os.getpid())
+        self.assertTrue(process_is_gone(pid), "o processo do jogador continua vivo depois do cancelamento")
+
+    @unittest.skipUnless(os.name == "posix", "verificação do processo por PID só em POSIX")
+    def test_cod03_child_process_no_longer_exists_after_cancel_inside_the_function(self):
+        _path, report, _after_set, pid = self.run_and_cancel(self.loop_in_function(), self.spin_exercise())
+        self.assert_cancelled(report)
+        self.assertTrue(process_is_gone(pid), "o processo do jogador continua vivo depois do cancelamento")
+
+    @unittest.skipUnless(os.name == "posix", "SIGTERM só em POSIX")
+    def test_cod03_cancel_works_when_the_player_code_ignores_sigterm(self):
+        source = (
+            "import os\nimport signal\n\n"
+            "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+            + pid_writer(self.pid_file)
+            + "\nwhile True:\n    pass\n\ndef spin(n):\n    return n\n"
+        )
+        path, report, after_set, pid = self.run_and_cancel(source, self.spin_exercise())
+        self.assert_cancelled(report)
+        self.assertLess(after_set, 2.0)
+        self.assertTrue(process_is_gone(pid), "o processo que ignora SIGTERM continua vivo")
+        self.assert_nothing_left(path, source)
+
+    # --- read_report não conhece o cancelamento
+
+    def test_cod02_read_report_never_gives_cancelled(self):
+        exercise = code_exercise("double", DOUBLE_CHECKS)
+        contents = {
+            "todos passam": json.dumps({"kind": "checks", "results": [{"passed": True}] * 3}),
+            "um falha": json.dumps({"kind": "checks", "results": [
+                {"passed": True},
+                {"passed": False, "expected": "4", "got": "5"},
+                {"passed": False, "exception": "ZeroDivisionError", "text": "division by zero", "line": 2},
+            ]}),
+            "resultados a menos": json.dumps({"kind": "checks", "results": [{"passed": True}]}),
+            "não é JSON": "cancelled",
+            "estado escrito pelo jogador": json.dumps({"status": "cancelled", "kind": "cancelled"}),
+        }
+        expected = {
+            "todos passam": "passed",
+            "um falha": "failed",
+            "resultados a menos": "error",
+            "não é JSON": "error",
+        }
+        for label, text in contents.items():
+            with self.subTest(content=label):
+                result_path = self.signals / "resultado.json"
+                result_path.write_text(text, encoding="utf-8")
+                report = self.runner.read_report(result_path, exercise)
+                self.assertNotEqual(report.status, "cancelled")
+                if label in expected:
+                    self.assertEqual(report.status, expected[label])
+        with self.subTest(content="ficheiro inexistente"):
+            report = self.runner.read_report(self.signals / "nao-existe.json", exercise)
+            self.assertEqual(report.status, "error")
 
 
 class TestEditorCommand(unittest.TestCase):

@@ -3,6 +3,7 @@
 import os
 import random
 import subprocess
+import threading
 from pathlib import Path
 
 from rich.table import Table
@@ -242,6 +243,7 @@ class LessonScreen(Screen):
         self.outcome: dict | None = None
         self.checks_running = False                     # há uma execução de testes em curso
         self._check_worker: Worker | None = None        # o worker dessa execução
+        self._check_cancel: threading.Event | None = None  # posto para terminar essa execução já
         self._note = Text()                             # última mensagem do exercício prático em curso
         self._resumed = False                           # a próxima pergunta é a primeira de uma retoma
         self._hint = ""                                 # texto do #hint, sem a nota de texto que não cabe
@@ -613,9 +615,11 @@ class LessonScreen(Screen):
             else:
                 # A execução pode demorar até ao tempo limite: corre numa thread, para o ecrã não ficar preso.
                 path = self.code_path
+                cancel = threading.Event()
                 self.checks_running = True
+                self._check_cancel = cancel
                 self._check_worker = self.run_worker(
-                    lambda: runner.run_checks(path, exercise), thread=True, exit_on_error=False
+                    lambda: runner.run_checks(path, exercise, cancel=cancel), thread=True, exit_on_error=False
                 )
                 # O relatório da execução anterior já não vale: sai enquanto a nova corre.
                 self._note = Text(RUNNING)
@@ -631,6 +635,11 @@ class LessonScreen(Screen):
         worker = event.worker
         if worker is not self._check_worker or not worker.is_finished:
             return  # ainda a correr, ou de um exercício que o jogador já deixou: não conta
+        if worker.state == WorkerState.CANCELLED:
+            # O Textual cancela o worker ao sair do jogo, mas a thread continua: o evento termina-a.
+            self._forget_checks()
+            return
+        self._check_cancel = None  # acabou por si: não há nada a cancelar
         self._forget_checks()
         exercise = self._practical()
         if exercise is None or exercise.type != "code":
@@ -646,7 +655,10 @@ class LessonScreen(Screen):
             self._show_practice_feedback(exercise, follow="message")
 
     def _forget_checks(self) -> None:
-        """Deixa de esperar pela execução em curso: se ainda acabar, o resultado é deitado fora."""
+        """Deixa de esperar pela execução em curso: o processo do jogador é terminado e o resultado deitado fora."""
+        if self._check_cancel is not None:
+            self._check_cancel.set()
+            self._check_cancel = None
         self._check_worker = None
         self.checks_running = False
 
@@ -737,6 +749,10 @@ class LessonScreen(Screen):
 
     def action_leave(self) -> None:
         self.dismiss()
+
+    def on_unmount(self) -> None:
+        """Sair do ecrã ou do jogo com testes a correr termina-os logo, sem esperar pelo tempo limite."""
+        self._forget_checks()
 
     def finish(self) -> None:
         state = self.app.state

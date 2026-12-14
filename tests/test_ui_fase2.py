@@ -1420,7 +1420,7 @@ class TestWorldOne(UICase):
 
 
 class TestWorldOneVersionFive(UICase):
-    """Níveis reais que a v5 mudou (secção 10, bloco v5), jogados um a um.
+    """Níveis reais que a v5 e a v6 mudaram (secção 10, blocos v5 e v6), jogados um a um.
 
     Cada nível é aberto com os anteriores já concluídos e resolvido com as soluções
     de referência, procuradas pelo id do nível e pela posição do exercício (2.4).
@@ -1449,22 +1449,46 @@ class TestWorldOneVersionFive(UICase):
         self.assertIn("count_ones", ui.code_functions(level))
         await self.play_alone(level)
 
-    async def test_real_level_7_has_both_code_exercises_and_is_solved_by_the_reference_solutions(self):
+    async def test_real_level_7_has_only_is_hex_text_and_is_solved_by_the_reference_solution(self):
+        # Bloco v6, secção 10: o nível 7 fica só com o `is_hex_text`; o `byte_to_hex` passou para o 9.
         level = self.open_real_level(7)
-        self.assertEqual(sorted(ui.code_functions(level)), ["byte_to_hex", "is_hex_text"])
+        self.assertEqual(ui.code_functions(level), ["is_hex_text"])
         await self.play_alone(level)
 
-    async def test_real_level_7_creates_one_file_per_code_exercise(self):
+    async def test_real_level_7_creates_one_file_for_its_only_code_exercise(self):
         # Secção 5: trabalho/<id>/exNN_<função>.py, com NN a posição (base 1) no nível.
         level = self.open_real_level(7)
         await self.play_alone(level)
         folder = self.path.parent / "trabalho" / level.id
-        expected = sorted(
+        expected = [
             f"ex{index + 1:02d}_{exercise.function}.py"
             for index, exercise in enumerate(level.exercises) if exercise.type == "code"
-        )
-        self.assertEqual(len(expected), 2)
+        ]
+        self.assertEqual(len(expected), 1)
         self.assertEqual(sorted(path.name for path in folder.iterdir()), expected)
+
+    async def test_real_level_9_ends_with_byte_to_hex_and_is_solved_by_the_reference_solutions(self):
+        # Bloco v6, secção 10: o `byte_to_hex` é o último exercício do nível 9, que fica com
+        # exatamente 2 práticos (a missão com `patterns` e o `code`) e sem missão de confirmação.
+        level = self.open_real_level(9)
+        self.assertEqual(ui.code_functions(level), ["byte_to_hex"])
+        last = level.exercises[-1]
+        self.assertEqual((last.type, last.function), ("code", "byte_to_hex"))
+        practical = [exercise for exercise in level.exercises if exercise.type in ("code", "mission")]
+        self.assertEqual(len(practical), 2)
+        missions = [exercise for exercise in practical if exercise.type == "mission"]
+        self.assertEqual(len(missions), 1)
+        self.assertTrue(missions[0].patterns)
+        self.assertFalse(missions[0].confirm)
+        await self.play_alone(level)
+
+    async def test_real_level_9_creates_the_byte_to_hex_file_at_its_new_position(self):
+        level = self.open_real_level(9)
+        await self.play_alone(level)
+        folder = self.path.parent / "trabalho" / level.id
+        expected = f"ex{len(level.exercises):02d}_byte_to_hex.py"
+        self.assertTrue(folder.is_dir(), f"o nível 9 não criou a pasta {folder}")
+        self.assertEqual(sorted(path.name for path in folder.iterdir()), [expected])
 
     async def test_real_level_14_is_solved_by_its_reference_solutions_at_80x24(self):
         level = self.open_real_level(14)

@@ -10,7 +10,6 @@ Dígitos: 0 a 9, depois a = 10, b = 11, c = 12, d = 13, e = 14, f = 15.
 Binário: num grupo de 4 bits as posições valem 8, 4, 2 e 1 (1010 = 8 + 2 = 10 = a).
 Hexadecimal: o dígito da esquerda vale 16 vezes mais (0x2a = 2 x 16 + 10 = 42).
 MAC address: 6 bytes = 12 dígitos hexadecimais. Hash SHA-256: 256 bits = 64 dígitos hexadecimais.
-Em Python: 7 // 2 dá 3 (divisão inteira), 7 % 2 dá 1 (resto), format(value, "02x") escreve um byte em hexadecimal.
 Em Python: "1F".lower() dá "1f"; "c" in "abc" dá True. Para validar um texto, percorre-o com um for e devolve False ao primeiro carácter que não sirva.
 """
 
@@ -158,87 +157,3 @@ name = "Todas as letras em maiúsculas"
 args = ["ABCDEF"]
 expected = true
 
-[[exercises]]
-type = "code"
-prompt = """
-Implementa byte_to_hex(value), que recebe um inteiro de 0 a 255 e devolve um texto com exatamente dois dígitos hexadecimais, em minúsculas e sem o prefixo 0x.
-
-Exemplos: byte_to_hex(10) devolve "0a" e byte_to_hex(255) devolve "ff".
-
-É assim que cada byte aparece num MAC address ou num hexdump.
-
-Vais usar três coisas do Python: a divisão inteira (7 // 2 dá 3), o resto (7 % 2 dá 1) e a indexação de um texto ("abc"[1] dá "b").
-"""
-function = "byte_to_hex"
-starter = """
-def byte_to_hex(value):
-    # value é um inteiro de 0 a 255
-    # devolve um texto com dois dígitos hexadecimais, por exemplo "0a"
-    pass
-"""
-hints = [
-  "Um byte tem dois dígitos hexadecimais. Trata de cada um em separado: primeiro o da esquerda, depois o da direita.",
-  "Quantas vezes cabe 16 no valor? E o que sobra?",
-  "Já tens dois números de 0 a 15. Como transformas cada um no dígito certo, sabendo que 10 é a e 15 é f?",
-]
-explanation = "O primeiro dígito diz quantas vezes cabe 16 no valor e o segundo é o que sobra. O Python também faz isto sozinho com format(value, \"02x\"): o x pede hexadecimal e o 02 pede dois dígitos com zero à esquerda."
-
-[[exercises.checks]]
-name = "Zero dá 00"
-args = [0]
-expected = "00"
-
-[[exercises.checks]]
-name = "Valor abaixo de 16 leva zero à esquerda"
-args = [10]
-expected = "0a"
-
-[[exercises.checks]]
-name = "16 dá 10"
-args = [16]
-expected = "10"
-
-[[exercises.checks]]
-name = "Letras em minúsculas"
-args = [171]
-expected = "ab"
-
-[[exercises.checks]]
-name = "Os dígitos d e e"
-args = [222]
-expected = "de"
-
-[[exercises.checks]]
-name = "Os dígitos 9 e c"
-args = [156]
-expected = "9c"
-
-[[exercises.checks]]
-name = "Os dígitos 4 e 7"
-args = [71]
-expected = "47"
-
-[[exercises.checks]]
-name = "Os dígitos 2 e 3"
-args = [35]
-expected = "23"
-
-[[exercises.checks]]
-name = "Os dígitos 5 e 6"
-args = [86]
-expected = "56"
-
-[[exercises.checks]]
-name = "Os dígitos 8 e 1"
-args = [129]
-expected = "81"
-
-[[exercises.checks]]
-name = "Os dígitos 6 e 8"
-args = [104]
-expected = "68"
-
-[[exercises.checks]]
-name = "Valor máximo de um byte"
-args = [255]
-expected = "ff"

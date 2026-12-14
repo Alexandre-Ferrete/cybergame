@@ -1,6 +1,6 @@
 # Cyberjogo: especificação da fase 2
 
-Versão 5 (o bloco "Alterações da segunda ronda de correções (v5)" é normativo; as alterações da revisão da ronda 1 estão marcadas com **[v2]**, as da ronda 2 com **[v3]** e as da ronda de correções com **[v4]**). Onde um texto **[v4]** contradiz um texto anterior, vale o **[v4]**. Este documento é o contrato único da fase 2. Os testes e o código são escritos a partir dele, de forma independente. Em caso de dúvida vale o que aqui está; o que aqui não está não deve ser testado nem assumido. Os requisitos de origem estão em `docs/requisitos.md` (os IDs entre parênteses referem-se a esse documento).
+Versão 6 (os blocos "Alterações da segunda ronda de correções (v5)" e "Alterações da terceira ronda de correções (v6)" são normativos; onde o **[v6]** contradiz texto anterior, incluindo o bloco v5, vale o **[v6]**; as alterações da revisão da ronda 1 estão marcadas com **[v2]**, as da ronda 2 com **[v3]** e as da ronda de correções com **[v4]**). Onde um texto **[v4]** contradiz um texto anterior, vale o **[v4]**. Este documento é o contrato único da fase 2. Os testes e o código são escritos a partir dele, de forma independente. Em caso de dúvida vale o que aqui está; o que aqui não está não deve ser testado nem assumido. Os requisitos de origem estão em `docs/requisitos.md` (os IDs entre parênteses referem-se a esse documento).
 
 ## Alterações da ronda de correções (v4)
 
@@ -26,7 +26,7 @@ Este bloco é normativo e, onde contrariar texto mais antigo, vale este. As linh
 
 **Secção 6.2, `migrate`.** Num estado da versão 1, só as chaves da versão 1 são lidas: `schema_version`, `created_at`, `xp`, `levels` e `ledger` (as quatro últimas ficam iguais, como diz a secção 6.2). Chaves a mais (`weekly`, `inventory`, `session`, `world_bosses`, `active_title` ou outras) são ignoradas: o resultado é igual ao que se obteria sem elas. (Corrigido na revisão da ronda 2: uma redação anterior punha `ledger` entre as chaves ignoradas, o que contrariava a invariante do ledger.)
 
-**Secção 9.2, mapa.** `enter` num nível bloqueado não abre nada e o resumo do mapa passa a conter `Bloqueado` e o número do nível que é preciso concluir primeiro (o primeiro nível ainda não passado). O aviso desaparece quando o realce muda. Limitação conhecida, por decidir: os níveis bloqueados são opções desativadas e as setas do Textual saltam-nas, por isso o aviso não se alcança só com o teclado; a legenda do mapa explica o símbolo `–`. Esta especificação não exige que as setas parem num nível bloqueado.
+**Secção 9.2, mapa.** `enter` num nível bloqueado não abre nada e o resumo do mapa passa a conter `Bloqueado` e o número do nível que é preciso concluir primeiro (o primeiro nível ainda não passado). O aviso desaparece quando o realce muda. **[v6]** As setas param também nos níveis bloqueados, por isso o aviso alcança-se só com o teclado (bloco v6, secção 9.2); a legenda do mapa continua a explicar o símbolo `–`.
 
 **Secção 9.4, saltar pela segunda vez (decisão: um exercício prático não pode prender o nível).** `f8` continua a valer só para `code` e `mission`.
 - Primeiro salto de um exercício (o índice ainda não está em `missed`): como antes, entra em `missed` e vai para o fim da fila. O texto de `#feedback` contém `volta` e avisa que um segundo salto o dá por falhado.
@@ -51,16 +51,84 @@ Este bloco é normativo e, onde contrariar texto mais antigo, vale este. As linh
 - 10.1: a pasta `solucoes/` só tem ficheiros de exercícios que existem: cada ficheiro chama-se `<id do nível>-exNN.py` para um `code` na posição NN (base 1) ou `<id>-exNN.txt` para uma missão com `patterns` nessa posição. Qualquer outro ficheiro é um erro (apanha os ficheiros da disposição antiga).
 - 10.2, degraus antes do boss 10 (o `normalise_mac` deixava de ser o primeiro sítio onde aparecem `for` e métodos de texto):
   - Nível 6: um `code` com a função `count_ones(bits)`, que devolve quantos caracteres `"1"` há num texto como `"1011 0001"` (os espaços e os zeros não contam). É o primeiro exercício com um ciclo `for`; tem no máximo 6 checks e pelo menos 2 pistas, e uma das pistas contém `for`. Checks obrigatórios (argumento único, esperado): `"1011 0001"` dá 4, `""` dá 0, `"0000"` dá 0, `"1111 1111"` dá 8.
-  - Nível 7: além do `byte_to_hex`, um segundo `code` com a função `is_hex_text(text)`: `True` se o texto não for vazio e todos os caracteres forem dígitos hexadecimais, maiúsculos ou minúsculos; `False` caso contrário. Pratica `lower()`, `for`, `in` e a validação carácter a carácter que o boss 10 vai pedir. No máximo 8 checks; pelo menos 2 pistas, uma delas contém `lower`. Checks obrigatórios: `"1f"` True, `"1F"` True, `"1g"` False, `""` False, `"0x1f"` False, `"1 f"` False. O nível 7 fica com no máximo 7 exercícios ao todo (sai uma pergunta de escolha ou de verdadeiro/falso, para a duração não crescer).
+  - Nível 7 (**[v6]** o `byte_to_hex` passou para o nível 9 e o `is_hex_text` é o único `code` do nível 7; ver o bloco v6): além do `byte_to_hex`, um segundo `code` com a função `is_hex_text(text)`: `True` se o texto não for vazio e todos os caracteres forem dígitos hexadecimais, maiúsculos ou minúsculos; `False` caso contrário. Pratica `lower()`, `for`, `in` e a validação carácter a carácter que o boss 10 vai pedir. No máximo 8 checks; pelo menos 2 pistas, uma delas contém `lower`. Checks obrigatórios: `"1f"` True, `"1F"` True, `"1g"` False, `""` False, `"0x1f"` False, `"1 f"` False. O nível 7 fica com no máximo 7 exercícios ao todo (sai uma pergunta de escolha ou de verdadeiro/falso, para a duração não crescer). **[v6]** O limite passa a 6.
   - O cartão do nível 4 sobre o que os exercícios assumem diz onde aparecem: o `for` no nível 6, os métodos de texto no nível 7, tudo junto no boss 10.
 - 10.2, checks a mais, para soluções erradas deixarem de passar (todos de argumento único):
   - Nível 4: o limite passa a 8 checks por `code`. `is_wireless`: `"hdmi"`, `"thunderbolt"` e `""` dão False.
-  - Nível 7, `byte_to_hex`: 86 dá `"56"`, 129 dá `"81"`, 104 dá `"68"`.
+  - Nível 7 (**[v6]** agora nível 9), `byte_to_hex`: 86 dá `"56"`, 129 dá `"81"`, 104 dá `"68"`.
   - Nível 10, `normalise_mac`, esperado `""`: `"00.1a.2b.3c.4d.5e"`, `"00:1a:2z:3c:4d:5e"`, `"00:1a:2b:zz:4d:5e"`, `"001a2b3c4d5e"`.
   - Nível 13, `is_valid_ipv4`, esperado False: `"1.2.300.4"`, `"1a.2.3.4"`, `"10.0.x0.1"`, `"::1"`.
 - 10.3, nível 14: o diagnóstico passa a ter três testes, no cartão e no `reference`: 1) ping ao default gateway; 2) ping a um endereço IP público (por exemplo `1.1.1.1`), que testa a saída para a internet sem usar DNS; 3) `nslookup`. Só se conclui "DNS avariado" quando 1 e 2 respondem e 3 falha. O cartão que contém `ping` e `nslookup` contém também `1.1.1.1`, e o `reference` também. A pergunta "o ping responde e o nslookup falha" diz no enunciado que o ping a um IP público também responde. O `short` cuja resposta é `nslookup` aceita também `dig`, `host` e `Resolve-DnsName`.
 - 10.3, respostas `short`: nível 6, a pergunta dos bytes de 1 KiB aceita também `1 024`, `1 024 bytes` e `1.024`; nível 13, a pergunta do NAT aceita também `tradução de endereços de rede` e `tradução de endereços`.
-- 10.3, factos: nível 9, onde se manda ver o processo com mais CPU no macOS o comando é `top -o cpu` (o `top` do macOS ordena por pid); nível 11, o cartão do `df -h` diz que no macOS as unidades aparecem como `Gi`, `Mi`; nível 12, sai a frase sobre a venda do Teams à parte; nível 15, o enunciado diz como ler o resultado da cifra do disco em cada sistema (contém `crypto_LUKS`).
+- 10.3, factos: nível 9, onde se manda ver o processo com mais CPU no macOS o comando é `top -o cpu` (o `top` do macOS ordena por pid; **[v6]** a missão de confirmação saiu do nível 9 e a regra passa a valer para o `reference`, ver o bloco v6); nível 11, o cartão do `df -h` diz que no macOS as unidades aparecem como `Gi`, `Mi`; nível 12, sai a frase sobre a venda do Teams à parte; nível 15, o enunciado diz como ler o resultado da cifra do disco em cada sistema (contém `crypto_LUKS`).
+
+## Alterações da terceira ronda de correções (v6)
+
+Este bloco é normativo e, onde contrariar texto mais antigo (incluindo o bloco v5), vale este. As linhas antigas que contraria foram marcadas com **[v6]**. A ronda aplica três decisões do utilizador e mais nada; os outros pendentes de `docs/pendentes-fase2.md` continuam abertos.
+
+**Secção 4, runner: execução que se pode cancelar.**
+
+```python
+STATUSES = ("passed", "failed", "timeout", "error", "cancelled")
+
+def run_checks(path: Path, exercise: Exercise, python: str | None = None,
+               cancel: threading.Event | None = None) -> RunReport
+```
+
+- `cancel=None` (ou omitido): tudo como antes.
+- `ValueError` para um exercício que não é `code` continua a vir primeiro, com ou sem `cancel`.
+- Evento já posto quando a função é chamada (`cancel.is_set()`): devolve logo `status "cancelled"`, `results == ()` e `message` não vazia (no máximo 1000 caracteres), sem lançar o processo filho. O código do jogador não chega a correr.
+- Evento posto durante a execução (de outra thread): o processo filho é terminado à força (`kill`, por isso vale mesmo que o código do jogador ignore `SIGTERM`) e `run_checks` regressa em menos de 2 segundos depois de o evento ser posto, qualquer que seja o `timeout` do exercício. O resultado é `status "cancelled"`, `results == ()`, `message` não vazia. Quando a função regressa, o processo filho já não existe.
+- Nos dois casos valem as garantias de sempre: a pasta temporária é apagada, o ficheiro do jogador não é modificado, nenhuma exceção sai.
+- Sem cancelamento, o tempo limite continua a valer como antes (`status "timeout"`, regresso em menos de `timeout + 3` segundos). Um evento que nunca é posto não muda nenhum resultado nem atrasa a execução de forma que se note (um `code` simples continua a regressar logo que os checks acabam).
+- Se os checks acabarem antes de o cancelamento ser notado, pode sair o resultado normal em vez de `"cancelled"` (corrida; não testar).
+- `RunReport.passed` é `False` para `"cancelled"`. `read_report` não muda e nunca devolve `"cancelled"`.
+- Para esperar pelo processo com um limite, o runner pode usar `threading` e `time.monotonic` (não é o relógio de parede; as regras de arquitetura da secção 0 não mudam e continuam a proibir `time.time`).
+- Continua fora do âmbito terminar processos que o código do jogador lance.
+
+**Secção 9.2, mapa: as setas param nos níveis bloqueados.**
+
+- `down` passa o realce para a linha de nível seguinte da lista, esteja o nível bloqueado ou não; `up` para a linha de nível anterior. Os cabeçalhos de mundo e de zona são sempre saltados e nunca ficam realçados. No último nível `down` não faz nada e no primeiro `up` não faz nada (o realce não dá a volta).
+- Exemplo: estado novo, 15 níveis, realce no nível 1. `down` realça o nível 2 (bloqueado); mais três `down` realçam o nível 5 (bloqueado); o `down` seguinte realça o nível 6 (salta o cabeçalho `zone-2`). `up` a partir do nível 6 volta ao nível 5.
+- `enter` com o realce num nível bloqueado: como no bloco v5. Não abre nada, nada é registado, e o resumo passa a conter `Bloqueado` e o número do primeiro nível ainda não passado. O aviso desaparece quando o realce muda (com as setas ou de outro modo). Assim o aviso alcança-se só com o teclado: setas até ao nível, `enter`.
+- Um nível bloqueado nunca abre: nem com `enter`, nem com o rato.
+- A superfície de teste da secção 9.2 não muda: a opção de um nível bloqueado continua desativada (`option.disabled == True`) e a de um nível disponível não. O realce inicial também não muda (primeiro nível disponível e ainda não concluído).
+- O aviso de sessão a meio (`pending_level`) não muda: passar o realce para outro nível, bloqueado ou não, põe `pending_level = None`.
+- A lista desloca-se para a linha realçada ficar no ecrã (aspeto; não testado). As outras teclas de movimento (`home`, `end`, `pageup`, `pagedown`) são livres e não são testadas.
+
+**Secção 9.4, `f5` num exercício `code`: sair termina o processo do jogador.**
+
+- Cada `f5` que corre os testes cria um `threading.Event` novo e chama `runner.run_checks(path, exercise, cancel=evento)`, com `cancel` passado por nome (os substitutos de `runner.run_checks` usados nos testes têm de aceitar esse argumento).
+- O evento dessa execução é posto (`evento.set()`) logo que o ecrã deixa de esperar por ela: com `escape`, com `f8` nesse exercício, e quando o ecrã é desmontado por qualquer outra razão, incluindo sair do jogo com testes a correr (`ctrl+q`, `app.exit()`).
+- Enquanto o jogador continua no exercício à espera do resultado, o evento não é posto; uma execução que acaba por si nunca é cancelada.
+- O resultado de uma execução cancelada é deitado fora, como já era o de uma execução abandonada: nada é registado, `last_report` não muda, nada é mostrado e nada rebenta. Um relatório com `status "cancelled"` nunca aparece ao jogador.
+- Consequência medida com o runner verdadeiro: com um ficheiro do jogador que nunca termina e um exercício com `timeout` de 30 segundos ou mais, depois de `f5` e `escape` o worker acaba em menos de 3 segundos (`await app.workers.wait_for_complete()` regressa dentro desse tempo); e sair do jogo com os testes a correr não deixa o terminal preso até ao tempo limite: a aplicação termina e o worker acaba em menos de 3 segundos.
+- O `WorldBossScreen` não corre código do jogador e não muda.
+
+**Secção 10, ritmo dos níveis 7 e 13.** A disposição de 15 níveis, os tipos, os ids e o XP não mudam; nenhum nível é partido.
+
+- Nível 7 (Hexadecimal): fica com um só `code`, o `is_hex_text` (regras do bloco v5, sem alterações), e com 4 a 6 exercícios ao todo. O `byte_to_hex` sai, e com ele o que no nível 7 só servia para o ensinar (a linha do `reference` sobre `//`, `%` e `format`). A regra da secção 10.3 sobre o nível 7 (regra posicional e o `short` com um número binário de 8 bits) mantém-se.
+- Nível 9: recebe o `byte_to_hex`, com a mesma função, o mesmo contrato e os mesmos checks obrigatórios (secção 10.2 e bloco v5: argumentos 0, 10, 16, 171, 255, 222, 156, 71, 35, 86, 129 e 104, com os valores esperados de sempre), pelo menos 2 pistas, nenhuma com a solução. É o último exercício do nível.
+- Nível 9, práticos: fica com exatamente 2 exercícios práticos, a missão com `patterns` que já tinha (o comando `platform`) e o `code` `byte_to_hex`. A missão de confirmação (ver o processo com mais CPU) sai, para cumprir o máximo de 2 práticos por lição; o convite para abrir a lista de processos pode ficar como frase num cartão ou numa explicação (não testado). O nível 9 fica com 5 a 8 exercícios.
+- Nível 9, cartões: ganha um cartão (fica com 3, no máximo 4) que ensina o que o `byte_to_hex` pede e que nenhum cartão anterior ensina: a divisão inteira `//`, o resto `%` e a indexação de um texto (por exemplo `"abc"[1]`), aplicados a um byte (quantas vezes cabe 16 e o que sobra). Esse cartão contém `//`, `%` e `16`, liga o tema ao diagnóstico de forma factualmente correta (por exemplo: os comandos de diagnóstico mostram valores em hexadecimal, como o MAC address da placa de rede) e cumpre as regras gerais (130 palavras, um conceito). O hexadecimal em si continua a ser ensinado no nível 7; o cartão novo pode recordá-lo numa frase.
+- Nível 9, `reference`: contém `//` e `%` (a linha de Python que saiu do nível 7) e continua a conter `top -o cpu`. A regra v5 sobre o `top -o cpu` passa a ser: em qualquer texto do nível 9 que mande ordenar os processos por CPU no macOS, o comando é `top -o cpu`; o `reference` di-lo.
+- O título do nível 9 não muda (máximo 55 caracteres) e o `roadmap` também não.
+- Ficheiros de solução: `m01-n007-ex07.py` é apagado; o `byte_to_hex` passa a ter o ficheiro `m01-n009-exNN.py` com a sua posição nova (regra geral da secção 10.1).
+- Ordem pedagógica: cada exercício vem depois do cartão que o ensina. O boss 5 continua sem hexadecimal; o boss 10 continua depois do nível 7, onde o hexadecimal é ensinado, e o seu `normalise_mac` não depende do `byte_to_hex`. Os textos de outros níveis que dizem onde cada coisa aparece continuam certos e só mudam se referirem o `byte_to_hex` ou `//` e `%` no nível 7.
+- Nível 13, `is_valid_ipv4`: o enunciado é encurtado. Tem no máximo 120 palavras (`len(prompt.split())`) e no máximo 4 exemplos de chamada: o texto `is_valid_ipv4(` aparece no máximo 5 vezes (a apresentação da função e até 4 exemplos). Continua a dizer a regra completa (quatro partes separadas por pontos, cada parte só com algarismos e pelo menos um, valor entre 0 e 255), que para texto inválido a função devolve `False` sem lançar exceções, e que os testes não usam algarismos de outros alfabetos (contém `ASCII`). Os checks, as pistas e a explicação não mudam: os casos que saem do enunciado continuam nos checks, e o relatório do `f5` mostra a chamada de cada um que falhe.
+- Estado guardado: não há migração. Um nível já concluído continua concluído. Uma sessão a meio dos níveis 7 ou 9 gravada com a disposição anterior é tratada pelas regras que já existem (índices fora do nível invalidam a sessão). O ficheiro que o jogador escreveu para o `byte_to_hex` no nível 7 fica na pasta do nível 7, sem ser apagado; o nível 9 cria um ficheiro novo.
+
+**Revisão da ronda 1 (v6, marcada com [v6r]).** Estas linhas fazem parte do bloco v6 e, onde o completam ou contrariam, vale o que aqui está.
+
+- **[v6r]** Secção 4, ordem das verificações em `run_checks`: primeiro o `ValueError` do exercício que não é `code`; logo a seguir o evento já posto, antes de qualquer outra coisa. Um ficheiro do jogador que não existe, com o evento já posto, dá `"cancelled"` e não `"error"`.
+- **[v6r]** Secção 9.2, realce visível num nível bloqueado. O realce num nível bloqueado tem de se ver no ecrã: a linha realçada de um nível bloqueado desenha-se de forma diferente das linhas dos outros níveis bloqueados, e volta ao aspeto delas quando o realce sai de lá. Superfície de teste: seja `levels` o `OptionList` `#levels` e `i` o índice de uma opção que está no ecrã (cada opção ocupa uma linha); a linha desenhada é `levels.render_line(i - levels.scroll_offset.y)` e a sua cor de fundo é o conjunto dos `segment.style.bgcolor` dos segmentos com estilo. Regras: (a) com o realce num nível bloqueado, a cor de fundo dessa linha é diferente da cor de fundo da linha de outro nível bloqueado sem realce; (b) depois de o realce passar para outra linha, a linha que o tinha fica com a mesma cor de fundo das outras linhas bloqueadas sem realce; (c) o texto da linha não muda com o realce (continua a ser a linha do nível, com o símbolo `–`) e `option.disabled` continua `True`; (d) os cabeçalhos nunca ficam realçados nem mudam de aspeto. A cor concreta é livre (pode ser a do realce normal ou uma variante mais apagada). Vale a 80x24 e a 100x40, no mundo sintético e no verdadeiro.
+- **[v6r]** Secção 9.2, rato: um clique na linha de um nível bloqueado não abre nenhum ecrã e não regista nada (`app.screen` continua a ser o `MapScreen`, `state["levels"]` não muda). Se o clique muda ou não o realce é livre.
+- **[v6r]** Secção 9.4, o que conta como "o worker acaba": a própria chamada a `runner.run_checks` regressa em menos de 3 segundos depois de `escape`, de `f8`, de `ctrl+q` ou de `app.exit()`; não basta `app.workers.wait_for_complete()` regressar (o Textual dá o worker por cancelado mesmo com a thread ainda a correr).
+- **[v6r]** Secção 9.4, `last_report` depois de `f8` com testes a correr: valem as regras que já existiam para o `f8` (secção 9.4); a única regra nova é que o relatório `"cancelled"` nunca chega a `last_report` nem ao ecrã.
+- **[v6r]** Secção 10, nível 9, enunciado do `byte_to_hex`: é autónomo, porque uma lição retomada salta os cartões e não há tecla para os reler. Contém `//` e `%` com um exemplo de cada (por exemplo `171 // 16 dá 10` e `171 % 16 dá 11`) e um exemplo de indexação de um texto (contém `[`), e não remete para os cartões (não contém a palavra `cartão`). Continua a não conter a solução (não contém `def byte_to_hex`, `format(` nem uma chamada à função `hex(` do Python; o `hex(` que faz parte do próprio nome, como em `byte_to_hex(10)`, não conta: só conta um `hex(` que não venha logo a seguir a uma letra, um algarismo ou `_`). Os checks, o contrato e a posição não mudam.
+- **[v6r]** Secção 10, nível 9, não testado: no `reference`, a linha de Python fica no fim, depois das linhas dos comandos de diagnóstico; o nome do check do 222 escreve os dígitos entre aspas (`Os dígitos "d" e "e"`), para o `e` não se confundir com a conjunção; o convite para abrir a lista de processos diz o comando de cada sistema e liga-o à baseline.
+- **[v6r]** Secção 10, nível 13, enunciado do `is_valid_ipv4`: volta a dizer que as partes com zeros à esquerda não são testadas (contém `zeros à esquerda`), porque a regra do enunciado, lida à letra, aceita `"01.2.3.4"` e programas rigorosos recusam-no. Os limites de 120 palavras e de 5 ocorrências de `is_valid_ipv4(` mantêm-se, e a regra completa também (o enunciado contém `quatro`).
+- **[v6r]** Continuam fora desta ronda, por decisão de âmbito (ficam em `docs/pendentes-fase2.md`): os checks e as pistas do `is_hex_text` do nível 7, os checks em falta do `is_valid_ipv4`, o CGNAT e o DHCP no nível 13, e as teclas `home`, `end`, `pageup` e `pagedown` do mapa.
 
 ## 0. Âmbito e convenções
 
@@ -230,7 +298,7 @@ Mantém `PASS_RATIO = 0.7`, `TWO_STAR_RATIO = 0.9`, `normalise`, `parse_order`, 
 ## 4. `cyberjogo/runner.py` (COD-02, COD-03)
 
 ```python
-STATUSES = ("passed", "failed", "timeout", "error")
+STATUSES = ("passed", "failed", "timeout", "error")   # [v6] mais "cancelled", ver o bloco v6
 
 @dataclass(frozen=True)
 class CheckResult:
@@ -247,7 +315,7 @@ class RunReport:
     def passed(self) -> bool    # status == "passed"
 
 def ensure_file(path: Path, exercise: Exercise) -> bool
-def run_checks(path: Path, exercise: Exercise, python: str | None = None) -> RunReport
+def run_checks(path: Path, exercise: Exercise, python: str | None = None) -> RunReport   # [v6] mais o argumento cancel
 def editor_command(path: Path, environ: Mapping[str, str]) -> list[str] | None
 ```
 
@@ -289,6 +357,8 @@ Garantias: nunca levanta exceção por causa do código do jogador; o que o joga
 - `read_report` com um ficheiro nessa forma: se `results` tiver exatamente `len(exercise.checks)` elementos, todos dicionários com `passed` bool, devolve `status "passed"` (todos passaram) ou `"failed"`, com um `CheckResult` por check (`name` e `call` vêm do conteúdo, não do ficheiro). Se tiver elementos a menos ou a mais (por exemplo 1 ou 3 resultados para 2 checks), ou algum elemento sem `passed` bool, devolve `status "error"`, `results == ()` e `message` não vazia.
 - `run_checks` nunca levanta `OSError`: se o ambiente falhar (a pasta temporária não pode ser criada, por exemplo com `tempfile.tempdir` a apontar para uma pasta que não existe, ou o ficheiro do pedido não pode ser escrito), devolve `status "error"`, `results == ()` e uma `message` não vazia, sem tocar no ficheiro do jogador.
 - O que o jogador imprime com `print()` continua a não ser mostrado (decisão desta ronda: o ecrã do exercício di-lo, secção 9.4).
+
+**[v6]** `run_checks` aceita um quarto argumento, `cancel: threading.Event | None = None`, e há um quinto estado, `"cancelled"`: a execução pode ser cancelada de outra thread e o processo filho é terminado de imediato. As regras estão no bloco v6.
 
 `editor_command`: **[v3]** vale a leitura literal: é usado o primeiro valor não vazio pela ordem indicada; se esse valor não puder ser dividido devolve `None`, sem passar à variável seguinte. Procura em `environ`, por esta ordem, `CYBERJOGO_EDITOR`, `VISUAL`, `EDITOR`; usa o primeiro valor não vazio (ignorando espaços), dividido com `shlex.split`, e acrescenta `str(path)` no fim. Sem nenhum, devolve `None`. Exemplo: `{"EDITOR": "code -w"}` dá `["code", "-w", "<path>"]`.
 
@@ -529,7 +599,7 @@ Os atributos e ids abaixo são a superfície de teste; o aspeto visual é livre.
 - `#summary` (`Static`) e atributo `summary: str` com o mesmo texto simples. Contém: a patente (`rewards.rank`), o XP, o que falta para a patente seguinte, níveis concluídos `c/t`, a semana no formato `Semana: <feitos>/<objetivo>` (por exemplo `Semana: 3/6`), o número de congelamentos, o total de semanas ativas, a palavra `Pausa` quando a pausa está ligada, o título ativo quando existe, e o aviso (`warning`) quando existe.
 - `#levels` (`OptionList`): uma linha de cabeçalho por mundo (`Mundo N · nome` de `WORLD_NAMES`) e por zona (`Zona N`, `model.zone_number`), como opções desativadas com ids `world-<N>` e `zone-<N>`; uma opção por nível com `id = level.id`, desativada se o nível estiver bloqueado. A linha do nível mostra o número, o título, o tipo (Lição, Boss, Boss de mundo) e o estado: estrelas se for uma lição concluída, `✔` se for um boss concluído, `▶` disponível, `–` bloqueado. **[v2]** O nível com uma sessão a meio utilizável (`progress.get_session`) tem ainda o texto `a meio` na sua linha.
 - Ao abrir e ao regressar de outro ecrã, o mapa é redesenhado e fica realçado o primeiro nível disponível e ainda não concluído (ou o primeiro nível, se não houver nenhum).
-- Teclas: setas e `enter` (abre `LessonScreen(level)` para `lesson` e `zone_boss`, `WorldBossScreen(level)` para `world_boss`); `i` abre `InventoryScreen`; `s` abre `WeeklyScreen`; `q` sai.
+- Teclas: setas e `enter` (abre `LessonScreen(level)` para `lesson` e `zone_boss`, `WorldBossScreen(level)` para `world_boss`); `i` abre `InventoryScreen`; `s` abre `WeeklyScreen`; `q` sai. **[v6]** As setas param em todas as linhas de nível, bloqueadas ou não, e saltam só os cabeçalhos (bloco v6).
 
 **[v4]** Acrescentos ao mapa:
 
@@ -622,7 +692,7 @@ Exercício `code`:
 
 - Depois de um `f5` que não passa, a primeira linha de `#feedback` fica visível, e para cada check falhado `#feedback` contém o nome, a chamada (`result.call`) e o `detail`. Exemplo de uma linha: `is_valid_ipv4(' 1.2.3.4')` seguido de `esperado False, obtido True`.
 - O ecrã do exercício (em `#body`) diz que o que o código escreve com `print()` não é mostrado pelo jogo, e sugere experimentar o ficheiro no próprio terminal. O texto contém `print()`.
-- `f5` não bloqueia a interface. `runner.run_checks` (chamado através do módulo, `runner.run_checks(...)`) corre num worker do Textual em thread (`self.run_worker(..., thread=True)`), para os testes poderem esperar com `await app.workers.wait_for_complete()`. Enquanto corre: `checks_running == True`, o `#hint` contém `A correr`, outro `f5` é ignorado, e `escape`, `f2` e `f8` funcionam. Quando termina, já no ciclo de eventos: `checks_running = False` e segue-se o que a secção já descreve (`last_report`, feedback ou relatório). Se, entretanto, o jogador saiu do ecrã ou desse exercício (`escape`, `f8`), o resultado é deitado fora: nada é registado e nada rebenta.
+- `f5` não bloqueia a interface. `runner.run_checks` (chamado através do módulo, `runner.run_checks(...)`) corre num worker do Textual em thread (`self.run_worker(..., thread=True)`), para os testes poderem esperar com `await app.workers.wait_for_complete()`. Enquanto corre: `checks_running == True`, o `#hint` contém `A correr`, outro `f5` é ignorado, e `escape`, `f2` e `f8` funcionam. Quando termina, já no ciclo de eventos: `checks_running = False` e segue-se o que a secção já descreve (`last_report`, feedback ou relatório). Se, entretanto, o jogador saiu do ecrã ou desse exercício (`escape`, `f8`), o resultado é deitado fora: nada é registado e nada rebenta. **[v6]** Nesse caso, e ao sair do jogo, a execução é cancelada e o processo filho é terminado logo (bloco v6).
 - A suspensão para o editor (`f4`) é feita com `with self.app.suspend():` (os testes substituem `app.suspend` por um gestor de contexto vazio).
 
 Cartões, retoma e resultado:
@@ -667,9 +737,9 @@ Ficheiros `conteudo/mundo-01/nivel-NNN.toml`, ids `m01-nNNN`, `world = 1`, `NNN`
 | 4 | lesson | O teu primeiro script (aquecimento de código) | novo | Python (**[v5]**) | pelo menos 1 `code`, fácil |
 | 5 | zone_boss | Junta os níveis 1 a 4 | antigo 5, adaptado | Fundamental IT Skills | 8 a 12 exercícios, pelo menos 1 `code` |
 | 6 | lesson | Bits, bytes e unidades | antigo 3, primeira metade | Fundamental IT Skills | |
-| 7 | lesson | Hexadecimal | antigo 3, segunda metade | Fundamental IT Skills | `code` com a função `byte_to_hex` |
+| 7 | lesson | Hexadecimal | antigo 3, segunda metade | Fundamental IT Skills | **[v6]** `code` com a função `is_hex_text` (era `byte_to_hex`) |
 | 8 | lesson | Método de diagnóstico de problemas | antigo 6 | OS-Independent Troubleshooting | |
-| 9 | lesson | Diagnóstico na prática: que máquina é esta e o que está a correr | antigo 7, primeira metade | OS-Independent Troubleshooting | pelo menos 1 `mission` com `patterns` |
+| 9 | lesson | Diagnóstico na prática: que máquina é esta e o que está a correr | antigo 7, primeira metade | OS-Independent Troubleshooting | pelo menos 1 `mission` com `patterns`; **[v6]** `code` com a função `byte_to_hex` |
 | 10 | zone_boss | Junta os níveis 6 a 9 | novo (herda do antigo 5 as perguntas de unidades e hexadecimal e o `normalise_mac`) | Fundamental IT Skills | 8 a 12 exercícios, `code` com a função `normalise_mac` |
 | 11 | lesson | Diagnóstico na prática: logs e espaço em disco | antigo 7, segunda metade | OS-Independent Troubleshooting | pelo menos 1 `mission` com `patterns` |
 | 12 | lesson | Suites de produtividade e contas na cloud | antigo 8 | Understand Basics of Popular Suites | |
@@ -677,7 +747,7 @@ Ficheiros `conteudo/mundo-01/nivel-NNN.toml`, ids `m01-nNNN`, `world = 1`, `NNN`
 | 14 | lesson | Redes: DNS e testar a tua rede | antigo 9, segunda metade | Basics of Computer Networking | a missão de rede (ver abaixo) |
 | 15 | world_boss | Inventário e plano de diagnóstico do teu computador | antigo 10 | Fundamental IT Skills | |
 
-Porquê esta ordem: as duas lições de ligações ficam seguidas; o primeiro exercício `code` (nível 4) é trivial e serve para aprender o ciclo editor, F5, relatório; o boss 5 só pede código ao alcance de quem fez o nível 4; `byte_to_hex` vem no nível 7 e o `normalise_mac`, o exercício de código mais difícil até aí, passa para o boss 10, depois do hexadecimal; as lições de redes ficam com um exercício prático cada.
+Porquê esta ordem: as duas lições de ligações ficam seguidas; o primeiro exercício `code` (nível 4) é trivial e serve para aprender o ciclo editor, F5, relatório; o boss 5 só pede código ao alcance de quem fez o nível 4; `byte_to_hex` vem no nível 7 (**[v6]** passa para o nível 9, para o nível 7 ficar com um só exercício de código e caber em 10 a 15 minutos) e o `normalise_mac`, o exercício de código mais difícil até aí, passa para o boss 10, depois do hexadecimal; as lições de redes ficam com um exercício prático cada.
 
 ### 10.1 Regras gerais
 
@@ -700,9 +770,9 @@ Porquê esta ordem: as duas lições de ligações ficam seguidas; o primeiro ex
 - Nenhum argumento de nenhum check do Mundo 1 contém caracteres que não sejam ASCII (decisão do utilizador: os casos de classes de algarismos Unicode saem dos checks, porque nenhum cartão os ensina). A armadilha de `isdigit()` pode ser referida numa explicação, como curiosidade.
 - Nível 4 (aquecimento): pelo menos um `code`; cada `code` deste nível tem no máximo 8 checks (**[v5]**; eram 6) e pelo menos uma pista, e resolve-se com uma ou duas linhas (uma conta, ou um `if`). Um cartão explica como funcionam os exercícios de código no jogo (o ficheiro, F4, F5, o relatório, as pistas) e outro diz o que os exercícios de código do jogo assumem: Python básico (funções, `if`, ciclos, textos). As ligações do nível incluem o tutorial oficial, com um url começado por `https://docs.python.org/3/tutorial`.
 - Nível 5 (boss): o seu `code` usa só o que o nível 4 praticou e os temas dos níveis 1 a 3. Não pede hexadecimal nem unidades, que só vêm na zona 2.
-- Nível 7, `byte_to_hex`: além de casos como 0, 10, 16, 171 e 255, há checks com argumento único 222, 156, 71 e 35 (esperado `"de"`, `"9c"`, `"47"`, `"23"`), para todos os dígitos hexadecimais serem exercitados.
+- Nível 7 (**[v6]** agora nível 9), `byte_to_hex`: além de casos como 0, 10, 16, 171 e 255, há checks com argumento único 222, 156, 71 e 35 (esperado `"de"`, `"9c"`, `"47"`, `"23"`), para todos os dígitos hexadecimais serem exercitados.
 - Nível 10, `normalise_mac`, esperado `""` para os argumentos únicos: `"00:1a:2b:3c:4d:5e:6f"`, `"000:1a:2b:3c:4d:5e"`, `"0:01a:2b:3c:4d:5e"`, `"+a:1a:2b:3c:4d:5e"`, `""`, `"00:1a:2b:3c:4d: e"` (espaço dentro de um grupo) e `"00:1a:2b:3c:4d:5e\n"` (mudança de linha no fim). A primeira pista é uma pergunta que não nomeia métodos; os métodos (`lower`, `replace`, `split`) só são nomeados a partir da segunda.
-- Nível 13, `is_valid_ipv4`, esperado `false` para os argumentos únicos: `"1.2.3.4.5"`, `" 1.2.3.4"`, `"1_0.2.3.4"`, `"-1.2.3.4"`, `""`, `"1.2.3."`, `"1.2.3.4 "`, `"1.2.3.4\n"`, `"1.2.3.256"` e `"10.300.0.1"` (o intervalo 0 a 255 é verificado em todas as posições). O enunciado deixa de prometer a rejeição de algarismos de outros alfabetos e diz que os testes não os usam.
+- Nível 13, `is_valid_ipv4`, esperado `false` para os argumentos únicos: `"1.2.3.4.5"`, `" 1.2.3.4"`, `"1_0.2.3.4"`, `"-1.2.3.4"`, `""`, `"1.2.3."`, `"1.2.3.4 "`, `"1.2.3.4\n"`, `"1.2.3.256"` e `"10.300.0.1"` (o intervalo 0 a 255 é verificado em todas as posições). O enunciado deixa de prometer a rejeição de algarismos de outros alfabetos e diz que os testes não os usam. **[v6]** O enunciado é encurtado (no máximo 120 palavras e 4 exemplos, bloco v6); os checks não mudam.
 
 ### 10.3 Lições e missões concretas
 
@@ -719,6 +789,8 @@ Porquê esta ordem: as duas lições de ligações ficam seguidas; o primeiro ex
 - [v2] e [v3] As regras que referiam os níveis 3, 5, 7, 9 e 10 pela numeração antiga: substituídas pelas de cima.
 
 ## 11. Por fazer depois desta fase
+
+**[v6]** Feito na terceira ronda de correções e retirado das listas de baixo: as setas do mapa param nos níveis bloqueados; sair de um exercício ou do jogo termina o processo do código do jogador; o `byte_to_hex` passou do nível 7 para o nível 9 e o enunciado do `is_valid_ipv4` foi encurtado. Continua por fazer: medir a duração real dos níveis com um jogador (as estimativas vêm de contagens de palavras e de tipos de exercício); duração estimada por nível no mapa; os restantes pendentes de `docs/pendentes-fase2.md`.
 
 **[v4]** Feito nesta ronda e retirado das listas de baixo: confirmação antes de marcar o boss de mundo como entregue (quando o ficheiro não tem resposta); aviso antes de começar outro nível com uma sessão a meio. Continua por fazer, da ronda de correções: mostrar de facto o stdout do jogador (hoje o ecrã só avisa que não é mostrado); ver os cartões durante os exercícios; uma sessão a meio por nível; duração estimada no mapa; confirmar em máquinas reais a saída dos comandos de Windows e macOS das missões e os 26 endereços das ligações; ponteiros de uma linha para os temas do roadmap que o Mundo 1 não cobre (periféricos, fibra, redes móveis, bandas de WiFi, traceroute, LibreOffice, switches, LAN e WAN, topologias, TCP/IP, subnetting); variantes de resposta nos níveis 1 e 2, que não mudam por decisão do utilizador.
 

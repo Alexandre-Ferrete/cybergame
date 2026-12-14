@@ -12,18 +12,24 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
 from .model import Exercise
 
-STATUSES = ("passed", "failed", "timeout", "error")
+STATUSES = ("passed", "failed", "timeout", "error", "cancelled")
 
 # Tamanho máximo de cada repr e de cada texto de exceção mostrados ao jogador.
 REPR_LIMIT = 200
 # Nenhum detail nem message passa deste tamanho.
 _TEXT_LIMIT = 1000
+
+_CANCELLED = "A execução dos testes foi cancelada antes de terminar."
+# Intervalo entre verificações do cancelamento enquanto se espera pelo processo filho.
+_POLL_SECONDS = 0.05
 
 _UNFINISHED = "O programa terminou antes de os testes acabarem (por exemplo com os._exit)."
 
@@ -163,22 +169,35 @@ def editor_command(path: Path, environ: Mapping[str, str]) -> list[str] | None:
     return None
 
 
-def run_checks(path: Path, exercise: Exercise, python: str | None = None) -> RunReport:
-    """Corre os checks do exercício contra o ficheiro do jogador, num processo separado."""
+def run_checks(
+    path: Path,
+    exercise: Exercise,
+    python: str | None = None,
+    cancel: threading.Event | None = None,
+) -> RunReport:
+    """Corre os checks do exercício contra o ficheiro do jogador, num processo separado.
+
+    Se o evento cancel for posto (de outra thread), o processo filho é terminado e
+    o relatório tem status "cancelled".
+    """
     if exercise.type != "code":
         raise ValueError("só os exercícios code têm checks para correr")
+    if cancel is not None and cancel.is_set():
+        return _cancelled()
     try:
         if not path.is_file():
             return _error(f"O ficheiro {path} não existe.")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             # Lido dentro do bloco: a pasta temporária é apagada à saída, seja qual for o resultado.
-            return _run_in_folder(Path(folder), path, exercise, python or sys.executable)
+            return _run_in_folder(Path(folder), path, exercise, python or sys.executable, cancel)
     except OSError as exc:
         # O ambiente falhou (pasta temporária ou ficheiro do pedido): o jogo não pode rebentar.
         return _error(f"Não foi possível preparar os testes ({type(exc).__name__}: {exc}).")
 
 
-def _run_in_folder(folder: Path, path: Path, exercise: Exercise, python: str) -> RunReport:
+def _run_in_folder(
+    folder: Path, path: Path, exercise: Exercise, python: str, cancel: threading.Event | None
+) -> RunReport:
     """Escreve o pedido na pasta temporária, corre o processo filho e lê o resultado."""
     request_path = folder / "pedido.pickle"
     result_path = folder / "resultado.json"
@@ -193,24 +212,24 @@ def _run_in_folder(folder: Path, path: Path, exercise: Exercise, python: str) ->
     command = [python, "-I", "-X", "utf8", "-c", _CHILD,
                str(path), str(request_path), str(result_path), str(REPR_LIMIT)]
     try:
-        subprocess.run(
+        process = subprocess.Popen(
             command,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
-            timeout=exercise.timeout,
-            check=False,
         )
-    except subprocess.TimeoutExpired:
-        # subprocess.run já terminou o processo filho antes de levantar a exceção.
+    except OSError as exc:
+        return _error(f"Não foi possível correr o Python ({type(exc).__name__}: {exc}).")
+    outcome = _wait(process, exercise.timeout, cancel)
+    if outcome == "cancelled":
+        return _cancelled()
+    if outcome == "timeout":
         return RunReport(
             "timeout",
             (),
             f"O teu código demorou mais de {exercise.timeout:g} segundos e foi interrompido. "
             "Verifica se há algum ciclo que nunca termina.",
         )
-    except OSError as exc:
-        return _error(f"Não foi possível correr o Python ({type(exc).__name__}: {exc}).")
     return read_report(result_path, exercise)
 
 
@@ -224,6 +243,34 @@ def read_report(result_path: Path, exercise: Exercise) -> RunReport:
         return _report(exercise, _read_result(result_path))
     except RecursionError:
         return _error(_UNFINISHED)
+
+
+def _wait(process: subprocess.Popen, timeout: float, cancel: threading.Event | None) -> str:
+    """Espera pelo processo filho; devolve "done", "timeout" ou "cancelled".
+
+    Nos dois últimos casos o filho é terminado à força (kill). Em todos os casos o
+    processo já foi recolhido quando a função regressa.
+    """
+    deadline = time.monotonic() + timeout
+    try:
+        while True:
+            try:
+                process.wait(timeout=_POLL_SECONDS)
+                return "done"
+            except subprocess.TimeoutExpired:
+                pass
+            if cancel is not None and cancel.is_set():
+                return "cancelled"
+            if time.monotonic() >= deadline:
+                return "timeout"
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+
+
+def _cancelled() -> RunReport:
+    return RunReport("cancelled", (), _CANCELLED)
 
 
 def _error(message: str) -> RunReport:
