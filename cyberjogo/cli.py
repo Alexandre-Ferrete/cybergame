@@ -1,6 +1,7 @@
 """Argumentos da linha de comandos e arranque do jogo."""
 
 import argparse
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -21,6 +22,23 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def state_problem(path: Path) -> str | None:
+    """Diz porque é que o ficheiro de estado não pode ser usado, ou None se puder.
+
+    Pode criar a pasta do ficheiro; não cria, não renomeia nem apaga mais nada.
+    """
+    if path.is_dir():
+        return f"{path} é uma pasta. Indica o caminho de um ficheiro, por exemplo {path / 'progresso.json'}."
+    folder = path.parent
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return f"não foi possível criar a pasta {folder}."
+    if not os.access(folder, os.W_OK | os.X_OK):
+        return f"a pasta {folder} não permite escrita."
+    return None
+
+
 def run(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
@@ -32,6 +50,10 @@ def run(argv: list[str] | None = None) -> int:
         print(f"Conteúdo válido: {len(levels)} níveis.")
         return 0
 
+    problem = state_problem(args.estado)
+    if problem is not None:
+        print(f"Erro no estado: {problem}", file=sys.stderr)
+        return 2
     state, warning = progress.load(args.estado, datetime.now())
 
     from .ui.app import GameApp  # só aqui, para --validar não precisar do Textual

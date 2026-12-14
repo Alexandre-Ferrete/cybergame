@@ -1,0 +1,177 @@
+id = "m01-n003"
+world = 1
+number = 3
+title = "Bits, bytes e hexadecimal"
+kind = "lesson"
+roadmap = "Fundamental IT Skills"
+reference = """
+1 byte = 8 bits = 256 valores (0 a 255). Com n bits há 2 elevado a n valores.
+kB, MB, GB: potências de 1000. KiB, MiB, GiB: potências de 1024.
+Velocidades de rede vêm em bits por segundo: divide por 8 para ter bytes.
+1 dígito hexadecimal = 4 bits. 1 byte = 2 dígitos hexadecimais (00 a ff). O prefixo 0x indica hexadecimal.
+Binário: num grupo de 4 bits as posições valem 8, 4, 2 e 1 (1010 = 8 + 2 = 10 = a). Hexadecimal: o dígito da esquerda vale 16 vezes mais (0x2a = 2 x 16 + 10 = 42).
+MAC address: 6 bytes = 12 dígitos hexadecimais. Hash SHA-256: 256 bits = 64 dígitos hexadecimais.
+"""
+
+[[links]]
+label = "Hexadecimal (Wikipedia)"
+url = "https://en.wikipedia.org/wiki/Hexadecimal"
+
+[[links]]
+label = "Binary prefix: kB e KiB (Wikipedia)"
+url = "https://en.wikipedia.org/wiki/Binary_prefix"
+
+[[links]]
+label = "Hex dump (Wikipedia)"
+url = "https://en.wikipedia.org/wiki/Hex_dump"
+
+[[links]]
+label = "Vídeo: Representing Numbers and Letters with Binary (Crash Course Computer Science)"
+url = "https://www.youtube.com/watch?v=1GSjbWt0c9M"
+
+[[cards]]
+title = "Bits e bytes"
+text = """
+Este nível é um pré-requisito acrescentado pelo jogo: o roadmap não o lista, mas os níveis seguintes precisam dele.
+
+Um bit é a unidade mais pequena de informação: vale 0 ou 1.
+
+Um byte são 8 bits. Com 8 bits há 256 combinações possíveis, por isso um byte guarda um valor de 0 a 255.
+
+A regra geral: com n bits há 2 elevado a n valores diferentes. Cada bit a mais duplica o número de possibilidades.
+
+Em segurança, isto explica porque é que o tamanho de uma chave importa: cada bit que se acrescenta a uma chave duplica o número de chaves que um atacante teria de experimentar.
+"""
+
+[[cards]]
+title = "Unidades: kB, MB, GB e KiB, MiB, GiB"
+text = """
+Há duas famílias de unidades, e confundem-se muitas vezes.
+
+As decimais usam potências de 1000: 1 kB = 1000 bytes, 1 MB = 1 000 000 bytes, 1 GB = 1 000 000 000 bytes.
+
+As binárias usam potências de 1024: 1 KiB = 1024 bytes, 1 MiB = 1024 KiB, 1 GiB = 1024 MiB.
+
+Os fabricantes de discos usam as decimais. O Windows conta em binárias mas escreve "GB": um disco de 500 GB aparece com cerca de 465 "GB".
+
+As velocidades de rede medem-se em bits por segundo: 100 Mbit/s são no máximo 12,5 MB por segundo (100 a dividir por 8). Trocar bits por bytes dá um erro de 8 vezes.
+"""
+
+[[cards]]
+title = "Binário e hexadecimal: o valor de cada posição"
+text = """
+No binário (base 2) cada posição vale o dobro da que está à sua direita. Num grupo de 4 bits as posições valem 8, 4, 2 e 1, e somas as que têm um 1: 1010 = 8 + 2 = 10.
+
+O hexadecimal (base 16) tem 16 dígitos: 0 a 9 e depois a, b, c, d, e, f, que valem 10 a 15. Um dígito corresponde a 4 bits: 1010 vale 10, que é o dígito a.
+
+Por isso um byte cabe em 2 dígitos, de 00 a ff, e converte-se grupo a grupo: 1010 0111 é a7.
+
+Num número de 2 dígitos, o da esquerda vale 16 vezes mais: 0x1f = 1 x 16 + 15 = 31. O prefixo 0x indica hexadecimal.
+"""
+
+[[cards]]
+title = "Onde vais ler hex"
+text = """
+Quem trabalha em segurança lê hex todos os dias.
+
+Um MAC address são 6 bytes, escritos como 6 pares de dígitos hexadecimais, por exemplo 00:1a:2b:3c:4d:5e.
+
+Um hash é uma espécie de impressão digital de um ficheiro, com tamanho fixo. Um hash SHA-256 tem sempre 256 bits, ou seja, 64 dígitos hexadecimais.
+
+Um hexdump mostra o conteúdo de um ficheiro byte a byte, em hexadecimal. Serve para ver o que lá está de facto, e não o que o nome do ficheiro diz.
+"""
+
+[[exercises]]
+type = "choice"
+prompt = "Quantos valores diferentes cabem num byte?"
+options = ["8", "255", "256", "1024"]
+answer = 2
+explanation = "Um byte tem 8 bits, e 2 elevado a 8 dá 256 valores: de 0 a 255. O maior valor é 255, mas contando o zero são 256."
+
+[[exercises]]
+type = "truefalse"
+prompt = "1 KiB tem mais bytes do que 1 kB."
+answer = true
+explanation = "1 KiB são 1024 bytes e 1 kB são 1000 bytes. A diferença cresce com o tamanho: 1 GiB já tem cerca de 7% mais bytes do que 1 GB."
+
+[[exercises]]
+type = "short"
+prompt = "Quanto vale 0x2a em decimal?"
+answers = ["42"]
+explanation = "O dígito 2 está na posição das dezasseis: 2 x 16 = 32. O dígito a vale 10. 32 + 10 = 42."
+
+[[exercises]]
+type = "short"
+prompt = "Um byte escreve-se 0011 1100 em binário. Como se escreve em hexadecimal? (dois dígitos)"
+answers = ["3c", "0x3c"]
+explanation = "Converte-se grupo a grupo, com as posições a valer 8, 4, 2 e 1. 0011 = 2 + 1 = 3. 1100 = 8 + 4 = 12, que é o dígito c. O byte é 3c."
+
+[[exercises]]
+type = "choice"
+prompt = "Um hash SHA-256 tem 256 bits. Quantos dígitos hexadecimais tem quando o vês escrito?"
+options = ["32", "64", "128", "256"]
+answer = 1
+explanation = "Cada dígito hexadecimal representa 4 bits, e 256 a dividir por 4 dá 64. Se um SHA-256 te aparecer com outro comprimento, falta-lhe ou sobra-lhe alguma coisa."
+
+[[exercises]]
+type = "order"
+prompt = "Ordena do mais pequeno para o maior."
+items = ["1 bit", "1 byte", "1 kB", "1 KiB", "1 MB"]
+explanation = "1 byte são 8 bits, 1 kB são 1000 bytes, 1 KiB são 1024 bytes e 1 MB são 1 000 000 bytes."
+
+[[exercises]]
+type = "choice"
+prompt = "A tua ligação à internet é de 100 Mbit/s. No melhor dos casos, quantos megabytes (MB) descarregas por segundo?"
+options = ["100 MB", "12,5 MB", "800 MB", "1,25 MB"]
+answer = 1
+explanation = "Um byte são 8 bits: 100 a dividir por 8 dá 12,5 MB por segundo. As velocidades de rede vêm em bits, os tamanhos dos ficheiros em bytes."
+
+[[exercises]]
+type = "code"
+prompt = """
+Implementa byte_to_hex(value), que recebe um inteiro de 0 a 255 e devolve um texto com exatamente dois dígitos hexadecimais, em minúsculas e sem o prefixo 0x.
+
+Exemplos: byte_to_hex(10) devolve "0a" e byte_to_hex(255) devolve "ff".
+
+É assim que cada byte aparece num MAC address ou num hexdump.
+
+Precisas só de Python básico: divisão inteira (//), resto (%) e indexar um texto.
+"""
+function = "byte_to_hex"
+starter = """
+def byte_to_hex(value):
+    # value é um inteiro de 0 a 255
+    # devolve um texto com dois dígitos hexadecimais, por exemplo "0a"
+    pass
+"""
+hints = [
+  "Um byte tem dois dígitos hexadecimais. Trata de cada um em separado: primeiro o da esquerda, depois o da direita.",
+  "Quantas vezes cabe 16 no valor? E o que sobra?",
+  "Já tens dois números de 0 a 15. Como transformas cada um no dígito certo, sabendo que 10 é a e 15 é f?",
+]
+explanation = "O primeiro dígito diz quantas vezes cabe 16 no valor e o segundo é o que sobra. O Python também faz isto sozinho com format(value, \"02x\"): o x pede hexadecimal e o 02 pede dois dígitos com zero à esquerda."
+
+[[exercises.checks]]
+name = "Zero dá 00"
+args = [0]
+expected = "00"
+
+[[exercises.checks]]
+name = "Valor abaixo de 16 leva zero à esquerda"
+args = [10]
+expected = "0a"
+
+[[exercises.checks]]
+name = "16 dá 10"
+args = [16]
+expected = "10"
+
+[[exercises.checks]]
+name = "Letras em minúsculas"
+args = [171]
+expected = "ab"
+
+[[exercises.checks]]
+name = "Valor máximo de um byte"
+args = [255]
+expected = "ff"

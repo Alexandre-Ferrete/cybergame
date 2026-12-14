@@ -1,4 +1,8 @@
-"""Interface em Textual: mapa de níveis e ecrã de lição."""
+"""Interface em Textual: aplicação, mapa de níveis, inventário e objetivo semanal.
+
+Aqui não há regras do jogo: os ecrãs só leem o estado e chamam os módulos
+`progress`, `rewards`, `weekly` e `workspace`.
+"""
 
 import random
 from datetime import datetime
@@ -9,24 +13,187 @@ from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import VerticalScroll
 from textual.screen import Screen
-from textual.widgets import Footer, Header, Input, OptionList, Static
+from textual.widgets import Footer, Header, OptionList, Static
 from textual.widgets.option_list import Option
 
-from .. import grading, progress
-from ..model import Level
+from .. import progress, rewards, weekly, workspace
+from ..model import WORLD_NAMES, Level, zone_number
+from .lesson import LessonScreen, stars_text
+from .worldboss import WorldBossScreen
+
+__all__ = [
+    "GameApp", "InventoryScreen", "LessonScreen", "MapScreen", "WeeklyScreen", "WorldBossScreen", "stars_text",
+]
 
 KIND_LABEL = {"lesson": "Lição", "zone_boss": "Boss", "world_boss": "Boss de mundo"}
-MAX_STARS = 3
+WEEK_STATUS_LABEL = {
+    "met": "cumprida",
+    "frozen": "protegida por um congelamento",
+    "paused": "em pausa",
+    "missed": "falhada",
+    "repaired": "reparada",
+}
+HISTORY_SHOWN = 4
 
 
-def stars_text(count: int) -> str:
-    return "★" * count + "☆" * (MAX_STARS - count)
+def levels_word(count: int) -> str:
+    """'nível' quando é só um, 'níveis' nos outros casos (11 e 21 também são plural)."""
+    return "nível" if count == 1 else "níveis"
 
+
+def find_level(levels: list[Level], level_id: str) -> Level | None:
+    return next((level for level in levels if level.id == level_id), None)
+
+
+def owned_levels(levels: list[Level], ids: list, kind: str) -> list[Level]:
+    """Níveis do inventário que existem no conteúdo e são do tipo certo; o resto é ignorado."""
+    found = (find_level(levels, level_id) for level_id in ids)
+    return [level for level in found if level is not None and level.kind == kind]
+
+
+# --- textos dos ecrãs ---------------------------------------------------------
+
+def summary_text(levels: list[Level], state: dict, warning: str | None) -> str:
+    """Resumo no topo do mapa: patente, XP, níveis, semana, título e aviso."""
+    xp = state["xp"]
+    following = rewards.next_rank(xp)
+    if following is None:
+        missing = "patente máxima"
+    else:
+        missing = f"faltam {following[1] - xp} XP para {following[0]}"
+    done = sum(progress.is_passed(state, level.id) for level in levels)
+    week = weekly.status(state["weekly"])
+
+    week_line = (
+        f"Semana: {week['done']}/{week['goal']}  ·  Congelamentos: {week['freezes']}"
+        f"  ·  Semanas ativas: {week['active_weeks']}"
+    )
+    if week["paused"]:
+        week_line += "  ·  Pausa"
+    lines = [
+        f"{rewards.rank(xp)}  ·  XP: {xp} ({missing})  ·  Níveis: {done}/{len(levels)}",
+        week_line,
+    ]
+    title_level = find_level(levels, state.get("active_title"))
+    if title_level is not None and title_level.boss is not None and title_level.boss.title:
+        lines.append(f"Título: {title_level.boss.title}")
+    if levels and done == len(levels):
+        lines.append("Concluíste todos os níveis disponíveis. O mundo seguinte ainda não está disponível.")
+    if warning:
+        lines.append(warning)
+    return "\n".join(lines)
+
+
+def level_status(levels: list[Level], state: dict, level: Level) -> str:
+    """Estado de um nível no mapa: estrelas, ✔, ▶ ou –."""
+    if progress.is_passed(state, level.id):
+        if level.kind == "lesson":
+            return stars_text(progress.best_stars(state, level.id))
+        return " ✔ "
+    if progress.is_unlocked(levels, state, level.id):
+        return " ▶ "
+    return " – "
+
+
+def level_line(levels: list[Level], state: dict, level: Level) -> str:
+    status = level_status(levels, state, level)
+    line = f"{level.number:>3} {status} {level.title} ({KIND_LABEL.get(level.kind, level.kind)})"
+    if progress.get_session(state, level) is not None:
+        line += "  ·  a meio"
+    return line
+
+
+def _section(title: str, entries: list[str]) -> list[str]:
+    return [title, *(entries or ["  (ainda nada)"]), ""]
+
+
+def title_line(title: str, active: bool) -> str:
+    """Linha de um título no inventário; só o ativo leva a marca."""
+    return f"  ★ {title}  (título ativo)" if active else f"    {title}"
+
+
+def inventory_text(levels: list[Level], state: dict, state_path: Path) -> str:
+    """Tudo o que o jogador já ganhou, por secções."""
+    inventory = state["inventory"]
+
+    cards = []
+    for level in owned_levels(levels, inventory["cards"], "lesson"):
+        cards.append(f"  Nível {level.number} · {level.title}")
+        cards += [f"      {line}" for line in level.reference.strip().splitlines()]
+
+    tools = []
+    for level in owned_levels(levels, inventory["tools"], "zone_boss"):
+        tools.append(f"  {level.boss.tool}")
+        tools.append(f"      Pasta: {workspace.tool_dir(state_path, level)}")
+
+    flags = [f"  {level.boss.flag}  (nível {level.number})"
+             for level in owned_levels(levels, inventory["flags"], "zone_boss")]
+    nodes = [f"  {level.boss.lab_node}"
+             for level in owned_levels(levels, inventory["lab_nodes"], "world_boss")]
+    titles = [title_line(level.boss.title, level.id == state.get("active_title"))
+              for level in owned_levels(levels, inventory["titles"], "world_boss")]
+
+    lines = (
+        _section("CARTÕES DE CONSULTA (um por lição concluída)", cards)
+        + _section("FERRAMENTAS (os teus scripts, ganhos nos bosses de zona)", tools)
+        + _section("FLAGS", flags)
+        + _section("LABORATÓRIO", nodes)
+        + _section("TÍTULOS", titles)
+    )
+    return "\n".join(lines).rstrip()
+
+
+def weekly_text(weekly_state: dict) -> str:
+    """Objetivo semanal, estado da semana aberta e as últimas semanas fechadas."""
+    week = weekly.status(weekly_state)
+    lines = [
+        f"Objetivo: {week['goal']} {levels_word(week['goal'])} por semana",
+        f"Feitos esta semana: {week['done']} de {week['goal']}"
+        + ("  (objetivo cumprido)" if week["met"] else ""),
+    ]
+    if week["repair_target"] is not None:
+        lines.append(
+            f"Reparação: a semana passada falhou. Com {week['repair_target']} "
+            f"{levels_word(week['repair_target'])} esta semana, "
+            "as semanas seguidas não se perdem."
+        )
+    lines += [
+        "",
+        f"Congelamentos: {week['freezes']} de {weekly.MAX_FREEZES}",
+        f"  Ganhas 1 a cada {weekly.WEEKS_PER_FREEZE} semanas cumpridas; cada um protege uma semana falhada.",
+        f"Semanas seguidas: {week['streak']}",
+        "  Só são contadas quando a semana fecha, à segunda-feira.",
+        f"Semanas ativas no total: {week['active_weeks']}",
+        "Pausa: ligada (as semanas em pausa não contam como falhadas)" if week["paused"] else "Pausa: desligada",
+        "",
+        "Falhar uma semana nunca retira XP nem o que já ganhaste.",
+    ]
+    history = weekly_state.get("history", [])[-HISTORY_SHOWN:]
+    if history:
+        lines += ["", "Últimas semanas:"]
+        lines += [
+            f"  {entry['week']}: {entry['levels_done']}/{entry['goal']}, "
+            f"{WEEK_STATUS_LABEL.get(entry['status'], entry['status'])}"
+            for entry in reversed(history)
+        ]
+    return "\n".join(lines)
+
+
+# --- ecrãs ----------------------------------------------------------------------
 
 class MapScreen(Screen):
-    """Lista de níveis, com o estado de cada um."""
+    """Mapa: mundos, zonas e níveis, com o estado de cada um."""
 
-    BINDINGS = [Binding("q", "app.quit", "Sair")]
+    BINDINGS = [
+        Binding("enter", "open", "Entrar", priority=True),
+        Binding("i", "inventory", "Inventário"),
+        Binding("s", "weekly", "Semana"),
+        Binding("q", "app.quit", "Sair"),
+    ]
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.summary = ""
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -42,227 +209,141 @@ class MapScreen(Screen):
 
     def refresh_map(self) -> None:
         app = self.app
-        done = sum(progress.is_passed(app.state, level.id) for level in app.levels)
-        summary = f"XP: {app.state['xp']}    Níveis concluídos: {done}/{len(app.levels)}"
-        if app.warning:
-            summary += f"\n{app.warning}"
-        self.query_one("#summary", Static).update(Text(summary))
+        app.roll_week()
+        self.summary = summary_text(app.levels, app.state, app.warning)
+        self.query_one("#summary", Static).update(Text(self.summary))
 
-        options, next_index = [], None
-        for index, level in enumerate(app.levels):
+        options, seen, target = [], set(), None
+
+        def add_header(option_id: str, label: str, style: str) -> None:
+            if option_id not in seen:  # um id repetido faria o OptionList rebentar
+                seen.add(option_id)
+                options.append(Option(Text(label, style=style), id=option_id, disabled=True))
+
+        for level in app.levels:
+            world_name = WORLD_NAMES.get(level.world, "")
+            world_label = f"Mundo {level.world} · {world_name}" if world_name else f"Mundo {level.world}"
+            add_header(f"world-{level.world}", world_label, "bold")
+            zone = zone_number(level.number)
+            add_header(f"zone-{zone}", f"Zona {zone}", "italic")
+
             unlocked = progress.is_unlocked(app.levels, app.state, level.id)
-            passed = progress.is_passed(app.state, level.id)
-            if passed:
-                status = stars_text(progress.best_stars(app.state, level.id))
-            elif unlocked:
-                status = " ▶ "
-            else:
-                status = " – "
-            if unlocked and not passed and next_index is None:
-                next_index = index
-            label = f"{level.number:>3}  {status}  Mundo {level.world} · {level.title}  ({KIND_LABEL[level.kind]})"
-            options.append(Option(Text(label), id=level.id, disabled=not unlocked))
+            if target is None and unlocked and not progress.is_passed(app.state, level.id):
+                target = level.id
+            line = level_line(app.levels, app.state, level)
+            options.append(Option(Text(line), id=level.id, disabled=not unlocked))
 
         levels = self.query_one("#levels", OptionList)
         levels.clear_options()
         levels.add_options(options)
-        levels.highlighted = next_index if next_index is not None else 0
+        if app.levels:
+            levels.highlighted = levels.get_option_index(target or app.levels[0].id)
         levels.focus()
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        level = next(lv for lv in self.app.levels if lv.id == event.option.id)
-        self.app.push_screen(LessonScreen(level))
+        level = find_level(self.app.levels, event.option.id)
+        if level is None:
+            return
+        screen = WorldBossScreen(level) if level.kind == "world_boss" else LessonScreen(level)
+        self.app.push_screen(screen)
+
+    def action_open(self) -> None:
+        """Abre o nível realçado. Está no ecrã, e não só na lista, para a tecla aparecer no rodapé."""
+        self.query_one("#levels", OptionList).action_select()
+
+    def action_inventory(self) -> None:
+        self.app.push_screen(InventoryScreen())
+
+    def action_weekly(self) -> None:
+        self.app.push_screen(WeeklyScreen())
 
 
-class LessonScreen(Screen):
-    """Uma lição: cartões de teoria, exercícios e resultado."""
+class InventoryScreen(Screen):
+    """O que o jogador já ganhou: cartões, ferramentas, flags, laboratório e títulos."""
 
-    BINDINGS = [
-        Binding("enter", "advance", "Continuar"),
-        Binding("escape", "leave", "Sair da lição"),
-    ]
+    BINDINGS = [Binding("escape", "back", "Voltar ao mapa")]
 
-    def __init__(self, level: Level) -> None:
+    def __init__(self) -> None:
         super().__init__()
-        self.level = level
-        self.phase = "card"
-        self.card_index = 0
-        self.queue = list(range(len(level.exercises)))  # índices por responder
-        self.missed: set[int] = set()                   # falhados pelo menos uma vez
-        self.shown_items: tuple[str, ...] = ()          # itens baralhados (tipo order)
+        self.text = ""
 
     def compose(self) -> ComposeResult:
         yield Header()
-        yield Static(id="where")
-        with VerticalScroll(id="scroll"):
-            yield Static(id="title", markup=False)
-            yield Static(id="body", markup=False)
-            yield Static(id="feedback")
-        yield OptionList(id="options")
-        yield Input(id="answer")
-        yield Static(id="hint")
+        yield Static("Inventário  ·  setas para percorrer", classes="heading")
+        with VerticalScroll(id="inventory-scroll"):
+            yield Static(id="inventory", markup=False)
         yield Footer()
 
     def on_mount(self) -> None:
-        if self.level.cards:
-            self.show_card()
-        else:
-            self.show_question()
+        app = self.app
+        self.text = inventory_text(app.levels, app.state, app.state_path)
+        self.query_one("#inventory", Static).update(Text(self.text))
+        self.query_one("#inventory-scroll").focus()
 
-    # --- apresentação -----------------------------------------------------
-
-    def _set(self, where: str, title: str, body: str, hint: str) -> None:
-        self.query_one("#where", Static).update(Text(f"Nível {self.level.number} · {self.level.title} · {where}"))
-        self.query_one("#title", Static).update(title)
-        self.query_one("#body", Static).update(body)
-        self.query_one("#hint", Static).update(Text(hint))
-        self.query_one("#feedback", Static).update("")
-        self.query_one("#options", OptionList).display = False
-        self.query_one("#answer", Input).display = False
-        self.set_focus(None)
-
-    def show_card(self) -> None:
-        card = self.level.cards[self.card_index]
-        self.phase = "card"
-        self._set(
-            f"Teoria {self.card_index + 1}/{len(self.level.cards)}",
-            card.title,
-            card.text.strip(),
-            "Enter para continuar",
-        )
-
-    def show_question(self) -> None:
-        exercise = self.level.exercises[self.queue[0]]
-        self.phase = "question"
-        where = f"Exercícios por resolver: {len(self.queue)}"
-        options = self.query_one("#options", OptionList)
-        answer = self.query_one("#answer", Input)
-
-        if exercise.type in ("choice", "truefalse"):
-            self._set(where, exercise.prompt, "", "Setas para escolher, Enter para responder")
-            labels = exercise.options if exercise.type == "choice" else ("Verdadeiro", "Falso")
-            options.clear_options()
-            options.add_options([Option(Text(label)) for label in labels])
-            options.highlighted = 0
-            options.display = True
-            options.focus()
-            return
-
-        if exercise.type == "order":
-            shown = list(exercise.items)
-            while tuple(shown) == exercise.items:
-                random.shuffle(shown)
-            self.shown_items = tuple(shown)
-            body = "\n".join(f"{n}. {item}" for n, item in enumerate(shown, start=1))
-            self._set(where, exercise.prompt, body, "Escreve os números pela ordem certa e carrega em Enter")
-            answer.placeholder = "por exemplo: 2 1 3"
-        else:
-            self._set(where, exercise.prompt, "", "Escreve a resposta e carrega em Enter")
-            answer.placeholder = "a tua resposta"
-        answer.value = ""
-        answer.display = True
-        answer.focus()
-
-    # --- respostas --------------------------------------------------------
-
-    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        if self.phase != "question":
-            return
-        exercise = self.level.exercises[self.queue[0]]
-        given = event.option_index if exercise.type == "choice" else event.option_index == 0
-        self.resolve(grading.grade(exercise, given))
-
-    def on_input_submitted(self, event: Input.Submitted) -> None:
-        if self.phase != "question" or not event.value.strip():
-            return
-        exercise = self.level.exercises[self.queue[0]]
-        if exercise.type == "order":
-            given = grading.parse_order(event.value, self.shown_items)
-            if given is None:
-                count = len(self.shown_items)
-                self.query_one("#hint", Static).update(
-                    Text(f"Usa cada número de 1 a {count} uma só vez, separados por espaços.")
-                )
-                return
-        else:
-            given = event.value
-        self.resolve(grading.grade(exercise, given))
-
-    def resolve(self, correct: bool) -> None:
-        index = self.queue.pop(0)
-        exercise = self.level.exercises[index]
-        message = Text()
-        if correct:
-            message.append("Certo.", style="bold green")
-        else:
-            self.missed.add(index)
-            self.queue.append(index)  # volta a aparecer no fim
-            message.append("Errado. ", style="bold red")
-            message.append(f"Resposta certa: {grading.correct_answer_text(exercise)}")
-        if exercise.explanation:
-            message.append(f"\n{exercise.explanation.strip()}")
-
-        self.phase = "feedback"
-        self.query_one("#options", OptionList).display = False
-        self.query_one("#answer", Input).display = False
-        self.set_focus(None)
-        self.query_one("#feedback", Static).update(message)
-        self.query_one("#hint", Static).update(Text("Enter para continuar"))
-
-    # --- progressão -------------------------------------------------------
-
-    def action_advance(self) -> None:
-        if self.phase == "card":
-            self.card_index += 1
-            if self.card_index < len(self.level.cards):
-                self.show_card()
-            else:
-                self.show_question()
-        elif self.phase == "feedback":
-            if self.queue:
-                self.show_question()
-            else:
-                self.finish()
-        elif self.phase == "done":
-            self.dismiss()
-
-    def action_leave(self) -> None:
+    def action_back(self) -> None:
         self.dismiss()
 
-    def finish(self) -> None:
-        total = len(self.level.exercises)
-        first_try = total - len(self.missed)
-        score = grading.ratio(first_try, total)
-        earned = grading.stars(score)
-        gained = progress.record_result(self.app.state, self.level.id, score, earned, datetime.now())
+
+class WeeklyScreen(Screen):
+    """Objetivo semanal: ver o estado, mudar o objetivo e ligar ou desligar a pausa."""
+
+    BINDINGS = [
+        Binding("a", "change_goal(1)", "Objetivo +1"),
+        Binding("d", "change_goal(-1)", "Objetivo -1"),
+        Binding("p", "toggle_pause", "Pausa"),
+        Binding("escape", "back", "Voltar ao mapa"),
+    ]
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.text = ""
+
+    def compose(self) -> ComposeResult:
+        yield Header()
+        yield Static("Objetivo semanal  ·  a semana vai de segunda-feira a domingo", classes="heading")
+        with VerticalScroll(id="weekly-scroll"):
+            yield Static(id="weekly", markup=False)
+        yield Footer()
+
+    def on_mount(self) -> None:
+        self.app.roll_week()
+        self.refresh_text()
+
+    def refresh_text(self) -> None:
+        self.text = weekly_text(self.app.state["weekly"])
+        self.query_one("#weekly", Static).update(Text(self.text))
+
+    def _changed(self) -> None:
+        """Cada alteração é gravada de imediato."""
         progress.save(self.app.state_path, self.app.state)
+        self.refresh_text()
 
-        lines = [f"Acertaste {first_try} de {total} à primeira ({score:.0%}).", ""]
-        if earned:
-            lines.append(f"Nível concluído: {stars_text(earned)}   XP ganho: {gained}")
-            if earned < 2:
-                lines.append(f"Com {grading.TWO_STAR_RATIO:.0%} ou mais ganhas a segunda estrela.")
-        else:
-            lines.append(f"Precisas de {grading.PASS_RATIO:.0%} para passar. Revê a teoria e tenta de novo.")
-        if self.level.links:
-            lines += ["", f"Para aprofundar ({self.level.roadmap}, roadmap.sh):"]
-            lines += [f"  {link.label}: {link.url}" for link in self.level.links]
+    def action_change_goal(self, step: int) -> None:
+        weekly_state = self.app.state["weekly"]
+        goal = weekly_state["goal"] + step
+        if not weekly.MIN_GOAL <= goal <= weekly.MAX_GOAL:
+            return
+        weekly.set_goal(weekly_state, goal)
+        self._changed()
 
-        self.phase = "done"
-        self._set("Resultado", "Fim da lição", "\n".join(lines), "Enter para voltar ao mapa")
+    def action_toggle_pause(self) -> None:
+        weekly_state = self.app.state["weekly"]
+        weekly.set_paused(weekly_state, not weekly_state["paused"], self.app.clock().date())
+        self._changed()
+
+    def action_back(self) -> None:
+        self.dismiss()
 
 
 class GameApp(App):
     TITLE = "Cyberjogo"
     CSS = """
-    #summary, #where, #hint { padding: 0 2; color: $text-muted; }
-    #scroll { padding: 1 2; height: 1fr; }
-    #title { text-style: bold; margin-bottom: 1; }
-    #feedback { margin-top: 1; }
-    #levels { height: 1fr; margin: 1 2; }
-    #options { height: auto; max-height: 10; margin: 0 2; }
-    #answer { margin: 0 2; }
+    #summary { padding: 0 2; color: $text-muted; height: auto; }
+    #levels { height: 1fr; margin: 1 1 0 1; border: none; }
+    .heading { padding: 0 2; text-style: bold; }
+    #inventory-scroll, #weekly-scroll { padding: 1 2; height: 1fr; }
     """
+    ENABLE_COMMAND_PALETTE = False  # a paleta de comandos do Textual está em inglês
 
     def __init__(self, levels: list[Level], state: dict, state_path: Path, warning: str | None = None) -> None:
         super().__init__()
@@ -270,6 +351,18 @@ class GameApp(App):
         self.state = state
         self.state_path = state_path
         self.warning = warning
+        self.clock = datetime.now  # todos os ecrãs obtêm a hora por aqui
+        self.rng = random.Random()  # baralha as opções das lições; sem semente fixa
+
+    def action_help_quit(self) -> None:
+        """Ctrl+C não fecha o jogo: em vez do aviso em inglês do Textual, diz como sair."""
+        self.notify("Para sair do jogo: Ctrl+Q em qualquer ecrã, ou q no mapa.", title="Sair")
+
+    def roll_week(self) -> None:
+        """Fecha as semanas que já passaram; só grava se alguma tiver sido fechada."""
+        if weekly.roll(self.state["weekly"], self.clock().date()):
+            progress.save(self.state_path, self.state)
 
     def on_mount(self) -> None:
+        self.roll_week()
         self.push_screen(MapScreen())

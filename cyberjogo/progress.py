@@ -2,13 +2,20 @@
 
 import json
 import os
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
+from . import rewards, weekly
 from .model import Level
 
-SCHEMA_VERSION = 1
-XP_PER_STAR = 10
+SCHEMA_VERSION = 2
+XP_PER_STAR = rewards.LESSON_STAR_XP
+
+_INVENTORY_KEYS = ("cards", "tools", "flags", "lab_nodes", "titles")
+_WEEKLY_COUNTERS = ("freezes", "streak", "since_freeze", "active_weeks")
+_WEEKLY_FLAGS = ("paused", "pause_mark", "repair")
+_WORLD_BOSS_KEYS = ("delivered_at", "path", "grade", "note")
+_HISTORY_STATUSES = ("met", "frozen", "paused", "missed", "repaired")
 
 
 def new_state(now: datetime) -> dict:
@@ -17,6 +24,11 @@ def new_state(now: datetime) -> dict:
         "created_at": now.isoformat(timespec="seconds"),
         "xp": 0,
         "levels": {},
+        "world_bosses": {},
+        "inventory": {key: [] for key in _INVENTORY_KEYS},
+        "active_title": None,
+        "weekly": weekly.new_weekly(now.date()),
+        "session": None,
         "ledger": [],
     }
 
@@ -26,7 +38,8 @@ def best_stars(state: dict, level_id: str) -> int:
 
 
 def is_passed(state: dict, level_id: str) -> bool:
-    return best_stars(state, level_id) >= 1
+    """Um nível está concluído quando tem data da primeira passagem."""
+    return state["levels"].get(level_id, {}).get("first_passed_at") is not None
 
 
 def is_unlocked(levels: list[Level], state: dict, level_id: str) -> bool:
@@ -38,53 +51,202 @@ def is_unlocked(levels: list[Level], state: dict, level_id: str) -> bool:
 
 
 def record_result(state: dict, level_id: str, score: float, earned_stars: int, now: datetime) -> int:
-    """Regista uma tentativa e devolve o XP ganho.
+    """Mantida por compatibilidade com a fase 1: regista uma lição e devolve o XP ganho."""
+    return rewards.record_lesson(state, level_id, score, earned_stars, now)["xp"]
 
-    Só paga a diferença para o melhor resultado guardado: repetir um nível
-    já dominado dá 0.
-    """
-    stamp = now.isoformat(timespec="seconds")
-    entry = state["levels"].setdefault(
-        level_id,
-        {"best_stars": 0, "best_score": 0.0, "attempts": 0, "first_passed_at": None, "last_played_at": None},
+
+def save_session(state: dict, level_id: str, queue: list[int], missed: list[int], now: datetime) -> None:
+    """Guarda a lição a meio. Só há uma sessão: substitui a anterior."""
+    state["session"] = {
+        "level_id": level_id,
+        "queue": list(queue),
+        "missed": sorted(missed),
+        "saved_at": now.isoformat(timespec="seconds"),
+    }
+
+
+def _is_index_list(value, size: int) -> bool:
+    """Lista de índices inteiros (não bool), dentro do nível e sem repetições."""
+    return (
+        isinstance(value, list)
+        and all(isinstance(item, int) and not isinstance(item, bool) and 0 <= item < size for item in value)
+        and len(set(value)) == len(value)
     )
-    gained = max(0, earned_stars - entry["best_stars"]) * XP_PER_STAR
-    entry["attempts"] += 1
-    entry["last_played_at"] = stamp
-    entry["best_score"] = max(entry["best_score"], round(score, 4))
-    if earned_stars >= 1 and entry["first_passed_at"] is None:
-        entry["first_passed_at"] = stamp
-    entry["best_stars"] = max(entry["best_stars"], earned_stars)
-    if gained:
-        state["xp"] += gained
-        state["ledger"].append({"ts": stamp, "event": "level", "ref": level_id, "xp_delta": gained})
-    return gained
 
 
-def _is_valid(state) -> bool:
+def get_session(state: dict, level: Level) -> dict | None:
+    """Devolve a sessão guardada só se servir para este nível. Não altera o estado."""
+    session = state.get("session")
+    if not isinstance(session, dict) or session.get("level_id") != level.id:
+        return None
+    size = len(level.exercises)
+    if not _is_index_list(session.get("queue"), size) or not _is_index_list(session.get("missed"), size):
+        return None
+    return session
+
+
+def clear_session(state: dict) -> None:
+    state["session"] = None
+
+
+def _is_int(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_text_list(value) -> bool:
+    return isinstance(value, list) and all(isinstance(item, str) for item in value)
+
+
+def _is_number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _is_valid_level_entry(entry) -> bool:
+    """Um nível guardado: tudo o que rewards.record_lesson e a interface leem."""
+    return (
+        isinstance(entry, dict)
+        and _is_int(entry.get("best_stars"))
+        and 0 <= entry["best_stars"] <= 3
+        and _is_int(entry.get("attempts"))
+        and entry["attempts"] >= 0
+        and _is_number(entry.get("best_score"))
+        and 0 <= entry["best_score"] <= 1
+        and (entry.get("first_passed_at") is None or isinstance(entry.get("first_passed_at"), str))
+        and "last_played_at" in entry
+        and (entry["last_played_at"] is None or isinstance(entry["last_played_at"], str))
+    )
+
+
+def _is_valid_world_boss_entry(entry) -> bool:
+    return isinstance(entry, dict) and all(isinstance(entry.get(key), str) for key in _WORLD_BOSS_KEYS)
+
+
+def _is_valid_history_entry(entry) -> bool:
+    """Uma semana fechada, como weekly.roll a escreve e o ecrã semanal a lê."""
+    return (
+        isinstance(entry, dict)
+        and _is_iso_date(entry.get("week"))
+        and _is_int(entry.get("levels_done"))
+        and entry["levels_done"] >= 0
+        and _is_int(entry.get("goal"))
+        and weekly.MIN_GOAL <= entry["goal"] <= weekly.MAX_GOAL
+        and isinstance(entry.get("status"), str)
+        and entry["status"] in _HISTORY_STATUSES
+    )
+
+
+def _is_valid_ledger_entry(entry) -> bool:
+    return isinstance(entry, dict) and _is_int(entry.get("xp_delta"))
+
+
+def _is_iso_date(value) -> bool:
+    if not isinstance(value, str):
+        return False
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def _is_valid_weekly(value) -> bool:
+    """Todas as chaves de weekly.new_weekly, com os tipos e limites da especificação."""
+    if not isinstance(value, dict):
+        return False
+    return (
+        _is_int(value.get("goal"))
+        and weekly.MIN_GOAL <= value["goal"] <= weekly.MAX_GOAL
+        and all(_is_int(value.get(key)) and value[key] >= 0 for key in _WEEKLY_COUNTERS)
+        and all(isinstance(value.get(key), bool) for key in _WEEKLY_FLAGS)
+        and _is_iso_date(value.get("current"))
+        and _is_text_list(value.get("levels"))
+        and isinstance(value.get("history"), list)
+        and all(_is_valid_history_entry(entry) for entry in value["history"])
+    )
+
+
+def _is_valid_common(state, version: int) -> bool:
+    """Regras que valem nas duas versões: versão, XP, níveis e ledger."""
     return (
         isinstance(state, dict)
-        and state.get("schema_version") == SCHEMA_VERSION
-        and isinstance(state.get("xp"), int)
+        and _is_int(state.get("schema_version"))
+        and state["schema_version"] == version
+        and _is_int(state.get("xp"))
+        and state["xp"] >= 0
         and isinstance(state.get("levels"), dict)
+        and all(_is_valid_level_entry(entry) for entry in state["levels"].values())
         and isinstance(state.get("ledger"), list)
+        and all(_is_valid_ledger_entry(entry) for entry in state["ledger"])
     )
+
+
+def _is_valid_inventory(value) -> bool:
+    return isinstance(value, dict) and all(_is_text_list(value.get(key)) for key in _INVENTORY_KEYS)
+
+
+def _is_valid_v1(state) -> bool:
+    return _is_valid_common(state, 1)
+
+
+def _is_valid_v2(state) -> bool:
+    return (
+        _is_valid_common(state, SCHEMA_VERSION)
+        and isinstance(state.get("world_bosses"), dict)
+        and all(_is_valid_world_boss_entry(entry) for entry in state["world_bosses"].values())
+        and _is_valid_inventory(state.get("inventory"))
+        and (state.get("active_title") is None or isinstance(state.get("active_title"), str))
+        and _is_valid_weekly(state.get("weekly"))
+        and (state.get("session") is None or isinstance(state.get("session"), dict))
+    )
+
+
+def _passed_ids(levels: dict) -> list[str]:
+    """Ids dos níveis concluídos, pela ordem em que foram passados (empates por id)."""
+    passed = [(entry["first_passed_at"], level_id) for level_id, entry in levels.items()
+              if isinstance(entry, dict) and entry.get("first_passed_at") is not None]
+    return [level_id for _, level_id in sorted(passed)]
+
+
+def migrate(state: dict, now: datetime) -> dict:
+    """Passa um estado da versão 1 para a versão 2. A versão 2 fica como está.
+
+    As semanas anteriores não são reconstruídas: o ritmo semanal começa agora.
+    """
+    if state.get("schema_version") == SCHEMA_VERSION:
+        return state
+    inventory = {key: [] for key in _INVENTORY_KEYS}
+    inventory["cards"] = _passed_ids(state["levels"])
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "created_at": state.get("created_at"),
+        "xp": state["xp"],
+        "levels": state["levels"],
+        "world_bosses": {},
+        "inventory": inventory,
+        "active_title": None,
+        "weekly": weekly.new_weekly(now.date()),
+        "session": None,
+        "ledger": state["ledger"],
+    }
 
 
 def load(path: Path, now: datetime) -> tuple[dict, str | None]:
     """Lê o estado. Devolve (estado, aviso).
 
-    Um ficheiro ilegível é posto de lado, com outro nome, e o jogo começa
-    de novo; o aviso diz para onde foi.
+    Um estado da versão 1 é migrado em memória (o ficheiro só muda no próximo
+    save). Um ficheiro ilegível é posto de lado, com outro nome, e o jogo
+    começa de novo; o aviso diz para onde foi.
     """
     if not path.exists():
         return new_state(now), None
     try:
         state = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+    except (OSError, ValueError, RecursionError):
         state = None
-    if _is_valid(state):
+    if _is_valid_v2(state):
         return state, None
+    if _is_valid_v1(state):
+        return migrate(state, now), None
 
     aside = path.with_name(f"{path.name}.corrompido-{now.strftime('%Y%m%d-%H%M%S')}")
     os.replace(path, aside)

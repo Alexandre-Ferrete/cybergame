@@ -1,0 +1,172 @@
+id = "m01-n007"
+world = 1
+number = 7
+title = "Diagnóstico na prática no teu computador"
+kind = "lesson"
+roadmap = "OS-Independent Troubleshooting"
+reference = """
+Nome da máquina: hostname (Windows, Linux e macOS)
+Sistema e versão: systeminfo ou ver (Windows), uname -a e cat /etc/os-release (Linux), sw_vers (macOS)
+Processos: tasklist ou Gestor de Tarefas (Windows), ps aux ou top (Linux e macOS)
+Há quanto tempo está ligado: uptime (Linux e macOS), systeminfo (Windows)
+Espaço em disco: df -h (Linux e macOS; G quer dizer GiB), Get-PSDrive no PowerShell (Windows)
+Logs: Visualizador de Eventos (Windows), journalctl e os ficheiros em /var/log (Linux), Consola (macOS)
+WSL2: dentro do WSL vês uma máquina virtual; o inventário da máquina real faz-se no Windows.
+Conhece o estado normal da tua máquina para reparares no que é anormal.
+"""
+
+[[links]]
+label = "systeminfo (Microsoft Learn)"
+url = "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/systeminfo"
+
+[[links]]
+label = "df, o comando de espaço em disco (Wikipedia)"
+url = "https://en.wikipedia.org/wiki/Df_(Unix)"
+
+[[links]]
+label = "journalctl (manual do systemd)"
+url = "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"
+
+[[cards]]
+title = "Que máquina é esta?"
+text = """
+O primeiro passo do método é identificar o problema, e isso começa por saber em que máquina estás.
+
+O comando hostname mostra o nome da máquina. É igual em Windows, Linux e macOS.
+
+Para o sistema operativo e a versão:
+
+- Windows: systeminfo (relatório completo) ou ver (só a versão, na Linha de comandos).
+- Linux: uname -a mostra o kernel, e cat /etc/os-release mostra a distribuição.
+- macOS: sw_vers.
+
+Se usas o WSL2 (Linux dentro do Windows), dentro do WSL vês uma máquina virtual. Para conheceres a máquina real, corre os comandos de Windows no PowerShell do Windows.
+
+A versão interessa à segurança: as vulnerabilidades são publicadas por versão, e uma versão sem atualizações fica com as falhas que já são conhecidas.
+"""
+
+[[cards]]
+title = "O que está a correr, e há quanto tempo"
+text = """
+Um processo é um programa em execução.
+
+- Windows: tasklist no terminal, ou o Gestor de Tarefas (Ctrl+Shift+Esc).
+- Linux e macOS: ps aux lista os processos, e top mostra-os em tempo real, com o uso de CPU e de memória.
+
+O comando uptime (Linux e macOS) diz há quanto tempo a máquina está ligada. No Windows, o systeminfo mostra a hora do último arranque.
+
+Em segurança, um processo que não reconheces ou que gasta muita CPU sem razão merece ser investigado. E uma máquina ligada há meses provavelmente tem atualizações à espera de um reinício.
+"""
+
+[[cards]]
+title = "Os logs: o que a máquina registou"
+text = """
+Os logs (registos) são as notas que o próprio sistema toma: arranques, erros, inícios de sessão, serviços que param. Cada linha tem data e hora. Num diagnóstico, procura o que ficou escrito à hora em que o problema apareceu.
+
+- Windows: o Visualizador de Eventos (eventvwr.msc) tem os logs Aplicação, Sistema e Segurança.
+- Linux: journalctl mostra o journal do systemd (journalctl -b mostra só o arranque atual). Há também ficheiros de texto em /var/log.
+- macOS: a aplicação Consola.
+
+Em segurança, os logs são a memória da máquina: mostram quem iniciou sessão e quando. Por isso quem ataca um sistema tenta muitas vezes apagá-los, e quem o defende guarda cópias noutra máquina.
+"""
+
+[[cards]]
+title = "Espaço em disco"
+text = """
+Um disco cheio causa avarias que parecem misteriosas: programas que fecham sozinhos, atualizações que falham, logs que deixam de ser escritos.
+
+- Linux e macOS: df -h mostra o espaço usado e livre de cada sistema de ficheiros, em unidades fáceis de ler (G, M).
+- Windows: no PowerShell, Get-PSDrive mostra o espaço usado e livre de cada unidade. O Explorador de Ficheiros mostra o mesmo em "Este PC".
+
+Lembra-te das unidades do nível 3: o G do df -h é GiB (potências de 1024). Outras ferramentas usam GB (potências de 1000), por isso o mesmo disco dá números um pouco diferentes.
+
+Sem espaço para logs, perde-se o registo do que aconteceu na máquina. É mais uma razão para vigiar o disco.
+"""
+
+[[exercises]]
+type = "short"
+prompt = "Que comando mostra o nome da máquina e é igual em Windows, Linux e macOS?"
+answers = ["hostname"]
+explanation = "hostname. O nome da máquina é a primeira coisa a anotar num diagnóstico, para não haver dúvidas sobre o computador de que se está a falar."
+
+[[exercises]]
+type = "choice"
+prompt = "Um programa fechou sozinho ontem, por volta das 22h. Onde procuras primeiro o que aconteceu?"
+options = [
+  "No uptime, que guarda a hora de cada erro desde o último arranque",
+  "Na lista de processos, que mantém o histórico dos programas já fechados",
+  "Nos logs do sistema, nas linhas escritas por volta dessa hora",
+  "No hostname, que muda sempre que um programa termina com erro",
+]
+answer = 2
+explanation = "Os logs têm data e hora, por isso deixam ver o que o sistema registou quando o programa fechou: Visualizador de Eventos no Windows, journalctl no Linux, Consola no macOS. A lista de processos só mostra o que está a correr agora, o uptime só diz há quanto tempo a máquina está ligada, e o hostname é só o nome da máquina."
+
+[[exercises]]
+type = "choice"
+prompt = "No Windows, que comando produz um relatório com o sistema operativo, a versão e a hora do último arranque?"
+options = ["systeminfo", "tasklist", "hostname", "df -h"]
+answer = 0
+explanation = "O systeminfo junta nome da máquina, sistema operativo, versão, hora de arranque e memória. O tasklist mostra os processos, e o df não existe no Windows."
+
+[[exercises]]
+type = "mission"
+prompt = '''
+Abre um terminal no teu computador e corre o comando abaixo. O Python chama-se python3 (Linux, macOS), python ou py (Windows): se um não existir, troca a primeira palavra por outro.
+
+python3 -c "import platform; print(platform.platform())"
+
+Cola aqui a linha que o comando escreveu (começa pelo nome do sistema).
+'''
+target = "O teu próprio computador, no teu terminal"
+patterns = ['^\s*(Windows|Linux|macOS|Darwin)-\S+']
+hints = [
+  "Copia o comando inteiro, com as aspas, e muda só a primeira palavra (python3, python ou py) se for preciso.",
+  "A resposta é uma única linha que começa por Windows, Linux ou macOS, por exemplo: Linux-6.8.0-45-generic-x86_64-with-glibc2.39",
+]
+explanation = "O módulo platform do Python pergunta ao sistema quem ele é, da mesma forma em todo o lado. A linha começa por Windows, Linux ou macOS (em versões antigas do Python aparece Darwin, a base do macOS). Em Linux, o número que se segue é a versão do kernel, não a da distribuição (dentro do WSL2 costuma ter a palavra microsoft): para a distribuição usa cat /etc/os-release. Em Windows, versões antigas do Python mostram o Windows 11 como 10: confirma com o systeminfo. Anota estas versões: é por elas que se procuram vulnerabilidades conhecidas."
+
+[[exercises]]
+type = "mission"
+prompt = '''
+Agora o espaço livre em disco. Corre no teu terminal (com python3, python ou py, como na missão anterior):
+
+python3 -c "import shutil; print(shutil.disk_usage('.').free)"
+
+Cola aqui a linha que o comando escreveu (só um número: o espaço livre, em bytes).
+'''
+target = "O teu próprio computador, no teu terminal"
+patterns = ['^\s*\d{6,}\s*$']
+hints = [
+  "Copia o comando inteiro, com as aspas, e muda só a primeira palavra (python3, python ou py) se for preciso.",
+  "A resposta é uma única linha só com algarismos, por exemplo: 64196116480",
+]
+explanation = "shutil.disk_usage devolve, em bytes, o espaço total, usado e livre do disco onde está a pasta indicada (aqui, a pasta atual). Para leres o número, usa as unidades do nível 3: dividido por 10**9 dá GB, e dividido por 2**30 dá GiB, a unidade do df -h. Por exemplo, 64196116480 bytes são cerca de 64,2 GB ou 59,8 GiB. Dentro do WSL, o valor é o do disco virtual do Linux, e não o do disco do Windows. Um valor perto de zero explica muitas avarias."
+
+[[exercises]]
+type = "mission"
+prompt = "Abre a lista de processos do teu computador (Gestor de Tarefas no Windows, top no Linux e no macOS) e descobre qual é o processo que está a usar mais CPU neste momento. Confirma quando o tiveres encontrado."
+target = "O teu próprio computador"
+confirm = true
+hints = [
+  "No Windows, Ctrl+Shift+Esc abre o Gestor de Tarefas. Clica no título da coluna CPU para ordenar.",
+  "No Linux e no macOS, escreve top no terminal. Sai com a tecla q.",
+]
+explanation = "Saber o que costuma correr na tua máquina é o que te permite reparar num processo estranho. Em segurança chama-se a isto conhecer a baseline: o estado normal com que se compara tudo o resto."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Os logs ficam guardados na RAM, por isso um disco cheio não impede o sistema de os continuar a escrever."
+answer = false
+explanation = "Os logs são ficheiros no disco e precisam de espaço. Com o disco cheio deixam de ser escritos, e perde-se o registo do que aconteceu, o que dificulta qualquer investigação."
+
+[[exercises]]
+type = "choice"
+prompt = "O teu portátil está muito lento desde ontem. Seguindo o método, o que fazes primeiro?"
+options = [
+  "Formatas o disco e reinstalas tudo, para teres a certeza de que fica limpo",
+  "Vês que processos usam a CPU e a memória, e quanto espaço livre tem o disco",
+  "Desinstalas o antivírus, porque é o programa que mais costuma pesar no sistema",
+  "Compras mais RAM, porque a lentidão vem quase sempre da falta de memória",
+]
+answer = 1
+explanation = "Primeiro recolhem-se factos: processos, memória e disco. Só com esses dados se forma uma teoria. As outras opções são correções aplicadas antes de se saber a causa."

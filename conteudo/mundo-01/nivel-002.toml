@@ -4,6 +4,13 @@ number = 2
 title = "Ligações sem fios"
 kind = "lesson"
 roadmap = "Connection Types and their function"
+reference = """
+NFC: poucos centímetros (pagamentos contactless, cartões de acesso).
+Bluetooth: cerca de 10 metros. Para trocar dados de forma protegida, os dispositivos normalmente emparelham-se (pairing).
+WiFi: dezenas de metros, atravessa paredes. Usa cifra (WPA2 ou WPA3).
+Infravermelhos: exigem linha de vista (comandos de televisão).
+Mais alcance significa atacante mais longe. Desliga as ligações que não usas para reduzir a superfície de ataque (nas definições: em alguns telemóveis o atalho rápido só desliga os acessórios).
+"""
 
 [[links]]
 label = "Network connection types explained"
@@ -22,7 +29,7 @@ title = "WiFi e Bluetooth"
 text = """
 O WiFi liga dispositivos a uma rede por ondas de rádio, com um alcance típico de dezenas de metros. O sinal atravessa paredes: quem estiver ao alcance consegue captá-lo. Por isso as redes WiFi usam cifra (WPA2 ou WPA3).
 
-O Bluetooth liga dispositivos próximos entre si (auscultadores, teclados, relógios), com um alcance típico de cerca de 10 metros. Antes de comunicarem, os dispositivos fazem o emparelhamento (pairing).
+O Bluetooth liga dispositivos próximos entre si (auscultadores, teclados, relógios), com um alcance típico de cerca de 10 metros. Para trocarem dados de forma protegida, os dispositivos normalmente fazem primeiro o emparelhamento (pairing).
 """
 
 [[cards]]
@@ -41,6 +48,8 @@ Uma regra útil: quanto maior o alcance de uma ligação, mais longe pode estar 
 Ao conjunto de pontos por onde um sistema pode ser atacado chama-se superfície de ataque (attack surface). Cada ligação sem fios ativa aumenta essa superfície.
 
 Daí a boa prática: desligar o que não estás a usar. Bluetooth desligado não pode ser atacado por Bluetooth.
+
+Atenção: em alguns telemóveis, o atalho rápido só desliga os acessórios e deixa o rádio ligado. Para desligar mesmo, vai às definições.
 """
 
 [[exercises]]
@@ -54,7 +63,7 @@ explanation = "O NFC funciona a poucos centímetros."
 type = "truefalse"
 prompt = "Numa rede WiFi sem cifra, quem estiver ao alcance do sinal consegue capturar o tráfego."
 answer = true
-explanation = "O sinal de rádio chega a todos os que estão ao alcance. Sem cifra, o que é captado pode ser lido."
+explanation = "O sinal de rádio chega a todos os que estão ao alcance. Sem cifra no WiFi, tudo o que não for cifrado por outra camada (por exemplo HTTPS) pode ser lido por quem o captar."
 
 [[exercises]]
 type = "short"

@@ -1,0 +1,132 @@
+id = "m01-n004"
+world = 1
+number = 4
+title = "Ligações com fios e portas físicas"
+kind = "lesson"
+roadmap = "Connection Types and their function"
+reference = """
+Ethernet (conector RJ45): escutar exige acesso físico ao cabo, a uma tomada ou ao equipamento de rede. Desativa as tomadas que não usas. Aparelho que ninguém conhece: não lhe mexas e avisa o responsável.
+USB: o mesmo cabo leva energia e dados. Juice jacking é raro na prática, mas a precaução custa pouco: em sítios públicos carrega numa tomada elétrica com o teu carregador, ou usa uma power bank. Se o telemóvel perguntar se confias no computador e só querias carregar, recusa e desliga o cabo. Mantém o telemóvel atualizado: em laboratório já se conseguiu que um carregador aceitasse essa pergunta sozinho (ChoiceJacking, 2025), e as atualizações corrigem a falha.
+HDMI e DisplayPort: vídeo e áudio para ecrãs.
+USB-C é só a forma do conector: pode levar USB, energia, vídeo ou Thunderbolt.
+Thunderbolt: transporta PCIe, o que permite a um dispositivo acesso direto à memória (DMA). Não ligues dispositivos desconhecidos.
+Bloqueia o ecrã e não deixes o equipamento sozinho: porta livre é porta de entrada.
+"""
+
+[[links]]
+label = "Juice jacking (Wikipedia)"
+url = "https://en.wikipedia.org/wiki/Juice_jacking"
+
+[[links]]
+label = "DMA attack (Wikipedia)"
+url = "https://en.wikipedia.org/wiki/DMA_attack"
+
+[[links]]
+label = "USB-C (Wikipedia)"
+url = "https://en.wikipedia.org/wiki/USB-C"
+
+[[cards]]
+title = "Ethernet: a rede por cabo"
+text = """
+A Ethernet liga o computador à rede por um cabo, com um conector conhecido por RJ45 (parecido com o dos telefones fixos, mas mais largo).
+
+No WiFi o sinal chega a quem estiver ao alcance. Na Ethernet viaja dentro do cabo: para o escutar é preciso acesso físico ao cabo, a uma tomada de rede ou ao equipamento a que ele liga.
+
+Mais difícil não é impossível. Numa tomada livre de uma sala de reuniões, qualquer visitante liga um dispositivo à rede interna. E quem chega ao cabo pode intercalar um aparelho que copia o tráfego.
+
+A defesa: desativar as tomadas que não estão em uso e fechar o equipamento de rede à chave. Se encontrares um aparelho que ninguém conhece, não lhe mexas e avisa o responsável.
+"""
+
+[[cards]]
+title = "USB: energia e dados no mesmo cabo"
+text = """
+Uma porta USB faz duas coisas ao mesmo tempo: fornece energia e troca dados.
+
+Numa porta USB pública para carregar (num aeroporto, num autocarro) não sabes o que está do outro lado. Se for um computador, pode tentar ler os dados do telemóvel. A este ataque chama-se juice jacking.
+
+É um ataque demonstrado por investigadores e raro na prática. Os telemóveis atuais só carregam e perguntam antes de dar acesso aos dados: se só querias carregar, recusa e desliga o cabo. Esta proteção já foi contornada em laboratório (ChoiceJacking, 2025), e as atualizações corrigem a falha: mantém o telemóvel atualizado.
+
+A precaução custa pouco: usa o teu carregador numa tomada elétrica, leva uma power bank, ou usa um data blocker, um adaptador que só deixa passar a energia.
+"""
+
+[[cards]]
+title = "Ecrãs e USB-C"
+text = """
+O HDMI e o DisplayPort foram criados para levar vídeo e áudio a um ecrã.
+
+O USB-C é apenas a forma do conector (oval, encaixa nos dois sentidos). O que passa por ele depende do equipamento: dados USB, energia, vídeo ou Thunderbolt. Nem todas as portas USB-C fazem tudo.
+
+Em segurança, isto quer dizer que não se avalia uma porta pelo aspeto: duas portas iguais por fora podem dar acessos muito diferentes.
+"""
+
+[[cards]]
+title = "Thunderbolt e acesso direto à memória"
+text = """
+O Thunderbolt transporta PCIe, a ligação interna que o computador usa para placas gráficas e discos rápidos. Isso permite a um dispositivo acesso direto à memória (DMA, de direct memory access).
+
+O reverso: um dispositivo malicioso ligado a essa porta pode tentar ler a RAM, onde estão palavras-passe e chaves em uso. Os sistemas atuais têm proteções contra isto, mas a regra mantém-se: não se ligam dispositivos desconhecidos.
+
+Uma porta livre é uma porta de entrada. Bloqueia o ecrã quando te levantas e não deixes o portátil sozinho em sítios públicos.
+"""
+
+[[exercises]]
+type = "choice"
+prompt = "Como é conhecido o conector de um cabo de rede Ethernet?"
+options = ["RJ11", "RJ45", "HDMI", "USB-A"]
+answer = 1
+explanation = "RJ45. O RJ11 é o conector mais estreito dos telefones fixos."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Uma rede com fios não pode ser escutada, porque o sinal nunca sai do cabo."
+answer = false
+explanation = "É mais difícil do que no WiFi, porque exige acesso físico. Mas quem chega a uma tomada de rede, ao cabo ou ao equipamento de rede pode ligar-se ou copiar o tráfego."
+
+[[exercises]]
+type = "choice"
+prompt = "A sala de reuniões, onde entram visitantes, tem tomadas de rede que ninguém usa. O que reduz mais o risco?"
+options = [
+  "Esconder o nome da rede WiFi do escritório",
+  "Desativar as tomadas que ninguém usa",
+  "Trocar os cabos de rede por outros mais curtos",
+  "Colar um aviso a proibir o uso das tomadas",
+]
+answer = 1
+explanation = "Uma tomada desativada não dá acesso à rede. Esconder o WiFi não tem efeito sobre a rede por cabo, e um aviso não trava quem tem más intenções."
+
+[[exercises]]
+type = "choice"
+prompt = "Estás no aeroporto com pouca bateria. Qual é a forma mais segura de carregar o telemóvel?"
+options = [
+  "Ligar o teu cabo à porta USB pública do banco de espera",
+  "Ligar o teu carregador a uma tomada elétrica",
+  "Usar a porta USB pública com o telemóvel em modo de voo",
+  "Pedir um cabo emprestado a um desconhecido e usar a porta USB pública",
+]
+answer = 1
+explanation = "Uma tomada elétrica só fornece energia. Numa porta USB pública não sabes o que está do outro lado, o teu cabo normal também transporta dados, e o modo de voo só desliga as ligações sem fios. O ataque é raro na prática, mas a alternativa segura não custa nada."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Um adaptador data blocker deixa passar a energia para carregar, mas impede a troca de dados pela porta USB."
+answer = true
+explanation = "O adaptador não liga os pinos de dados, só os de energia. Sem dados, o que estiver do outro lado não consegue falar com o telemóvel."
+
+[[exercises]]
+type = "choice"
+prompt = "Qual destes conectores foi criado para levar vídeo e áudio a um ecrã?"
+options = ["RJ45 (Ethernet)", "DisplayPort", "RJ11 (telefone)", "USB-A"]
+answer = 1
+explanation = "O DisplayPort, tal como o HDMI, foi feito para ligar ecrãs. O RJ45 é da rede Ethernet, o RJ11 dos telefones fixos e o USB-A é a porta USB retangular clássica."
+
+[[exercises]]
+type = "short"
+prompt = "O Thunderbolt pode dar a um dispositivo acesso direto à memória do computador. Qual é a sigla, de três letras, desse tipo de acesso?"
+answers = ["DMA", "direct memory access", "acesso direto à memória", "acesso directo à memória"]
+explanation = "DMA, de direct memory access. Um dispositivo malicioso com este acesso pode tentar ler o que está na RAM."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Uma porta com conector USB-C pode não suportar Thunderbolt."
+answer = true
+explanation = "USB-C é só a forma do conector. O que a porta suporta (dados USB, energia, vídeo, Thunderbolt) depende do equipamento."

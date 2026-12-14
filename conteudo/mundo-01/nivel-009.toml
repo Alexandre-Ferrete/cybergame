@@ -1,0 +1,303 @@
+id = "m01-n009"
+world = 1
+number = 9
+title = "Noções básicas de redes"
+kind = "lesson"
+roadmap = "Basics of Computer Networking"
+reference = """
+IPv4: quatro números de 0 a 255 separados por pontos (exemplo: 192.168.1.10)
+Gamas privadas: 10.0.0.0 a 10.255.255.255, 172.16.0.0 a 172.31.255.255 e 192.168.0.0 a 192.168.255.255
+Router: liga a tua rede a outras redes. Default gateway: o endereço do router na tua rede
+NAT: à saída, o router troca o endereço privado pelo endereço que o operador lhe deu
+DNS: traduz nomes (exemplo.pt) em endereços IP. Se a resposta do DNS for falsa, vais parar ao servidor errado
+Windows: ipconfig /all mostra o endereço IP, o default gateway e os servidores de DNS
+Linux: ip addr (endereço IP), ip route (default gateway, na linha default), resolvectl status (ou, se não existir, cat /etc/resolv.conf) para o DNS
+No /etc/resolv.conf, 127.0.0.53 é o stub local do systemd-resolved, e não o servidor de DNS real
+macOS: ifconfig (endereço IP), route -n get default (default gateway), scutil --dns (DNS)
+127.0.0.1 é o loopback: a própria máquina
+Os sites não abrem: 1) ping ao teu default gateway (no Linux e no macOS, ping -c 4 para parar ao fim de 4 pedidos); 2) nslookup de um nome
+O ping responde e o nslookup falha: suspeita do DNS
+Valida o que entra: um programa só deve aceitar exatamente o formato que espera.
+"""
+
+[[links]]
+label = "What is DNS? (Cloudflare Learning)"
+url = "https://www.cloudflare.com/learning/dns/what-is-dns/"
+
+[[links]]
+label = "Private network (Wikipedia)"
+url = "https://en.wikipedia.org/wiki/Private_network"
+
+[[links]]
+label = "Vídeo: Computer Networking in 100 seconds"
+url = "https://www.youtube.com/watch?v=keeqnciDVOo"
+
+[[links]]
+label = "Vídeo: Computer Networks: Crash Course Computer Science #28"
+url = "https://www.youtube.com/watch?v=3QhU9jd03a0"
+
+[[cards]]
+title = "Endereços IPv4 e gamas privadas"
+text = """
+Numa rede, cada dispositivo precisa de um endereço para receber dados: o endereço IP.
+
+Um endereço IPv4 escreve-se como quatro números de 0 a 255 separados por pontos, por exemplo 192.168.1.10.
+
+Há três gamas reservadas para redes privadas (casa, escritório):
+
+- de 10.0.0.0 a 10.255.255.255
+- de 172.16.0.0 a 172.31.255.255
+- de 192.168.0.0 a 192.168.255.255
+
+Estes endereços não circulam na internet. Para saber se um endereço num log é interno ou externo, é por aqui que se começa.
+
+Um programa que recebe um endereço deve confirmar que ele tem exatamente este formato antes de o usar. Aceitar texto mal formado está na origem de muitas falhas de segurança.
+
+O IPv6 e a notação 10.0.0.0/8 ficam para o Mundo 3.
+"""
+
+[[cards]]
+title = "Router, default gateway e NAT"
+text = """
+O router liga redes entre si. Em casa, liga a tua rede privada à rede do operador, e por ela à internet.
+
+O default gateway é o endereço do router dentro da tua rede (muitas vezes 192.168.1.1 ou 192.168.0.1). Quando o destino está fora da tua rede, o teu computador entrega os dados ao default gateway, e o router encaminha-os.
+
+Como os endereços privados não circulam na internet, o router troca-os, à saída, pelo endereço que o operador lhe deu. Chama-se NAT (network address translation).
+
+Todo o tráfego para a internet passa pelo router. Quem o controlar pode observar ou desviar esse tráfego, por isso mantém-se o router atualizado e com uma palavra-passe de administração própria.
+"""
+
+[[cards]]
+title = "DNS: dos nomes aos endereços"
+text = """
+As pessoas usam nomes (exemplo.pt) e as máquinas usam endereços IP. O DNS (Domain Name System) faz a tradução.
+
+Quando abres um site, o teu computador pergunta primeiro a um servidor de DNS qual é o IP daquele nome. Só depois se liga a esse IP.
+
+Se o DNS falhar, os sites "deixam de funcionar" pelo nome, apesar de a ligação à internet estar boa. É uma causa clássica a testar num diagnóstico.
+
+O DNS é também um alvo: se um atacante conseguir dar-te uma resposta falsa (DNS spoofing), o teu computador liga-se ao servidor dele a pensar que é o verdadeiro.
+"""
+
+[[cards]]
+title = "Ver e testar a tua rede"
+text = """
+Num diagnóstico de rede anotam-se três valores: o teu endereço IP, o default gateway e os servidores de DNS. No Windows, ipconfig /all mostra os três. No Linux usa ip addr e ip route, e no macOS ifconfig. A lista completa vem na missão desta lição.
+
+Os sites não abrem, mas o WiFi está ligado? Dois testes separam "sem ligação" de "DNS avariado":
+
+1. ping ao teu default gateway, por exemplo ping 192.168.1.1. Sem resposta, o problema está entre o teu computador e o router.
+2. nslookup example.com pergunta ao DNS o IP de um nome. Se o ping responde e o nslookup falha, o suspeito é o DNS.
+
+Em segurança, um servidor de DNS ou um default gateway que não reconheces é um sinal a investigar.
+"""
+
+[[exercises]]
+type = "choice"
+prompt = "Qual destes endereços pertence a uma gama privada?"
+options = ["8.8.8.8", "172.20.5.1", "172.32.0.1", "192.169.1.1"]
+answer = 1
+explanation = "Uma das gamas privadas vai de 172.16.0.0 a 172.31.255.255, e 172.20.5.1 está lá dentro. 172.32.0.1 e 192.169.1.1 ficam logo a seguir às gamas privadas, e 8.8.8.8 é um endereço público."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Dois computadores em casas diferentes podem ter ambos o endereço 192.168.1.10 sem que haja conflito."
+answer = true
+explanation = "Os endereços privados não circulam na internet, por isso cada rede pode usar os mesmos. Para fora, o router usa NAT e troca o endereço privado pelo endereço que o operador lhe deu."
+
+[[exercises]]
+type = "choice"
+prompt = "Para que serve o default gateway?"
+options = [
+  "Para traduzir nomes como exemplo.pt em endereços IP",
+  "Para receber e encaminhar os dados que saem da tua rede",
+  "Para cifrar o tráfego entre o computador e o ponto de acesso WiFi",
+  "Para atribuir o MAC address à placa de rede do computador",
+]
+answer = 1
+explanation = "O default gateway é o router visto da tua rede: é a ele que o computador entrega tudo o que tem um destino fora da rede local. Traduzir nomes é o trabalho do DNS."
+
+[[exercises]]
+type = "order"
+prompt = "Escreves exemplo.pt no browser. Põe por ordem o que acontece."
+items = [
+  "O computador pergunta ao servidor de DNS qual é o IP de exemplo.pt",
+  "O servidor de DNS responde com o endereço IP",
+  "O computador envia o pedido para esse IP, entregando-o ao default gateway",
+  "O router encaminha o pedido para a internet",
+]
+explanation = "Primeiro o nome é traduzido, e só depois há ligação ao IP. Como o destino está fora da tua rede, o pedido sai pelo default gateway."
+
+[[exercises]]
+type = "choice"
+prompt = "Os sites não abrem no teu portátil, mas o WiFi está ligado. O ping ao teu default gateway responde. O nslookup example.com dá erro: nenhum servidor responde. O que verificas a seguir?"
+options = [
+  "O sinal de WiFi entre o portátil e o router, que deve estar fraco",
+  "Os servidores de DNS que o portátil tem configurados",
+  "O espaço livre no disco do portátil, que deve estar a acabar",
+  "O MAC address da placa de rede, que deve ter sido alterado",
+]
+answer = 1
+explanation = "O ping ao default gateway responde, por isso a ligação entre o portátil e o router está boa. O que falha é a tradução dos nomes: vê que servidores de DNS estão configurados e se os reconheces. Um técnico faria a seguir ping a um endereço IP público: se esse também falhar, o problema não é o DNS, é o router que está sem ligação ao operador."
+
+[[exercises]]
+type = "code"
+prompt = """
+Implementa is_valid_ipv4(text), que recebe um texto (str) e devolve True se for um endereço IPv4 válido, e False caso contrário. Escreve para Python 3.11 ou mais recente, que é o que o jogo usa.
+
+É válido só se cumprir tudo isto:
+- separado pelos pontos, o texto dá exatamente quatro partes;
+- cada parte tem pelo menos um carácter e só os algarismos de 0 a 9 (sem letras, espaços, mudanças de linha, underscores, sinais como + ou -, nem algarismos de outros alfabetos);
+- o valor de cada parte está entre 0 e 255.
+
+Exemplos:
+is_valid_ipv4("192.168.0.255") devolve True
+is_valid_ipv4("256.1.1.1") devolve False (256 passa de 255)
+is_valid_ipv4("10.0.0") devolve False (três partes)
+is_valid_ipv4("1.2.3.4.5") devolve False (cinco partes)
+is_valid_ipv4("1..2.3") devolve False (parte vazia)
+is_valid_ipv4("10.0.0.x") devolve False (letra)
+is_valid_ipv4("+1.2.3.4") devolve False (sinal)
+is_valid_ipv4(" 1.2.3.4") devolve False (espaço no início)
+is_valid_ipv4("1.2.3.4 ") devolve False (espaço no fim)
+
+A função nunca deve lançar uma exceção: para texto inválido devolve False. Partes com zeros à esquerda (como "01") não são testadas.
+"""
+function = "is_valid_ipv4"
+starter = """
+def is_valid_ipv4(text):
+    # escreve aqui o teu código
+    pass
+"""
+hints = [
+  "Começa por dividir o texto nos pontos, com text.split(\".\"), e olha para a lista que obténs.",
+  "Quantas partes tem de haver, exatamente? O que devolve a tua função para \"1.2.3.4.5\" e para \"1.2.3.\"?",
+  "Experimenta no interpretador: o que dão int(\"+1\"), int(\" 1\"), int(\"1\\n\"), int(\"1_0\") e int(\"\")? O int() chega para decidir se uma parte é válida?",
+  "Que caracteres pode ter uma parte? Como confirmas isso para cada carácter, antes de olhares para o valor?",
+  "isdigit() aceita caracteres como ², que o int() rejeita, e algarismos de outros alfabetos: que caracteres queres mesmo aceitar?",
+]
+explanation = "Validar o que entra é um hábito central em segurança: um programa só deve aceitar exatamente o formato que espera. Repara que int() sozinho aceita \"+1\", \" 1\" e \"1_0\", por isso não chega para validar. O método isdigit() também engana: aceita caracteres como \"²\", que o int() depois rejeita com uma exceção. O isdecimal() e o \\d das expressões regulares também aceitam algarismos de outros alfabetos, como \"١\". Dividir, verificar os caracteres um a um e só depois verificar o valor é o padrão a seguir."
+
+[[exercises.checks]]
+name = "Endereço válido, com 0 e 255"
+args = ["192.168.0.255"]
+expected = true
+
+[[exercises.checks]]
+name = "Endereço válido simples"
+args = ["10.0.0.1"]
+expected = true
+
+[[exercises.checks]]
+name = "Número acima de 255"
+args = ["256.1.1.1"]
+expected = false
+
+[[exercises.checks]]
+name = "Só três partes"
+args = ["10.0.0"]
+expected = false
+
+[[exercises.checks]]
+name = "Cinco partes"
+args = ["1.2.3.4.5"]
+expected = false
+
+[[exercises.checks]]
+name = "Parte vazia no meio"
+args = ["1..2.3"]
+expected = false
+
+[[exercises.checks]]
+name = "Parte vazia no fim"
+args = ["1.2.3."]
+expected = false
+
+[[exercises.checks]]
+name = "Texto vazio"
+args = [""]
+expected = false
+
+[[exercises.checks]]
+name = "Letra numa parte"
+args = ["10.0.0.x"]
+expected = false
+
+[[exercises.checks]]
+name = "Sinal de mais"
+args = ["+1.2.3.4"]
+expected = false
+
+[[exercises.checks]]
+name = "Sinal de menos"
+args = ["-1.2.3.4"]
+expected = false
+
+[[exercises.checks]]
+name = "Espaço antes do número"
+args = [" 1.2.3.4"]
+expected = false
+
+[[exercises.checks]]
+name = "Underscore entre algarismos"
+args = ["1_0.2.3.4"]
+expected = false
+
+[[exercises.checks]]
+name = "Algarismo em expoente"
+args = ["1.2.3.²"]
+expected = false
+
+[[exercises.checks]]
+name = "Espaço no fim"
+args = ["1.2.3.4 "]
+expected = false
+
+[[exercises.checks]]
+name = "Mudança de linha no fim"
+args = ["1.2.3.4\n"]
+expected = false
+
+[[exercises.checks]]
+name = "Algarismo de outro alfabeto"
+args = ["\u0661.2.3.4"]
+expected = false
+
+[[exercises]]
+type = "choice"
+prompt = "Um atacante consegue que o teu computador receba uma resposta de DNS falsa para o site do teu banco. O que acontece?"
+options = [
+  "O teu endereço IP privado passa a ser visível em toda a internet",
+  "O browser liga-se ao servidor do atacante, apesar do nome certo",
+  "O router deixa de encaminhar o tráfego até ser reiniciado",
+  "O MAC address da tua placa de rede é alterado pelo atacante",
+]
+answer = 1
+explanation = "O computador confia no IP que o DNS lhe dá. Com uma resposta falsa (DNS spoofing), o nome certo leva ao servidor errado. É uma das razões para reparar nos avisos de certificado do browser."
+
+[[exercises]]
+type = "mission"
+prompt = """
+Vê a configuração de rede do teu computador:
+- Windows: ipconfig /all
+- Linux: ip addr
+- macOS: ifconfig
+Se usas o WSL2, corre ipconfig /all no PowerShell do Windows: dentro do WSL só aparece a rede virtual.
+
+Procura a interface que usas para chegar à rede (WiFi ou Ethernet), e não o loopback (127.0.0.1) nem os adaptadores virtuais. Cola aqui a linha onde aparece o endereço IPv4 dessa interface.
+
+Depois anota também o default gateway e os servidores de DNS, para o boss do Mundo 1:
+- Windows: estão no mesmo ipconfig /all
+- Linux: ip route e resolvectl status (ou, se não existir, cat /etc/resolv.conf)
+- macOS: route -n get default e scutil --dns
+"""
+target = "O teu próprio computador, no teu terminal"
+patterns = ['(^|[^\d.])(?!127\.|255\.)(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}(?![\d.]*\d)']
+hints = [
+  "No Windows, a linha diz Endereço IPv4 ou IPv4 Address. No Linux e no macOS, começa por inet (inet6 é o IPv6).",
+  "Um endereço começado por 127 é o loopback: é a própria máquina a falar consigo mesma, e não a tua ligação à rede. A linha da máscara de rede (começada por 255) também não serve.",
+  "O endereço tem quatro números de 0 a 255 separados por pontos. Em casa, o mais provável é estar numa das gamas privadas, por exemplo 192.168.1.x.",
+  "Default gateway: no Linux é o endereço da linha de ip route que começa por default. Se o /etc/resolv.conf mostrar 127.0.0.53, é o stub local do systemd-resolved.",
+]
+explanation = "O endereço que viste é quase de certeza privado: é o que o teu router te atribuiu dentro da rede de casa. O endereço com que apareces na internet é outro, o que o operador deu ao router. Vais ver mais interfaces do que a tua ligação: o loopback (127.0.0.1) e adaptadores virtuais criados por VPN, máquinas virtuais ou pelo WSL. Saber ler esta configuração é o primeiro passo de qualquer diagnóstico de rede e do inventário de uma máquina."

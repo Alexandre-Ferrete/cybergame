@@ -1,22 +1,35 @@
 """Correção dos exercícios e pontuação de uma lição. Só funções puras."""
 
+import re
+import unicodedata
+
 from .model import Exercise
 
 PASS_RATIO = 0.7
 TWO_STAR_RATIO = 0.9
+# Pontuação que não conta quando está no fim de uma resposta escrita.
+_FINAL_PUNCTUATION = ".,;:!?"
 
 
 def normalise(text: str) -> str:
-    """Ignora maiúsculas e espaços a mais ao comparar respostas escritas."""
-    return " ".join(text.casefold().split())
+    """Ignora maiúsculas, acentos, espaços a mais e pontuação final ao comparar respostas."""
+    decomposed = unicodedata.normalize("NFD", text.casefold())
+    without_accents = "".join(c for c in decomposed if not unicodedata.combining(c))
+    return " ".join(without_accents.split()).rstrip(_FINAL_PUNCTUATION + " ")
 
 
 def grade(exercise: Exercise, answer) -> bool:
     """Diz se a resposta está certa.
 
     choice: índice da opção; truefalse: bool; short: texto;
-    order: sequência de itens pela ordem dada pelo jogador.
+    order: sequência de itens pela ordem dada pelo jogador;
+    mission: o texto colado (com patterns) ou True (com confirm).
+    Os exercícios code são corrigidos por runner.run_checks.
     """
+    if exercise.type == "code":
+        raise ValueError("um exercício code corrige-se com runner.run_checks")
+    if exercise.type == "mission":
+        return _grade_mission(exercise, answer)
     if exercise.type == "choice":
         return answer == exercise.answer
     if exercise.type == "truefalse":
@@ -24,6 +37,15 @@ def grade(exercise: Exercise, answer) -> bool:
     if exercise.type == "short":
         return normalise(answer) in {normalise(a) for a in exercise.answers}
     return tuple(answer) == exercise.items
+
+
+def _grade_mission(exercise: Exercise, answer) -> bool:
+    if exercise.confirm:
+        return answer is True
+    if not isinstance(answer, str) or not answer.strip():
+        return False
+    flags = re.IGNORECASE | re.MULTILINE
+    return all(re.search(pattern, answer, flags) for pattern in exercise.patterns)
 
 
 def parse_order(text: str, shown: tuple[str, ...]) -> tuple[str, ...] | None:
@@ -41,6 +63,8 @@ def parse_order(text: str, shown: tuple[str, ...]) -> tuple[str, ...] | None:
 
 
 def correct_answer_text(exercise: Exercise) -> str:
+    if exercise.type in ("code", "mission"):
+        raise ValueError("o jogo nunca mostra a solução de um exercício code ou mission")
     if exercise.type == "choice":
         return exercise.options[exercise.answer]
     if exercise.type == "truefalse":

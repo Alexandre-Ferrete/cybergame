@@ -1,0 +1,166 @@
+id = "m01-n008"
+world = 1
+number = 8
+title = "Suites de produtividade e contas na cloud"
+kind = "lesson"
+roadmap = "Understand Basics of Popular Suites"
+reference = """
+Conta Google: Gmail, Drive, Docs, Calendar, Meet (Google Workspace nas empresas)
+Microsoft 365: Outlook, OneDrive, Word, Excel, Teams
+iCloud (Apple): Mail, iCloud Drive, Fotografias, cópias de segurança do iPhone; Pages, Numbers e Keynote
+A conta é a chave de tudo: quem entra nela chega ao email, aos ficheiros e às cópias de segurança.
+MFA: palavra-passe mais um segundo fator (app de autenticação, chave de segurança, biometria). Com dois fatores também se diz 2FA.
+Partilha com pessoas específicas, revê os links públicos e usa uma palavra-passe diferente em cada serviço.
+"""
+
+[[links]]
+label = "What is multi-factor authentication? (Cloudflare Learning)"
+url = "https://www.cloudflare.com/learning/access-management/what-is-multi-factor-authentication/"
+
+[[links]]
+label = "Vídeo: Every Office 365 App Explained"
+url = "https://www.youtube.com/watch?v=2W0T2qGZ9Dc"
+
+[[links]]
+label = "Google Workspace (Wikipedia)"
+url = "https://en.wikipedia.org/wiki/Google_Workspace"
+
+[[links]]
+label = "Microsoft 365 (Wikipedia)"
+url = "https://en.wikipedia.org/wiki/Microsoft_365"
+
+[[cards]]
+title = "Três suites, a mesma ideia"
+text = """
+Uma suite de produtividade é um conjunto de serviços na cloud ligados a uma só conta: email, ficheiros, documentos, calendário e reuniões.
+
+- Conta Google: Gmail, Drive, Docs, Sheets, Calendar, Meet. Nas empresas, o mesmo conjunto vende-se como Google Workspace.
+- Microsoft 365: Outlook, OneDrive, Word, Excel, Teams.
+- iCloud, o serviço de cloud da Apple: Mail, iCloud Drive, Fotografias e as cópias de segurança do iPhone. As aplicações de escritório da Apple são o Pages, o Numbers e o Keynote.
+
+Os dados não estão só no teu computador: estão nos servidores do fornecedor, e chegas a eles de qualquer dispositivo onde inicies sessão.
+"""
+
+[[cards]]
+title = "A conta é a chave de tudo"
+text = """
+Quem entra na tua conta chega ao email, aos ficheiros e às cópias de segurança de uma só vez.
+
+O email é a parte mais sensível. A maioria dos outros serviços deixa repor a palavra-passe através de um link enviado por email. Quem controla o teu email consegue, por isso, entrar em muitas outras contas.
+
+A defesa principal é a MFA (multi-factor authentication, autenticação multifator): além da palavra-passe (algo que sabes), a conta pede um segundo fator, como um código de uma app de autenticação ou uma chave de segurança (algo que tens), ou a impressão digital (algo que és). Quando os fatores são exatamente dois, também se diz 2FA (two-factor authentication).
+
+Com MFA, uma palavra-passe roubada deixa de chegar para entrar.
+"""
+
+[[cards]]
+title = "Partilha e erros típicos"
+text = """
+Partilhar um ficheiro é dar uma permissão a alguém: ver, comentar ou editar.
+
+Da opção mais restrita para a mais aberta, podes partilhar com:
+
+- pessoas específicas, que têm de iniciar sessão;
+- qualquer pessoa da organização com o link (nas contas de empresa ou de escola);
+- qualquer pessoa com o link.
+
+A última não pede identificação: se o link for reencaminhado ou publicado, quem o tiver abre o ficheiro.
+
+Dois erros típicos:
+
+- Links públicos esquecidos em documentos com dados sensíveis.
+- Reutilizar a palavra-passe. Quando um site é comprometido, os atacantes experimentam os mesmos emails e palavras-passe noutros serviços. Chama-se credential stuffing.
+
+Boas práticas: partilhar com o mínimo de pessoas e de permissões, rever as partilhas antigas e usar uma palavra-passe diferente em cada serviço.
+"""
+
+[[exercises]]
+type = "choice"
+prompt = "A que suite pertencem o Outlook, o OneDrive e o Teams?"
+options = ["Google Workspace", "Microsoft 365", "iCloud", "A nenhuma: são produtos independentes"]
+answer = 1
+explanation = "São serviços do Microsoft 365, ligados à mesma conta Microsoft. Numa conta Google os equivalentes são o Gmail, o Google Drive e o Meet."
+
+[[exercises]]
+type = "choice"
+prompt = "Um atacante descobre a palavra-passe da tua conta Google, que não tem MFA. A que é que fica com acesso?"
+options = [
+  "Só ao Gmail, porque cada serviço da Google pede a sua própria palavra-passe",
+  "Só aos ficheiros do Google Drive, porque o email tem uma proteção à parte",
+  "Ao email, aos ficheiros e aos outros serviços ligados a essa conta",
+  "A nada, porque os dados estão na cloud e não no teu computador",
+]
+answer = 2
+explanation = "Uma suite tem uma só conta para tudo. E com o email na mão, o atacante pode ainda pedir a reposição da palavra-passe de outros serviços teus."
+
+[[exercises]]
+type = "short"
+prompt = "Como se chama a autenticação que exige mais do que a palavra-passe, por exemplo um código de uma app? (sigla em inglês)"
+answers = [
+  "MFA",
+  "2FA",
+  "multi-factor authentication",
+  "multifactor authentication",
+  "two-factor authentication",
+  "multi factor authentication",
+  "two factor authentication",
+  "autenticação multifator",
+  "autenticação multifactor",
+  "autenticação multi-fator",
+  "autenticação de dois fatores",
+  "autenticação de dois factores",
+]
+explanation = "MFA, de multi-factor authentication (autenticação multifator). Quando são exatamente dois fatores também se diz 2FA, de two-factor authentication."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Um ficheiro partilhado com \"qualquer pessoa com o link\" só pode ser aberto por quem iniciar sessão com uma conta autorizada."
+answer = false
+explanation = "Esse tipo de link não pede identificação: quem tiver o link abre o ficheiro. Para dados sensíveis, partilha com pessoas específicas."
+
+[[exercises]]
+type = "order"
+prompt = "Ordena as formas de partilhar um ficheiro, da mais restrita para a mais aberta."
+items = [
+  "Privado: só tu tens acesso",
+  "Partilhado com pessoas específicas",
+  "Qualquer pessoa da tua organização que tenha o link",
+  "Qualquer pessoa na internet que tenha o link",
+]
+explanation = "Cada passo aumenta o número de pessoas que podem abrir o ficheiro. A regra é escolher a opção mais restrita que ainda te deixa trabalhar."
+
+[[exercises]]
+type = "choice"
+prompt = "Usas a mesma palavra-passe num fórum e no teu email. O fórum é comprometido e as palavras-passe são divulgadas. Qual é o risco?"
+options = [
+  "Nenhum, porque o fórum e o email são sites diferentes e não partilham dados",
+  "Os atacantes experimentam o mesmo email e palavra-passe noutros serviços",
+  "O teu email passa a receber mais spam, mas a conta continua protegida",
+  "O fórum fica com acesso direto aos ficheiros que tens no Google Drive",
+]
+answer = 1
+explanation = "É o credential stuffing: testar credenciais divulgadas noutros serviços, até entrarem no teu email. Uma palavra-passe diferente em cada serviço (com um gestor de palavras-passe) e MFA travam este ataque."
+
+[[exercises]]
+type = "choice"
+prompt = "Há um ano partilhaste uma folha com as moradas dos sócios de um clube, com \"qualquer pessoa com o link\", para um colega te ajudar a preenchê-la. O trabalho acabou. O que fazes?"
+options = [
+  "Mudas o nome do ficheiro, para o link antigo deixar de funcionar",
+  "Nada, porque um link tão comprido ninguém o consegue adivinhar",
+  "Pedes ao colega que apague a mensagem em que lhe enviaste o link",
+  "Mudas a partilha para restrita, só com quem ainda precisa do ficheiro",
+]
+answer = 3
+explanation = "O link abre o ficheiro enquanto a partilha estiver ativa, mesmo que mudes o nome ao ficheiro ou que a mensagem seja apagada: entretanto pode ter sido reencaminhado ou copiado. Fechar as partilhas quando o trabalho acaba é aplicar a regra do mínimo de pessoas e de permissões."
+
+[[exercises]]
+type = "choice"
+prompt = "Qual destes é um segundo fator do tipo \"algo que tens\"?"
+options = [
+  "Uma segunda palavra-passe, diferente da primeira",
+  "A resposta a uma pergunta secreta que só tu conheces",
+  "Uma chave de segurança física, ligada por USB ou NFC",
+  "O endereço de email que usaste para criar a conta",
+]
+answer = 2
+explanation = "Os fatores são de três tipos: algo que sabes, algo que tens e algo que és. A chave de segurança e o telemóvel com a app de autenticação são coisas que tens. Duas palavras-passe são duas vezes o mesmo fator, por isso não contam como MFA."

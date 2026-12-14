@@ -4,6 +4,14 @@ number = 1
 title = "O que há dentro de um computador"
 kind = "lesson"
 roadmap = "Computer Hardware Components"
+reference = """
+CPU: executa as instruções. RAM: memória de trabalho, volátil (perde-se ao desligar).
+Armazenamento (SSD, disco): persistente. Cifra-se o disco para proteger os ficheiros.
+Arranque: firmware (BIOS/UEFI), depois bootloader, depois sistema operativo.
+MAC address: identificador de 48 bits da placa de rede (NIC). Pode ser alterado (MAC spoofing).
+Os telemóveis atuais usam por omissão um MAC address aleatório para cada rede WiFi: um MAC address desconhecido não é, só por si, sinal de ataque.
+Acesso físico vale muito: nunca ligues uma pen USB de origem desconhecida.
+"""
 
 [[links]]
 label = "What is computer hardware? (IBM)"
@@ -22,17 +30,27 @@ A RAM é a memória de trabalho: guarda o que os programas estão a usar neste m
 
 O armazenamento (SSD ou disco rígido) guarda os ficheiros de forma persistente: continuam lá depois de desligar.
 
-Em segurança, esta diferença conta. O que está no disco pode ser lido por quem o levar, e por isso cifra-se o disco. O que está na RAM (palavras-passe em uso, chaves, programas a correr) desaparece ao desligar.
+Em segurança, esta diferença conta. O que está no disco pode ser lido por quem o levar, e por isso cifra-se o disco. O que está na RAM (palavras-passe em uso, chaves, programas a correr) desaparece pouco depois de desligar (não é instantâneo, e há ataques que exploram isso).
 """
 
 [[cards]]
-title = "Motherboard, firmware e placa de rede"
+title = "Motherboard e firmware"
 text = """
 A motherboard é a placa que liga todos os componentes entre si.
 
 O firmware (BIOS ou UEFI) é o primeiro código a correr quando ligas o computador, antes do sistema operativo. Testa o hardware e passa o controlo ao bootloader, que carrega o sistema operativo.
 
-A placa de rede (NIC, de network interface card) liga o computador à rede. Cada placa tem um MAC address: um identificador de 48 bits atribuído pelo fabricante. Pode ser alterado por software, técnica a que se chama MAC spoofing.
+Em segurança, quem controla o firmware controla tudo o que arranca depois dele. Por isso as atualizações de firmware também contam.
+"""
+
+[[cards]]
+title = "Placa de rede e MAC address"
+text = """
+A placa de rede (NIC, de network interface card) liga o computador à rede.
+
+Cada placa tem um MAC address: um identificador de 48 bits atribuído pelo fabricante. Pode ser alterado por software, técnica a que se chama MAC spoofing. Por isso o MAC address, sozinho, não prova a identidade de uma máquina.
+
+Os telemóveis atuais usam por omissão um MAC address aleatório para cada rede WiFi, para dificultar o seguimento (o Windows também o permite, como opção). Um MAC address desconhecido não é, só por si, sinal de ataque.
 """
 
 [[cards]]
@@ -81,7 +99,7 @@ items = [
   "Carregas no botão de ligar",
   "O firmware (UEFI) arranca e testa o hardware",
   "O bootloader carrega o sistema operativo",
-  "Aparece o ecrã de login",
+  "Aparece o ecrã de início de sessão",
 ]
 explanation = "O firmware corre primeiro, e só depois o sistema operativo."
 
