@@ -1,154 +1,167 @@
 id = "m01-n006"
 world = 1
 number = 6
-title = "Método de diagnóstico de problemas"
+title = "Bits, bytes e unidades"
 kind = "lesson"
-roadmap = "OS-Independent Troubleshooting"
+roadmap = "Fundamental IT Skills"
 reference = """
-Método de diagnóstico, por ordem:
-1. Identificar o problema (sintomas, o que mudou, desde quando)
-2. Formar uma teoria da causa, a começar pelas mais simples
-3. Testar a teoria; se falhar, formar outra ou pedir ajuda (escalar)
-4. Planear e aplicar a correção, uma alteração de cada vez
-5. Verificar que tudo funciona e, se fizer sentido, evitar que se repita
-6. Documentar o que encontraste, o que fizeste e o resultado
-Suspeita de incidente: não reinicies nem desligues antes de avisar quem investiga.
+1 byte = 8 bits = 256 valores (0 a 255). Com n bits há 2 elevado a n valores: cada bit a mais duplica.
+kB, MB, GB: potências de 1000. KiB, MiB, GiB: potências de 1024.
+1 GiB tem cerca de 7% mais bytes do que 1 GB. Um disco de 500 GB aparece no Windows como cerca de 465 "GB" (que são GiB).
+Velocidades de rede vêm em bits por segundo: divide por 8 para ter bytes. 100 Mbit/s são no máximo 12,5 MB por segundo.
+Em Python, um ciclo for percorre um texto carácter a carácter: for character in text: e, por baixo, com mais quatro espaços, o que fazer com cada um.
 """
 
 [[links]]
-label = "Troubleshooting (Wikipedia)"
-url = "https://en.wikipedia.org/wiki/Troubleshooting"
+label = "Binary prefix: kB e KiB (Wikipedia)"
+url = "https://en.wikipedia.org/wiki/Binary_prefix"
 
 [[links]]
-label = "Vídeo: Operating System Troubleshooting - CompTIA A+"
-url = "https://www.youtube.com/watch?v=6gainrNiypc"
-
-[[links]]
-label = "Cyber Security Roadmap (roadmap.sh)"
-url = "https://roadmap.sh/cyber-security"
+label = "Vídeo: Representing Numbers and Letters with Binary (Crash Course Computer Science)"
+url = "https://www.youtube.com/watch?v=1GSjbWt0c9M"
 
 [[cards]]
-title = "Um método em seis passos"
+title = "Bits e bytes"
 text = """
-Diagnosticar um problema (troubleshooting) não é tentar coisas ao acaso. Segue-se um método, sempre pela mesma ordem:
+Este nível e o seguinte são um pré-requisito acrescentado pelo jogo: o roadmap não os lista, mas o resto do jogo precisa deles.
 
-1. Identificar o problema: recolher sintomas, perguntar o que mudou e desde quando.
-2. Formar uma teoria sobre a causa provável.
-3. Testar a teoria. Se não se confirmar, forma-se outra ou pede-se ajuda (escalar).
-4. Planear a correção e aplicá-la.
-5. Verificar que tudo funciona, e não só a parte que estava avariada, e, se fizer sentido, tomar medidas para que não se repita.
-6. Documentar o que se encontrou, o que se fez e o resultado.
+Um bit é a unidade mais pequena de informação: vale 0 ou 1.
 
-O método é o mesmo em Windows, Linux ou macOS. Só mudam as ferramentas.
+Um byte são 8 bits. Com 8 bits há 256 combinações possíveis, por isso um byte guarda um valor de 0 a 255.
+
+A regra geral: com n bits há 2 elevado a n valores diferentes. Cada bit a mais duplica o número de possibilidades.
+
+Em segurança, isto explica porque é que o tamanho de uma chave importa: cada bit que se acrescenta a uma chave duplica o número de chaves que um atacante teria de experimentar.
 """
 
 [[cards]]
-title = "Primeiro o simples, e uma coisa de cada vez"
+title = "Unidades: kB, MB, GB e KiB, MiB, GiB"
 text = """
-Começa pelas causas simples e fáceis de testar: o cabo está ligado? O WiFi está ativo? Já reiniciaste (desde que não haja suspeita de incidente: vê o cartão seguinte)? Muitas avarias acabam aqui, e testar isto custa segundos.
+Há duas famílias de unidades, e confundem-se muitas vezes.
 
-Muda uma coisa de cada vez e testa depois de cada alteração. Se mudares três coisas ao mesmo tempo e o problema desaparecer, não sabes qual delas o resolveu. Se piorar, não sabes qual delas o causou.
+As decimais usam potências de 1000: 1 kB = 1000 bytes, 1 MB = 1 000 000 bytes, 1 GB = 1 000 000 000 bytes.
 
-Se uma alteração não resolveu nada, desfaz essa alteração antes de tentar a seguinte. Assim o sistema não fica cheio de mudanças que ninguém sabe explicar.
+As binárias usam potências de 1024: 1 KiB = 1024 bytes, 1 MiB = 1024 KiB, 1 GiB = 1024 MiB.
+
+Os fabricantes de discos usam as decimais. O Windows conta em binárias mas escreve "GB": um disco de 500 GB aparece com cerca de 465 "GB".
+
+Em segurança, a diferença aparece quando comparas números de ferramentas diferentes: antes de concluíres que faltam dados numa cópia ou num disco, confirma em que unidade está cada número.
 """
 
 [[cards]]
-title = "Porque é que documentar conta em segurança"
+title = "Bits por segundo"
 text = """
-Em segurança, um problema técnico pode ser o primeiro sinal de um incidente. Um computador lento pode ter só o disco cheio, ou pode ter malware a correr.
+Os tamanhos dos ficheiros medem-se em bytes. As velocidades de rede medem-se em bits por segundo.
 
-Se suspeitas de um incidente, não reinicies nem desligues antes de avisar quem investiga: perde-se o que está em memória (nível 1).
+Para passar de uma coisa à outra divide-se por 8: uma ligação de 100 Mbit/s transfere no máximo 12,5 MB por segundo. Trocar bits por bytes dá um erro de 8 vezes.
 
-Notas com horas (o que viste, o que fizeste, o que mudou) servem para três coisas:
-
-- reconstruir a linha do tempo, se afinal for um incidente;
-- deixar outra pessoa continuar o teu trabalho sem repetir tudo;
-- resolver mais depressa quando o mesmo problema voltar.
-
-Um diagnóstico que ninguém registou tem de ser feito outra vez.
+Em segurança, estas contas servem para perceber o que é possível. Copiar 10 GB por uma ligação de 100 Mbit/s demora pelo menos 800 segundos, cerca de 13 minutos. Se um registo mostra essa quantidade de dados a sair da rede em 10 segundos, ou a ligação é muito mais rápida ou o registo está a ser mal lido.
 """
+
+[[exercises]]
+type = "choice"
+prompt = "Quantos valores diferentes cabem num byte?"
+options = ["8", "255", "256", "1024"]
+answer = 2
+explanation = "Um byte tem 8 bits, e 2 elevado a 8 dá 256 valores: de 0 a 255. O maior valor é 255, mas contando o zero são 256."
+
+[[exercises]]
+type = "choice"
+prompt = "Uma chave passa de 127 para 128 bits. O que acontece ao número de chaves possíveis?"
+options = [
+  "Aumenta em uma chave",
+  "Duplica",
+  "Aumenta em 128 chaves",
+  "Fica 8 vezes maior",
+]
+answer = 1
+explanation = "Com n bits há 2 elevado a n valores, por isso cada bit a mais duplica as possibilidades. É por esta razão que poucos bits a mais numa chave dão muito mais trabalho a quem tenta adivinhá-la."
+
+[[exercises]]
+type = "truefalse"
+prompt = "1 KiB tem mais bytes do que 1 kB."
+answer = true
+explanation = "1 KiB são 1024 bytes e 1 kB são 1000 bytes. A diferença cresce com o tamanho: 1 GiB já tem cerca de 7% mais bytes do que 1 GB."
+
+[[exercises]]
+type = "short"
+prompt = "Quantos bytes tem 1 KiB? (só o número)"
+answers = ["1024", "1024 bytes", "1024 B", "1 024", "1 024 bytes", "1.024"]
+explanation = "As unidades binárias usam potências de 1024: 1 KiB são 1024 bytes. O kB, da família decimal, são 1000 bytes."
 
 [[exercises]]
 type = "order"
-prompt = "Põe por ordem os passos do método de diagnóstico."
-items = [
-  "Identificar o problema",
-  "Formar uma teoria sobre a causa",
-  "Testar a teoria",
-  "Planear e aplicar a correção",
-  "Verificar que tudo funciona",
-  "Documentar o que foi feito",
-]
-explanation = "Primeiro percebe-se o problema, depois testa-se uma teoria, e só então se corrige. No fim verifica-se e documenta-se."
-
-[[exercises]]
-type = "choice"
-prompt = "Um colega diz-te: \"A internet não funciona.\" O que fazes primeiro?"
-options = [
-  "Reinstalas o sistema operativo, para começares de uma base limpa e conhecida",
-  "Perguntas o que deixou de funcionar, desde quando e o que mudou entretanto",
-  "Trocas o router por um novo, porque é o equipamento que mais vezes avaria",
-  "Alteras as definições de rede, uma a uma, até a ligação voltar a funcionar",
-]
-answer = 1
-explanation = "O primeiro passo é identificar o problema. \"A internet não funciona\" tanto pode ser um site em baixo como um cabo desligado. As perguntas dizem-te onde procurar."
+prompt = "Ordena do mais pequeno para o maior."
+items = ["1 bit", "1 byte", "1 kB", "1 KiB", "1 MB"]
+explanation = "1 byte são 8 bits, 1 kB são 1000 bytes, 1 KiB são 1024 bytes e 1 MB são 1 000 000 bytes."
 
 [[exercises]]
 type = "truefalse"
-prompt = "Para poupar tempo, o melhor é fazer várias alterações de uma vez e testar só no fim."
+prompt = "Um disco vendido como tendo 500 GB aparece no Windows com cerca de 465 \"GB\". Isto acontece porque o Windows reserva os restantes 35 GB para si."
 answer = false
-explanation = "Com várias alterações ao mesmo tempo não sabes qual delas resolveu (ou causou) o problema. Muda uma coisa, testa, e só depois passa à seguinte."
+explanation = "Não falta nada. O fabricante conta em GB (potências de 1000) e o Windows conta em GiB (potências de 1024), embora escreva \"GB\". São os mesmos bytes, divididos por um número maior."
 
 [[exercises]]
 type = "choice"
-prompt = "Um computador de secretária não liga. Que teoria testas primeiro?"
-options = [
-  "A motherboard está queimada e tem de ser substituída por outra",
-  "O firmware ficou corrompido na última atualização",
-  "O cabo de alimentação está solto ou a tomada sem corrente",
-  "O computador tem malware que o impede de arrancar",
-]
-answer = 2
-explanation = "Começa pelas causas simples e rápidas de testar. Verificar o cabo e a tomada custa segundos. Abrir a caixa para testar a motherboard custa muito mais."
-
-[[exercises]]
-type = "choice"
-prompt = "Testaste a tua teoria e ela não se confirmou. O que manda o método?"
-options = [
-  "Aplicar a correção na mesma, porque ainda pode resultar",
-  "Formar uma nova teoria ou pedir ajuda a quem saiba mais",
-  "Dar o problema por resolvido e fechar o caso sem mais testes",
-  "Saltar para a documentação e deixar a causa por descobrir",
-]
+prompt = "A tua ligação à internet é de 100 Mbit/s. No melhor dos casos, quantos megabytes (MB) descarregas por segundo?"
+options = ["100 MB", "12,5 MB", "800 MB", "1,25 MB"]
 answer = 1
-explanation = "Uma teoria que falha também é informação: elimina uma causa. Voltas ao passo 2 com outra teoria, ou escalas o problema para alguém mais experiente."
+explanation = "Um byte são 8 bits: 100 a dividir por 8 dá 12,5 MB por segundo. As velocidades de rede vêm em bits, os tamanhos dos ficheiros em bytes."
 
 [[exercises]]
-type = "truefalse"
-prompt = "Depois de aplicares a correção, ainda falta verificar que tudo funciona, incluindo o que não estava avariado."
-answer = true
-explanation = "A verificação confirma que o problema desapareceu e que a correção não estragou outra coisa. Só depois se documenta e se fecha o caso."
+type = "code"
+prompt = """
+Um byte escrito em binário é um texto como "1011 0001". Implementa count_ones(bits), que recebe um texto assim e devolve quantos caracteres "1" ele tem. Os zeros e os espaços não contam.
 
-[[exercises]]
-type = "choice"
-prompt = "O computador de uma colega começou a comportar-se de forma estranha: abrem-se janelas sozinhas e o rato mexe-se sem ninguém lhe tocar. Suspeitas de malware. O que fazes antes de pensar em reiniciar?"
-options = [
-  "Desligas o computador no botão, para o malware deixar de correr",
-  "Reinicias na mesma, porque um reinício resolve a maioria das avarias",
-  "Avisas quem investiga incidentes e anotas o que viste e a que horas",
-  "Esperas uns dias, para veres se o problema desaparece sozinho",
+Exemplos: count_ones("1011 0001") devolve 4 e count_ones("0000") devolve 0.
+
+É o teu primeiro ciclo for. Um for percorre um texto carácter a carácter, e as linhas mais à direita repetem-se uma vez por cada carácter:
+
+for character in "abc":
+    print(character)
+
+Este exemplo escreve a, depois b, depois c. Na tua função, em vez de escrever cada carácter, decide se ele conta.
+"""
+function = "count_ones"
+starter = """
+def count_ones(bits):
+    # bits é um texto só com os caracteres "0", "1" e espaço, por exemplo "1011 0001"
+    # devolve quantos caracteres "1" o texto tem
+    pass
+"""
+hints = [
+  "Antes do ciclo, guarda numa variável quantos \"1\" já viste: no início ainda não viste nenhum.",
+  "Escreve um ciclo for sobre o texto bits. Dentro dele, um if compara cada carácter com \"1\" e, se for igual, soma 1 à tua variável.",
+  "O return vem depois do ciclo, alinhado com o for. Se ficar dentro do ciclo, a função acaba logo no primeiro carácter.",
 ]
-answer = 2
-explanation = "Reiniciar ou desligar apaga o que está em memória (nível 1), e é lá que estão muitas das provas. Com suspeita de incidente, o primeiro passo é avisar quem investiga (a equipa de segurança ou de TI) e anotar o que viste e a que horas. Desligar ou isolar a máquina é uma decisão de quem investiga."
+explanation = "Um contador que começa em zero, um for que passa por cada carácter e um if que soma 1 quando o carácter é \"1\". O Python também tem o atalho bits.count(\"1\"), mas o padrão do ciclo com um if lá dentro volta no nível 7 e no boss do nível 10, onde cada carácter tem de ser validado."
 
-[[exercises]]
-type = "choice"
-prompt = "Porque é que as notas de um diagnóstico interessam a uma equipa de segurança?"
-options = [
-  "Porque permitem reconstruir a linha do tempo se afinal for um incidente",
-  "Porque provam que o computador nunca chegou a estar infetado com malware",
-  "Porque substituem as cópias de segurança dos ficheiros que se perderam",
-  "Porque dispensam a equipa de verificar a correção no fim do trabalho",
-]
-answer = 0
-explanation = "Saber o que foi visto, o que foi feito e a que horas é essencial para investigar um incidente. As notas não provam nada sozinhas nem substituem cópias de segurança ou verificações: servem para não se perder o que se aprendeu."
+[[exercises.checks]]
+name = "Um byte com quatro bits a 1"
+args = ["1011 0001"]
+expected = 4
+
+[[exercises.checks]]
+name = "Texto vazio"
+args = [""]
+expected = 0
+
+[[exercises.checks]]
+name = "Só zeros"
+args = ["0000"]
+expected = 0
+
+[[exercises.checks]]
+name = "Todos os bits a 1"
+args = ["1111 1111"]
+expected = 8
+
+[[exercises.checks]]
+name = "Um único 1"
+args = ["1"]
+expected = 1
+
+[[exercises.checks]]
+name = "O 1 no meio dos zeros"
+args = ["0010 0000"]
+expected = 1

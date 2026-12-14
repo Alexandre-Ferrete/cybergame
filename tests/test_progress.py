@@ -1,6 +1,6 @@
 """Estado do jogador (especificação da fase 2, secção 6; PRG-02, PRG-05, NF-06).
 
-Os estados das versões 1 e 2 usados aqui são escritos à mão a partir do
+Os estados das versões 1 e 3 usados aqui são escritos à mão a partir do
 formato da especificação, e não produzidos pelo código em teste.
 """
 
@@ -31,15 +31,15 @@ LEVELS = [level(1), level(2), level(3)]
 
 
 def new_weekly(current: str) -> dict:
-    """Formato de `weekly.new_weekly` (secção 8), escrito à mão."""
+    """Formato de `weekly.new_weekly` (secção 8, com as chaves [v4]), escrito à mão."""
     return {"goal": 6, "paused": False, "freezes": 0, "streak": 0, "since_freeze": 0,
             "active_weeks": 0, "current": current, "levels": [], "pause_mark": False,
-            "repair": False, "history": []}
+            "repair": False, "history": [], "boss_week": False, "idle": False}
 
 
-def empty_v2(created_at: str = STAMP, current: str = "2026-01-05") -> dict:
+def empty_v3(created_at: str = STAMP, current: str = "2026-01-05") -> dict:
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "created_at": created_at,
         "xp": 0,
         "levels": {},
@@ -58,37 +58,43 @@ def entry(stars: int, score: float, attempts: int, passed_at, played_at: str) ->
 
 
 def v1_state() -> dict:
-    """Estado da versão 1 com níveis concluídos fora de ordem, um empate e um falhado."""
+    """Estado da versão 1: o id maior foi concluído primeiro, há um empate e um falhado.
+
+    [v4] `m01-n002` foi concluído a 1 de dezembro e `m01-n001` a 2 de dezembro, para a
+    ordem dos cartões não poder ser só a dos ids; `m01-n009` empata com `m01-n001`.
+    """
     return {
         "schema_version": 1,
         "created_at": "2025-12-01T09:00:00",
         "xp": 50,
         "levels": {
-            "m01-n009": entry(2, 1.0, 1, "2025-12-03T10:00:00", "2025-12-03T10:00:00"),
-            "m01-n002": entry(1, 0.8, 2, "2025-12-02T10:00:00", "2025-12-04T10:00:00"),
+            "m01-n009": entry(2, 1.0, 1, "2025-12-02T10:00:00", "2025-12-02T10:00:00"),
+            "m01-n002": entry(1, 0.8, 2, "2025-12-01T10:00:00", "2025-12-04T10:00:00"),
             "m01-n001": entry(2, 0.95, 3, "2025-12-02T10:00:00", "2025-12-05T10:00:00"),
             "m01-n003": entry(0, 0.5, 1, None, "2025-12-06T10:00:00"),
         },
         "ledger": [
+            {"ts": "2025-12-01T10:00:00", "event": "level", "ref": "m01-n002", "xp_delta": 10},
             {"ts": "2025-12-02T10:00:00", "event": "level", "ref": "m01-n001", "xp_delta": 10},
-            {"ts": "2025-12-02T10:00:00", "event": "level", "ref": "m01-n002", "xp_delta": 10},
-            {"ts": "2025-12-03T10:00:00", "event": "level", "ref": "m01-n009", "xp_delta": 20},
+            {"ts": "2025-12-02T10:00:00", "event": "level", "ref": "m01-n009", "xp_delta": 20},
             {"ts": "2025-12-05T10:00:00", "event": "level", "ref": "m01-n001", "xp_delta": 10},
         ],
     }
+
+
+V1_CARDS = ["m01-n002", "m01-n001", "m01-n009"]
 
 
 def migrated_v1(current: str) -> dict:
     """O que a especificação manda obter de `v1_state()`."""
     source = v1_state()
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "created_at": source["created_at"],
         "xp": source["xp"],
         "levels": source["levels"],
         "world_bosses": {},
-        "inventory": {"cards": ["m01-n001", "m01-n002", "m01-n009"],
-                      "tools": [], "flags": [], "lab_nodes": [], "titles": []},
+        "inventory": {"cards": list(V1_CARDS), "tools": [], "flags": [], "lab_nodes": [], "titles": []},
         "active_title": None,
         "weekly": new_weekly(current),
         "session": None,
@@ -96,9 +102,9 @@ def migrated_v1(current: str) -> dict:
     }
 
 
-def rich_v2() -> dict:
-    """Estado da versão 2 com todas as partes preenchidas."""
-    state = empty_v2()
+def rich_v3() -> dict:
+    """Estado da versão 3 com todas as partes preenchidas."""
+    state = empty_v3()
     state["xp"] = 500
     state["levels"] = {
         "n1": entry(2, 1.0, 1, STAMP, STAMP),
@@ -120,16 +126,17 @@ def rich_v2() -> dict:
 
 
 class TestNewState(unittest.TestCase):
-    def test_schema_version_is_two(self):
-        self.assertEqual(progress.SCHEMA_VERSION, 2)
+    def test_schema_version_is_three(self):
+        # [v4] era 2.
+        self.assertEqual(progress.SCHEMA_VERSION, 3)
         self.assertEqual(progress.XP_PER_STAR, 10)
 
     def test_layout_of_a_new_state(self):
-        self.assertEqual(progress.new_state(NOW), empty_v2())
+        self.assertEqual(progress.new_state(NOW), empty_v3())
 
     def test_weekly_starts_on_the_monday_of_the_current_week(self):
         state = progress.new_state(MIDWEEK)
-        self.assertEqual(state, empty_v2(created_at="2026-01-08T23:59:59", current="2026-01-05"))
+        self.assertEqual(state, empty_v3(created_at="2026-01-08T23:59:59", current="2026-01-05"))
 
     def test_created_at_has_no_fraction_of_a_second(self):
         state = progress.new_state(datetime(2026, 1, 5, 10, 0, 0, 987654))
@@ -140,38 +147,38 @@ class TestNewState(unittest.TestCase):
         first["inventory"]["cards"].append("x")
         first["levels"]["x"] = {}
         first["ledger"].append({})
-        self.assertEqual(second, empty_v2())
+        self.assertEqual(second, empty_v3())
 
 
 class TestIsPassed(unittest.TestCase):
     def test_unknown_level_is_not_passed(self):
-        self.assertFalse(progress.is_passed(empty_v2(), "n1"))
+        self.assertFalse(progress.is_passed(empty_v3(), "n1"))
 
     def test_lesson_with_first_passed_at_is_passed(self):
-        state = empty_v2()
+        state = empty_v3()
         state["levels"]["n1"] = entry(1, 0.8, 1, STAMP, STAMP)
         self.assertTrue(progress.is_passed(state, "n1"))
 
     def test_failed_level_is_not_passed(self):
-        state = empty_v2()
+        state = empty_v3()
         state["levels"]["n1"] = entry(0, 0.5, 3, None, STAMP)
         self.assertFalse(progress.is_passed(state, "n1"))
 
     def test_boss_with_zero_stars_is_passed(self):
-        state = empty_v2()
+        state = empty_v3()
         state["levels"]["n5"] = entry(0, 0.8, 1, STAMP, STAMP)
         self.assertTrue(progress.is_passed(state, "n5"))
 
     def test_stars_alone_do_not_make_a_level_passed(self):
-        state = empty_v2()
+        state = empty_v3()
         state["levels"]["n1"] = entry(2, 1.0, 1, None, STAMP)
         self.assertFalse(progress.is_passed(state, "n1"))
 
     def test_best_stars_of_unknown_level_is_zero(self):
-        self.assertEqual(progress.best_stars(empty_v2(), "n1"), 0)
+        self.assertEqual(progress.best_stars(empty_v3(), "n1"), 0)
 
     def test_best_stars_reads_the_entry(self):
-        state = empty_v2()
+        state = empty_v3()
         state["levels"]["n1"] = entry(2, 1.0, 1, STAMP, STAMP)
         self.assertEqual(progress.best_stars(state, "n1"), 2)
 
@@ -205,37 +212,37 @@ class TestUnlock(unittest.TestCase):
 
     def test_first_level_is_open_whatever_its_kind(self):
         levels = [level(5, "zone_boss"), level(6)]
-        self.assertTrue(progress.is_unlocked(levels, empty_v2(), "n5"))
+        self.assertTrue(progress.is_unlocked(levels, empty_v3(), "n5"))
 
 
 class TestUnlockThroughBosses(unittest.TestCase):
     LEVELS = [level(4), level(5, "zone_boss"), level(6), level(10, "world_boss"), level(11)]
 
     def test_boss_is_locked_until_the_previous_lesson_is_passed(self):
-        state = empty_v2()
+        state = empty_v3()
         self.assertFalse(progress.is_unlocked(self.LEVELS, state, "n5"))
         state["levels"]["n4"] = entry(1, 0.8, 1, STAMP, STAMP)
         self.assertTrue(progress.is_unlocked(self.LEVELS, state, "n5"))
 
     def test_failed_zone_boss_keeps_the_next_level_locked(self):
-        state = empty_v2()
+        state = empty_v3()
         state["levels"]["n4"] = entry(2, 1.0, 1, STAMP, STAMP)
         state["levels"]["n5"] = entry(0, 0.6, 2, None, STAMP)
         self.assertFalse(progress.is_unlocked(self.LEVELS, state, "n6"))
 
     def test_passed_zone_boss_opens_the_next_level(self):
-        state = empty_v2()
+        state = empty_v3()
         state["levels"]["n5"] = entry(0, 0.7, 1, STAMP, STAMP)
         self.assertTrue(progress.is_unlocked(self.LEVELS, state, "n6"))
 
     def test_world_boss_not_delivered_keeps_the_next_level_locked(self):
-        state = empty_v2()
+        state = empty_v3()
         state["levels"]["n6"] = entry(2, 1.0, 1, STAMP, STAMP)
         self.assertTrue(progress.is_unlocked(self.LEVELS, state, "n10"))
         self.assertFalse(progress.is_unlocked(self.LEVELS, state, "n11"))
 
     def test_delivered_world_boss_opens_the_next_level(self):
-        state = empty_v2()
+        state = empty_v3()
         state["levels"]["n10"] = entry(0, 1.0, 1, STAMP, STAMP)
         self.assertTrue(progress.is_unlocked(self.LEVELS, state, "n11"))
 
@@ -307,7 +314,7 @@ class TestRecordResult(unittest.TestCase):
 
 
 class TestMigrate(unittest.TestCase):
-    def test_version_one_becomes_version_two(self):
+    def test_version_one_becomes_version_three(self):
         self.assertEqual(progress.migrate(v1_state(), LATER), migrated_v1("2026-03-16"))
 
     def test_xp_levels_ledger_and_created_at_are_preserved(self):
@@ -319,7 +326,7 @@ class TestMigrate(unittest.TestCase):
 
     def test_cards_ordered_by_first_pass_then_id(self):
         migrated = progress.migrate(v1_state(), LATER)
-        self.assertEqual(migrated["inventory"]["cards"], ["m01-n001", "m01-n002", "m01-n009"])
+        self.assertEqual(migrated["inventory"]["cards"], V1_CARDS)
 
     def test_failed_levels_get_no_card(self):
         migrated = progress.migrate(v1_state(), LATER)
@@ -331,10 +338,63 @@ class TestMigrate(unittest.TestCase):
 
     def test_empty_version_one_state(self):
         source = {"schema_version": 1, "created_at": "2025-12-01T09:00:00", "xp": 0, "levels": {}, "ledger": []}
-        self.assertEqual(progress.migrate(source, NOW), empty_v2(created_at="2025-12-01T09:00:00"))
+        self.assertEqual(progress.migrate(source, NOW), empty_v3(created_at="2025-12-01T09:00:00"))
 
-    def test_version_two_is_returned_unchanged(self):
-        self.assertEqual(progress.migrate(rich_v2(), LATER), rich_v2())
+    def test_version_three_is_returned_unchanged(self):
+        self.assertEqual(progress.migrate(rich_v3(), LATER), rich_v3())
+
+    def test_cards_of_levels_passed_out_of_id_order_follow_the_dates(self):
+        # [v4] exemplo da especificação: n002 a 1 de dezembro, n001 a 2 de dezembro.
+        source = {
+            "schema_version": 1, "created_at": "2025-12-01T09:00:00", "xp": 20,
+            "levels": {
+                "m01-n001": entry(1, 0.8, 1, "2025-12-02T10:00:00", "2025-12-02T10:00:00"),
+                "m01-n002": entry(1, 0.8, 1, "2025-12-01T10:00:00", "2025-12-01T10:00:00"),
+            },
+            "ledger": [
+                {"ts": "2025-12-01T10:00:00", "event": "level", "ref": "m01-n002", "xp_delta": 10},
+                {"ts": "2025-12-02T10:00:00", "event": "level", "ref": "m01-n001", "xp_delta": 10},
+            ],
+        }
+        migrated = progress.migrate(source, LATER)
+        self.assertEqual(migrated["inventory"]["cards"], ["m01-n002", "m01-n001"])
+
+    def test_cards_passed_at_the_same_moment_are_ordered_by_id(self):
+        stamp = "2025-12-02T10:00:00"
+        source = {
+            "schema_version": 1, "created_at": "2025-12-01T09:00:00", "xp": 0,
+            "levels": {
+                "m01-n002": entry(1, 0.8, 1, stamp, stamp),
+                "m01-n003": entry(1, 0.8, 1, stamp, stamp),
+                "m01-n001": entry(1, 0.8, 1, stamp, stamp),
+            },
+            "ledger": [],
+        }
+        migrated = progress.migrate(source, LATER)
+        self.assertEqual(migrated["inventory"]["cards"], ["m01-n001", "m01-n002", "m01-n003"])
+
+    def test_migrated_state_is_version_three(self):
+        self.assertEqual(progress.migrate(v1_state(), LATER)["schema_version"], 3)
+
+    def test_migrated_weekly_has_boss_week_and_idle_off(self):
+        migrated = progress.migrate(v1_state(), LATER)
+        self.assertIs(migrated["weekly"].get("boss_week"), False)
+        self.assertIs(migrated["weekly"].get("idle"), False)
+
+    def test_version_two_raises_value_error(self):
+        # [v4] a disposição de 10 níveis não é reaproveitada.
+        state = rich_v3()
+        state["schema_version"] = 2
+        with self.assertRaises(ValueError):
+            progress.migrate(state, LATER)
+
+    def test_other_versions_raise_value_error(self):
+        for version in (0, 4, 99):
+            with self.subTest(version=version):
+                state = rich_v3()
+                state["schema_version"] = version
+                with self.assertRaises(ValueError):
+                    progress.migrate(state, LATER)
 
     def test_migrating_twice_gives_the_same_result(self):
         once = progress.migrate(v1_state(), NOW)
@@ -365,7 +425,7 @@ class StateFileCase(unittest.TestCase):
     def assert_set_aside(self, data) -> None:
         self.write(data)
         state, warning = progress.load(self.path, NOW)
-        self.assertEqual(state, empty_v2())
+        self.assertEqual(state, empty_v3())
         self.assertIsNotNone(warning)
         self.assertIn("corrompido", warning)
         self.assertFalse(self.path.exists())
@@ -383,7 +443,7 @@ class StateFileCase(unittest.TestCase):
 class TestSaveLoad(StateFileCase):
     def test_missing_file_gives_new_state(self):
         state, warning = progress.load(self.path, NOW)
-        self.assertEqual(state, empty_v2())
+        self.assertEqual(state, empty_v3())
         self.assertIsNone(warning)
 
     def test_missing_file_is_not_created_by_load(self):
@@ -398,31 +458,31 @@ class TestSaveLoad(StateFileCase):
         self.assertEqual(loaded, state)
         self.assertIsNone(warning)
 
-    def test_round_trip_of_a_full_version_two_state(self):
-        progress.save(self.path, rich_v2())
+    def test_round_trip_of_a_full_version_three_state(self):
+        progress.save(self.path, rich_v3())
         loaded, warning = progress.load(self.path, LATER)
-        self.assertEqual(loaded, rich_v2())
+        self.assertEqual(loaded, rich_v3())
         self.assertIsNone(warning)
 
-    def test_hand_written_version_two_file_loads_without_warning(self):
-        self.write(rich_v2())
+    def test_hand_written_version_three_file_loads_without_warning(self):
+        self.write(rich_v3())
         loaded, warning = progress.load(self.path, LATER)
-        self.assertEqual(loaded, rich_v2())
+        self.assertEqual(loaded, rich_v3())
         self.assertIsNone(warning)
         self.assertEqual(self.asides(), [])
 
     def test_save_creates_missing_folders_and_writes_json(self):
-        progress.save(self.path, rich_v2())
-        self.assertEqual(json.loads(self.path.read_text(encoding="utf-8")), rich_v2())
+        progress.save(self.path, rich_v3())
+        self.assertEqual(json.loads(self.path.read_text(encoding="utf-8")), rich_v3())
 
     def test_save_replaces_the_previous_file(self):
-        progress.save(self.path, rich_v2())
-        progress.save(self.path, empty_v2())
+        progress.save(self.path, rich_v3())
+        progress.save(self.path, empty_v3())
         loaded, _ = progress.load(self.path, NOW)
-        self.assertEqual(loaded, empty_v2())
+        self.assertEqual(loaded, empty_v3())
 
     def test_text_with_accents_survives_the_round_trip(self):
-        state = rich_v2()
+        state = rich_v3()
         state["world_bosses"]["n10"]["note"] = "Muito bom: ação, coração, à mão."
         progress.save(self.path, state)
         loaded, _ = progress.load(self.path, NOW)
@@ -462,7 +522,7 @@ class TestLoadVersionOne(StateFileCase):
         self.assertEqual(self.path.read_bytes(), raw)
         self.assertEqual([p.name for p in self.path.parent.iterdir()], ["progresso.json"])
 
-    def test_next_save_rewrites_the_file_as_version_two(self):
+    def test_next_save_rewrites_the_file_as_version_three(self):
         self.write(v1_state())
         state, _ = progress.load(self.path, LATER)
         progress.save(self.path, state)
@@ -479,21 +539,21 @@ class TestLoadVersionOne(StateFileCase):
         self.assert_set_aside(broken)
 
 
-class TestLoadInvalidVersionTwo(StateFileCase):
-    """Uma regra da lista "versão 2 válida" por teste."""
+class TestLoadInvalidVersionThree(StateFileCase):
+    """Uma regra da lista "versão 3 válida" por teste."""
 
     def broken(self, **changes) -> dict:
-        state = rich_v2()
+        state = rich_v3()
         state.update(changes)
         return state
 
     def without(self, key: str) -> dict:
-        state = rich_v2()
+        state = rich_v3()
         del state[key]
         return state
 
     def broken_inventory(self, key: str, value=None) -> dict:
-        state = rich_v2()
+        state = rich_v3()
         if value is None:
             del state["inventory"][key]
         else:
@@ -501,7 +561,7 @@ class TestLoadInvalidVersionTwo(StateFileCase):
         return state
 
     def test_state_that_is_not_a_dictionary(self):
-        self.assert_set_aside([rich_v2()])
+        self.assert_set_aside([rich_v3()])
 
     def test_json_null(self):
         self.assert_set_aside("null")
@@ -568,7 +628,7 @@ class TestLoadInvalidVersionTwo(StateFileCase):
 
     def test_unknown_version_is_set_aside(self):
         self.assert_each_set_aside(
-            (repr(version), self.broken(schema_version=version)) for version in (0, 3, 99, "2", None)
+            (repr(version), self.broken(schema_version=version)) for version in (0, 4, 99, "3", 3.5, None)
         )
 
     def test_missing_version_is_set_aside(self):
@@ -579,7 +639,7 @@ class TestSession(unittest.TestCase):
     LEVEL = level(1, exercises=4)
 
     def setUp(self):
-        self.state = empty_v2()
+        self.state = empty_v3()
 
     def with_session(self, **changes) -> dict:
         session = {"level_id": "n1", "queue": [2, 3, 0], "missed": [0, 3], "saved_at": STAMP}
@@ -738,7 +798,7 @@ class TestSession(unittest.TestCase):
 
     def test_clear_session_without_a_session_is_harmless(self):
         progress.clear_session(self.state)
-        self.assertEqual(self.state, empty_v2())
+        self.assertEqual(self.state, empty_v3())
 
 
 class TestSessionOnDisk(StateFileCase):
@@ -761,23 +821,19 @@ class TestSessionOnDisk(StateFileCase):
         self.assertIsNone(json.loads(self.path.read_text(encoding="utf-8"))["session"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
-# --- regras de validade da versão 2 da especificação (secção 6.2, [v2]) ------------
+# --- regras de validade da versão 3 da especificação (secção 6.2, [v2]) ------------
 
 WEEKLY_KEYS = ("goal", "paused", "freezes", "streak", "since_freeze", "active_weeks",
-               "current", "levels", "pause_mark", "repair", "history")
+               "current", "levels", "pause_mark", "repair", "history", "boss_week", "idle")
 WEEKLY_COUNTERS = ("freezes", "streak", "since_freeze", "active_weeks")
-WEEKLY_FLAGS = ("paused", "pause_mark", "repair")
+WEEKLY_FLAGS = ("paused", "pause_mark", "repair", "boss_week", "idle")
 
 
-class TestLoadHandEditedVersionTwo(StateFileCase):
+class TestLoadHandEditedVersionThree(StateFileCase):
     """Um ficheiro editado à mão nunca faz `load` rebentar: é posto de lado com aviso."""
 
     def changed(self, section: str, key, value) -> dict:
-        state = rich_v2()
+        state = rich_v3()
         state[section][key] = value
         return state
 
@@ -785,17 +841,17 @@ class TestLoadHandEditedVersionTwo(StateFileCase):
         return self.changed("weekly", key, value)
 
     def level_with(self, key: str, value) -> dict:
-        state = rich_v2()
+        state = rich_v3()
         state["levels"]["n1"][key] = value
         return state
 
     def level_without(self, key: str) -> dict:
-        state = rich_v2()
+        state = rich_v3()
         del state["levels"]["n5"][key]
         return state
 
     def ledger_with(self, element) -> dict:
-        state = rich_v2()
+        state = rich_v3()
         state["ledger"].insert(1, element)
         return state
 
@@ -810,35 +866,35 @@ class TestLoadHandEditedVersionTwo(StateFileCase):
     # schema_version
 
     def test_schema_version_as_text_is_set_aside(self):
-        state = rich_v2()
-        state["schema_version"] = "2"
+        state = rich_v3()
+        state["schema_version"] = "3"
         self.assert_set_aside(state)
 
     def test_schema_version_true_is_set_aside(self):
-        # True == 1 em Python: um bool não pode passar por versão 1 nem 2.
-        state = rich_v2()
+        # True == 1 em Python: um bool não pode passar por versão 1 nem 3.
+        state = rich_v3()
         state["schema_version"] = True
         self.assert_set_aside(state)
 
     def test_schema_version_false_is_set_aside(self):
-        state = rich_v2()
+        state = rich_v3()
         state["schema_version"] = False
         self.assert_set_aside(state)
 
     # xp
 
     def test_negative_xp_is_set_aside(self):
-        state = rich_v2()
+        state = rich_v3()
         state["xp"] = -1
         self.assert_set_aside(state)
 
     def test_xp_true_is_set_aside(self):
-        state = rich_v2()
+        state = rich_v3()
         state["xp"] = True
         self.assert_set_aside(state)
 
     def test_xp_zero_is_valid(self):
-        self.assert_loads(empty_v2())
+        self.assert_loads(empty_v3())
 
     # levels
 
@@ -866,7 +922,7 @@ class TestLoadHandEditedVersionTwo(StateFileCase):
         )
 
     def test_level_with_null_first_passed_at_is_valid(self):
-        state = rich_v2()
+        state = rich_v3()
         state["levels"]["n2"] = entry(0, 0.5, 1, None, STAMP)
         self.assert_loads(state)
 
@@ -887,7 +943,7 @@ class TestLoadHandEditedVersionTwo(StateFileCase):
         self.assert_set_aside(self.ledger_with({"ts": STAMP, "event": "level", "ref": "n1"}))
 
     def test_bad_last_ledger_element_is_set_aside(self):
-        state = rich_v2()
+        state = rich_v3()
         state["ledger"].append("x")
         self.assert_set_aside(state)
 
@@ -902,40 +958,40 @@ class TestLoadHandEditedVersionTwo(StateFileCase):
         cases = []
         for key in INVENTORY_KEYS:
             for value in (5, None, True, ["n1"], {}):
-                state = rich_v2()
+                state = rich_v3()
                 state["inventory"][key].append(value)
                 cases.append((f"{key}: {value!r}", state))
         self.assert_each_set_aside(cases)
 
     def test_inventory_list_with_a_bad_first_element_is_set_aside(self):
-        state = rich_v2()
+        state = rich_v3()
         state["inventory"]["cards"] = [7, "n1"]
         self.assert_set_aside(state)
 
     def test_active_title_that_is_neither_null_nor_text_is_set_aside(self):
         cases = []
         for value in (7, 1.5, True, False, ["n10"], {}):
-            state = rich_v2()
+            state = rich_v3()
             state["active_title"] = value
             cases.append((repr(value), state))
         self.assert_each_set_aside(cases)
 
     def test_null_active_title_is_valid(self):
-        state = rich_v2()
+        state = rich_v3()
         state["active_title"] = None
         self.assert_loads(state)
 
     # weekly
 
     def test_empty_weekly_is_set_aside(self):
-        state = rich_v2()
+        state = rich_v3()
         state["weekly"] = {}
         self.assert_set_aside(state)
 
     def test_weekly_without_one_key_is_set_aside(self):
         cases = []
         for key in WEEKLY_KEYS:
-            state = rich_v2()
+            state = rich_v3()
             del state["weekly"][key]
             cases.append((key, state))
         self.assert_each_set_aside(cases)
@@ -965,7 +1021,7 @@ class TestLoadHandEditedVersionTwo(StateFileCase):
         self.assert_each_set_aside((key, self.weekly_with(key, -1)) for key in WEEKLY_COUNTERS)
 
     def test_weekly_counters_at_zero_are_valid(self):
-        state = rich_v2()
+        state = rich_v3()
         for key in WEEKLY_COUNTERS:
             state["weekly"][key] = 0
         self.assert_loads(state)
@@ -976,7 +1032,7 @@ class TestLoadHandEditedVersionTwo(StateFileCase):
         self.assert_each_set_aside(cases)
 
     def test_weekly_flags_set_to_true_are_valid(self):
-        state = rich_v2()
+        state = rich_v3()
         for key in WEEKLY_FLAGS:
             state["weekly"][key] = True
         self.assert_loads(state)
@@ -1004,7 +1060,7 @@ class TestLoadHandEditedVersionTwo(StateFileCase):
         self.assert_loads(self.weekly_with("history", [closed]))
 
     def test_set_aside_hand_edited_file_keeps_its_bytes(self):
-        state = rich_v2()
+        state = rich_v3()
         state["weekly"] = {}
         raw = self.write(state)
         progress.load(self.path, NOW)
@@ -1098,7 +1154,7 @@ WORLD_BOSS_KEYS = ("delivered_at", "path", "grade", "note")
 HISTORY_KEYS = ("week", "levels_done", "goal", "status")
 HISTORY_STATUSES = ("met", "frozen", "paused", "missed", "repaired")
 V1_LEVEL = "m01-n001"
-V2_LEVEL = "n1"
+V3_LEVEL = "n1"
 
 
 def closed_week(**changes) -> dict:
@@ -1109,11 +1165,11 @@ def closed_week(**changes) -> dict:
 
 
 class StricterLevelsCase(StateFileCase):
-    """Regras [v3] dos valores de `levels`, iguais nas versões 1 e 2 do ficheiro."""
+    """Regras [v3] dos valores de `levels`, iguais nas versões 1 e 3 do ficheiro."""
 
     def base(self, version: int):
         """Devolve o estado válido da versão pedida e o id de um nível seu."""
-        return (v1_state(), V1_LEVEL) if version == 1 else (rich_v2(), V2_LEVEL)
+        return (v1_state(), V1_LEVEL) if version == 1 else (rich_v3(), V3_LEVEL)
 
     def with_field(self, version: int, key: str, value) -> dict:
         state, level_id = self.base(version)
@@ -1128,11 +1184,11 @@ class StricterLevelsCase(StateFileCase):
     def assert_values_set_aside(self, key: str, values) -> None:
         self.assert_each_set_aside(
             (f"v{version} {key}={value!r}", self.with_field(version, key, value))
-            for version in (1, 2) for value in values
+            for version in (1, 3) for value in values
         )
 
     def assert_values_load(self, key: str, values) -> None:
-        for version in (1, 2):
+        for version in (1, 3):
             for value in values:
                 with self.subTest(version=version, value=value):
                     with tempfile.TemporaryDirectory() as folder:
@@ -1141,7 +1197,7 @@ class StricterLevelsCase(StateFileCase):
                         self.write(data)
                         state, warning = progress.load(self.path, NOW)
                         self.assertIsNone(warning)
-                        self.assertEqual(state["schema_version"], 2)
+                        self.assertEqual(state["schema_version"], 3)
                         self.assertEqual(state["levels"], data["levels"])
                         self.assertTrue(self.path.exists())
                         self.assertEqual(self.asides(), [])
@@ -1165,7 +1221,7 @@ class TestLoadStricterLevels(StricterLevelsCase):
 
     def test_missing_best_score_is_set_aside(self):
         self.assert_each_set_aside(
-            (f"v{version}", self.without_field(version, "best_score")) for version in (1, 2)
+            (f"v{version}", self.without_field(version, "best_score")) for version in (1, 3)
         )
 
     def test_best_score_that_is_not_a_number_is_set_aside(self):
@@ -1188,7 +1244,7 @@ class TestLoadStricterLevels(StricterLevelsCase):
 
     def test_missing_last_played_at_is_set_aside(self):
         self.assert_each_set_aside(
-            (f"v{version}", self.without_field(version, "last_played_at")) for version in (1, 2)
+            (f"v{version}", self.without_field(version, "last_played_at")) for version in (1, 3)
         )
 
     def test_last_played_at_that_is_neither_null_nor_text_is_set_aside(self):
@@ -1200,7 +1256,7 @@ class TestLoadStricterLevels(StricterLevelsCase):
     def test_bad_entry_after_good_ones_is_set_aside(self):
         # A regra vale para cada valor de `levels`, não só para o primeiro.
         cases = []
-        for version in (1, 2):
+        for version in (1, 3):
             state, _ = self.base(version)
             last = list(state["levels"])[-1]
             state["levels"][last]["best_stars"] = 4
@@ -1214,23 +1270,23 @@ class TestLoadStricterLevels(StricterLevelsCase):
 
 
 class TestLoadStricterWorldBosses(StateFileCase):
-    """Só na versão 2: cada valor de `world_bosses` tem as quatro chaves, todas textos."""
+    """Só na versão 3: cada valor de `world_bosses` tem as quatro chaves, todas textos."""
 
     def boss_with(self, key: str, value) -> dict:
-        state = rich_v2()
+        state = rich_v3()
         state["world_bosses"]["n10"][key] = value
         return state
 
     def test_world_boss_without_one_of_the_four_keys_is_set_aside(self):
         cases = []
         for key in WORLD_BOSS_KEYS:
-            state = rich_v2()
+            state = rich_v3()
             del state["world_bosses"]["n10"][key]
             cases.append((key, state))
         self.assert_each_set_aside(cases)
 
     def test_empty_world_boss_entry_is_set_aside(self):
-        state = rich_v2()
+        state = rich_v3()
         state["world_bosses"]["n10"] = {}
         self.assert_set_aside(state)
 
@@ -1241,13 +1297,13 @@ class TestLoadStricterWorldBosses(StateFileCase):
         )
 
     def test_bad_second_world_boss_is_set_aside(self):
-        state = rich_v2()
+        state = rich_v3()
         state["world_bosses"]["n20"] = {"delivered_at": STAMP, "path": "/tmp/n20.md", "grade": "12"}
         self.assert_set_aside(state)
 
     def test_world_boss_with_empty_grade_note_and_path_is_valid(self):
         # São os valores por omissão de `rewards.record_world_boss` (secção 7).
-        state = rich_v2()
+        state = rich_v3()
         state["world_bosses"]["n10"].update({"grade": "", "note": "", "path": ""})
         self.write(state)
         loaded, warning = progress.load(self.path, NOW)
@@ -1263,10 +1319,10 @@ class TestLoadStricterWorldBosses(StateFileCase):
 
 
 class TestLoadStricterHistory(StateFileCase):
-    """Só na versão 2: cada elemento de `weekly.history` segue o formato da secção 8."""
+    """Só na versão 3: cada elemento de `weekly.history` segue o formato da secção 8."""
 
     def history_of(self, *weeks) -> dict:
-        state = rich_v2()
+        state = rich_v3()
         state["weekly"]["history"] = list(weeks)
         return state
 
@@ -1351,7 +1407,7 @@ class TestLoadDeeplyNestedJson(StateFileCase):
         self.assertEqual([p.read_bytes() for p in self.asides()], [raw])
 
     def test_deeply_nested_value_inside_a_state_is_set_aside(self):
-        self.assert_set_aside('{"schema_version": 2, "levels": ' + "[" * 200000)
+        self.assert_set_aside('{"schema_version": 3, "levels": ' + "[" * 200000)
 
 
 class TestAcceptedStateCanBePlayed(StricterLevelsCase):
@@ -1366,7 +1422,7 @@ class TestAcceptedStateCanBePlayed(StricterLevelsCase):
     def test_levels_at_the_valid_bounds_can_be_passed_to_record_lesson(self):
         from cyberjogo import rewards
 
-        for version in (1, 2):
+        for version in (1, 3):
             for stars, score, played in ((0, 0, None), (3, 1, None), (3, 1.0, STAMP)):
                 with self.subTest(version=version, stars=stars, score=score):
                     data, level_id = self.base(version)
@@ -1388,7 +1444,7 @@ class TestAcceptedStateCanBePlayed(StricterLevelsCase):
     def test_history_with_a_missed_week_can_be_repaired_by_roll(self):
         from cyberjogo import weekly
 
-        data = rich_v2()
+        data = rich_v3()
         goal = 3
         data["weekly"].update({
             "goal": goal, "repair": True, "streak": 2,
@@ -1407,7 +1463,7 @@ class TestAcceptedStateCanBePlayed(StricterLevelsCase):
     def test_history_with_each_status_can_be_rolled(self):
         from cyberjogo import weekly
 
-        data = rich_v2()
+        data = rich_v3()
         data["weekly"]["history"] = [closed_week(status=status) for status in HISTORY_STATUSES]
         state = self.load_valid(data)
         closed = weekly.roll(state["weekly"], NEXT_WEEK.date())
@@ -1417,7 +1473,7 @@ class TestAcceptedStateCanBePlayed(StricterLevelsCase):
     def test_delivered_world_boss_can_receive_its_grade_later(self):
         from cyberjogo import rewards
 
-        state = self.load_valid(rich_v2())
+        state = self.load_valid(rich_v3())
         outcome = rewards.record_world_boss(state, "n10", LATER, grade="18", note="Melhorou.", path="/tmp/novo.md")
         self.assertEqual(outcome["xp"], 0)
         self.assertEqual(outcome["loot"], [])
@@ -1428,3 +1484,401 @@ class TestAcceptedStateCanBePlayed(StricterLevelsCase):
         )
         self.assertEqual(state["xp"], 500)
         self.assertEqual(state["levels"]["n10"]["last_played_at"], "2026-03-18T08:00:00")
+
+
+# --- [v4] versão 3: ficheiros da versão 2 postos de lado, chaves novas, all_done ---
+
+
+def old_v2_state() -> dict:
+    """Ficheiro válido da versão 2 (disposição de 10 níveis), escrito à mão: sem as chaves [v4]."""
+    return {
+        "schema_version": 2,
+        "created_at": STAMP,
+        "xp": 100,
+        "levels": {
+            "m01-n001": entry(2, 1.0, 1, STAMP, STAMP),
+            "m01-n005": entry(0, 0.9, 1, STAMP, STAMP),
+        },
+        "world_bosses": {},
+        "inventory": {"cards": ["m01-n001"], "tools": ["m01-n005"], "flags": ["m01-n005"],
+                      "lab_nodes": [], "titles": []},
+        "active_title": None,
+        "weekly": {"goal": 6, "paused": False, "freezes": 0, "streak": 0, "since_freeze": 0,
+                   "active_weeks": 1, "current": "2026-01-05", "levels": ["m01-n001", "m01-n005"],
+                   "pause_mark": False, "repair": False, "history": []},
+        "session": None,
+        "ledger": [
+            {"ts": STAMP, "event": "level", "ref": "m01-n001", "xp_delta": 20},
+            {"ts": STAMP, "event": "zone_boss", "ref": "m01-n005", "xp_delta": 80},
+        ],
+    }
+
+
+class TestLoadVersionTwoIsSetAsideV4(StateFileCase):
+    """[v4] Um ficheiro com `schema_version` 2 é posto de lado, nunca apagado."""
+
+    def version_two_files(self) -> list:
+        with_new_keys = rich_v3()
+        with_new_keys["schema_version"] = 2
+        return [
+            ("válido na versão 2", old_v2_state()),
+            ("versão 2 com as chaves novas", with_new_keys),
+            ("só a versão", {"schema_version": 2}),
+            ("resto inválido", {"schema_version": 2, "xp": "muito", "levels": []}),
+        ]
+
+    def test_prg02_version_two_file_gives_a_fresh_state(self):
+        self.write(old_v2_state())
+        state, _warning = progress.load(self.path, NOW)
+        self.assertEqual(state, empty_v3())
+
+    def test_prg02_version_two_file_is_renamed_with_corrompido_in_the_name(self):
+        self.write(old_v2_state())
+        progress.load(self.path, NOW)
+        self.assertFalse(self.path.exists())
+        self.assertEqual(len(self.asides()), 1)
+        self.assertEqual(len(list(self.path.parent.iterdir())), 1)
+
+    def test_prg02_set_aside_version_two_file_keeps_its_bytes(self):
+        raw = self.write(old_v2_state())
+        progress.load(self.path, NOW)
+        self.assertEqual([path.read_bytes() for path in self.asides()], [raw])
+
+    def test_prg02_version_two_warning_says_versao_anterior(self):
+        self.write(old_v2_state())
+        _state, warning = progress.load(self.path, NOW)
+        self.assertIsInstance(warning, str)
+        self.assertIn("versão anterior", warning)
+
+    def test_prg02_version_two_warning_names_the_file_set_aside(self):
+        self.write(old_v2_state())
+        _state, warning = progress.load(self.path, NOW)
+        self.assertIsInstance(warning, str)
+        self.assertIn("corrompido", warning)
+        self.assertIn(self.asides()[0].name, warning)
+
+    def test_prg02_any_file_with_version_two_is_set_aside_with_the_same_warning(self):
+        for label, data in self.version_two_files():
+            with self.subTest(case=label):
+                with tempfile.TemporaryDirectory() as folder:
+                    self.path = Path(folder) / "progresso.json"
+                    raw = self.write(data)
+                    state, warning = progress.load(self.path, NOW)
+                    self.assertEqual(state, empty_v3())
+                    self.assertIsInstance(warning, str)
+                    self.assertIn("versão anterior", warning)
+                    self.assertIn("corrompido", warning)
+                    self.assertFalse(self.path.exists())
+                    self.assertEqual([path.read_bytes() for path in self.asides()], [raw])
+
+    def test_prg02_other_set_aside_files_do_not_get_the_version_warning(self):
+        # Só a versão 2 é "versão anterior"; um ficheiro estragado tem o aviso habitual.
+        cases = [
+            ("não é JSON", "{isto não é json"),
+            ("versão 99", {"schema_version": 99}),
+            ("versão em texto", {"schema_version": "2"}),
+            ("versão 2.5", {"schema_version": 2.5}),
+        ]
+        for label, data in cases:
+            with self.subTest(case=label):
+                with tempfile.TemporaryDirectory() as folder:
+                    self.path = Path(folder) / "progresso.json"
+                    self.write(data)
+                    _state, warning = progress.load(self.path, NOW)
+                    self.assertIsInstance(warning, str)
+                    self.assertIn("corrompido", warning)
+                    self.assertNotIn("versão anterior", warning)
+
+    def test_prg02_valid_version_three_file_has_no_warning(self):
+        self.write(rich_v3())
+        state, warning = progress.load(self.path, NOW)
+        self.assertIsNone(warning)
+        self.assertEqual(state, rich_v3())
+
+    def test_prg02_version_one_file_still_loads_as_version_three_without_warning(self):
+        raw = self.write(v1_state())
+        state, warning = progress.load(self.path, LATER)
+        self.assertIsNone(warning)
+        self.assertEqual(state["schema_version"], 3)
+        self.assertEqual(state["inventory"]["cards"], V1_CARDS)
+        self.assertEqual(self.path.read_bytes(), raw)
+        self.assertEqual(self.asides(), [])
+
+
+class TestLoadWeeklyFlagsV4(StateFileCase):
+    """[v4] "Válida" na versão 3 exige `boss_week` e `idle`, ambos bool."""
+
+    NEW_FLAGS = ("boss_week", "idle")
+
+    def test_prg02_version_three_without_boss_week_or_idle_is_set_aside(self):
+        cases = []
+        for key in self.NEW_FLAGS:
+            state = rich_v3()
+            del state["weekly"][key]
+            cases.append((key, state))
+        self.assert_each_set_aside(cases)
+
+    def test_prg02_version_three_with_the_version_two_weekly_is_set_aside(self):
+        state = rich_v3()
+        state["weekly"] = old_v2_state()["weekly"]
+        self.assert_set_aside(state)
+
+    def test_prg02_boss_week_or_idle_that_is_not_a_bool_is_set_aside(self):
+        cases = []
+        for key in self.NEW_FLAGS:
+            for value in (0, 1, "false", "", None, [], 0.0):
+                state = rich_v3()
+                state["weekly"][key] = value
+                cases.append((f"{key}: {value!r}", state))
+        self.assert_each_set_aside(cases)
+
+    def test_prg02_boss_week_and_idle_true_or_false_are_valid(self):
+        for key in self.NEW_FLAGS:
+            for value in (True, False):
+                with self.subTest(key=key, value=value):
+                    with tempfile.TemporaryDirectory() as folder:
+                        self.path = Path(folder) / "progresso.json"
+                        data = rich_v3()
+                        data["weekly"][key] = value
+                        self.write(data)
+                        state, warning = progress.load(self.path, NOW)
+                        self.assertIsNone(warning)
+                        self.assertEqual(state, data)
+
+    def test_prg02_new_state_survives_save_and_load(self):
+        progress.save(self.path, progress.new_state(NOW))
+        state, warning = progress.load(self.path, NOW)
+        self.assertIsNone(warning)
+        self.assertEqual(state, empty_v3())
+
+
+# --- [v5] migrate ignora as chaves a mais de um estado da versão 1 (secção 6.2) --------
+
+# Um `weekly` com cara de versão 3 mas com outros valores: se a migração o aproveitasse,
+# o resultado deixava de ser `weekly.new_weekly(now.date())`.
+STALE_WEEKLY = {"goal": 3, "paused": True, "freezes": 2, "streak": 9, "since_freeze": 1,
+                "active_weeks": 12, "current": "2025-11-24", "levels": ["m01-n001"],
+                "pause_mark": True, "repair": True, "boss_week": True, "idle": True,
+                "history": [{"week": "2025-11-17", "levels_done": 6, "goal": 6, "status": "met"}]}
+
+# Cada caso é (nome, chave a mais, valor). Nenhuma destas chaves faz parte da versão 1,
+# que só tem `schema_version`, `created_at`, `xp`, `levels` e `ledger`.
+V1_EXTRA_KEYS = (
+    ("weekly com forma da versão 3", "weekly", STALE_WEEKLY),
+    ("weekly incompleto", "weekly", {"goal": 99}),
+    ("weekly com tipos errados", "weekly", {**STALE_WEEKLY, "goal": "seis", "current": "ontem", "history": 7}),
+    ("weekly vazio", "weekly", {}),
+    ("weekly texto", "weekly", "lixo"),
+    ("weekly lista", "weekly", [1, 2, 3]),
+    ("weekly nulo", "weekly", None),
+    ("weekly número", "weekly", 5),
+    ("inventory preenchido", "inventory",
+     {"cards": ["m01-n003", "zzz"], "tools": ["x"], "flags": ["y"], "lab_nodes": ["z"], "titles": ["w"]}),
+    ("inventory inválido", "inventory", ["m01-n001"]),
+    ("inventory nulo", "inventory", None),
+    ("session a meio", "session",
+     {"level_id": "m01-n001", "queue": [1, 0], "missed": [0], "saved_at": "2025-12-05T10:00:00"}),
+    ("session inválida", "session", "a meio"),
+    ("world_bosses preenchido", "world_bosses",
+     {"m01-n015": {"delivered_at": "2025-12-05T10:00:00", "path": "/tmp/x.md", "grade": "20", "note": ""}}),
+    ("world_bosses inválido", "world_bosses", 3),
+    ("active_title", "active_title", "m01-n015"),
+    ("chave desconhecida", "surpresa", {"qualquer": ["coisa", 1, None]}),
+    ("chave desconhecida nula", "outra_chave", None),
+)
+
+
+def v1_with(key: str, value) -> dict:
+    state = v1_state()
+    state[key] = copy.deepcopy(value)
+    return state
+
+
+def v1_with_every_extra_key() -> dict:
+    state = v1_state()
+    state.update({
+        "weekly": copy.deepcopy(STALE_WEEKLY),
+        "inventory": {"cards": ["zzz"], "tools": ["x"], "flags": [], "lab_nodes": [], "titles": ["w"]},
+        "session": {"level_id": "m01-n001", "queue": [0], "missed": [], "saved_at": "2025-12-05T10:00:00"},
+        "world_bosses": {"m01-n015": {"delivered_at": "x", "path": "y", "grade": "", "note": ""}},
+        "active_title": "m01-n015",
+        "surpresa": [1, 2, 3],
+    })
+    return state
+
+
+class TestMigrateIgnoresExtraKeysV5(unittest.TestCase):
+    """[v5] Num estado da versão 1 só se leem as chaves da versão 1; o resto é ignorado."""
+
+    def test_prg02_each_extra_key_gives_the_same_result_as_without_it(self):
+        plain = progress.migrate(v1_state(), LATER)
+        for label, key, value in V1_EXTRA_KEYS:
+            with self.subTest(case=label):
+                self.assertEqual(progress.migrate(v1_with(key, value), LATER), plain)
+
+    def test_prg02_each_extra_key_still_gives_what_the_specification_says(self):
+        # Contra o valor escrito à mão, para a comparação de cima não passar por
+        # as duas migrações estarem erradas da mesma maneira.
+        for label, key, value in V1_EXTRA_KEYS:
+            with self.subTest(case=label):
+                self.assertEqual(progress.migrate(v1_with(key, value), LATER), migrated_v1("2026-03-16"))
+
+    def test_prg02_all_extra_keys_together_are_ignored(self):
+        self.assertEqual(progress.migrate(v1_with_every_extra_key(), LATER), migrated_v1("2026-03-16"))
+
+    def test_prg02_weekly_found_in_a_version_one_state_is_not_kept(self):
+        # O mutante "migrate aproveita o weekly do ficheiro da versão 1" falha aqui.
+        migrated = progress.migrate(v1_with("weekly", STALE_WEEKLY), LATER)
+        self.assertEqual(migrated["weekly"], new_weekly("2026-03-16"))
+
+    def test_prg02_invalid_weekly_in_a_version_one_state_is_replaced(self):
+        for value in ("lixo", None, [], {"goal": 99}, 5):
+            with self.subTest(weekly=value):
+                migrated = progress.migrate(v1_with("weekly", value), LATER)
+                self.assertEqual(migrated["weekly"], new_weekly("2026-03-16"))
+
+    def test_prg02_inventory_found_in_a_version_one_state_is_not_kept(self):
+        extra = {"cards": ["zzz"], "tools": ["x"], "flags": ["y"], "lab_nodes": ["z"], "titles": ["w"]}
+        migrated = progress.migrate(v1_with("inventory", extra), LATER)
+        self.assertEqual(
+            migrated["inventory"],
+            {"cards": list(V1_CARDS), "tools": [], "flags": [], "lab_nodes": [], "titles": []},
+        )
+
+    def test_prg05_session_found_in_a_version_one_state_is_not_kept(self):
+        extra = {"level_id": "m01-n001", "queue": [1, 0], "missed": [0], "saved_at": "2025-12-05T10:00:00"}
+        self.assertIsNone(progress.migrate(v1_with("session", extra), LATER)["session"])
+
+    def test_prg02_world_bosses_and_active_title_are_not_kept(self):
+        state = v1_with("world_bosses", {"m01-n015": {"delivered_at": "x", "path": "y", "grade": "", "note": ""}})
+        state["active_title"] = "m01-n015"
+        migrated = progress.migrate(state, LATER)
+        self.assertEqual(migrated["world_bosses"], {})
+        self.assertIsNone(migrated["active_title"])
+
+    def test_prg02_unknown_key_does_not_reach_the_migrated_state(self):
+        migrated = progress.migrate(v1_with("surpresa", [1, 2, 3]), LATER)
+        self.assertEqual(sorted(migrated), sorted(empty_v3()))
+
+    def test_prg02_extra_keys_in_an_empty_version_one_state_are_ignored(self):
+        # Limite: sem níveis nem ledger, só as chaves a mais.
+        source = {"schema_version": 1, "created_at": "2025-12-01T09:00:00", "xp": 0, "levels": {}, "ledger": [],
+                  "weekly": copy.deepcopy(STALE_WEEKLY), "session": {"level_id": "x"}, "surpresa": 1}
+        self.assertEqual(progress.migrate(source, NOW), empty_v3(created_at="2025-12-01T09:00:00"))
+
+
+class TestMigratedExtraKeysOnDiskV5(StateFileCase):
+    """[v5] O resultado é um estado válido da versão 3, e `load` aplica a mesma regra."""
+
+    def test_prg02_migrated_state_survives_a_save_and_load_round_trip(self):
+        for label, key, value in V1_EXTRA_KEYS:
+            with self.subTest(case=label):
+                with tempfile.TemporaryDirectory() as folder:
+                    path = Path(folder) / "progresso.json"
+                    migrated = progress.migrate(v1_with(key, value), LATER)
+                    progress.save(path, migrated)
+                    loaded, warning = progress.load(path, LATER)
+                    self.assertIsNone(warning)
+                    self.assertEqual(loaded, migrated_v1("2026-03-16"))
+                    self.assertEqual([p.name for p in Path(folder).iterdir()], ["progresso.json"])
+
+    def test_prg02_all_extra_keys_round_trip_without_warning(self):
+        migrated = progress.migrate(v1_with_every_extra_key(), LATER)
+        progress.save(self.path, migrated)
+        loaded, warning = progress.load(self.path, LATER)
+        self.assertIsNone(warning)
+        self.assertEqual(loaded, migrated_v1("2026-03-16"))
+        self.assertEqual(self.asides(), [])
+
+    def test_prg02_version_one_file_with_extra_keys_loads_as_without_them(self):
+        for label, key, value in V1_EXTRA_KEYS:
+            with self.subTest(case=label):
+                with tempfile.TemporaryDirectory() as folder:
+                    self.path = Path(folder) / "progresso.json"
+                    self.write(v1_with(key, value))
+                    loaded, warning = progress.load(self.path, LATER)
+                    self.assertIsNone(warning)
+                    self.assertEqual(loaded, migrated_v1("2026-03-16"))
+                    self.assertEqual(self.asides(), [])
+
+    def test_prg02_version_one_file_with_all_extra_keys_loads_as_without_them(self):
+        self.write(v1_with_every_extra_key())
+        loaded, warning = progress.load(self.path, LATER)
+        self.assertIsNone(warning)
+        self.assertEqual(loaded, migrated_v1("2026-03-16"))
+        self.assertEqual(self.asides(), [])
+
+
+class TestAllDoneV4(unittest.TestCase):
+    """[v4] `all_done(levels, state)`: não há nenhum nível por concluir."""
+
+    def all_done(self, levels, state):
+        function = getattr(progress, "all_done", None)
+        if function is None:
+            self.fail("cyberjogo.progress não tem all_done")
+        return function(levels, state)
+
+    def state_with_passed(self, *numbers: int) -> dict:
+        state = empty_v3()
+        for number in numbers:
+            state["levels"][f"n{number}"] = entry(1, 0.8, 1, STAMP, STAMP)
+        return state
+
+    def test_prg03_empty_list_is_not_done(self):
+        self.assertIs(self.all_done([], empty_v3()), False)
+
+    def test_prg03_empty_list_is_not_done_even_with_progress(self):
+        self.assertIs(self.all_done([], self.state_with_passed(1, 2, 3)), False)
+
+    def test_prg03_nothing_passed_is_not_done(self):
+        self.assertIs(self.all_done(LEVELS, empty_v3()), False)
+
+    def test_prg03_last_level_missing_is_not_done(self):
+        self.assertIs(self.all_done(LEVELS, self.state_with_passed(1, 2)), False)
+
+    def test_prg03_first_level_missing_is_not_done(self):
+        self.assertIs(self.all_done(LEVELS, self.state_with_passed(2, 3)), False)
+
+    def test_prg03_middle_level_missing_is_not_done(self):
+        self.assertIs(self.all_done(LEVELS, self.state_with_passed(1, 3)), False)
+
+    def test_prg03_every_level_passed_is_done(self):
+        self.assertIs(self.all_done(LEVELS, self.state_with_passed(1, 2, 3)), True)
+
+    def test_prg03_single_level_passed_is_done(self):
+        self.assertIs(self.all_done([level(1)], self.state_with_passed(1)), True)
+
+    def test_prg03_played_but_failed_level_is_not_done(self):
+        state = self.state_with_passed(1, 2)
+        state["levels"]["n3"] = entry(0, 0.4, 2, None, STAMP)
+        self.assertIs(self.all_done(LEVELS, state), False)
+
+    def test_prg03_bosses_with_zero_stars_count_as_done(self):
+        levels = [level(4), level(5, kind="zone_boss")]
+        state = self.state_with_passed(4)
+        state["levels"]["n5"] = entry(0, 0.9, 1, STAMP, STAMP)
+        self.assertIs(self.all_done(levels, state), True)
+
+    def test_prg03_levels_passed_outside_the_list_do_not_matter(self):
+        self.assertIs(self.all_done(LEVELS, self.state_with_passed(1, 2, 7, 8)), False)
+        self.assertIs(self.all_done(LEVELS[:2], self.state_with_passed(1, 2, 7)), True)
+
+    def test_prg03_does_not_change_the_state_nor_the_list(self):
+        state = self.state_with_passed(1, 2)
+        before = copy.deepcopy(state)
+        levels = list(LEVELS)
+        self.all_done(levels, state)
+        self.assertEqual(state, before)
+        self.assertEqual(levels, LEVELS)
+
+    def test_prg03_becomes_done_when_the_last_level_is_recorded(self):
+        state = progress.new_state(NOW)
+        for number in (1, 2):
+            progress.record_result(state, f"n{number}", 1.0, 2, NOW)
+        self.assertIs(self.all_done(LEVELS, state), False)
+        progress.record_result(state, "n3", 0.8, 1, NOW)
+        self.assertIs(self.all_done(LEVELS, state), True)
+
+
+if __name__ == "__main__":
+    unittest.main()

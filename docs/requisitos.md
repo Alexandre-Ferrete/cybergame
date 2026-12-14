@@ -1,12 +1,12 @@
 # Jogo de aprendizagem de cibersegurança: análise e requisitos
 
-Versão 0.3. Todas as decisões da secção 10 estão tomadas. A fase 1 está implementada.
+Versão 0.4. Todas as decisões da secção 10 estão tomadas. As fases 1 e 2 estão implementadas. Na ronda de correções da fase 2 o Mundo 1 passou de 10 para 15 níveis.
 
 ## 1. Resumo
 
 Um jogo local, em Python, para um só jogador, que percorre o roadmap de cibersegurança do roadmap.sh em níveis curtos. Mistura a progressão do Clicker Heroes (níveis simples, um boss a cada 5) com o formato do Duolingo (pouca teoria, prática imediata). O jogo dá a teoria e corrige sozinho o que é objetivo; o que exige avaliação humana é enviado ao tutor, e o jogo regista apenas que foi entregue.
 
-**Estimativa: 250 níveis em 10 mundos**, cerca de 115 horas, ou perto de 7 meses a 4 horas por semana.
+**Estimativa: 255 níveis em 10 mundos**, cerca de 118 horas, ou perto de 7 meses a 4 horas por semana.
 
 ## 2. Análise da ideia
 
@@ -34,7 +34,7 @@ Um jogo local, em Python, para um só jogador, que percorre o roadmap de ciberse
 
 - **Mundo:** uma grande área do roadmap (10 no total).
 - **Zona:** 5 níveis seguidos, sempre 4 lições e 1 boss.
-- **Nível de lição:** 10 a 15 minutos. Dois ou três cartões de teoria, depois 4 a 8 exercícios.
+- **Nível de lição:** 10 a 15 minutos. Dois a quatro cartões de teoria curtos, depois 4 a 8 exercícios, dos quais no máximo 2 práticos (código ou missão).
 - **Boss de zona:** 30 a 45 minutos. Um desafio que junta os 4 níveis anteriores, corrigido pelo jogo.
 - **Boss de mundo:** o último boss de cada mundo. Um trabalho de 3 a 6 horas que usa tudo o que veio antes, avaliado pelo tutor.
 
@@ -64,7 +64,7 @@ Parti dos 302 tópicos do roadmap. Juntei os pequenos (por exemplo as oito varia
 
 | # | Mundo | Secção do roadmap | Níveis | Lições | Bosses de zona | Boss de mundo |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Fundamentos de TI | Fundamental IT Skills | 10 | 8 | 1 | 1 |
+| 1 | Fundamentos de TI | Fundamental IT Skills | 15 | 12 | 2 | 1 |
 | 2 | Sistemas operativos e linha de comandos | Operating Systems | 30 | 24 | 5 | 1 |
 | 3 | Redes | Networking Knowledge | 45 | 36 | 8 | 1 |
 | 4 | Ferramentas de rede e diagnóstico | Troubleshooting e Incident Response Tools | 20 | 16 | 3 | 1 |
@@ -74,7 +74,7 @@ Parti dos 302 tópicos do roadmap. Juntei os pequenos (por exemplo as oito varia
 | 8 | Cloud | Cloud Skills and Knowledge | 15 | 12 | 2 | 1 |
 | 9 | Normas, equipas e rumo | Frameworks, compliance, certificações | 10 | 8 | 1 | 1 |
 | 10 | Final | Tudo | 10 | 8 | 1 | 1 |
-| | **Total** | | **250** | **200** | **40** | **10** |
+| | **Total** | | **255** | **204** | **41** | **10** |
 
 ### Bosses de mundo propostos
 
@@ -95,12 +95,12 @@ Parti dos 302 tópicos do roadmap. Juntei os pequenos (por exemplo as oito varia
 
 | Parte | Quantidade | Duração | Total |
 | --- | --- | --- | --- |
-| Lições | 200 | 12 min | 40 h |
-| Bosses de zona | 40 | 40 min | 27 h |
+| Lições | 204 | 12 min | 41 h |
+| Bosses de zona | 41 | 40 min | 27 h |
 | Bosses de mundo | 10 | 5 h | 50 h |
-| **Total** | **250** | | **cerca de 117 h** |
+| **Total** | **255** | | **cerca de 118 h** |
 
-A 4 horas por semana são cerca de 29 semanas, ou 7 meses. Os bosses de mundo são quase metade do tempo: é aí que está a prática a sério.
+A 4 horas por semana são cerca de 30 semanas, ou 7 meses. Os bosses de mundo são quase metade do tempo: é aí que está a prática a sério.
 
 ## 5. Requisitos funcionais
 
@@ -261,7 +261,7 @@ Fica de fora, por agora, a moeda com loja: é a mecânica mais dispensável e a 
 | Boss de mundo entregue ao tutor | | 400 | Nó do laboratório e título |
 | Cartão de revisão vencido e acertado | | 5, no máximo 10 cartões por dia | |
 
-Total: cerca de 13 200 XP, dos quais 6 000 em lições, 3 200 em bosses de zona e 4 000 em bosses de mundo. Patentes aos 0, 1 500, 4 000, 7 500, 10 500 e 13 000 XP.
+Total: cerca de 13 400 XP, dos quais 6 120 em lições, 3 280 em bosses de zona e 4 000 em bosses de mundo. Patentes aos 0, 1 500, 4 000, 7 500, 10 500 e 13 000 XP.
 
 ### Regras contra o abuso
 
@@ -274,7 +274,9 @@ Total: cerca de 13 200 XP, dos quais 6 000 em lições, 3 200 em bosses de zona 
 
 - Objetivo semanal escolhido por ti; por omissão, 6 níveis por semana.
 - Um congelamento ganho a cada 4 semanas cumpridas, no máximo 2, aplicado automaticamente.
-- Uma semana falhada repara-se com 2 níveis extra na seguinte.
+- Uma semana não cumprida repara-se com 2 níveis extra na seguinte. O jogo diz "não cumprida", nunca "falhada", e só fala em reparação quando há semanas seguidas a salvar.
+- Entregar um boss de mundo vale o objetivo inteiro dessa semana.
+- Quando não há nenhum nível por concluir, a semana fica em pausa automaticamente.
 - Modo de pausa para férias, sem penalização.
 - O ecrã destaca o total de semanas ativas, que nunca desce.
 - Depois de 90 minutos seguidos, o jogo sugere parar. Não há bónus por maratona.
@@ -307,7 +309,7 @@ Total: cerca de 13 200 XP, dos quais 6 000 em lições, 3 200 em bosses de zona 
 | --- | --- | --- |
 | 0 | Decisões fechadas | Secção 10 sem perguntas por responder |
 | 1 | Motor mínimo: carregar conteúdo, lição com escolha múltipla e resposta curta, guardar progresso | Consegues jogar 2 níveis de teste do princípio ao fim |
-| 2 | Snippets de Python, bosses de zona, mapa | Mundo 1 jogável (10 níveis) |
+| 2 | Snippets de Python, bosses de zona, mapa | Mundo 1 jogável (15 níveis) |
 | 3 | Bosses de mundo com entrega ao tutor, revisão, estatísticas | Mundo 1 concluído por ti, com o primeiro boss avaliado |
 | 4 | Recompensas | Secção 8 implementada |
 | 5 | Conteúdo dos mundos 2 a 10, um de cada vez | Cada mundo fica pronto antes de lá chegares |
@@ -322,13 +324,17 @@ Total: cerca de 13 200 XP, dos quais 6 000 em lições, 3 200 em bosses de zona 
 | Quem constrói | O Claude escreve o motor e o conteúdo |
 | Língua do conteúdo | Português, com os termos técnicos em inglês |
 | Limite de tempo nos bosses de zona | Sem limite |
+| Tamanho do Mundo 1 | 15 níveis em 3 zonas (lições 1 a 4, boss 5; lições 6 a 9, boss 10; lições 11 a 14, boss de mundo 15), para cada lição caber em 10 a 15 minutos |
+| Soluções de referência | Ficam em `conteudo/mundo-XX/solucoes/`; o jogo nunca as lê nem mostra |
+| Relatório dos testes de código | Mostra, por teste falhado, a chamada feita, o esperado e o obtido, e a linha do ficheiro nas exceções; o jogo avisa que o `print()` não é mostrado |
 
 ### Tomadas (recompensas)
 
 | Decisão | Escolha |
 | --- | --- |
 | Moeda e loja | Ficam para mais tarde |
-| Objetivo semanal | Medido em níveis; por omissão, 6 por semana |
+| Objetivo semanal | Medido em níveis; por omissão, 6 por semana. A entrega de um boss de mundo vale o objetivo inteiro da semana; sem níveis por concluir, a semana fica em pausa |
+| Semana que não chega ao objetivo | Chama-se "não cumprida", nunca "falhada"; sem linha de reparação quando não há semanas seguidas |
 | Terceira estrela | Só pela revisão espaçada, passados 7 dias ou mais |
 | Narrativa | Sem narrativa por agora |
 | Recompensas aleatórias, tabelas classificativas, notificações | Não |

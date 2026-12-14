@@ -81,7 +81,7 @@ class TestStateProblemUsable(CliCase):
 
     def test_prg04_existing_file_is_usable(self):
         path = self.root / "progresso.json"
-        path.write_text('{"schema_version": 2}', encoding="utf-8")
+        path.write_text('{"schema_version": 3}', encoding="utf-8")
         self.assertIsNone(self.problem(path))
 
     def test_prg04_existing_file_is_left_untouched(self):
@@ -212,7 +212,7 @@ class TestStateProblemWriteCheckV3(CliCase):
 
     def test_prg04_existing_state_file_in_a_folder_without_write_access_is_a_problem(self):
         path = self.root / "progresso.json"
-        path.write_text('{"schema_version": 2}', encoding="utf-8")
+        path.write_text('{"schema_version": 3}', encoding="utf-8")
         with deny_write(self.root):
             self.assert_sentence(self.problem(path))
 

@@ -1,172 +1,244 @@
 id = "m01-n007"
 world = 1
 number = 7
-title = "Diagnóstico na prática no teu computador"
+title = "Hexadecimal"
 kind = "lesson"
-roadmap = "OS-Independent Troubleshooting"
+roadmap = "Fundamental IT Skills"
 reference = """
-Nome da máquina: hostname (Windows, Linux e macOS)
-Sistema e versão: systeminfo ou ver (Windows), uname -a e cat /etc/os-release (Linux), sw_vers (macOS)
-Processos: tasklist ou Gestor de Tarefas (Windows), ps aux ou top (Linux e macOS)
-Há quanto tempo está ligado: uptime (Linux e macOS), systeminfo (Windows)
-Espaço em disco: df -h (Linux e macOS; G quer dizer GiB), Get-PSDrive no PowerShell (Windows)
-Logs: Visualizador de Eventos (Windows), journalctl e os ficheiros em /var/log (Linux), Consola (macOS)
-WSL2: dentro do WSL vês uma máquina virtual; o inventário da máquina real faz-se no Windows.
-Conhece o estado normal da tua máquina para reparares no que é anormal.
+1 dígito hexadecimal = 4 bits. 1 byte = 2 dígitos hexadecimais (00 a ff). O prefixo 0x indica hexadecimal.
+Dígitos: 0 a 9, depois a = 10, b = 11, c = 12, d = 13, e = 14, f = 15.
+Binário: num grupo de 4 bits as posições valem 8, 4, 2 e 1 (1010 = 8 + 2 = 10 = a).
+Hexadecimal: o dígito da esquerda vale 16 vezes mais (0x2a = 2 x 16 + 10 = 42).
+MAC address: 6 bytes = 12 dígitos hexadecimais. Hash SHA-256: 256 bits = 64 dígitos hexadecimais.
+Em Python: 7 // 2 dá 3 (divisão inteira), 7 % 2 dá 1 (resto), format(value, "02x") escreve um byte em hexadecimal.
+Em Python: "1F".lower() dá "1f"; "c" in "abc" dá True. Para validar um texto, percorre-o com um for e devolve False ao primeiro carácter que não sirva.
 """
 
 [[links]]
-label = "systeminfo (Microsoft Learn)"
-url = "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/systeminfo"
+label = "Hexadecimal (Wikipedia)"
+url = "https://en.wikipedia.org/wiki/Hexadecimal"
 
 [[links]]
-label = "df, o comando de espaço em disco (Wikipedia)"
-url = "https://en.wikipedia.org/wiki/Df_(Unix)"
-
-[[links]]
-label = "journalctl (manual do systemd)"
-url = "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"
+label = "Hex dump (Wikipedia)"
+url = "https://en.wikipedia.org/wiki/Hex_dump"
 
 [[cards]]
-title = "Que máquina é esta?"
+title = "Binário: o valor de cada posição"
 text = """
-O primeiro passo do método é identificar o problema, e isso começa por saber em que máquina estás.
+No binário (base 2) cada posição vale o dobro da que está à sua direita. Num grupo de 4 bits as posições valem 8, 4, 2 e 1.
 
-O comando hostname mostra o nome da máquina. É igual em Windows, Linux e macOS.
+Para leres um grupo, somas os valores das posições que têm um 1:
 
-Para o sistema operativo e a versão:
+1010 = 8 + 2 = 10
+0111 = 4 + 2 + 1 = 7
+1111 = 8 + 4 + 2 + 1 = 15
 
-- Windows: systeminfo (relatório completo) ou ver (só a versão, na Linha de comandos).
-- Linux: uname -a mostra o kernel, e cat /etc/os-release mostra a distribuição.
-- macOS: sw_vers.
+Um grupo de 4 bits vai de 0 (0000) a 15 (1111). Um byte são dois grupos destes.
 
-Se usas o WSL2 (Linux dentro do Windows), dentro do WSL vês uma máquina virtual. Para conheceres a máquina real, corre os comandos de Windows no PowerShell do Windows.
-
-A versão interessa à segurança: as vulnerabilidades são publicadas por versão, e uma versão sem atualizações fica com as falhas que já são conhecidas.
+Em binário, um byte ocupa 8 caracteres e é fácil trocar um bit ao copiar. Por isso as ferramentas de segurança mostram os bytes numa base mais compacta: o hexadecimal.
 """
 
 [[cards]]
-title = "O que está a correr, e há quanto tempo"
+title = "Hexadecimal: um dígito por cada 4 bits"
 text = """
-Um processo é um programa em execução.
+O hexadecimal (base 16) tem 16 dígitos: 0 a 9 e depois a, b, c, d, e, f, que valem 10 a 15. Maiúsculas e minúsculas valem o mesmo.
 
-- Windows: tasklist no terminal, ou o Gestor de Tarefas (Ctrl+Shift+Esc).
-- Linux e macOS: ps aux lista os processos, e top mostra-os em tempo real, com o uso de CPU e de memória.
+Um dígito hexadecimal corresponde a um grupo de 4 bits: 1010 vale 10, que é o dígito a.
 
-O comando uptime (Linux e macOS) diz há quanto tempo a máquina está ligada. No Windows, o systeminfo mostra a hora do último arranque.
+Por isso um byte cabe em 2 dígitos, de 00 a ff, e converte-se grupo a grupo: 1010 0111 é a7.
 
-Em segurança, um processo que não reconheces ou que gasta muita CPU sem razão merece ser investigado. E uma máquina ligada há meses provavelmente tem atualizações à espera de um reinício.
+Num número de 2 dígitos, o da esquerda vale 16 vezes mais: 0x1f = 1 x 16 + 15 = 31. O prefixo 0x indica hexadecimal e não faz parte dos dígitos.
+
+Em segurança: um hash ou um endereço com um carácter fora destes 16 não é hexadecimal, e vale a pena desconfiar dele.
 """
 
 [[cards]]
-title = "Os logs: o que a máquina registou"
+title = "Onde vais ler hex"
 text = """
-Os logs (registos) são as notas que o próprio sistema toma: arranques, erros, inícios de sessão, serviços que param. Cada linha tem data e hora. Num diagnóstico, procura o que ficou escrito à hora em que o problema apareceu.
+Quem trabalha em segurança lê hex todos os dias.
 
-- Windows: o Visualizador de Eventos (eventvwr.msc) tem os logs Aplicação, Sistema e Segurança.
-- Linux: journalctl mostra o journal do systemd (journalctl -b mostra só o arranque atual). Há também ficheiros de texto em /var/log.
-- macOS: a aplicação Consola.
+Um MAC address são 6 bytes, escritos como 6 pares de dígitos hexadecimais, por exemplo 00:1a:2b:3c:4d:5e.
 
-Em segurança, os logs são a memória da máquina: mostram quem iniciou sessão e quando. Por isso quem ataca um sistema tenta muitas vezes apagá-los, e quem o defende guarda cópias noutra máquina.
+Um hash é uma espécie de impressão digital de um ficheiro, com tamanho fixo. Um hash SHA-256 tem sempre 256 bits, ou seja, 64 dígitos hexadecimais.
+
+Um hexdump mostra o conteúdo de um ficheiro byte a byte, em hexadecimal. Serve para ver o que lá está de facto, e não o que o nome do ficheiro diz.
 """
-
-[[cards]]
-title = "Espaço em disco"
-text = """
-Um disco cheio causa avarias que parecem misteriosas: programas que fecham sozinhos, atualizações que falham, logs que deixam de ser escritos.
-
-- Linux e macOS: df -h mostra o espaço usado e livre de cada sistema de ficheiros, em unidades fáceis de ler (G, M).
-- Windows: no PowerShell, Get-PSDrive mostra o espaço usado e livre de cada unidade. O Explorador de Ficheiros mostra o mesmo em "Este PC".
-
-Lembra-te das unidades do nível 3: o G do df -h é GiB (potências de 1024). Outras ferramentas usam GB (potências de 1000), por isso o mesmo disco dá números um pouco diferentes.
-
-Sem espaço para logs, perde-se o registo do que aconteceu na máquina. É mais uma razão para vigiar o disco.
-"""
-
-[[exercises]]
-type = "short"
-prompt = "Que comando mostra o nome da máquina e é igual em Windows, Linux e macOS?"
-answers = ["hostname"]
-explanation = "hostname. O nome da máquina é a primeira coisa a anotar num diagnóstico, para não haver dúvidas sobre o computador de que se está a falar."
-
-[[exercises]]
-type = "choice"
-prompt = "Um programa fechou sozinho ontem, por volta das 22h. Onde procuras primeiro o que aconteceu?"
-options = [
-  "No uptime, que guarda a hora de cada erro desde o último arranque",
-  "Na lista de processos, que mantém o histórico dos programas já fechados",
-  "Nos logs do sistema, nas linhas escritas por volta dessa hora",
-  "No hostname, que muda sempre que um programa termina com erro",
-]
-answer = 2
-explanation = "Os logs têm data e hora, por isso deixam ver o que o sistema registou quando o programa fechou: Visualizador de Eventos no Windows, journalctl no Linux, Consola no macOS. A lista de processos só mostra o que está a correr agora, o uptime só diz há quanto tempo a máquina está ligada, e o hostname é só o nome da máquina."
-
-[[exercises]]
-type = "choice"
-prompt = "No Windows, que comando produz um relatório com o sistema operativo, a versão e a hora do último arranque?"
-options = ["systeminfo", "tasklist", "hostname", "df -h"]
-answer = 0
-explanation = "O systeminfo junta nome da máquina, sistema operativo, versão, hora de arranque e memória. O tasklist mostra os processos, e o df não existe no Windows."
-
-[[exercises]]
-type = "mission"
-prompt = '''
-Abre um terminal no teu computador e corre o comando abaixo. O Python chama-se python3 (Linux, macOS), python ou py (Windows): se um não existir, troca a primeira palavra por outro.
-
-python3 -c "import platform; print(platform.platform())"
-
-Cola aqui a linha que o comando escreveu (começa pelo nome do sistema).
-'''
-target = "O teu próprio computador, no teu terminal"
-patterns = ['^\s*(Windows|Linux|macOS|Darwin)-\S+']
-hints = [
-  "Copia o comando inteiro, com as aspas, e muda só a primeira palavra (python3, python ou py) se for preciso.",
-  "A resposta é uma única linha que começa por Windows, Linux ou macOS, por exemplo: Linux-6.8.0-45-generic-x86_64-with-glibc2.39",
-]
-explanation = "O módulo platform do Python pergunta ao sistema quem ele é, da mesma forma em todo o lado. A linha começa por Windows, Linux ou macOS (em versões antigas do Python aparece Darwin, a base do macOS). Em Linux, o número que se segue é a versão do kernel, não a da distribuição (dentro do WSL2 costuma ter a palavra microsoft): para a distribuição usa cat /etc/os-release. Em Windows, versões antigas do Python mostram o Windows 11 como 10: confirma com o systeminfo. Anota estas versões: é por elas que se procuram vulnerabilidades conhecidas."
-
-[[exercises]]
-type = "mission"
-prompt = '''
-Agora o espaço livre em disco. Corre no teu terminal (com python3, python ou py, como na missão anterior):
-
-python3 -c "import shutil; print(shutil.disk_usage('.').free)"
-
-Cola aqui a linha que o comando escreveu (só um número: o espaço livre, em bytes).
-'''
-target = "O teu próprio computador, no teu terminal"
-patterns = ['^\s*\d{6,}\s*$']
-hints = [
-  "Copia o comando inteiro, com as aspas, e muda só a primeira palavra (python3, python ou py) se for preciso.",
-  "A resposta é uma única linha só com algarismos, por exemplo: 64196116480",
-]
-explanation = "shutil.disk_usage devolve, em bytes, o espaço total, usado e livre do disco onde está a pasta indicada (aqui, a pasta atual). Para leres o número, usa as unidades do nível 3: dividido por 10**9 dá GB, e dividido por 2**30 dá GiB, a unidade do df -h. Por exemplo, 64196116480 bytes são cerca de 64,2 GB ou 59,8 GiB. Dentro do WSL, o valor é o do disco virtual do Linux, e não o do disco do Windows. Um valor perto de zero explica muitas avarias."
-
-[[exercises]]
-type = "mission"
-prompt = "Abre a lista de processos do teu computador (Gestor de Tarefas no Windows, top no Linux e no macOS) e descobre qual é o processo que está a usar mais CPU neste momento. Confirma quando o tiveres encontrado."
-target = "O teu próprio computador"
-confirm = true
-hints = [
-  "No Windows, Ctrl+Shift+Esc abre o Gestor de Tarefas. Clica no título da coluna CPU para ordenar.",
-  "No Linux e no macOS, escreve top no terminal. Sai com a tecla q.",
-]
-explanation = "Saber o que costuma correr na tua máquina é o que te permite reparar num processo estranho. Em segurança chama-se a isto conhecer a baseline: o estado normal com que se compara tudo o resto."
 
 [[exercises]]
 type = "truefalse"
-prompt = "Os logs ficam guardados na RAM, por isso um disco cheio não impede o sistema de os continuar a escrever."
+prompt = "0x10 vale 10 em decimal."
 answer = false
-explanation = "Os logs são ficheiros no disco e precisam de espaço. Com o disco cheio deixam de ser escritos, e perde-se o registo do que aconteceu, o que dificulta qualquer investigação."
+explanation = "Vale 16. O dígito da esquerda está na posição das dezasseis: 1 x 16 + 0 = 16. O 10 decimal escreve-se 0x0a."
+
+[[exercises]]
+type = "short"
+prompt = "Quanto vale 0x2a em decimal?"
+answers = ["42"]
+explanation = "O dígito 2 está na posição das dezasseis: 2 x 16 = 32. O dígito a vale 10. 32 + 10 = 42."
+
+[[exercises]]
+type = "short"
+prompt = "Um byte escreve-se 0011 1100 em binário. Como se escreve em hexadecimal? (dois dígitos)"
+answers = ["3c", "0x3c"]
+explanation = "Converte-se grupo a grupo, com as posições a valer 8, 4, 2 e 1. 0011 = 2 + 1 = 3. 1100 = 8 + 4 = 12, que é o dígito c. O byte é 3c."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Dois dígitos hexadecimais chegam para escrever qualquer valor de um byte, de 0 a 255."
+answer = true
+explanation = "Cada dígito hexadecimal representa 4 bits, e um byte tem 8. O menor valor é 00 e o maior é ff, que vale 15 x 16 + 15 = 255."
 
 [[exercises]]
 type = "choice"
-prompt = "O teu portátil está muito lento desde ontem. Seguindo o método, o que fazes primeiro?"
-options = [
-  "Formatas o disco e reinstalas tudo, para teres a certeza de que fica limpo",
-  "Vês que processos usam a CPU e a memória, e quanto espaço livre tem o disco",
-  "Desinstalas o antivírus, porque é o programa que mais costuma pesar no sistema",
-  "Compras mais RAM, porque a lentidão vem quase sempre da falta de memória",
-]
+prompt = "Um hash SHA-256 tem 256 bits. Quantos dígitos hexadecimais tem quando o vês escrito?"
+options = ["32", "64", "128", "256"]
 answer = 1
-explanation = "Primeiro recolhem-se factos: processos, memória e disco. Só com esses dados se forma uma teoria. As outras opções são correções aplicadas antes de se saber a causa."
+explanation = "Cada dígito hexadecimal representa 4 bits, e 256 a dividir por 4 dá 64. Se um SHA-256 te aparecer com outro comprimento, falta-lhe ou sobra-lhe alguma coisa."
+
+[[exercises]]
+type = "code"
+prompt = """
+Antes de comparar um hash ou um MAC address convém confirmar que o texto só tem dígitos hexadecimais. Implementa is_hex_text(text), que devolve True se o texto não for vazio e todos os seus caracteres forem dígitos hexadecimais (0 a 9 e a a f, em maiúsculas ou minúsculas). Em qualquer outro caso devolve False.
+
+Exemplos: is_hex_text("1F") devolve True; is_hex_text("1g") e is_hex_text("") devolvem False. O texto "0x1f" também dá False, porque o x não é um dígito.
+
+Juntas o for do nível 6 a duas coisas: o método lower, que devolve o texto em minúsculas ("1F".lower() dá "1f"), e o operador in, que também diz se um carácter está num texto ("c" in "abc" dá True).
+"""
+function = "is_hex_text"
+starter = """
+def is_hex_text(text):
+    # text é um texto qualquer, por exemplo "1F" ou "0x1f"
+    # devolve True se não for vazio e só tiver dígitos hexadecimais, False se não
+    pass
+"""
+hints = [
+  "Começa pelo caso especial: o que devolves quando o texto está vazio? Um texto vazio é igual a \"\".",
+  "Guarda os 16 dígitos num texto, \"0123456789abcdef\", e passa o texto recebido a minúsculas com lower antes de o percorreres.",
+  "Num ciclo for, basta um carácter que não esteja nos 16 dígitos para devolveres False logo ali. O return True só vem depois do ciclo, quando todos passaram.",
+]
+explanation = "Validar carácter a carácter: basta um carácter fora dos 16 dígitos para a resposta ser False, e só depois de ver todos se pode devolver True. O lower evita ter de escrever as letras duas vezes. O caso do texto vazio trata-se à parte, porque um ciclo sobre um texto vazio não corre vez nenhuma. Vais repetir este padrão no boss do nível 10."
+
+[[exercises.checks]]
+name = "Dois dígitos em minúsculas"
+args = ["1f"]
+expected = true
+
+[[exercises.checks]]
+name = "As maiúsculas também valem"
+args = ["1F"]
+expected = true
+
+[[exercises.checks]]
+name = "A letra g não é um dígito hexadecimal"
+args = ["1g"]
+expected = false
+
+[[exercises.checks]]
+name = "Texto vazio"
+args = [""]
+expected = false
+
+[[exercises.checks]]
+name = "O prefixo 0x não é um dígito"
+args = ["0x1f"]
+expected = false
+
+[[exercises.checks]]
+name = "Um espaço no meio"
+args = ["1 f"]
+expected = false
+
+[[exercises.checks]]
+name = "Os 16 dígitos de seguida"
+args = ["0123456789abcdef"]
+expected = true
+
+[[exercises.checks]]
+name = "Todas as letras em maiúsculas"
+args = ["ABCDEF"]
+expected = true
+
+[[exercises]]
+type = "code"
+prompt = """
+Implementa byte_to_hex(value), que recebe um inteiro de 0 a 255 e devolve um texto com exatamente dois dígitos hexadecimais, em minúsculas e sem o prefixo 0x.
+
+Exemplos: byte_to_hex(10) devolve "0a" e byte_to_hex(255) devolve "ff".
+
+É assim que cada byte aparece num MAC address ou num hexdump.
+
+Vais usar três coisas do Python: a divisão inteira (7 // 2 dá 3), o resto (7 % 2 dá 1) e a indexação de um texto ("abc"[1] dá "b").
+"""
+function = "byte_to_hex"
+starter = """
+def byte_to_hex(value):
+    # value é um inteiro de 0 a 255
+    # devolve um texto com dois dígitos hexadecimais, por exemplo "0a"
+    pass
+"""
+hints = [
+  "Um byte tem dois dígitos hexadecimais. Trata de cada um em separado: primeiro o da esquerda, depois o da direita.",
+  "Quantas vezes cabe 16 no valor? E o que sobra?",
+  "Já tens dois números de 0 a 15. Como transformas cada um no dígito certo, sabendo que 10 é a e 15 é f?",
+]
+explanation = "O primeiro dígito diz quantas vezes cabe 16 no valor e o segundo é o que sobra. O Python também faz isto sozinho com format(value, \"02x\"): o x pede hexadecimal e o 02 pede dois dígitos com zero à esquerda."
+
+[[exercises.checks]]
+name = "Zero dá 00"
+args = [0]
+expected = "00"
+
+[[exercises.checks]]
+name = "Valor abaixo de 16 leva zero à esquerda"
+args = [10]
+expected = "0a"
+
+[[exercises.checks]]
+name = "16 dá 10"
+args = [16]
+expected = "10"
+
+[[exercises.checks]]
+name = "Letras em minúsculas"
+args = [171]
+expected = "ab"
+
+[[exercises.checks]]
+name = "Os dígitos d e e"
+args = [222]
+expected = "de"
+
+[[exercises.checks]]
+name = "Os dígitos 9 e c"
+args = [156]
+expected = "9c"
+
+[[exercises.checks]]
+name = "Os dígitos 4 e 7"
+args = [71]
+expected = "47"
+
+[[exercises.checks]]
+name = "Os dígitos 2 e 3"
+args = [35]
+expected = "23"
+
+[[exercises.checks]]
+name = "Os dígitos 5 e 6"
+args = [86]
+expected = "56"
+
+[[exercises.checks]]
+name = "Os dígitos 8 e 1"
+args = [129]
+expected = "81"
+
+[[exercises.checks]]
+name = "Os dígitos 6 e 8"
+args = [104]
+expected = "68"
+
+[[exercises.checks]]
+name = "Valor máximo de um byte"
+args = [255]
+expected = "ff"

@@ -1,7 +1,8 @@
 """Joga os níveis de ponta a ponta, sem terminal, com o piloto do Textual.
 
 Primeira parte: o comportamento da fase 1 que a especificação da fase 2 mantém,
-com o conteúdo real. Segunda parte: o mapa (secção 9.2), com níveis sintéticos.
+com o conteúdo real (Mundo 1 de 15 níveis, secção 10 [v4]; os níveis 1 e 2 não
+mudaram). Segunda parte: o mapa (secção 9.2), com níveis sintéticos.
 """
 
 from datetime import datetime
@@ -37,13 +38,43 @@ class TestGame(UICase):
         self.assertIsNone(warning)
         self.assertEqual(saved, self.state)
 
+    async def test_real_map_has_three_zones_of_five_levels(self):
+        # Secção 10 [v4]: 15 níveis em 3 zonas; bosses de zona 5 e 10, boss de mundo 15.
+        self.assertEqual([level.number for level in self.levels], list(range(1, 16)))
+        self.assertEqual([level.number for level in self.levels if level.kind == "zone_boss"], [5, 10])
+        self.assertEqual([level.number for level in self.levels if level.kind == "world_boss"], [15])
+        ids = [level.id for level in self.levels]
+        async with self.app.run_test(size=SIZE) as pilot:
+            await ui.settle(pilot)
+            self.assertEqual(
+                ui.option_ids(self.app.screen),
+                ["world-1", "zone-1", *ids[:5], "zone-2", *ids[5:10], "zone-3", *ids[10:]],
+            )
+            self.assertIn("0/15", self.app.screen.summary)
+
     async def test_locked_level_cannot_be_opened(self):
+        # 9.2: `enter` num nível bloqueado não abre nada. A especificação não diz se a seta
+        # para baixo pode ou não parar num nível bloqueado, por isso aceita-se que o realce
+        # fique no nível 1 (e o `enter` o abra) ou passe para o 2 (e o `enter` não abra nada);
+        # o que nunca pode acontecer é abrir-se um nível bloqueado.
         async with self.app.run_test(size=SIZE) as pilot:
             await pilot.pause()
+            map_screen = self.app.screen
             await pilot.press("down", "enter")
-            await pilot.pause()
-            self.assertIsInstance(self.app.screen, LessonScreen)
-            self.assertEqual(self.app.screen.level.id, self.levels[0].id)
+            await ui.settle(pilot)
+            if self.app.screen is not map_screen:
+                self.assertIsInstance(self.app.screen, LessonScreen)
+                self.assertEqual(self.app.screen.level.id, self.levels[0].id)
+
+    async def test_enter_on_each_locked_real_level_opens_nothing(self):
+        async with self.app.run_test(size=SIZE) as pilot:
+            await ui.settle(pilot)
+            map_screen = self.app.screen
+            for level in (self.levels[1], self.levels[4], self.levels[-1]):
+                with self.subTest(level=level.id):
+                    await ui.open_level(pilot, self.app, level.id)
+                    self.assertIs(self.app.screen, map_screen)
+        self.assertEqual(self.state["levels"], {})
 
     async def test_failed_lesson_repeats_misses_and_stays_locked(self):
         level = self.levels[0]

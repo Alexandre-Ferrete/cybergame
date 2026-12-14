@@ -6,11 +6,16 @@ inequívoco. Das mensagens só se verifica o que a especificação fixa: contêm
 `where` recebido e, quando o erro é de um campo, o nome do campo entre plicas.
 """
 
+import builtins
 import copy
+import errno
+import io
+import os
 import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from cyberjogo import content
 
@@ -1149,6 +1154,182 @@ class TestLoadLevels(unittest.TestCase):
         self.write("mundo-02/boss.toml", world_boss_toml("m02-n010", 10, world=2))
         self.write("mundo-02/depois.toml", lesson_toml("m02-n011", 11, world=2))
         self.assert_error_names_one_of("boss.toml", "depois.toml")
+
+
+class failing_open:
+    """Faz a abertura de um ficheiro falhar com um `OSError`, sem mexer em permissões
+    (que não travam o utilizador root).
+
+    A especificação não diz como o ficheiro é aberto, por isso são substituídas as três
+    portas de entrada da biblioteca padrão: `open`, `io.open` e `Path.open`. Os outros
+    ficheiros abrem-se normalmente.
+    """
+
+    def __init__(self, target: Path, error: OSError):
+        self.target = os.path.realpath(target)
+        self.error = error
+        self.attempts = 0
+        self.real_open = builtins.open
+        self.real_path_open = Path.open
+
+    def is_target(self, file) -> bool:
+        try:
+            return os.path.realpath(os.fspath(file)) == self.target
+        except TypeError:   # descritor de ficheiro, por exemplo
+            return False
+
+    def fake_open(self, file, *args, **kwargs):
+        if self.is_target(file):
+            self.attempts += 1
+            raise self.error
+        return self.real_open(file, *args, **kwargs)
+
+    def fake_path_open(self, path, *args, **kwargs):
+        if self.is_target(path):
+            self.attempts += 1
+            raise self.error
+        return self.real_path_open(path, *args, **kwargs)
+
+    def __enter__(self):
+        fake_path_open = self.fake_path_open
+        self.patches = [
+            mock.patch.object(builtins, "open", self.fake_open),
+            mock.patch.object(io, "open", self.fake_open),
+            mock.patch.object(Path, "open", lambda path, *a, **k: fake_path_open(path, *a, **k)),
+        ]
+        for patch in self.patches:
+            patch.start()
+        return self
+
+    def __exit__(self, *exc_info):
+        for patch in reversed(self.patches):
+            patch.stop()
+        return False
+
+
+class TestLoadLevelsUnreadableEntriesV5(unittest.TestCase):
+    """[v5] Secção 2: uma entrada `.toml` que não pode ser lida dá `ContentError` com o
+    caminho na mensagem. Nunca sai um `OSError` de `load_levels`."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.root = Path(self.dir.name)
+
+    def write(self, name: str, text: str) -> Path:
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def load_error(self) -> str:
+        """Mensagem do `ContentError`; um `OSError` que escape falha o teste pelo nome."""
+        try:
+            content.load_levels(self.root)
+        except content.ContentError as error:
+            self.assertNotIsInstance(error, OSError)
+            return str(error)
+        except OSError as error:
+            self.fail(f"saiu um OSError de load_levels: {error!r}")
+        self.fail("load_levels devia levantar ContentError")
+
+    # uma pasta cujo nome acaba em .toml
+
+    def test_cnt03_folder_named_like_a_level_file_is_a_content_error(self):
+        self.write("a.toml", lesson_toml("t1", 1))
+        (self.root / "x.toml").mkdir()
+        self.assertIn("x.toml", self.load_error())
+
+    def test_cnt03_folder_named_like_a_level_file_alone_is_a_content_error(self):
+        (self.root / "pasta.toml").mkdir()
+        self.assertIn("pasta.toml", self.load_error())
+
+    def test_cnt03_folder_named_like_a_level_file_inside_a_world_folder(self):
+        self.write("mundo-01/nivel-001.toml", lesson_toml("m01-n001", 1))
+        (self.root / "mundo-01" / "nivel-002.toml").mkdir()
+        message = self.load_error()
+        self.assertIn("nivel-002.toml", message)
+        self.assertIn("mundo-01", message)
+
+    def test_cnt03_folder_named_like_a_level_file_with_files_inside(self):
+        self.write("a.toml", lesson_toml("t1", 1))
+        self.write("x.toml/notas.txt", "isto não é um nível")
+        self.assertIn("x.toml", self.load_error())
+
+    def test_cnt03_error_names_the_unreadable_entry_and_not_only_a_good_file(self):
+        self.write("bom.toml", lesson_toml("t1", 1))
+        (self.root / "avariado.toml").mkdir()
+        self.assertIn("avariado.toml", self.load_error())
+
+    def test_folder_whose_name_does_not_end_in_toml_is_still_ignored(self):
+        # Controlo: só as entradas acabadas em .toml contam.
+        self.write("a.toml", lesson_toml("t1", 1))
+        (self.root / "x.toml.d").mkdir()
+        (self.root / "solucoes").mkdir()
+        self.assertEqual([lv.id for lv in content.load_levels(self.root)], ["t1"])
+
+    # um ficheiro .toml que não pode ser aberto
+
+    def test_cnt03_file_without_read_permission_is_a_content_error(self):
+        self.write("bom.toml", lesson_toml("t1", 1))
+        secret = self.write("fechado.toml", lesson_toml("t2", 2))
+        error = PermissionError(errno.EACCES, "Permission denied", str(secret))
+        with failing_open(secret, error) as opened:
+            message = self.load_error()
+        self.assertGreaterEqual(opened.attempts, 1, "o teste não chegou a simular a falha de leitura")
+        self.assertIn("fechado.toml", message)
+
+    def test_cnt03_only_file_without_read_permission_is_a_content_error(self):
+        secret = self.write("fechado.toml", lesson_toml("t1", 1))
+        error = PermissionError(errno.EACCES, "Permission denied", str(secret))
+        with failing_open(secret, error) as opened:
+            message = self.load_error()
+        self.assertGreaterEqual(opened.attempts, 1, "o teste não chegou a simular a falha de leitura")
+        self.assertIn("fechado.toml", message)
+
+    def test_cnt03_any_other_os_error_while_opening_is_a_content_error(self):
+        self.write("bom.toml", lesson_toml("t1", 1))
+        broken = self.write("mundo-01/disco.toml", lesson_toml("t2", 2))
+        for label, error in (
+            ("EIO", OSError(errno.EIO, "Input/output error")),
+            ("sem errno", OSError("falha de leitura")),
+            ("FileNotFoundError", FileNotFoundError(errno.ENOENT, "No such file or directory")),
+            ("TimeoutError", TimeoutError("tempo esgotado")),
+        ):
+            with self.subTest(error=label):
+                with failing_open(broken, error) as opened:
+                    message = self.load_error()
+                self.assertGreaterEqual(opened.attempts, 1, "o teste não chegou a simular a falha de leitura")
+                self.assertIn("disco.toml", message)
+
+    def test_file_is_loaded_again_once_it_can_be_read(self):
+        # Controlo: sem a falha simulada, o mesmo ficheiro carrega.
+        self.write("bom.toml", lesson_toml("t1", 1))
+        secret = self.write("fechado.toml", lesson_toml("t2", 2))
+        with failing_open(secret, PermissionError(errno.EACCES, "Permission denied")):
+            self.load_error()
+        self.assertEqual([lv.id for lv in content.load_levels(self.root)], ["t1", "t2"])
+
+    @unittest.skipUnless(
+        os.name == "posix" and hasattr(os, "geteuid") and os.geteuid() != 0,
+        "as permissões não travam o utilizador root; o caso é coberto pela falha simulada",
+    )
+    def test_cnt03_file_with_read_permission_removed_is_a_content_error(self):
+        self.write("bom.toml", lesson_toml("t1", 1))
+        secret = self.write("fechado.toml", lesson_toml("t2", 2))
+        secret.chmod(0)
+        self.addCleanup(secret.chmod, 0o644)
+        self.assertIn("fechado.toml", self.load_error())
+
+    def test_cnt03_dangling_link_named_like_a_level_file_is_a_content_error(self):
+        # Outro OSError verdadeiro, que também acontece ao utilizador root.
+        self.write("bom.toml", lesson_toml("t1", 1))
+        link = self.root / "atalho.toml"
+        try:
+            link.symlink_to(self.root / "nao-existe.toml")
+        except (OSError, NotImplementedError):
+            self.skipTest("este sistema não deixa criar ligações simbólicas")
+        self.assertIn("atalho.toml", self.load_error())
 
 
 if __name__ == "__main__":

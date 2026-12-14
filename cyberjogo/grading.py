@@ -51,10 +51,16 @@ def _grade_mission(exercise: Exercise, answer) -> bool:
 def parse_order(text: str, shown: tuple[str, ...]) -> tuple[str, ...] | None:
     """Converte "3 1 2" nos itens correspondentes da lista mostrada.
 
+    Com 9 itens ou menos aceita também os algarismos todos juntos ("312").
     Devolve None se o texto não for uma permutação válida de 1..n.
     """
+    compact = text.strip()
+    if len(shown) <= 9 and len(compact) == len(shown) and compact.isascii() and compact.isdigit():
+        parts = list(compact)
+    else:
+        parts = text.replace(",", " ").split()
     try:
-        positions = [int(part) for part in text.replace(",", " ").split()]
+        positions = [int(part) for part in parts]
     except ValueError:
         return None
     if sorted(positions) != list(range(1, len(shown) + 1)):

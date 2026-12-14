@@ -22,6 +22,7 @@ from cyberjogo.model import Card, Exercise, Level, Link
 
 REAL_CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
 SIZE = (100, 40)
+SMALL = (80, 24)                             # o terminal mais pequeno que a secção 9.4 [v4] garante
 FIXED_NOW = datetime(2026, 1, 7, 10, 0, 0)   # quarta-feira; a semana começa a 2026-01-05
 FIXED_STAMP = "2026-01-07T10:00:00"
 EDITOR_VARIABLES = ("CYBERJOGO_EDITOR", "VISUAL", "EDITOR")
@@ -43,6 +44,12 @@ CODE_EXPLANATION = "EXPLICACAO-DO-CODIGO"
 MISSION_EXPLANATION = "EXPLICACAO-DA-MISSAO"
 LINK_LABEL = "ROTULO-DA-LIGACAO"
 LINK_URL = "https://example.org/sintetico"
+ALWAYS_TRUE = "def is_even(n):\n    return True\n"      # passa um check de is_even e falha o outro
+WRONG_PASTE = "isto não é o que foi pedido"
+LONG_PROMPT_LINES = 40                       # mais linhas do que cabem num terminal de 80x24
+# Linha de 84 colunas de um `ip addr` real (v5: mais larga do que a caixa `#paste` a 80x24).
+WIDE_PASTE_LINE = "    inet 192.168.1.23/24 brd 192.168.1.255 scope global dynamic noprefixroute wlp2s0"
+THREE_LINE_PROMPT = "Corre o comando hostname.\nCopia a linha do resultado.\nCola-a na caixa de baixo."
 
 
 # --- ambiente e aplicação ---------------------------------------------------
@@ -107,6 +114,51 @@ def screen_text(screen) -> str:
     return "\n".join(static_text(widget) for widget in screen.query(Static) if widget.display)
 
 
+def widget_text(screen, selector: str) -> str:
+    """Texto simples do Static com o id dado (`#feedback`, `#hint`, `#where`, `#target`, `#body`)."""
+    return static_text(screen.query_one(selector, Static))
+
+
+def feedback_text(screen) -> str:
+    return widget_text(screen, "#feedback")
+
+
+def hint_text(screen) -> str:
+    return widget_text(screen, "#hint")
+
+
+def lines_starting_with(text: str, prefix: str) -> list:
+    """Linhas do texto que começam pelo prefixo (ignorando a indentação)."""
+    return [line for line in text.splitlines() if line.lstrip().startswith(prefix)]
+
+
+# --- geometria (secção 9.4 [v4]) ----------------------------------------------
+
+def scroll_area(screen):
+    """A zona de deslocamento `#scroll` do ecrã de lição."""
+    from textual.containers import VerticalScroll
+
+    return screen.query_one("#scroll", VerticalScroll)
+
+
+def is_on_screen(screen, widget) -> bool:
+    """O widget está a ser mostrado e ocupa pelo menos uma linha inteira dentro do ecrã."""
+    region = widget.region
+    return bool(
+        widget.display
+        and region.height >= 1
+        and region.width >= 1
+        and region.y >= 0
+        and region.bottom <= screen.size.height
+    )
+
+
+def first_line_is_visible(screen, widget) -> bool:
+    """Definição de "visível" da secção 9.4: scroll.region.y <= w.region.y < scroll.region.bottom."""
+    scroll = scroll_area(screen)
+    return bool(widget.display and scroll.region.y <= widget.region.y < scroll.region.bottom)
+
+
 def level_options(screen) -> OptionList:
     return screen.query_one("#levels", OptionList)
 
@@ -154,14 +206,81 @@ def synthetic_solution(level: Level, index: int) -> str:
 
 def real_solution(level: Level, index: int) -> str:
     """Solução de referência do conteúdo real (especificação, secção 2.4)."""
+    path = real_solution_path(level, index)
+    assert path.is_file(), f"falta a solução de referência {path.name} (secção 2.4)"
+    return path.read_text(encoding="utf-8")
+
+
+def real_solution_path(level: Level, index: int) -> Path:
+    """Ficheiro de solução pelo id do nível e pela posição do exercício (base 0 aqui, base 1 no nome)."""
     extension = "py" if level.exercises[index].type == "code" else "txt"
     folder = REAL_CONTENT / f"mundo-{level.world:02d}" / "solucoes"
-    return (folder / f"{level.id}-ex{index + 1:02d}.{extension}").read_text(encoding="utf-8")
+    return folder / f"{level.id}-ex{index + 1:02d}.{extension}"
+
+
+def real_world(world: int = 1) -> list:
+    """Os níveis de um mundo do conteúdo real, pela ordem do mapa."""
+    from cyberjogo import content
+
+    return [level for level in content.load_levels(REAL_CONTENT) if level.world == world]
+
+
+def code_functions(level: Level) -> list:
+    """Nomes das funções dos exercícios `code` do nível, pela ordem do conteúdo."""
+    return [exercise.function for exercise in level.exercises if exercise.type == "code"]
 
 
 async def paste_text(pilot, screen, text: str) -> None:
     screen.query_one("#paste", TextArea).load_text(text)
     await pilot.pause()
+
+
+async def run_code(pilot, screen, seconds: float = 20.0) -> bool:
+    """Carrega em f5 num exercício `code` e espera pelo fim dessa execução.
+
+    Secção 9.4 [v4]: os testes correm num worker em thread, por isso o relatório
+    não existe logo a seguir à tecla. Espera-se pelos workers e depois pelo estado
+    do ecrã: um relatório novo em `last_report` (ou a passagem a outra fase).
+    Devolve False se o tempo acabar sem relatório novo.
+    """
+    before = screen.last_report
+    phase = screen.phase
+    await pilot.press("f5")
+    await pilot.pause()
+    await screen.app.workers.wait_for_complete()
+    return await wait_until(
+        pilot,
+        lambda: not getattr(screen, "checks_running", False)
+        and (screen.last_report is not before or screen.phase != phase),
+        seconds,
+    )
+
+
+async def deliver_world_boss(pilot, screen) -> None:
+    """Marca o boss de mundo como entregue e deixa o ecrã na fase `done`.
+
+    Secção 9.5 [v4]: com o ficheiro de entrega ainda sem resposta, o primeiro f5 só
+    pede confirmação e é o segundo que entrega. A confirmação em si é testada à parte
+    (tests/test_ui_correcoes.py); aqui só interessa chegar à entrega.
+    """
+    assert screen.phase == "open", screen.phase
+    await pilot.press("f5")
+    await settle(pilot)
+    if screen.phase == "open":
+        await pilot.press("f5")
+        await settle(pilot)
+    assert screen.phase == "done", f"o boss de mundo não ficou entregue: fase {screen.phase}"
+
+
+async def save_grade(pilot, screen, grade: str = "", note: str = "") -> None:
+    """Num boss de mundo já entregue, preenche a nota e o comentário e guarda com f5."""
+    from textual.widgets import Input
+
+    screen.query_one("#grade", Input).value = grade
+    screen.query_one("#note", Input).value = note
+    await pilot.pause()
+    await pilot.press("f5")
+    await settle(pilot)
 
 
 def answer_options(screen) -> OptionList:
@@ -272,16 +391,21 @@ def short() -> Exercise:
     return Exercise("short", "Escreve a resposta.", "Explicação da curta", answers=(SHORT_ANSWER,))
 
 
-def order() -> Exercise:
-    return Exercise("order", "Ordena os itens.", "Explicação da ordem", items=("ITEM-UM", "ITEM-DOIS", "ITEM-TRES"))
+def order(items=("ITEM-UM", "ITEM-DOIS", "ITEM-TRES")) -> Exercise:
+    return Exercise("order", "Ordena os itens.", "Explicação da ordem", items=tuple(items))
 
 
-def code(timeout: float = 5.0) -> Exercise:
+def long_prompt(first_line: str) -> str:
+    """Enunciado com mais linhas do que as que cabem num terminal de 80x24."""
+    return "\n".join([first_line] + [f"Linha {n} do enunciado comprido." for n in range(2, LONG_PROMPT_LINES + 1)])
+
+
+def code(timeout: float = 5.0, prompt: str = "Implementa is_even(n).") -> Exercise:
     from cyberjogo.model import Check
 
     return Exercise(
         "code",
-        "Implementa is_even(n).",
+        prompt,
         CODE_EXPLANATION,
         function="is_even",
         starter=IS_EVEN_STARTER,
@@ -306,10 +430,10 @@ def second_code() -> Exercise:
     )
 
 
-def mission_patterns() -> Exercise:
+def mission_patterns(prompt: str = "Corre o comando hostname e cola o resultado.") -> Exercise:
     return Exercise(
         "mission",
-        "Corre o comando hostname e cola o resultado.",
+        prompt,
         MISSION_EXPLANATION,
         hints=("PISTA-DA-MISSAO",),
         target=MISSION_TARGET,
@@ -327,23 +451,23 @@ def mission_confirm() -> Exercise:
     )
 
 
-def lesson(number: int, exercises=None, reference: str = "", world: int = 1) -> Level:
+def lesson(number: int, exercises=None, reference: str = "", world: int = 1, cards=None, links=None) -> Level:
     exercises = tuple(exercises) if exercises is not None else (truefalse(1), truefalse(2))
     return Level(
         f"s{world:02d}-n{number:03d}", world, number, f"Lição sintética {number}", "lesson", "tópico",
-        cards=(Card("Cartão", "Texto do cartão"),),
+        cards=tuple(cards) if cards is not None else (Card("Cartão", "Texto do cartão"),),
         exercises=exercises,
-        links=(Link(LINK_LABEL, LINK_URL),),
+        links=tuple(links) if links is not None else (Link(LINK_LABEL, LINK_URL),),
         reference=reference or f"CONSULTA-{number}",
     )
 
 
-def zone_boss(number: int = 5, size: int = 10) -> Level:
+def zone_boss(number: int = 5, size: int = 10, exercises=None) -> Level:
     from cyberjogo.model import Boss
 
     return Level(
         f"s01-n{number:03d}", 1, number, f"Boss sintético {number}", "zone_boss", "tópico",
-        exercises=tuple(truefalse(n) for n in range(1, size + 1)),
+        exercises=tuple(exercises) if exercises is not None else tuple(truefalse(n) for n in range(1, size + 1)),
         boss=Boss(tool="FERRAMENTA-SINTETICA", flag="FLAG{sintetica_5}"),
     )
 
@@ -383,10 +507,35 @@ def pass_lessons(state: dict, levels, now: datetime = FIXED_NOW) -> None:
         rewards.record_lesson(state, item.id, 1.0, 2, now)
 
 
+def pass_levels(state: dict, levels, now: datetime = FIXED_NOW) -> None:
+    """Dá os níveis indicados como concluídos, cada um pela função de registo do seu tipo."""
+    from cyberjogo import rewards
+
+    for item in levels:
+        if item.kind == "lesson":
+            rewards.record_lesson(state, item.id, 1.0, 2, now)
+        elif item.kind == "zone_boss":
+            rewards.record_zone_boss(state, item.id, 1.0, True, now)
+        else:
+            rewards.record_world_boss(state, item.id, now)
+
+
 # --- base dos testes ----------------------------------------------------------
 
 class UICase(unittest.IsolatedAsyncioTestCase):
-    """Pasta temporária para o estado, relógio fixo e nenhum editor configurado."""
+    """Pasta temporária para o estado, relógio fixo e nenhum editor configurado.
+
+    `size` é o tamanho do terminal usado por `start`; uma subclasse com
+    `size = SMALL` corre os mesmos testes a 80x24 (secção 9.4 [v4]).
+    """
+
+    size = SIZE
+
+    def start(self, levels=None, **options):
+        """Constrói a aplicação (se forem dados níveis) e arranca-a no tamanho da classe."""
+        if levels is not None:
+            self.build(levels, **options)
+        return self.app.run_test(size=self.size)
 
     def setUp(self):
         from cyberjogo import progress

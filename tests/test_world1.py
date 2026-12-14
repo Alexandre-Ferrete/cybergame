@@ -1,4 +1,4 @@
-"""Testes do conteúdo real do Mundo 1 (especificação da fase 2, secções 10 e 2.4, com [v2] e [v3]).
+"""Testes do conteúdo real do Mundo 1 (especificação da fase 2, versão 5, secções 10 e 2.4).
 
 Leem a pasta `conteudo` do repositório, sem lhe tocar: as soluções de referência
 são copiadas para uma pasta temporária antes de correrem.
@@ -24,15 +24,42 @@ PHASE1_TYPES = {"choice", "truefalse", "short", "order"}
 # [v2] Secção 10: expressões com que uma opção se refere à posição de outra.
 POSITION_WORDS = ("anteriores", "acima", "todas as", "nenhuma das")
 
-# [v2] Secção 10: argumentos obrigatórios (argumento único) dos checks.
-MAC_REJECTED = ("00:1a:2b:3c:4d:5e:6f", "000:1a:2b:3c:4d:5e", "0:01a:2b:3c:4d:5e", "+a:1a:2b:3c:4d:5e", "")
-IPV4_REJECTED = ("1.2.3.4.5", " 1.2.3.4", "1_0.2.3.4", "-1.2.3.4", "", "1.2.3.")
+# [v4] Secção 10.2: argumentos obrigatórios (argumento único) dos checks.
+BYTE_TO_HEX_REQUIRED = ((222, "de"), (156, "9c"), (71, "47"), (35, "23"))
+MAC_REJECTED = (
+    "00:1a:2b:3c:4d:5e:6f", "000:1a:2b:3c:4d:5e", "0:01a:2b:3c:4d:5e", "+a:1a:2b:3c:4d:5e", "",
+    "00:1a:2b:3c:4d: e", "00:1a:2b:3c:4d:5e\n",
+)
+IPV4_REJECTED = (
+    "1.2.3.4.5", " 1.2.3.4", "1_0.2.3.4", "-1.2.3.4", "", "1.2.3.", "1.2.3.4 ", "1.2.3.4\n",
+    "1.2.3.256", "10.300.0.1",
+)
+MAC_METHODS = ("lower", "replace", "split")
 
-# [v3] Secção 10: casos obrigatórios acrescentados na ronda 2.
-MAC_REJECTED_V3 = ("00:1a:2b:3c:4d: e", "00:1a:2b:3c:4d:5e\n")
-IPV4_REJECTED_V3 = ("1.2.3.4 ", "1.2.3.4\n", "\u0661.2.3.4")  # U+0661: algarismo árabe-índico 1
+# [v5] Bloco v5, secção 10.2: degraus antes do boss 10 e checks a mais (argumento único, esperado).
+COUNT_ONES_REQUIRED = (("1011 0001", 4), ("", 0), ("0000", 0), ("1111 1111", 8))
+IS_HEX_TEXT_REQUIRED = (("1f", True), ("1F", True), ("1g", False), ("", False), ("0x1f", False), ("1 f", False))
+IS_WIRELESS_REJECTED_V5 = ("hdmi", "thunderbolt", "")
+BYTE_TO_HEX_REQUIRED_V5 = ((86, "56"), (129, "81"), (104, "68"))
+MAC_REJECTED_V5 = ("00.1a.2b.3c.4d.5e", "00:1a:2z:3c:4d:5e", "00:1a:2b:zz:4d:5e", "001a2b3c4d5e")
+IPV4_REJECTED_V5 = ("1.2.300.4", "1a.2.3.4", "10.0.x0.1", "::1")
 
-# [v3] Secção 10: missão do nível 9, textos que os patterns rejeitam e aceitam.
+# [v5] Bloco v5, secção 10.3: respostas `short` que passam a ser aceites.
+DNS_TOOL_VARIANTS = ("dig", "host", "Resolve-DnsName")
+KIB_VARIANTS = ("1 024", "1 024 bytes", "1.024")
+NAT_VARIANTS = ("tradução de endereços de rede", "tradução de endereços")
+PUBLIC_IP = "1.1.1.1"
+
+# [v5] `for`, `Gi` e `Mi` como palavras inteiras: "forma", "GiB" e "Minuto" não contam.
+FOR_WORD = re.compile(r"(?<![A-Za-z0-9_])for(?![A-Za-z0-9_])")
+GI_UNIT = re.compile(r"(?<![A-Za-z])Gi(?![A-Za-z])")
+MI_UNIT = re.compile(r"(?<![A-Za-z])Mi(?![A-Za-z])")
+
+# [v5] Bloco v5, secção 10.1: nomes possíveis na pasta `solucoes/`.
+SOLUTION_NAME = re.compile(r"\A(?P<level>[a-z0-9][a-z0-9-]*)-ex(?P<position>[0-9]{2})\.(?P<suffix>py|txt)\Z")
+MAX_TITLE_CHARS = 55
+
+# [v4] Secção 10.3: missão de rede do nível 14, textos que os patterns rejeitam e aceitam.
 NETWORK_REJECTED = (
     "127.0.0.1",
     "    inet 127.0.0.1/8 scope host lo",
@@ -46,29 +73,50 @@ NETWORK_ACCEPTED = (
     "\tinet 172.20.3.4 netmask 0xffff0000 broadcast 172.20.255.255",
 )
 
+# [v4] Secção 10.3: respostas que o exercício do nível 12 sobre MFA também aceita.
+MFA_VARIANTS = (
+    "2FA", "2SV", "verificação em dois passos", "verificação em duas etapas",
+    "autenticação em dois fatores", "two-step verification", "two step verification",
+    "2-step verification",
+)
+
+# [v4] Secção 10.3: o que o enunciado do boss de mundo tem de conter.
+WORLD_BOSS_FRAGMENTS = ("ipconfig", "ip addr", "WSL", "GiB", "getent passwd", "dscl")
+
 # [v3] Secção 10: número binário de 8 bits escrito como dois grupos de 4.
 EIGHT_BITS = re.compile(r"[01]{4} ?[01]{4}")
 
 MAX_CARD_WORDS = 130
+MAX_EXPLANATION_WORDS = 80
+MAX_PRACTICAL = 2
+MAX_NETWORK_PROMPT_WORDS = 90
 MAX_PYTHON3_LINE = 64
+LAST = 15
+LESSON_NUMBERS = (1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14)
+TUTORIAL_URL = "https://docs.python.org/3/tutorial"
 
 # Comandos como palavras inteiras: "py" não conta dentro de "python" nem em "ficheiro.py".
 PYTHON3_COMMAND = re.compile(r"(?<![\w.])python3(?!\w)")
 PYTHON_COMMAND = re.compile(r"(?<![\w.])python(?!\w)")
 PY_COMMAND = re.compile(r"(?<![\w.])py(?!\w)")
 
-# Tabela da secção 10: número -> (tipo, tópico do roadmap).
+# [v4] Tabela da secção 10: número -> (tipo, tópico do roadmap).
 EXPECTED = {
     1: ("lesson", "Computer Hardware Components"),
     2: ("lesson", "Connection Types and their function"),
-    3: ("lesson", "Fundamental IT Skills"),  # [v3] era Computer Hardware Components
-    4: ("lesson", "Connection Types and their function"),
+    3: ("lesson", "Connection Types and their function"),
+    4: ("lesson", "Python"),   # [v5] era "Fundamental IT Skills"
     5: ("zone_boss", "Fundamental IT Skills"),
-    6: ("lesson", "OS-Independent Troubleshooting"),
-    7: ("lesson", "OS-Independent Troubleshooting"),
-    8: ("lesson", "Understand Basics of Popular Suites"),
-    9: ("lesson", "Basics of Computer Networking"),
-    10: ("world_boss", "Fundamental IT Skills"),
+    6: ("lesson", "Fundamental IT Skills"),
+    7: ("lesson", "Fundamental IT Skills"),
+    8: ("lesson", "OS-Independent Troubleshooting"),
+    9: ("lesson", "OS-Independent Troubleshooting"),
+    10: ("zone_boss", "Fundamental IT Skills"),
+    11: ("lesson", "OS-Independent Troubleshooting"),
+    12: ("lesson", "Understand Basics of Popular Suites"),
+    13: ("lesson", "Basics of Computer Networking"),
+    14: ("lesson", "Basics of Computer Networking"),
+    15: ("world_boss", "Fundamental IT Skills"),
 }
 
 # Exercícios dos níveis 1 e 2 tal como ficaram na fase 1 ("não mudam", secção 10).
@@ -153,20 +201,52 @@ def imported_modules(source: str) -> set:
     return names
 
 
+def long_texts(lv) -> list:
+    """Textos corridos de um nível, como (origem, texto): cartões, consulta, enunciados,
+    pistas, explicações e enunciado do boss."""
+    texts = [("reference", lv.reference)]
+    texts += [(f"cartão {i}", card.text) for i, card in enumerate(lv.cards, start=1)]
+    for i, ex in enumerate(lv.exercises, start=1):
+        texts += [(f"exercício {i} prompt", ex.prompt), (f"exercício {i} explanation", ex.explanation)]
+        texts += [(f"exercício {i} pista {n}", hint) for n, hint in enumerate(ex.hints, start=1)]
+    if lv.boss is not None:
+        texts.append(("boss statement", lv.boss.statement))
+    return texts
+
+
+def strings_in(value) -> list:
+    """Todos os textos dentro de um valor de conteúdo (listas, tuplos e dicionários incluídos)."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, (list, tuple)):
+        return [text for item in value for text in strings_in(item)]
+    if isinstance(value, dict):
+        return [text for pair in value.items() for text in strings_in(pair)]
+    return []
+
+
+def card_texts(*numbers: int) -> list:
+    return [f"{card.title}\n{card.text}" for number in numbers for card in level(number).cards]
+
+
 class TestWorld1Structure(unittest.TestCase):
     def test_content_loads_without_error(self):
         self.assertTrue(content.load_levels(REAL_CONTENT))
 
-    def test_has_exactly_ten_levels_numbered_one_to_ten(self):
-        self.assertEqual([lv.number for lv in world1()], list(range(1, 11)))
+    def test_has_exactly_fifteen_levels_numbered_one_to_fifteen(self):
+        self.assertEqual([lv.number for lv in world1()], list(range(1, LAST + 1)))
 
     def test_ids_follow_the_pattern(self):
-        self.assertEqual([lv.id for lv in world1()], [f"m01-n{n:03d}" for n in range(1, 11)])
+        self.assertEqual([lv.id for lv in world1()], [f"m01-n{n:03d}" for n in range(1, LAST + 1)])
 
     def test_files_follow_the_naming_pattern(self):
-        for number in range(1, 11):
+        for number in range(1, LAST + 1):
             with self.subTest(number=number):
                 self.assertTrue((WORLD_DIR / f"nivel-{number:03d}.toml").is_file())
+
+    def test_there_are_no_level_files_beyond_the_fifteen(self):
+        found = sorted(path.name for path in WORLD_DIR.glob("*.toml"))
+        self.assertEqual(found, [f"nivel-{n:03d}.toml" for n in range(1, LAST + 1)])
 
     def test_kinds_follow_the_table(self):
         self.assertEqual(
@@ -185,25 +265,110 @@ class TestWorld1Structure(unittest.TestCase):
             with self.subTest(level=lv.id):
                 self.assertTrue(lv.title.strip())
 
+    def test_prg01_every_title_has_at_most_55_characters(self):
+        # [v5] para caber na linha do mapa a 80 colunas.
+        for lv in world1():
+            with self.subTest(level=lv.id, title=lv.title):
+                self.assertLessEqual(len(lv.title), MAX_TITLE_CHARS)
+
+
+def solution_problem(name: str, levels) -> str:
+    """Porque é que um nome não pode estar em `solucoes/`; "" se pode ([v5], secção 10.1)."""
+    match = SOLUTION_NAME.match(name)
+    if match is None:
+        return "o nome não tem a forma <id do nível>-exNN.py ou <id do nível>-exNN.txt"
+    found = [lv for lv in levels if lv.id == match["level"]]
+    if not found:
+        return f"não há nenhum nível com o id {match['level']}"
+    position = int(match["position"])
+    exercises = found[0].exercises
+    if not 1 <= position <= len(exercises):
+        return f"o nível {match['level']} não tem exercício na posição {position}"
+    ex = exercises[position - 1]
+    if match["suffix"] == "py" and ex.type != "code":
+        return f"o exercício {position} do nível {match['level']} é {ex.type}, não code"
+    if match["suffix"] == "txt" and not (ex.type == "mission" and ex.patterns):
+        return f"o exercício {position} do nível {match['level']} não é uma missão com patterns"
+    return ""
+
+
+class TestWorld1SolutionsFolder(unittest.TestCase):
+    """[v5] Secção 10.1: `solucoes/` só tem ficheiros de exercícios que existem."""
+
+    def test_solutions_folder_exists(self):
+        self.assertTrue(SOLUTIONS.is_dir())
+
+    def test_cnt03_solutions_folder_only_has_files_of_existing_exercises(self):
+        entries = sorted(SOLUTIONS.iterdir())
+        self.assertGreaterEqual(len(entries), 1, "a pasta solucoes/ está vazia")
+        for path in entries:
+            with self.subTest(name=path.name):
+                self.assertTrue(path.is_file(), "em solucoes/ só pode haver ficheiros")
+                self.assertEqual(solution_problem(path.name, world1()), "")
+
+    def test_cnt03_solutions_folder_has_one_file_per_practical_exercise_and_no_more(self):
+        # A mesma regra pelo outro lado: o conjunto dos nomes é exatamente o esperado.
+        expected = {solution_path(lv, position, ".py").name for lv, position, _ex in exercises_of("code")}
+        expected |= {
+            solution_path(lv, position, ".txt").name
+            for lv, position, _ex in exercises_of("mission", with_patterns=True)
+        }
+        self.assertGreaterEqual(len(expected), 1)
+        self.assertEqual(sorted(path.name for path in SOLUTIONS.iterdir()), sorted(expected))
+
+    def test_solution_name_rule_rejects_what_the_specification_forbids(self):
+        # Controlo da própria regra, com o conteúdo real: nomes que nunca podem ser aceites.
+        levels = world1()
+        lesson = level(1)   # o nível 1 só tem exercícios da fase 1
+        for name in (
+            "notas.txt", "m01-n001.py", "m01-n001-ex1.py", "m01-n001-ex001.py", "M01-N001-ex01.py",
+            "m01-n001-ex01.md", "m01-n001-ex01.py.bak", "m99-n999-ex01.py", "m01-n001-ex00.py",
+            f"{lesson.id}-ex{len(lesson.exercises) + 1:02d}.py", f"{lesson.id}-ex01.py", f"{lesson.id}-ex01.txt",
+        ):
+            with self.subTest(name=name):
+                self.assertNotEqual(solution_problem(name, levels), "")
+
 
 class TestWorld1Lessons(unittest.TestCase):
     def lessons(self) -> list:
         lessons = [lv for lv in world1() if lv.kind == "lesson"]
-        self.assertEqual(len(lessons), 8)
+        self.assertEqual([lv.number for lv in lessons], list(LESSON_NUMBERS))
         return lessons
 
     def test_lic01_lessons_have_two_to_four_cards(self):
-        # [v2] eram 2 ou 3.
         for lv in self.lessons():
             with self.subTest(level=lv.id):
                 self.assertGreaterEqual(len(lv.cards), 2)
                 self.assertLessEqual(len(lv.cards), 4)
+
+    def test_lic01_every_lesson_card_has_at_most_130_words(self):
+        for lv in self.lessons():
+            for position, card in enumerate(lv.cards, start=1):
+                with self.subTest(level=lv.id, card=position, title=card.title):
+                    self.assertLessEqual(len(card.text.split()), MAX_CARD_WORDS)
 
     def test_lic02_lessons_have_four_to_eight_exercises(self):
         for lv in self.lessons():
             with self.subTest(level=lv.id):
                 self.assertGreaterEqual(len(lv.exercises), 4)
                 self.assertLessEqual(len(lv.exercises), 8)
+
+    def test_lic02_lessons_have_at_most_two_practical_exercises(self):
+        # [v4] code e mission somados, para a lição caber em 10 a 15 minutos.
+        for lv in self.lessons():
+            with self.subTest(level=lv.id):
+                practical = [ex for ex in lv.exercises if ex.type in ("code", "mission")]
+                self.assertLessEqual(len(practical), MAX_PRACTICAL)
+
+    def test_lic04_every_explanation_has_at_most_80_words(self):
+        # [v4] vale para todo o Mundo 1, bosses de zona incluídos.
+        count = 0
+        for lv in world1():
+            for position, ex in enumerate(lv.exercises, start=1):
+                count += 1
+                with self.subTest(level=lv.id, exercise=position):
+                    self.assertLessEqual(len(ex.explanation.split()), MAX_EXPLANATION_WORDS)
+        self.assertGreaterEqual(count, 1)
 
     def test_lessons_have_a_reference_card(self):
         for lv in self.lessons():
@@ -229,32 +394,14 @@ class TestWorld1Lessons(unittest.TestCase):
                 found = [(ex.type, ex.prompt) for ex in level(number).exercises]
                 self.assertEqual(found, expected)
 
-    def test_levels_three_and_nine_have_a_code_exercise(self):
-        for number in (3, 9):
+    def test_mis01_levels_nine_and_eleven_each_have_a_mission_with_patterns(self):
+        for number in (9, 11):
             with self.subTest(number=number):
-                self.assertIn("code", [ex.type for ex in level(number).exercises])
-
-    def test_level_seven_has_a_mission_with_patterns(self):
-        missions = [ex for ex in level(7).exercises if ex.type == "mission" and ex.patterns]
-        self.assertGreaterEqual(len(missions), 1)
-
-    def test_mis01_level_nine_has_a_mission(self):
-        # [v2] missão sobre ver a configuração de rede do próprio computador.
-        missions = [ex for ex in level(9).exercises if ex.type == "mission"]
-        self.assertGreaterEqual(len(missions), 1)
-
-    def test_lic01_level_nine_has_a_card_about_the_network_configuration(self):
-        # [v2] um cartão sobre endereço IP, default gateway e servidores DNS.
-        texts = [f"{card.title}\n{card.text}".lower() for card in level(9).cards]
-        self.assertTrue(
-            any("gateway" in text and "dns" in text and "ip" in text for text in texts),
-            "nenhum cartão do nível 9 fala de endereço IP, default gateway e DNS",
-        )
+                missions = [ex for ex in level(number).exercises if ex.type == "mission" and ex.patterns]
+                self.assertGreaterEqual(len(missions), 1)
 
 
-class TestWorld1ExerciseRulesV2(unittest.TestCase):
-    """[v2] Regras acrescentadas depois da revisão do conteúdo."""
-
+class TestWorld1ExerciseRules(unittest.TestCase):
     def test_lic03_no_choice_option_refers_to_the_position_of_another(self):
         choices = exercises_of("choice")
         self.assertGreaterEqual(len(choices), 1)
@@ -264,15 +411,15 @@ class TestWorld1ExerciseRulesV2(unittest.TestCase):
                     with self.subTest(level=lv.id, exercise=position, option=option, words=words):
                         self.assertNotIn(words, option.lower())
 
-    def test_lic03_truefalse_answers_in_levels_three_to_nine_are_balanced(self):
+    def test_lic03_truefalse_answers_in_levels_three_to_fourteen_are_balanced(self):
         answers = [
             ex.answer
-            for number in range(3, 10)
+            for number in range(3, 15)
             for ex in level(number).exercises
             if ex.type == "truefalse"
         ]
-        # [v3] sem exercícios truefalse o teste passava sem verificar nada.
-        self.assertGreaterEqual(len(answers), 1, "os níveis 3 a 9 não têm nenhum exercício truefalse")
+        # Sem exercícios truefalse o teste passava sem verificar nada.
+        self.assertGreaterEqual(len(answers), 1, "os níveis 3 a 14 não têm nenhum exercício truefalse")
         true_count = sum(1 for answer in answers if answer is True)
         false_count = sum(1 for answer in answers if answer is False)
         self.assertEqual(true_count + false_count, len(answers))
@@ -280,24 +427,192 @@ class TestWorld1ExerciseRulesV2(unittest.TestCase):
         self.assertGreaterEqual(true_count / len(answers), 0.4, summary)
         self.assertGreaterEqual(false_count / len(answers), 0.4, summary)
 
+    def test_lic01_every_text_with_resolvectl_also_has_etc_resolv_conf(self):
+        for lv in world1():
+            for origin, text in long_texts(lv):
+                if "resolvectl" not in text:
+                    continue
+                with self.subTest(level=lv.id, origin=origin):
+                    self.assertIn("/etc/resolv.conf", text)
 
-class TestWorld1MandatoryChecksV2(unittest.TestCase):
-    """[v2] Os checks rejeitam as soluções erradas mais prováveis."""
+
+class TestWorld1CodeRules(unittest.TestCase):
+    """[v4] Secção 10.2: os checks rejeitam as soluções erradas mais prováveis."""
 
     def code_exercise(self, number: int, function: str):
         found = [ex for ex in level(number).exercises if ex.type == "code" and ex.function == function]
         self.assertEqual(len(found), 1, f"o nível {number} devia ter um exercício code com a função {function}")
         return found[0]
 
-    def expected_values(self, ex, argument: str) -> list:
-        """Valores esperados dos checks cujo único argumento é `argument`."""
-        return [check.expected for check in ex.checks if check.args == (argument,)]
+    def expected_values(self, ex, argument) -> list:
+        """Valores esperados dos checks cujo único argumento é `argument` (do mesmo tipo)."""
+        return [
+            check.expected for check in ex.checks
+            if len(check.args) == 1 and type(check.args[0]) is type(argument) and check.args[0] == argument
+        ]
 
-    def test_cod02_level_five_has_normalise_mac(self):
-        self.code_exercise(5, "normalise_mac")
+    def test_cod02_no_check_argument_has_non_ascii_characters(self):
+        codes = exercises_of("code")
+        self.assertGreaterEqual(len(codes), 1)
+        for lv, position, ex in codes:
+            for check in ex.checks:
+                for text in strings_in(check.args):
+                    with self.subTest(level=lv.id, exercise=position, check=check.name, text=text):
+                        self.assertTrue(text.isascii())
+
+    # Nível 4: aquecimento
+
+    def test_cod01_level_four_has_a_code_exercise(self):
+        self.assertIn("code", [ex.type for ex in level(4).exercises])
+
+    def test_cod02_level_four_code_exercises_have_at_most_eight_checks(self):
+        # [v5] o limite era 6.
+        codes = [ex for ex in level(4).exercises if ex.type == "code"]
+        self.assertGreaterEqual(len(codes), 1)
+        for ex in codes:
+            with self.subTest(function=ex.function):
+                self.assertLessEqual(len(ex.checks), 8)
+
+    def test_cod02_is_wireless_checks_reject_cabled_names_and_the_empty_text(self):
+        # [v5] "hdmi", "thunderbolt" e "" dão False.
+        ex = self.code_exercise(4, "is_wireless")
+        for argument in IS_WIRELESS_REJECTED_V5:
+            with self.subTest(argument=argument):
+                expected = self.expected_values(ex, argument)
+                self.assertGreaterEqual(len(expected), 1, "falta um check com este argumento")
+                for value in expected:
+                    self.assertIs(value, False)
+
+    def test_lic01_a_level_four_card_says_where_loops_and_text_methods_appear(self):
+        # [v5] o `for` no nível 6, os métodos de texto no nível 7.
+        texts = [text.lower() for text in card_texts(4)]
+        self.assertTrue(
+            any("nível 6" in text and "nível 7" in text for text in texts),
+            "nenhum cartão do nível 4 contém 'nível 6' e 'nível 7'",
+        )
+
+    def test_lic01_that_level_four_card_also_points_to_boss_ten(self):
+        # [v5] "tudo junto no boss 10".
+        texts = [text.lower() for text in card_texts(4)]
+        self.assertTrue(
+            any("nível 6" in text and "nível 7" in text and re.search(r"(?<![0-9])10(?![0-9])", text)
+                for text in texts),
+            "o cartão do nível 4 que fala dos níveis 6 e 7 não refere o boss 10",
+        )
+
+    def test_cod05_level_four_code_exercises_have_at_least_one_hint(self):
+        codes = [ex for ex in level(4).exercises if ex.type == "code"]
+        self.assertGreaterEqual(len(codes), 1)
+        for ex in codes:
+            with self.subTest(function=ex.function):
+                self.assertGreaterEqual(len(ex.hints), 1)
+
+    def test_lic06_level_four_links_include_the_official_python_tutorial(self):
+        urls = [link.url for link in level(4).links]
+        self.assertTrue(any(url.startswith(TUTORIAL_URL) for url in urls), urls)
+
+    def test_lic01_a_level_four_card_explains_the_code_exercise_keys(self):
+        # Um cartão explica o ciclo dos exercícios de código: o ficheiro, F4, F5, o relatório.
+        self.assertTrue(
+            any("F4" in text and "F5" in text for text in card_texts(4)),
+            "nenhum cartão do nível 4 contém F4 e F5",
+        )
+
+    # Nível 6: count_ones ([v5], o primeiro exercício com um ciclo for)
+
+    def test_cod02_level_six_has_exactly_one_code_exercise_and_it_is_count_ones(self):
+        codes = [ex.function for ex in level(6).exercises if ex.type == "code"]
+        self.assertEqual(codes, ["count_ones"])
+
+    def test_cod02_count_ones_has_at_most_six_checks(self):
+        ex = self.code_exercise(6, "count_ones")
+        self.assertGreaterEqual(len(ex.checks), 1)
+        self.assertLessEqual(len(ex.checks), 6)
+
+    def test_cod05_count_ones_has_at_least_two_hints(self):
+        self.assertGreaterEqual(len(self.code_exercise(6, "count_ones").hints), 2)
+
+    def test_cod05_a_count_ones_hint_names_the_for_loop(self):
+        hints = self.code_exercise(6, "count_ones").hints
+        self.assertTrue(any(FOR_WORD.search(hint) for hint in hints), hints)
+
+    def test_cod02_count_ones_has_the_mandatory_checks(self):
+        ex = self.code_exercise(6, "count_ones")
+        for argument, wanted in COUNT_ONES_REQUIRED:
+            with self.subTest(argument=argument):
+                expected = self.expected_values(ex, argument)
+                self.assertGreaterEqual(len(expected), 1, "falta um check com este argumento")
+                for value in expected:
+                    self.assertIs(type(value), int)
+                    self.assertEqual(value, wanted)
+
+    def test_cod02_every_count_ones_check_has_a_single_text_argument(self):
+        for check in self.code_exercise(6, "count_ones").checks:
+            with self.subTest(check=check.name):
+                self.assertEqual(len(check.args), 1)
+                self.assertIsInstance(check.args[0], str)
+
+    # Nível 7: is_hex_text ([v5], validação carácter a carácter antes do boss 10)
+
+    def test_cod02_level_seven_has_is_hex_text_besides_byte_to_hex(self):
+        codes = sorted(ex.function for ex in level(7).exercises if ex.type == "code")
+        self.assertEqual(codes, ["byte_to_hex", "is_hex_text"])
+
+    def test_cod02_is_hex_text_has_at_most_eight_checks(self):
+        ex = self.code_exercise(7, "is_hex_text")
+        self.assertGreaterEqual(len(ex.checks), 1)
+        self.assertLessEqual(len(ex.checks), 8)
+
+    def test_cod05_is_hex_text_has_at_least_two_hints(self):
+        self.assertGreaterEqual(len(self.code_exercise(7, "is_hex_text").hints), 2)
+
+    def test_cod05_an_is_hex_text_hint_names_lower(self):
+        hints = self.code_exercise(7, "is_hex_text").hints
+        self.assertTrue(any("lower" in hint for hint in hints), hints)
+
+    def test_cod02_is_hex_text_has_the_mandatory_checks(self):
+        ex = self.code_exercise(7, "is_hex_text")
+        for argument, wanted in IS_HEX_TEXT_REQUIRED:
+            with self.subTest(argument=argument):
+                expected = self.expected_values(ex, argument)
+                self.assertGreaterEqual(len(expected), 1, "falta um check com este argumento")
+                for value in expected:
+                    self.assertIs(value, wanted)
+
+    def test_lic02_level_seven_has_at_most_seven_exercises(self):
+        self.assertLessEqual(len(level(7).exercises), 7)
+
+    # Nível 7: byte_to_hex
+
+    def test_cod02_level_seven_has_byte_to_hex(self):
+        self.code_exercise(7, "byte_to_hex")
+
+    def test_cod02_byte_to_hex_checks_exercise_every_hexadecimal_digit(self):
+        ex = self.code_exercise(7, "byte_to_hex")
+        for argument, wanted in BYTE_TO_HEX_REQUIRED:
+            with self.subTest(argument=argument):
+                expected = self.expected_values(ex, argument)
+                self.assertGreaterEqual(len(expected), 1, "falta um check com este argumento")
+                for value in expected:
+                    self.assertEqual(value, wanted)
+
+    def test_cod02_byte_to_hex_has_the_v5_checks(self):
+        ex = self.code_exercise(7, "byte_to_hex")
+        for argument, wanted in BYTE_TO_HEX_REQUIRED_V5:
+            with self.subTest(argument=argument):
+                expected = self.expected_values(ex, argument)
+                self.assertGreaterEqual(len(expected), 1, "falta um check com este argumento")
+                for value in expected:
+                    self.assertIsInstance(value, str)
+                    self.assertEqual(value, wanted)
+
+    # Nível 10: normalise_mac
+
+    def test_cod02_level_ten_has_normalise_mac(self):
+        self.code_exercise(10, "normalise_mac")
 
     def test_cod02_normalise_mac_checks_reject_each_mandatory_argument(self):
-        ex = self.code_exercise(5, "normalise_mac")
+        ex = self.code_exercise(10, "normalise_mac")
         for argument in MAC_REJECTED:
             with self.subTest(argument=argument):
                 expected = self.expected_values(ex, argument)
@@ -306,11 +621,35 @@ class TestWorld1MandatoryChecksV2(unittest.TestCase):
                     self.assertIsInstance(value, str)
                     self.assertEqual(value, "")
 
-    def test_cod02_level_nine_has_is_valid_ipv4(self):
-        self.code_exercise(9, "is_valid_ipv4")
+    def test_cod02_normalise_mac_checks_reject_each_v5_argument(self):
+        ex = self.code_exercise(10, "normalise_mac")
+        for argument in MAC_REJECTED_V5:
+            with self.subTest(argument=argument):
+                expected = self.expected_values(ex, argument)
+                self.assertGreaterEqual(len(expected), 1, "falta um check com este argumento")
+                for value in expected:
+                    self.assertIsInstance(value, str)
+                    self.assertEqual(value, "")
+
+    def test_cod05_normalise_mac_first_hint_names_no_method(self):
+        ex = self.code_exercise(10, "normalise_mac")
+        self.assertGreaterEqual(len(ex.hints), 1, "normalise_mac não tem pistas")
+        for method in MAC_METHODS:
+            with self.subTest(method=method):
+                self.assertNotIn(method, ex.hints[0])
+
+    def test_cod05_normalise_mac_first_hint_is_a_question(self):
+        ex = self.code_exercise(10, "normalise_mac")
+        self.assertGreaterEqual(len(ex.hints), 1, "normalise_mac não tem pistas")
+        self.assertIn("?", ex.hints[0])
+
+    # Nível 13: is_valid_ipv4
+
+    def test_cod02_level_thirteen_has_is_valid_ipv4(self):
+        self.code_exercise(13, "is_valid_ipv4")
 
     def test_cod02_is_valid_ipv4_checks_reject_each_mandatory_argument(self):
-        ex = self.code_exercise(9, "is_valid_ipv4")
+        ex = self.code_exercise(13, "is_valid_ipv4")
         for argument in IPV4_REJECTED:
             with self.subTest(argument=argument):
                 expected = self.expected_values(ex, argument)
@@ -318,86 +657,211 @@ class TestWorld1MandatoryChecksV2(unittest.TestCase):
                 for value in expected:
                     self.assertIs(value, False)
 
-
-def long_texts(lv) -> list:
-    """Textos corridos de um nível, como (origem, texto): cartões, consulta, enunciados,
-    pistas, explicações e enunciado do boss."""
-    texts = [("reference", lv.reference)]
-    texts += [(f"cartão {i}", card.text) for i, card in enumerate(lv.cards, start=1)]
-    for i, ex in enumerate(lv.exercises, start=1):
-        texts += [(f"exercício {i} prompt", ex.prompt), (f"exercício {i} explanation", ex.explanation)]
-        texts += [(f"exercício {i} pista {n}", hint) for n, hint in enumerate(ex.hints, start=1)]
-    if lv.boss is not None:
-        texts.append(("boss statement", lv.boss.statement))
-    return texts
-
-
-class TestWorld1RulesV3(unittest.TestCase):
-    """[v3] Regras acrescentadas depois da revisão da ronda 2 (secção 10)."""
-
-    def code_exercise(self, number: int, function: str):
-        found = [ex for ex in level(number).exercises if ex.type == "code" and ex.function == function]
-        self.assertEqual(len(found), 1, f"o nível {number} devia ter um exercício code com a função {function}")
-        return found[0]
-
-    def network_mission(self):
-        """A missão do nível 9 sobre a configuração de rede (a única com patterns, ou a que fala em ipconfig)."""
-        missions = [ex for ex in level(9).exercises if ex.type == "mission" and ex.patterns]
-        self.assertGreaterEqual(len(missions), 1, "o nível 9 não tem nenhuma missão com patterns")
-        if len(missions) > 1:
-            missions = [ex for ex in missions if "ipconfig" in ex.prompt]
-            self.assertEqual(len(missions), 1, "não se consegue identificar a missão da configuração de rede")
-        return missions[0]
-
-    # Cartões
-
-    def test_lic01_every_lesson_card_has_at_most_130_words(self):
-        lessons = [lv for lv in world1() if lv.kind == "lesson"]
-        self.assertEqual(len(lessons), 8)
-        for lv in lessons:
-            self.assertGreaterEqual(len(lv.cards), 1)
-            for position, card in enumerate(lv.cards, start=1):
-                with self.subTest(level=lv.id, card=position, title=card.title):
-                    self.assertLessEqual(len(card.text.split()), MAX_CARD_WORDS)
-
-    # Missões
-
-    def test_mis01_python3_lines_in_mission_prompts_have_at_most_64_characters(self):
-        missions = exercises_of("mission")
-        self.assertGreaterEqual(len(missions), 1)
-        for lv, position, ex in missions:
-            for line in ex.prompt.splitlines():
-                if not line.lstrip(" ").startswith("python3 "):
-                    continue
-                with self.subTest(level=lv.id, exercise=position, line=line):
-                    self.assertLessEqual(len(line), MAX_PYTHON3_LINE)
-
-    # Checks obrigatórios
-
-    def test_cod02_normalise_mac_checks_reject_each_v3_argument(self):
-        ex = self.code_exercise(5, "normalise_mac")
-        for argument in MAC_REJECTED_V3:
+    def test_cod02_is_valid_ipv4_checks_reject_each_v5_argument(self):
+        ex = self.code_exercise(13, "is_valid_ipv4")
+        for argument in IPV4_REJECTED_V5:
             with self.subTest(argument=argument):
-                expected = [check.expected for check in ex.checks if check.args == (argument,)]
-                self.assertGreaterEqual(len(expected), 1, "falta um check com este argumento")
-                for value in expected:
-                    self.assertIsInstance(value, str)
-                    self.assertEqual(value, "")
-
-    def test_cod02_is_valid_ipv4_checks_reject_each_v3_argument(self):
-        ex = self.code_exercise(9, "is_valid_ipv4")
-        for argument in IPV4_REJECTED_V3:
-            with self.subTest(argument=argument):
-                expected = [check.expected for check in ex.checks if check.args == (argument,)]
+                expected = self.expected_values(ex, argument)
                 self.assertGreaterEqual(len(expected), 1, "falta um check com este argumento")
                 for value in expected:
                     self.assertIs(value, False)
 
-    def test_cod05_is_valid_ipv4_has_a_hint_that_names_isdigit(self):
-        ex = self.code_exercise(9, "is_valid_ipv4")
-        self.assertTrue(any("isdigit" in hint for hint in ex.hints), "nenhuma pista fala em isdigit")
 
-    # Missão do nível 9
+class TestWorld1LessonContent(unittest.TestCase):
+    """[v4] Secção 10.3: lições e missões concretas."""
+
+    def short_accepting(self, number: int, answer: str) -> list:
+        """Exercícios `short` de um nível cuja lista de respostas aceites inclui `answer`."""
+        wanted = grading.normalise(answer)
+        found = [
+            ex for ex in level(number).exercises
+            if ex.type == "short" and wanted in {grading.normalise(a) for a in ex.answers}
+        ]
+        self.assertGreaterEqual(
+            len(found), 1, f"o nível {number} devia ter um exercício short cujas respostas incluem {answer!r}"
+        )
+        return found
+
+    def assert_some_short_accepts(self, number: int, answer: str, variants: tuple) -> None:
+        """Um dos `short` que aceitam `answer` aceita também cada variante (com grading.grade)."""
+        candidates = self.short_accepting(number, answer)
+        refused = {
+            ex.prompt: [variant for variant in variants if grading.grade(ex, variant) is not True]
+            for ex in candidates
+        }
+        self.assertTrue(
+            any(not missing for missing in refused.values()),
+            f"respostas ainda não aceites, por enunciado: {refused}",
+        )
+
+    def network_mission(self):
+        """A única missão com patterns do nível 14 cujo enunciado contém ipconfig."""
+        missions = [
+            ex for ex in level(14).exercises
+            if ex.type == "mission" and ex.patterns and "ipconfig" in ex.prompt
+        ]
+        self.assertEqual(len(missions), 1, "o nível 14 devia ter exatamente uma missão com patterns e ipconfig")
+        return missions[0]
+
+    def mfa_exercise(self):
+        found = [
+            ex for ex in level(12).exercises
+            if ex.type == "short" and grading.normalise("MFA") in {grading.normalise(a) for a in ex.answers}
+        ]
+        self.assertEqual(len(found), 1, "o nível 12 devia ter um exercício short cujas respostas incluem MFA")
+        return found[0]
+
+    # Nível 6
+
+    def test_lic03_level_six_kib_exercise_accepts_other_ways_of_writing_1024(self):
+        # [v5] "1 024", "1 024 bytes" e "1.024".
+        self.assert_some_short_accepts(6, "1024", KIB_VARIANTS)
+
+    def test_lic03_level_six_kib_exercise_still_rejects_other_numbers(self):
+        # Controlo: as variantes novas não vêm de aceitar qualquer coisa.
+        for ex in self.short_accepting(6, "1024"):
+            for wrong in ("1000", "1 000", "1.000", "1025", "10 24 kg", ""):
+                with self.subTest(prompt=ex.prompt, answer=wrong):
+                    self.assertIs(grading.grade(ex, wrong), False)
+
+    # Nível 7
+
+    def test_lic03_level_seven_has_a_short_exercise_from_eight_bits_to_hexadecimal(self):
+        found = []
+        for ex in level(7).exercises:
+            if ex.type != "short":
+                continue
+            accepted = {grading.normalise(answer) for answer in ex.answers}
+            for match in EIGHT_BITS.finditer(ex.prompt):
+                value = int(match.group().replace(" ", ""), 2)
+                if grading.normalise(f"{value:02x}") in accepted:
+                    found.append(ex.prompt)
+        self.assertGreaterEqual(
+            len(found), 1,
+            "nenhum exercício short do nível 7 tem 8 bits no enunciado e o valor em hexadecimal nas respostas",
+        )
+
+    # Níveis 8, 9 e 11
+
+    def test_lic01_a_level_eight_nine_or_eleven_card_says_where_the_system_logs_are(self):
+        self.assertTrue(
+            any("journalctl" in text and "Visualizador de Eventos" in text for text in card_texts(8, 9, 11)),
+            "nenhum cartão dos níveis 8, 9 e 11 contém journalctl e Visualizador de Eventos",
+        )
+
+    # Nível 9
+
+    def test_mis01_level_nine_process_mission_uses_top_o_cpu_on_macos(self):
+        # [v5] o `top` do macOS ordena por pid; o comando certo é `top -o cpu`.
+        missions = [ex for ex in level(9).exercises if ex.type == "mission" and ex.confirm]
+        self.assertGreaterEqual(len(missions), 1, "o nível 9 devia ter uma missão com confirm")
+        text = "\n".join("\n".join((ex.prompt, *ex.hints)) for ex in missions)
+        self.assertIn("top -o cpu", text)
+
+    # Nível 11
+
+    def test_lic01_level_eleven_df_card_says_macos_shows_gi_and_mi(self):
+        # [v5] o cartão do `df -h` diz que no macOS as unidades aparecem como Gi, Mi.
+        cards = [text for text in card_texts(11) if "df -h" in text]
+        self.assertGreaterEqual(len(cards), 1, "nenhum cartão do nível 11 contém df -h")
+        self.assertTrue(
+            any(GI_UNIT.search(text) and MI_UNIT.search(text) and "macOS" in text for text in cards),
+            "o cartão do df -h não diz que no macOS as unidades aparecem como Gi, Mi",
+        )
+
+    def test_lic01_some_level_eleven_card_contains_gi(self):
+        self.assertTrue(any("Gi" in text for text in card_texts(11)), "nenhum cartão do nível 11 contém Gi")
+
+    # Nível 12
+
+    def test_lic01_level_twelve_no_longer_says_teams_is_sold_separately(self):
+        # [v5] sai a frase sobre a venda do Teams à parte. As outras frases ficam
+        # (por exemplo a que diz que o conjunto da Google se vende como Google Workspace).
+        for origin, text in player_texts(level(12)):
+            for sentence in re.split(r"[.!?\n]", text.lower()):
+                if "teams" not in sentence:
+                    continue
+                with self.subTest(origin=origin, sentence=sentence.strip()):
+                    self.assertNotIn("vend", sentence)
+                    self.assertNotIn("à parte", sentence)
+
+    def test_lic03_level_twelve_mfa_exercise_accepts_the_other_names(self):
+        accepted = {grading.normalise(answer) for answer in self.mfa_exercise().answers}
+        for variant in MFA_VARIANTS:
+            with self.subTest(variant=variant):
+                self.assertIn(grading.normalise(variant), accepted)
+
+    def test_lic03_level_twelve_mfa_exercise_is_graded_right_for_each_name(self):
+        ex = self.mfa_exercise()
+        for variant in MFA_VARIANTS:
+            with self.subTest(variant=variant):
+                self.assertIs(grading.grade(ex, variant), True)
+
+    def test_lic03_level_twelve_mfa_prompt_does_not_say_sigla(self):
+        self.assertNotIn("sigla", self.mfa_exercise().prompt.lower())
+
+    # Nível 13
+
+    def test_lic03_level_thirteen_nat_exercise_accepts_the_portuguese_name(self):
+        # [v5] "tradução de endereços de rede" e "tradução de endereços".
+        self.assert_some_short_accepts(13, "NAT", NAT_VARIANTS)
+
+    def test_lic03_level_thirteen_nat_exercise_still_rejects_other_answers(self):
+        for ex in self.short_accepting(13, "NAT"):
+            for wrong in ("DNS", "tradução", "tradução de nomes", ""):
+                with self.subTest(prompt=ex.prompt, answer=wrong):
+                    self.assertIs(grading.grade(ex, wrong), False)
+
+    # Nível 14
+
+    def test_lic01_level_fourteen_has_a_card_about_the_network_configuration(self):
+        texts = [text.lower() for text in card_texts(14)]
+        self.assertTrue(
+            any("gateway" in text and "dns" in text and "ip" in text for text in texts),
+            "nenhum cartão do nível 14 fala de endereço IP, default gateway e DNS",
+        )
+
+    def test_lic01_a_level_fourteen_card_has_ping_and_nslookup(self):
+        self.assertTrue(
+            any("ping" in text and "nslookup" in text for text in card_texts(14)),
+            "nenhum cartão do nível 14 contém ping e nslookup",
+        )
+
+    def test_lic01_the_level_fourteen_ping_and_nslookup_card_has_a_public_ip_test(self):
+        # [v5] três testes: ping ao default gateway, ping a um IP público, nslookup.
+        self.assertTrue(
+            any("ping" in text and "nslookup" in text and PUBLIC_IP in text for text in card_texts(14)),
+            "o cartão do nível 14 com ping e nslookup não contém 1.1.1.1",
+        )
+
+    def test_lic05_level_fourteen_reference_has_the_public_ip_test(self):
+        self.assertIn(PUBLIC_IP, level(14).reference)
+
+    def test_lic05_level_fourteen_reference_has_the_three_diagnostic_tests(self):
+        # [v5] "três testes, no cartão e no reference".
+        reference = level(14).reference
+        for fragment in ("ping", PUBLIC_IP, "nslookup"):
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, reference)
+
+    def test_lic03_level_fourteen_nslookup_exercise_accepts_the_other_dns_tools(self):
+        # [v5] "dig", "host" e "Resolve-DnsName".
+        self.assert_some_short_accepts(14, "nslookup", DNS_TOOL_VARIANTS)
+
+    def test_lic03_level_fourteen_nslookup_exercise_still_rejects_other_commands(self):
+        for ex in self.short_accepting(14, "nslookup"):
+            for wrong in ("ping", "ipconfig", "traceroute", ""):
+                with self.subTest(prompt=ex.prompt, answer=wrong):
+                    self.assertIs(grading.grade(ex, wrong), False)
+
+    def test_mis01_level_fourteen_has_exactly_one_network_mission(self):
+        self.network_mission()
+
+    def test_mis01_network_mission_prompt_mentions_wsl(self):
+        self.assertIn("WSL", self.network_mission().prompt)
+
+    def test_mis01_network_mission_prompt_has_at_most_90_words(self):
+        self.assertLessEqual(len(self.network_mission().prompt.split()), MAX_NETWORK_PROMPT_WORDS)
 
     def test_mis02_network_mission_rejects_what_the_prompt_forbids(self):
         ex = self.network_mission()
@@ -411,84 +875,34 @@ class TestWorld1RulesV3(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIs(grading.grade(ex, text), True)
 
-    def test_mis01_network_mission_prompt_brings_the_commands_and_wsl(self):
-        prompt = self.network_mission().prompt
-        for fragment in ("WSL", "ipconfig"):
-            with self.subTest(fragment=fragment):
-                self.assertIn(fragment, prompt)
-
-    # Nível 3
-
-    def test_lic03_level_three_has_a_short_exercise_from_eight_bits_to_hexadecimal(self):
-        found = []
-        for ex in level(3).exercises:
-            if ex.type != "short":
-                continue
-            accepted = {grading.normalise(answer) for answer in ex.answers}
-            for match in EIGHT_BITS.finditer(ex.prompt):
-                value = int(match.group().replace(" ", ""), 2)
-                if grading.normalise(f"{value:02x}") in accepted:
-                    found.append(ex.prompt)
-        self.assertGreaterEqual(
-            len(found), 1,
-            "nenhum exercício short do nível 3 tem 8 bits no enunciado e o valor em hexadecimal nas respostas",
-        )
-
-    # Cobertura de "OS-Independent Troubleshooting"
-
-    def test_lic01_a_level_nine_card_has_ping_and_nslookup(self):
-        texts = [f"{card.title}\n{card.text}" for card in level(9).cards]
-        self.assertTrue(
-            any("ping" in text and "nslookup" in text for text in texts),
-            "nenhum cartão do nível 9 contém ping e nslookup",
-        )
-
-    def test_lic01_a_level_six_or_seven_card_says_where_the_system_logs_are(self):
-        texts = [f"{card.title}\n{card.text}" for number in (6, 7) for card in level(number).cards]
-        self.assertTrue(
-            any("journalctl" in text and "Visualizador de Eventos" in text for text in texts),
-            "nenhum cartão dos níveis 6 e 7 contém journalctl e Visualizador de Eventos",
-        )
-
-    # resolvectl
-
-    def test_lic01_every_text_with_resolvectl_also_has_etc_resolv_conf(self):
-        for lv in world1():
-            for origin, text in long_texts(lv):
-                if "resolvectl" not in text:
-                    continue
-                with self.subTest(level=lv.id, origin=origin):
-                    self.assertIn("/etc/resolv.conf", text)
-
-    # truefalse
-
-    def test_lic03_levels_three_to_nine_have_at_least_one_truefalse_exercise(self):
-        kinds = [ex.type for number in range(3, 10) for ex in level(number).exercises]
-        self.assertIn("truefalse", kinds)
-
 
 class TestWorld1Bosses(unittest.TestCase):
-    def test_bos01_zone_boss_has_eight_to_twelve_exercises(self):
-        count = len(level(5).exercises)
-        self.assertGreaterEqual(count, 8)
-        self.assertLessEqual(count, 12)
+    def test_bos01_zone_bosses_have_eight_to_twelve_exercises(self):
+        for number in (5, 10):
+            with self.subTest(number=number):
+                count = len(level(number).exercises)
+                self.assertGreaterEqual(count, 8)
+                self.assertLessEqual(count, 12)
 
-    def test_bos01_zone_boss_has_a_code_exercise(self):
-        self.assertIn("code", [ex.type for ex in level(5).exercises])
+    def test_bos01_zone_bosses_have_a_code_exercise(self):
+        for number in (5, 10):
+            with self.subTest(number=number):
+                self.assertIn("code", [ex.type for ex in level(number).exercises])
 
-    def test_zone_boss_has_tool_and_flag(self):
-        boss = level(5).boss
-        self.assertIsNotNone(boss)
-        self.assertTrue(boss.tool.strip())
-        self.assertRegex(boss.flag, r"\AFLAG\{[A-Za-z0-9_-]+\}\Z")
+    def test_zone_bosses_have_tool_and_flag(self):
+        for number in (5, 10):
+            with self.subTest(number=number):
+                boss = level(number).boss
+                self.assertIsNotNone(boss)
+                self.assertTrue(boss.tool.strip())
+                self.assertRegex(boss.flag, r"\AFLAG\{[A-Za-z0-9_-]+\}\Z")
 
-    def test_flags_are_unique(self):
-        flags = [lv.boss.flag for lv in world1() if lv.kind == "zone_boss"]
-        self.assertGreaterEqual(len(flags), 1)
-        self.assertEqual(len(flags), len(set(flags)))
+    def test_zone_boss_flags_are_different(self):
+        flags = [level(number).boss.flag for number in (5, 10)]
+        self.assertEqual(len(set(flags)), 2, flags)
 
     def test_bos02_world_boss_has_statement_criteria_lab_node_and_title(self):
-        boss = level(10).boss
+        boss = level(LAST).boss
         self.assertIsNotNone(boss)
         self.assertTrue(boss.statement.strip())
         self.assertGreaterEqual(len(boss.criteria), 1)
@@ -498,20 +912,42 @@ class TestWorld1Bosses(unittest.TestCase):
         self.assertTrue(boss.title.strip())
 
     def test_world_boss_has_no_exercises(self):
-        self.assertEqual(level(10).exercises, ())
+        self.assertEqual(level(LAST).exercises, ())
 
-    def test_bos02_world_boss_statement_gives_the_starting_commands(self):
-        # [v2] comandos de partida por sistema e o caso de quem usa WSL2.
-        statement = level(10).boss.statement
-        for fragment in ("ipconfig", "ip addr", "WSL"):
+    def test_bos02_world_boss_statement_gives_the_starting_points(self):
+        statement = level(LAST).boss.statement
+        for fragment in WORLD_BOSS_FRAGMENTS:
             with self.subTest(fragment=fragment):
                 self.assertIn(fragment, statement)
+
+    def test_bos02_world_boss_statement_says_how_to_read_the_disk_encryption_result(self):
+        # [v5] como ler o resultado da cifra do disco em cada sistema.
+        self.assertIn("crypto_LUKS", level(LAST).boss.statement)
 
     def test_lessons_have_no_boss(self):
         for lv in world1():
             if lv.kind == "lesson":
                 with self.subTest(level=lv.id):
                     self.assertIsNone(lv.boss)
+
+
+class TestWorld1MissionHints(unittest.TestCase):
+    """[v4] Secção 10.1: nem as pistas nem o enunciado trazem um texto que a missão aceite."""
+
+    def test_mis02_no_hint_of_a_pattern_mission_is_accepted_as_an_answer(self):
+        missions = exercises_of("mission", with_patterns=True)
+        self.assertGreaterEqual(len(missions), 1)
+        for lv, position, ex in missions:
+            for number, hint in enumerate(ex.hints, start=1):
+                with self.subTest(level=lv.id, exercise=position, hint=number):
+                    self.assertIs(grading.grade(ex, hint), False)
+
+    def test_mis02_no_prompt_of_a_pattern_mission_is_accepted_as_an_answer(self):
+        missions = exercises_of("mission", with_patterns=True)
+        self.assertGreaterEqual(len(missions), 1)
+        for lv, position, ex in missions:
+            with self.subTest(level=lv.id, exercise=position):
+                self.assertIs(grading.grade(ex, ex.prompt), False)
 
 
 class TestWorld1Missions(unittest.TestCase):
@@ -535,6 +971,16 @@ class TestWorld1Missions(unittest.TestCase):
             for name, command in (("python3", PYTHON3_COMMAND), ("python", PYTHON_COMMAND), ("py", PY_COMMAND)):
                 with self.subTest(level=lv.id, exercise=position, command=name):
                     self.assertRegex(ex.prompt, command)
+
+    def test_mis01_python3_command_lines_in_mission_prompts_fit_in_64_characters(self):
+        # Secção 10.1: cada linha do enunciado que começa (ignorando espaços) por
+        # "python3 " tem no máximo 64 caracteres, contando os espaços iniciais.
+        for lv, position, ex in exercises_of("mission"):
+            for number, line in enumerate(ex.prompt.splitlines(), start=1):
+                if not line.lstrip().startswith("python3 "):
+                    continue
+                with self.subTest(level=lv.id, exercise=position, line=number):
+                    self.assertLessEqual(len(line), MAX_PYTHON3_LINE)
 
     def test_every_pattern_mission_has_a_sample_file(self):
         missions = exercises_of("mission", with_patterns=True)
@@ -569,8 +1015,10 @@ class TestWorld1Code(unittest.TestCase):
 
     def code_exercises(self) -> list:
         found = exercises_of("code")
-        # Níveis 3, 5 e 9 têm de ter pelo menos um cada.
-        self.assertGreaterEqual(len(found), 3)
+        # [v4] Níveis 4, 5, 7, 10 e 13 têm de ter pelo menos um cada. Os dois de [v5]
+        # (count_ones e is_hex_text) têm testes próprios; aqui o mínimo não sobe, para a
+        # falta deles não impedir estes testes de correrem os exercícios que já existem.
+        self.assertGreaterEqual(len(found), 5)
         return found
 
     def run_copy(self, name: str, source: str, ex):

@@ -9,7 +9,7 @@ from textual.containers import Horizontal, VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Footer, Header, Input, Static
 
-from .. import delivery, progress, rewards, workspace
+from .. import delivery, rewards, workspace
 from ..model import Level
 from .lesson import link_lines, open_in_editor, rank_line, week_line
 
@@ -50,6 +50,7 @@ class WorldBossScreen(Screen):
         self.phase = "open"
         self.delivery_path: Path | None = None
         self.delivered = False                          # já havia uma entrega quando o ecrã abriu
+        self.confirm_pending = False                    # o F5 seguinte entrega mesmo sem resposta no ficheiro
         self.outcome: dict | None = None
 
     def compose(self) -> ComposeResult:
@@ -76,6 +77,8 @@ class WorldBossScreen(Screen):
         if stored:
             self.query_one("#grade", Input).value = stored.get("grade", "")
             self.query_one("#note", Input).value = stored.get("note", "")
+        else:
+            self._hide_fields()  # não há nota de um trabalho que ainda não foi entregue
 
         self.query_one("#where", Static).update(
             Text(f"Nível {self.level.number} · {self.level.title} · Boss de mundo")
@@ -83,16 +86,31 @@ class WorldBossScreen(Screen):
         self.query_one("#title", Static).update(Text(self.level.title))
         self.query_one("#body", Static).update(Text("\n".join(self._open_lines(stored))))
         if self.delivered:
-            self._set_hint("F5 guarda a nota e o comentário · Tab muda de campo · F4 ficheiro · PgDn desce")
+            self._set_hint("F5 guarda nota e comentário · Tab muda de campo · F4 ficheiro · PgDn desce")
         else:
-            self._set_hint("F4 ficheiro · F5 marca como entregue · Tab muda de campo · PgDn desce")
+            self._set_hint("F4 ficheiro · F5 marca como entregue · PgDn desce")
         self.refresh_bindings()
-        self.query_one("#scroll", VerticalScroll).focus()
+        # Num boss já entregue vem-se cá escrever a nota: o que se teclar não se pode perder.
+        self.query_one("#grade" if self.delivered else "#scroll").focus()
 
     # --- apresentação -----------------------------------------------------
 
     def _set_hint(self, hint: str) -> None:
         self.query_one("#hint", Static).update(Text(hint))
+
+    def _hide_fields(self) -> None:
+        for selector in ("#grade-row", "#note-row", "#grade", "#note"):
+            self.query_one(selector).display = False
+
+    def _has_answer(self) -> bool:
+        """O ficheiro de entrega existe e já não é só o modelo criado pelo jogo."""
+        try:
+            text = self.delivery_path.read_text(encoding="utf-8")
+        except OSError:
+            return False
+        except UnicodeDecodeError:
+            return True  # não é o modelo: alguém escreveu lá outra coisa
+        return text.strip() != delivery.delivery_text(self.level).strip()
 
     def _open_lines(self, stored: dict | None) -> list[str]:
         boss = self.level.boss
@@ -113,7 +131,8 @@ class WorldBossScreen(Screen):
                 str(self.delivery_path),
                 "",
                 "Escreve a resposta nesse ficheiro, envia-o ao tutor e carrega em F5 para o marcar como entregue. "
-                "Quando o tutor responder, volta aqui para registar a nota e o comentário.",
+                "Quando o tutor responder, volta aqui para registar a nota e o comentário. "
+                "A entrega vale o objetivo da semana.",
                 "",
             ]
         for card in self.level.cards:
@@ -147,7 +166,11 @@ class WorldBossScreen(Screen):
             lines += ["", rank_up]
         lines += ["", week_line(self.app.state, outcome)]
         if outcome["first_time"]:
-            lines += ["", "Não te esqueças de enviar o ficheiro ao tutor."]
+            lines += [
+                "Entregar um boss de mundo vale o objetivo inteiro da semana.",
+                "",
+                "Não te esqueças de enviar o ficheiro ao tutor.",
+            ]
         return lines + link_lines(self.level)
 
     def action_scroll(self, lines: int) -> None:
@@ -179,11 +202,24 @@ class WorldBossScreen(Screen):
 
     def action_update(self) -> None:
         """Guarda a nota e o comentário de um boss já entregue (o mesmo registo, sem XP novo)."""
-        self.action_deliver()
+        if self.phase == "open":
+            self._record()
 
     def action_deliver(self) -> None:
+        """Marca como entregue. Com o ficheiro ainda sem resposta, só o segundo F5 entrega."""
         if self.phase != "open":
             return
+        if not self.confirm_pending and not self._has_answer():
+            self.confirm_pending = True
+            self.query_one("#feedback", Static).update(Text(
+                "O ficheiro de entrega ainda não tem resposta. "
+                "Carrega em F5 outra vez para o marcar como entregue na mesma, ou em F4 para o abrir."
+            ))
+            self.query_one("#scroll", VerticalScroll).scroll_end(animate=False)
+            return
+        self._record()
+
+    def _record(self) -> None:
         state = self.app.state
         self.outcome = rewards.record_world_boss(
             state,
@@ -193,12 +229,12 @@ class WorldBossScreen(Screen):
             note=self.query_one("#note", Input).value.strip(),
             path=str(self.delivery_path),
         )
-        progress.save(self.app.state_path, state)
+        self.app.sync_week()
+        self.app.save_state()  # se falhar, a aplicação avisa e o ecrã segue na mesma
 
         self.phase = "done"
         self.refresh_bindings()
-        self.query_one("#grade-row").display = False
-        self.query_one("#note-row").display = False
+        self._hide_fields()
         self.query_one("#where", Static).update(Text(f"Nível {self.level.number} · {self.level.title} · Resultado"))
         title = "Boss de mundo entregue" if self.outcome["first_time"] else "Nota e comentário guardados"
         self.query_one("#title", Static).update(Text(title))

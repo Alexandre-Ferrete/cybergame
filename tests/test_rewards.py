@@ -1,4 +1,4 @@
-"""Recompensas (especificação da fase 2, secção 7; requisitos REC-01, REC-02, REC-04).
+"""Recompensas (especificação da fase 2, versão 4, secção 7; requisitos REC-01, REC-02, REC-04).
 
 O estado é montado à mão a partir do formato da secção 6.1, para estes testes
 não dependerem de `progress`. Os valores de XP vêm da tabela da especificação.
@@ -22,10 +22,10 @@ OUTCOME_KEYS = {"xp", "passed", "stars", "first_time", "loot", "rank_before", "r
 
 
 def make_state(xp: int = 0) -> dict:
-    """Estado vazio da versão 2; com `xp`, o ledger fica coerente com o saldo."""
+    """Estado vazio da versão 3; com `xp`, o ledger fica coerente com o saldo."""
     ledger = [{"ts": STAMP, "event": "level", "ref": "antigo", "xp_delta": xp}] if xp else []
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "created_at": STAMP,
         "xp": xp,
         "levels": {},
@@ -565,6 +565,177 @@ class TestInvariants(unittest.TestCase):
             {"cards": ["n1", "n2"], "tools": ["b5"], "flags": ["b5"], "lab_nodes": ["w10"], "titles": ["w10"]},
         )
         self.assertEqual(state["active_title"], "w10")
+
+
+# ---------------------------------------------------------------------------
+# [v4] Ronda de correções
+# ---------------------------------------------------------------------------
+
+
+class TestRecordLessonStarsV4(unittest.TestCase):
+    """`earned_stars` tem de ser um int (não bool) igual a 0, 1 ou 2."""
+
+    NOT_INTEGERS = (1.0, 2.0, 0.0, True, False, "1", "2", None, [1])
+
+    def assert_rejected_without_changes(self, state: dict, stars) -> None:
+        before = copy.deepcopy(state)
+        with self.assertRaises(ValueError):
+            rewards.record_lesson(state, "n1", 1.0, stars, NOW)
+        self.assertEqual(state, before)
+
+    def test_rec01_stars_that_are_not_integers_raise_value_error(self):
+        for stars in (1.0, 2.0, True, "1"):
+            with self.subTest(stars=stars):
+                with self.assertRaises(ValueError):
+                    rewards.record_lesson(make_state(), "n1", 1.0, stars, NOW)
+
+    def test_rec01_rejected_stars_leave_a_fresh_state_exactly_as_it_was(self):
+        for stars in self.NOT_INTEGERS:
+            with self.subTest(stars=stars):
+                self.assert_rejected_without_changes(make_state(), stars)
+
+    def test_rec01_rejected_stars_leave_a_played_state_exactly_as_it_was(self):
+        for stars in self.NOT_INTEGERS:
+            with self.subTest(stars=stars):
+                state = make_state(xp=30)
+                rewards.record_lesson(state, "n1", 0.8, 1, NOW)
+                self.assert_rejected_without_changes(state, stars)
+
+    def test_rec01_stars_out_of_range_leave_the_state_exactly_as_it_was(self):
+        for stars in (-1, 3, 10):
+            with self.subTest(stars=stars):
+                self.assert_rejected_without_changes(make_state(), stars)
+
+    def test_rec01_rejected_stars_in_a_later_week_do_not_close_the_week(self):
+        state = make_state()
+        rewards.record_lesson(state, "n1", 0.8, 1, NOW)
+        before = copy.deepcopy(state)
+        with self.assertRaises(ValueError):
+            rewards.record_lesson(state, "n2", 1.0, 2.0, NEXT_WEEK)
+        self.assertEqual(state, before)
+
+    def test_rec01_integer_stars_are_still_accepted(self):
+        for stars, xp in ((0, 0), (1, 10), (2, 20)):
+            with self.subTest(stars=stars):
+                self.assertEqual(rewards.record_lesson(make_state(), "n1", 1.0, stars, NOW)["xp"], xp)
+
+
+class TestWorldBossWeekV4(unittest.TestCase):
+    """A entrega de um boss de mundo cumpre o objetivo da semana."""
+
+    def setUp(self):
+        self.state = make_state()
+
+    def test_rec03_first_call_sets_boss_week_and_counts_for_the_week(self):
+        self.assertIs(self.state["weekly"].get("boss_week"), False)
+        result = rewards.record_world_boss(self.state, "w15", NOW)
+        self.assertIs(result["week_counted"], True)
+        self.assertIs(self.state["weekly"].get("boss_week"), True)
+        self.assertEqual(self.state["weekly"]["levels"], ["w15"])
+        self.assertEqual(self.state["weekly"]["active_weeks"], 1)
+
+    def test_rec03_week_with_only_the_world_boss_closes_as_met(self):
+        rewards.record_world_boss(self.state, "w15", NOW)
+        added = weekly.roll(self.state["weekly"], NEXT_WEEK.date())
+        self.assertEqual(added, [{"week": "2026-01-05", "levels_done": 1, "goal": 6, "status": "met"}])
+        self.assertEqual(self.state["weekly"]["streak"], 1)
+
+    def test_rec03_first_call_in_a_later_week_rolls_before_setting_boss_week(self):
+        rewards.record_lesson(self.state, "n1", 1.0, 2, NOW)
+        result = rewards.record_world_boss(self.state, "w15", NEXT_WEEK)
+        self.assertIs(result["week_counted"], True)
+        week = self.state["weekly"]
+        self.assertEqual(week["history"], [{"week": "2026-01-05", "levels_done": 1, "goal": 6, "status": "missed"}])
+        self.assertEqual(week["current"], "2026-01-12")
+        self.assertEqual(week["levels"], ["w15"])
+        self.assertIs(week.get("boss_week"), True)
+
+    def test_rec03_later_call_in_the_same_week_does_not_touch_weekly(self):
+        rewards.record_world_boss(self.state, "w15", NOW)
+        before = copy.deepcopy(self.state["weekly"])
+        result = rewards.record_world_boss(self.state, "w15", LATER, grade="17")
+        self.assertIs(result["week_counted"], False)
+        self.assertEqual(self.state["weekly"], before)
+
+    def test_rec03_later_call_in_another_week_does_not_touch_weekly(self):
+        rewards.record_world_boss(self.state, "w15", NOW)
+        before = copy.deepcopy(self.state["weekly"])
+        result = rewards.record_world_boss(self.state, "w15", NEXT_WEEK, grade="17", note="Bom.")
+        self.assertIs(result["week_counted"], False)
+        # Nem `roll` nem `boss_week`: a nota do tutor não é uma entrega.
+        self.assertEqual(self.state["weekly"], before)
+
+    def test_rec03_later_call_does_not_turn_boss_week_on_again(self):
+        rewards.record_world_boss(self.state, "w15", NOW)
+        weekly.roll(self.state["weekly"], NEXT_WEEK.date())
+        rewards.record_world_boss(self.state, "w15", NEXT_WEEK, grade="17")
+        self.assertIs(self.state["weekly"].get("boss_week"), False)
+        self.assertEqual(self.state["weekly"]["levels"], [])
+
+    def test_rec03_lessons_and_zone_bosses_do_not_set_boss_week(self):
+        rewards.record_lesson(self.state, "n1", 1.0, 2, NOW)
+        rewards.record_zone_boss(self.state, "z5", 1.0, True, NOW)
+        self.assertIs(self.state["weekly"].get("boss_week"), False)
+        self.assertEqual(self.state["weekly"]["levels"], ["n1", "z5"])
+
+
+class TestWorldOneTotalV4(unittest.TestCase):
+    """Mundo 1 de 15 níveis: 12 x 20 + 2 x 80 + 400 = 800 XP."""
+
+    LESSONS = (1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14)
+    ZONE_BOSSES = (5, 10)
+    WORLD_BOSS = 15
+
+    def play_world_one(self) -> tuple:
+        state = make_state()
+        earned = []
+        for number in range(1, 16):
+            level_id = f"m01-n{number:03d}"
+            if number in self.LESSONS:
+                result = rewards.record_lesson(state, level_id, 1.0, 2, NOW)
+            elif number in self.ZONE_BOSSES:
+                result = rewards.record_zone_boss(state, level_id, 1.0, True, NOW)
+            else:
+                result = rewards.record_world_boss(state, level_id, NOW)
+            earned.append(result["xp"])
+        return state, earned
+
+    def test_rec01_full_world_one_gives_800_xp(self):
+        state, earned = self.play_world_one()
+        self.assertEqual(state["xp"], 800)
+        self.assertEqual(sum(earned), 800)
+        self.assertEqual(rewards.balance(state["ledger"]), 800)
+
+    def test_rec01_each_kind_of_level_pays_its_share(self):
+        _state, earned = self.play_world_one()
+        self.assertEqual([earned[n - 1] for n in self.LESSONS], [20] * 12)
+        self.assertEqual([earned[n - 1] for n in self.ZONE_BOSSES], [80, 80])
+        self.assertEqual(earned[self.WORLD_BOSS - 1], 400)
+
+    def test_rec01_full_world_one_inventory(self):
+        state, _earned = self.play_world_one()
+        self.assertEqual(state["inventory"], {
+            "cards": [f"m01-n{n:03d}" for n in self.LESSONS],
+            "tools": ["m01-n005", "m01-n010"],
+            "flags": ["m01-n005", "m01-n010"],
+            "lab_nodes": ["m01-n015"],
+            "titles": ["m01-n015"],
+        })
+
+    def test_rec02_full_world_one_is_still_the_first_rank(self):
+        state, _earned = self.play_world_one()
+        self.assertEqual(rewards.rank(state["xp"]), "Estagiário")
+        self.assertEqual(rewards.next_rank(state["xp"]), ("Analista L1", 1500))
+
+    def test_rec01_replaying_everything_adds_nothing(self):
+        state, _earned = self.play_world_one()
+        for number in self.LESSONS:
+            rewards.record_lesson(state, f"m01-n{number:03d}", 1.0, 2, LATER)
+        for number in self.ZONE_BOSSES:
+            rewards.record_zone_boss(state, f"m01-n{number:03d}", 1.0, True, LATER)
+        rewards.record_world_boss(state, "m01-n015", LATER, grade="18")
+        self.assertEqual(state["xp"], 800)
+        self.assertEqual(rewards.balance(state["ledger"]), 800)
 
 
 if __name__ == "__main__":

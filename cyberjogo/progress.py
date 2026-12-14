@@ -8,12 +8,14 @@ from pathlib import Path
 from . import rewards, weekly
 from .model import Level
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
+# Versão da disposição de 10 níveis: os ids mudaram de sentido, o progresso não se aproveita.
+_PREVIOUS_VERSION = 2
 XP_PER_STAR = rewards.LESSON_STAR_XP
 
 _INVENTORY_KEYS = ("cards", "tools", "flags", "lab_nodes", "titles")
 _WEEKLY_COUNTERS = ("freezes", "streak", "since_freeze", "active_weeks")
-_WEEKLY_FLAGS = ("paused", "pause_mark", "repair")
+_WEEKLY_FLAGS = ("paused", "pause_mark", "repair", "boss_week", "idle")
 _WORLD_BOSS_KEYS = ("delivered_at", "path", "grade", "note")
 _HISTORY_STATUSES = ("met", "frozen", "paused", "missed", "repaired")
 
@@ -87,6 +89,11 @@ def get_session(state: dict, level: Level) -> dict | None:
 
 def clear_session(state: dict) -> None:
     state["session"] = None
+
+
+def all_done(levels: list[Level], state: dict) -> bool:
+    """Diz se há níveis e estão todos concluídos."""
+    return bool(levels) and all(is_passed(state, level.id) for level in levels)
 
 
 def _is_int(value) -> bool:
@@ -188,7 +195,7 @@ def _is_valid_v1(state) -> bool:
     return _is_valid_common(state, 1)
 
 
-def _is_valid_v2(state) -> bool:
+def _is_valid_v3(state) -> bool:
     return (
         _is_valid_common(state, SCHEMA_VERSION)
         and isinstance(state.get("world_bosses"), dict)
@@ -207,13 +214,22 @@ def _passed_ids(levels: dict) -> list[str]:
     return [level_id for _, level_id in sorted(passed)]
 
 
+def _version(state) -> int | None:
+    """O schema_version do estado, se for um inteiro (não bool); None caso contrário."""
+    version = state.get("schema_version") if isinstance(state, dict) else None
+    return version if _is_int(version) else None
+
+
 def migrate(state: dict, now: datetime) -> dict:
-    """Passa um estado da versão 1 para a versão 2. A versão 2 fica como está.
+    """Passa um estado da versão 1 para a versão 3. A versão 3 fica como está.
 
     As semanas anteriores não são reconstruídas: o ritmo semanal começa agora.
     """
-    if state.get("schema_version") == SCHEMA_VERSION:
+    version = _version(state)
+    if version == SCHEMA_VERSION:
         return state
+    if version != 1:
+        raise ValueError(f"não é possível migrar um estado com schema_version {state.get('schema_version')!r}")
     inventory = {key: [] for key in _INVENTORY_KEYS}
     inventory["cards"] = _passed_ids(state["levels"])
     return {
@@ -234,8 +250,8 @@ def load(path: Path, now: datetime) -> tuple[dict, str | None]:
     """Lê o estado. Devolve (estado, aviso).
 
     Um estado da versão 1 é migrado em memória (o ficheiro só muda no próximo
-    save). Um ficheiro ilegível é posto de lado, com outro nome, e o jogo
-    começa de novo; o aviso diz para onde foi.
+    save). Um ficheiro ilegível ou da versão 2 é posto de lado, com outro nome,
+    e o jogo começa de novo; o aviso diz para onde foi.
     """
     if not path.exists():
         return new_state(now), None
@@ -243,13 +259,18 @@ def load(path: Path, now: datetime) -> tuple[dict, str | None]:
         state = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, RecursionError):
         state = None
-    if _is_valid_v2(state):
+    if _is_valid_v3(state):
         return state, None
     if _is_valid_v1(state):
         return migrate(state, now), None
 
     aside = path.with_name(f"{path.name}.corrompido-{now.strftime('%Y%m%d-%H%M%S')}")
     os.replace(path, aside)
+    if _version(state) == _PREVIOUS_VERSION:
+        return new_state(now), (
+            "O ficheiro de progresso era de uma versão anterior do jogo, com outra disposição "
+            f"de níveis, e foi guardado em {aside}. O jogo começa de novo."
+        )
     return new_state(now), f"O ficheiro de progresso estava ilegível e foi guardado em {aside}."
 
 

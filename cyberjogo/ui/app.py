@@ -30,10 +30,14 @@ WEEK_STATUS_LABEL = {
     "met": "cumprida",
     "frozen": "protegida por um congelamento",
     "paused": "em pausa",
-    "missed": "falhada",
+    "missed": "não cumprida",
     "repaired": "reparada",
 }
 HISTORY_SHOWN = 4
+MAP_LINE_WIDTH = 76  # colunas úteis da lista de níveis num terminal de 80
+IDLE_LINE = "Pausa automática: não há níveis por concluir.\n  Estas semanas não contam como não cumpridas."
+ALL_DONE_IDLE_LINE = "Concluíste todos os níveis. Pausa automática até haver níveis novos."
+MAP_LEGEND = "★ estrelas ganhas  ·  ✔ boss concluído  ·  ▶ disponível  ·  – bloqueado"
 
 
 def levels_word(count: int) -> str:
@@ -45,6 +49,11 @@ def find_level(levels: list[Level], level_id: str) -> Level | None:
     return next((level for level in levels if level.id == level_id), None)
 
 
+def session_level(levels: list[Level], state: dict) -> Level | None:
+    """O nível que tem uma sessão a meio utilizável, se houver."""
+    return next((level for level in levels if progress.get_session(state, level) is not None), None)
+
+
 def owned_levels(levels: list[Level], ids: list, kind: str) -> list[Level]:
     """Níveis do inventário que existem no conteúdo e são do tipo certo; o resto é ignorado."""
     found = (find_level(levels, level_id) for level_id in ids)
@@ -53,8 +62,9 @@ def owned_levels(levels: list[Level], ids: list, kind: str) -> list[Level]:
 
 # --- textos dos ecrãs ---------------------------------------------------------
 
-def summary_text(levels: list[Level], state: dict, warning: str | None) -> str:
-    """Resumo no topo do mapa: patente, XP, níveis, semana, título e aviso."""
+def summary_text(levels: list[Level], state: dict, warning: str | None,
+                 save_error: str | None = None, notice: str | None = None) -> str:
+    """Resumo no topo do mapa: patente, XP, níveis, semana, título e avisos."""
     xp = state["xp"]
     following = rewards.next_rank(xp)
     if following is None:
@@ -64,10 +74,10 @@ def summary_text(levels: list[Level], state: dict, warning: str | None) -> str:
     done = sum(progress.is_passed(state, level.id) for level in levels)
     week = weekly.status(state["weekly"])
 
-    week_line = (
-        f"Semana: {week['done']}/{week['goal']}  ·  Congelamentos: {week['freezes']}"
-        f"  ·  Semanas ativas: {week['active_weeks']}"
-    )
+    week_line = f"Semana: {week['done']}/{week['goal']}"
+    if week["met"]:
+        week_line += " (objetivo cumprido)"
+    week_line += f"  ·  Congelamentos: {week['freezes']}  ·  Semanas ativas: {week['active_weeks']}"
     if week["paused"]:
         week_line += "  ·  Pausa"
     lines = [
@@ -77,11 +87,33 @@ def summary_text(levels: list[Level], state: dict, warning: str | None) -> str:
     title_level = find_level(levels, state.get("active_title"))
     if title_level is not None and title_level.boss is not None and title_level.boss.title:
         lines.append(f"Título: {title_level.boss.title}")
-    if levels and done == len(levels):
+    all_done = bool(levels) and done == len(levels)
+    if all_done and week["idle"]:
+        lines.append(ALL_DONE_IDLE_LINE)  # uma linha só, para a lista de níveis ficar com mais espaço
+    elif all_done:
         lines.append("Concluíste todos os níveis disponíveis. O mundo seguinte ainda não está disponível.")
-    if warning:
-        lines.append(warning)
+    elif week["idle"]:
+        lines.append(IDLE_LINE)
+    for extra in (warning, save_error, notice):
+        if extra:
+            lines.append(extra)
     return "\n".join(lines)
+
+
+def session_notice(session: Level) -> str:
+    """Aviso antes de abrir outro nível com uma sessão a meio."""
+    return (
+        f"«{session.title}» está a meio e perde-se se responderes a uma pergunta de outro nível. "
+        "Enter outra vez para abrir na mesma."
+    )
+
+
+def locked_notice(levels: list[Level], state: dict) -> str:
+    """Aviso de nível bloqueado: diz qual é o primeiro nível ainda por concluir."""
+    first = next((level for level in levels if not progress.is_passed(state, level.id)), None)
+    if first is None:
+        return "Bloqueado."
+    return f"Bloqueado: conclui primeiro o nível {first.number}."
 
 
 def level_status(levels: list[Level], state: dict, level: Level) -> str:
@@ -95,12 +127,18 @@ def level_status(levels: list[Level], state: dict, level: Level) -> str:
     return " – "
 
 
+def fit(text: str, width: int) -> str:
+    """O texto, cortado com reticências se não couber na largura dada."""
+    return text if len(text) <= width else text[: max(width - 1, 0)].rstrip() + "…"
+
+
 def level_line(levels: list[Level], state: dict, level: Level) -> str:
-    status = level_status(levels, state, level)
-    line = f"{level.number:>3} {status} {level.title} ({KIND_LABEL.get(level.kind, level.kind)})"
+    """Linha do nível no mapa. Um título demasiado comprido é cortado para a linha não partir."""
+    start = f"{level.number:>3} {level_status(levels, state, level)} "
+    end = f" ({KIND_LABEL.get(level.kind, level.kind)})"
     if progress.get_session(state, level) is not None:
-        line += "  ·  a meio"
-    return line
+        end += " · a meio"
+    return start + fit(level.title, MAP_LINE_WIDTH - len(start) - len(end)) + end
 
 
 def _section(title: str, entries: list[str]) -> list[str]:
@@ -120,6 +158,9 @@ def inventory_text(levels: list[Level], state: dict, state_path: Path) -> str:
     for level in owned_levels(levels, inventory["cards"], "lesson"):
         cards.append(f"  Nível {level.number} · {level.title}")
         cards += [f"      {line}" for line in level.reference.strip().splitlines()]
+        if level.links:
+            cards.append("      Para aprofundar:")
+            cards += [f"        {link.label}: {link.url}" for link in level.links]
 
     tools = []
     for level in owned_levels(levels, inventory["tools"], "zone_boss"):
@@ -147,26 +188,31 @@ def weekly_text(weekly_state: dict) -> str:
     """Objetivo semanal, estado da semana aberta e as últimas semanas fechadas."""
     week = weekly.status(weekly_state)
     lines = [
-        f"Objetivo: {week['goal']} {levels_word(week['goal'])} por semana",
+        f"Objetivo: {week['goal']} {levels_word(week['goal'])} por semana  (+ ou → aumenta, - ou ← diminui)",
         f"Feitos esta semana: {week['done']} de {week['goal']}"
         + ("  (objetivo cumprido)" if week["met"] else ""),
     ]
+    if week["boss_week"]:
+        lines.append("  A entrega do boss de mundo valeu o objetivo desta semana.")
+    if week["idle"]:
+        lines.append(IDLE_LINE)
     if week["repair_target"] is not None:
         lines.append(
-            f"Reparação: a semana passada falhou. Com {week['repair_target']} "
-            f"{levels_word(week['repair_target'])} esta semana, "
+            f"Reparação: a semana passada não foi cumprida. Com {week['repair_target']} "
+            f"{levels_word(week['repair_target'])} esta semana, ou com a entrega de um boss de mundo, "
             "as semanas seguidas não se perdem."
         )
     lines += [
         "",
         f"Congelamentos: {week['freezes']} de {weekly.MAX_FREEZES}",
-        f"  Ganhas 1 a cada {weekly.WEEKS_PER_FREEZE} semanas cumpridas; cada um protege uma semana falhada.",
+        f"  Ganhas 1 a cada {weekly.WEEKS_PER_FREEZE} semanas cumpridas; protege 1 semana não cumprida.",
         f"Semanas seguidas: {week['streak']}",
         "  Só são contadas quando a semana fecha, à segunda-feira.",
         f"Semanas ativas no total: {week['active_weeks']}",
-        "Pausa: ligada (as semanas em pausa não contam como falhadas)" if week["paused"] else "Pausa: desligada",
+        "Pausa: ligada (as semanas em pausa não contam como não cumpridas)" if week["paused"] else "Pausa: desligada",
         "",
-        "Falhar uma semana nunca retira XP nem o que já ganhaste.",
+        "Entregar um boss de mundo vale o objetivo inteiro da semana.",
+        "Uma semana não cumprida nunca retira XP nem o que já ganhaste.",
     ]
     history = weekly_state.get("history", [])[-HISTORY_SHOWN:]
     if history:
@@ -194,24 +240,37 @@ class MapScreen(Screen):
     def __init__(self) -> None:
         super().__init__()
         self.summary = ""
+        self.pending_level: str | None = None  # nível à espera de um segundo Enter (ver _opens_at_once)
+        self.locked_warning = False  # houve um Enter num nível bloqueado e o realce ainda não mudou
 
     def compose(self) -> ComposeResult:
         yield Header()
         yield Static(id="summary")
+        yield Static(MAP_LEGEND, id="legend", markup=False)
         yield OptionList(id="levels")
         yield Footer()
 
     def on_mount(self) -> None:
+        # O OptionList não envia OptionHighlighted para opções desativadas: observa-se o realce.
+        self.watch(self.query_one("#levels", OptionList), "highlighted", self._highlight_moved, init=False)
         self.refresh_map()
+
+    def _highlight_moved(self) -> None:
+        """Mudar o realce tira o aviso de nível bloqueado."""
+        if self.locked_warning:
+            self.locked_warning = False
+            self.refresh_summary()
 
     def on_screen_resume(self) -> None:
         self.refresh_map()
 
     def refresh_map(self) -> None:
         app = self.app
-        app.roll_week()
-        self.summary = summary_text(app.levels, app.state, app.warning)
-        self.query_one("#summary", Static).update(Text(self.summary))
+        if app.sync_week():
+            app.save_state()
+        self.pending_level = None
+        self.locked_warning = False
+        self.refresh_summary()
 
         options, seen, target = [], set(), None
 
@@ -240,16 +299,54 @@ class MapScreen(Screen):
             levels.highlighted = levels.get_option_index(target or app.levels[0].id)
         levels.focus()
 
+    def refresh_summary(self) -> None:
+        """Redesenha só o resumo; com um nível à espera de confirmação, junta o aviso."""
+        app = self.app
+        notice = None
+        session = session_level(app.levels, app.state)
+        if self.pending_level is not None and session is not None:
+            notice = session_notice(session)
+        elif self.locked_warning:
+            notice = locked_notice(app.levels, app.state)
+        self.summary = summary_text(app.levels, app.state, app.warning, app.save_error, notice)
+        self.query_one("#summary", Static).update(Text(self.summary))
+
+    def _opens_at_once(self, level: Level) -> bool:
+        """Só outra lição ou boss de zona, com uma sessão a meio noutro nível, pede um segundo Enter."""
+        if level.kind == "world_boss" or self.pending_level == level.id:
+            return True
+        session = session_level(self.app.levels, self.app.state)
+        return session is None or session.id == level.id
+
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         level = find_level(self.app.levels, event.option.id)
         if level is None:
             return
+        if not self._opens_at_once(level):
+            self.pending_level = level.id
+            self.refresh_summary()
+            return
+        self.pending_level = None
         screen = WorldBossScreen(level) if level.kind == "world_boss" else LessonScreen(level)
         self.app.push_screen(screen)
 
+    def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
+        """Mudar o realce desiste do nível que estava à espera do segundo Enter."""
+        if self.pending_level is not None and event.option.id != self.pending_level:
+            self.pending_level = None
+            self.refresh_summary()
+
     def action_open(self) -> None:
         """Abre o nível realçado. Está no ecrã, e não só na lista, para a tecla aparecer no rodapé."""
-        self.query_one("#levels", OptionList).action_select()
+        levels = self.query_one("#levels", OptionList)
+        index = levels.highlighted
+        option = levels.get_option_at_index(index) if index is not None else None
+        if option is not None and option.disabled and find_level(self.app.levels, option.id) is not None:
+            self.locked_warning = True  # nível bloqueado: não abre, mas diz porquê
+            self.pending_level = None
+            self.refresh_summary()
+            return
+        levels.action_select()
 
     def action_inventory(self) -> None:
         self.app.push_screen(InventoryScreen())
@@ -288,8 +385,12 @@ class WeeklyScreen(Screen):
     """Objetivo semanal: ver o estado, mudar o objetivo e ligar ou desligar a pausa."""
 
     BINDINGS = [
-        Binding("a", "change_goal(1)", "Objetivo +1"),
-        Binding("d", "change_goal(-1)", "Objetivo -1"),
+        # priority: as setas não podem ficar na área de texto com deslocamento.
+        # As setas vão em ligações à parte e escondidas: juntas com + e -, o rodapé mostrava o menos primeiro.
+        Binding("plus", "change_goal(1)", "Objetivo +1", key_display="+ ou →", priority=True),
+        Binding("minus", "change_goal(-1)", "Objetivo -1", key_display="- ou ←", priority=True),
+        Binding("right", "change_goal(1)", show=False, priority=True),
+        Binding("left", "change_goal(-1)", show=False, priority=True),
         Binding("p", "toggle_pause", "Pausa"),
         Binding("escape", "back", "Voltar ao mapa"),
     ]
@@ -306,7 +407,8 @@ class WeeklyScreen(Screen):
         yield Footer()
 
     def on_mount(self) -> None:
-        self.app.roll_week()
+        if self.app.sync_week():
+            self.app.save_state()
         self.refresh_text()
 
     def refresh_text(self) -> None:
@@ -315,7 +417,7 @@ class WeeklyScreen(Screen):
 
     def _changed(self) -> None:
         """Cada alteração é gravada de imediato."""
-        progress.save(self.app.state_path, self.app.state)
+        self.app.save_state()
         self.refresh_text()
 
     def action_change_goal(self, step: int) -> None:
@@ -338,8 +440,10 @@ class WeeklyScreen(Screen):
 class GameApp(App):
     TITLE = "Cyberjogo"
     CSS = """
-    #summary { padding: 0 2; color: $text-muted; height: auto; }
-    #levels { height: 1fr; margin: 1 1 0 1; border: none; }
+    #summary { padding: 0 1; color: $text-muted; height: auto; }
+    /* Sem margem lateral: 80 colunas menos o espaçamento e a barra dão as 76 de MAP_LINE_WIDTH. */
+    #legend { padding: 0 1; color: $text-muted; height: 1; }
+    #levels { height: 1fr; border: none; }
     .heading { padding: 0 2; text-style: bold; }
     #inventory-scroll, #weekly-scroll { padding: 1 2; height: 1fr; }
     """
@@ -353,16 +457,39 @@ class GameApp(App):
         self.warning = warning
         self.clock = datetime.now  # todos os ecrãs obtêm a hora por aqui
         self.rng = random.Random()  # baralha as opções das lições; sem semente fixa
+        self.save_error: str | None = None  # frase para o jogador enquanto a última gravação tiver falhado
 
     def action_help_quit(self) -> None:
         """Ctrl+C não fecha o jogo: em vez do aviso em inglês do Textual, diz como sair."""
         self.notify("Para sair do jogo: Ctrl+Q em qualquer ecrã, ou q no mapa.", title="Sair")
 
-    def roll_week(self) -> None:
-        """Fecha as semanas que já passaram; só grava se alguma tiver sido fechada."""
-        if weekly.roll(self.state["weekly"], self.clock().date()):
+    def save_state(self) -> bool:
+        """Grava o estado. Se não der, avisa o jogador e o jogo continua com o estado em memória."""
+        try:
             progress.save(self.state_path, self.state)
+        except OSError:
+            self.save_error = (
+                f"Não foi possível gravar o progresso em {self.state_path}. "
+                "O jogo continua, mas o que fizeres pode perder-se ao sair: "
+                "verifica o espaço em disco e as permissões."
+            )
+            self.notify(self.save_error, title="Progresso não gravado", severity="error")
+            return False
+        self.save_error = None
+        return True
+
+    def sync_week(self) -> bool:
+        """Fecha as semanas que já passaram e acerta a pausa automática. Não grava.
+
+        Devolve True se alguma semana foi fechada ou se a pausa automática mudou.
+        """
+        weekly_state = self.state["weekly"]
+        was_idle = weekly_state["idle"]
+        idle = progress.all_done(self.levels, self.state)
+        closed = weekly.set_idle(weekly_state, idle, self.clock().date())
+        return bool(closed) or weekly_state["idle"] != was_idle
 
     def on_mount(self) -> None:
-        self.roll_week()
+        if self.sync_week():
+            self.save_state()
         self.push_screen(MapScreen())

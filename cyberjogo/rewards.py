@@ -98,12 +98,16 @@ def _play(entry: dict, score: float, stamp: str) -> None:
     entry["best_score"] = max(entry["best_score"], round(score, 4))
 
 
-def _finish(state, level_id, event, xp, passed, stars, first_time, loot_kinds, now) -> dict:
-    """Parte comum às três funções record_*: paga, dá o loot e conta a semana."""
+def _finish(state, level_id, event, xp, passed, stars, first_time, loot_kinds, now, count=None) -> dict:
+    """Parte comum às três funções record_*: paga, dá o loot e conta a semana.
+
+    `count` é a função de weekly que conta o nível (add_level ou add_world_boss).
+    """
     rank_before = rank(state["xp"])
     _pay(state, event, level_id, xp, _stamp(now))
     loot = _grant(state, loot_kinds, level_id) if first_time else []
-    week_counted = weekly.add_level(state["weekly"], level_id, now.date()) if passed else False
+    count = count or weekly.add_level
+    week_counted = count(state["weekly"], level_id, now.date()) if passed else False
     return {
         "xp": xp,
         "passed": passed,
@@ -118,8 +122,9 @@ def _finish(state, level_id, event, xp, passed, stars, first_time, loot_kinds, n
 
 def record_lesson(state: dict, level_id: str, score: float, earned_stars: int, now: datetime) -> dict:
     """Regista uma tentativa de uma lição."""
-    if isinstance(earned_stars, bool) or earned_stars not in (0, 1, 2):
-        raise ValueError("As estrelas de uma lição têm de ser 0, 1 ou 2.")
+    # Validar antes de mexer no estado: 1.0, True e "1" não são estrelas válidas.
+    if type(earned_stars) is not int or earned_stars not in (0, 1, 2):
+        raise ValueError("As estrelas de uma lição têm de ser um inteiro: 0, 1 ou 2.")
     entry = _entry(state, level_id)
     passed = earned_stars >= 1
     first_time = passed and entry["first_passed_at"] is None
@@ -165,7 +170,8 @@ def record_world_boss(state: dict, level_id: str, now: datetime, grade: str = ""
     if first_time:
         entry["first_passed_at"] = stamp
     xp = WORLD_BOSS_XP if first_time else 0
-    outcome = _finish(state, level_id, "world_boss", xp, True, 0, first_time, ("lab_node", "title"), now)
+    outcome = _finish(state, level_id, "world_boss", xp, True, 0, first_time, ("lab_node", "title"), now,
+                      count=weekly.add_world_boss)
     state["active_title"] = level_id
     return outcome
 

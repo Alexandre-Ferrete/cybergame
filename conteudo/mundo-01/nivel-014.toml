@@ -1,0 +1,171 @@
+id = "m01-n014"
+world = 1
+number = 14
+title = "Redes: DNS e testar a tua rede"
+kind = "lesson"
+roadmap = "Basics of Computer Networking"
+reference = """
+DNS: traduz nomes (exemplo.pt) em endereços IP. Se a resposta do DNS for falsa, vais parar ao servidor errado
+Windows: ipconfig /all mostra o endereço IP, o default gateway e os servidores de DNS
+Linux: ip addr (endereço IP), ip route (default gateway, na linha default), resolvectl status (ou, se não existir, cat /etc/resolv.conf) para o DNS
+No /etc/resolv.conf, 127.0.0.53 é o stub local do systemd-resolved, e não o servidor de DNS real
+macOS: ifconfig (endereço IP), route -n get default (default gateway), scutil --dns (DNS)
+127.0.0.1 é o loopback: a própria máquina
+Os sites não abrem, três testes por ordem: 1) ping ao teu default gateway (no Linux e no macOS, ping -c 4 para parar ao fim de 4 pedidos); 2) ping a um endereço IP público, por exemplo ping 1.1.1.1, que testa a saída para a internet sem usar o DNS; 3) nslookup de um nome (ou dig, host, ou Resolve-DnsName no PowerShell)
+O teste 1 não responde: quase de certeza o problema está entre o computador e o router (há routers que não respondem ao ping)
+O teste 1 responde e o 2 falha: o problema está, quase de certeza, para lá do router, na ligação ao operador, e não no DNS
+Os testes 1 e 2 respondem e o nslookup falha: suspeita do DNS
+Um endereço IPv4 começado por 169.254 quer dizer que a máquina não recebeu endereço da rede (em casa, do router)
+"""
+
+[[links]]
+label = "What is DNS? (Cloudflare Learning)"
+url = "https://www.cloudflare.com/learning/dns/what-is-dns/"
+
+[[links]]
+label = "ipconfig (Microsoft Learn)"
+url = "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig"
+
+[[cards]]
+title = "DNS: dos nomes aos endereços"
+text = """
+As pessoas usam nomes (exemplo.pt) e as máquinas usam endereços IP. O DNS (Domain Name System) faz a tradução.
+
+Quando abres um site, o teu computador pergunta primeiro a um servidor de DNS qual é o IP daquele nome. Só depois se liga a esse IP.
+
+Se o DNS falhar, os sites "deixam de funcionar" pelo nome, apesar de a ligação à internet estar boa. É uma causa clássica a testar num diagnóstico.
+
+O DNS é também um alvo: se um atacante conseguir dar-te uma resposta falsa (DNS spoofing), o teu computador liga-se ao servidor dele a pensar que é o verdadeiro.
+"""
+
+[[cards]]
+title = "Ver a configuração da tua rede"
+text = """
+Num diagnóstico de rede anotam-se três valores: o teu endereço IP, o default gateway e os servidores de DNS.
+
+- Windows: ipconfig /all mostra os três.
+- Linux: ip addr (endereço IP), ip route (o default gateway vem na linha default) e resolvectl status ou, se não existir, cat /etc/resolv.conf (DNS).
+- macOS: ifconfig (endereço IP), route -n get default (default gateway) e scutil --dns (DNS).
+
+Vais ver mais do que uma interface. O endereço 127.0.0.1 é o loopback: a máquina a falar consigo própria, e não a tua ligação à rede.
+
+Em segurança, um servidor de DNS ou um default gateway que não reconheces é um sinal a investigar.
+"""
+
+[[cards]]
+title = "Sem ligação ou DNS avariado?"
+text = """
+Os sites não abrem, mas o WiFi está ligado? Três testes, por ordem, separam "sem ligação" de "DNS avariado":
+
+1. ping ao teu default gateway, por exemplo ping 192.168.1.1 (no Linux e no macOS, ping -c 4 faz só 4 pedidos). Sem resposta, o problema está quase de certeza entre o computador e o router. Não é prova: há routers que não respondem ao ping.
+2. ping 1.1.1.1, um endereço IP público: testa a saída para a internet sem DNS. Se o 1 responde e este falha, suspeita da ligação do router ao operador.
+3. nslookup example.com pergunta ao DNS o IP de um nome.
+
+Só suspeitas do DNS quando o 1 e o 2 respondem e o 3 falha.
+
+Como no nível 8: um teste de cada vez.
+"""
+
+[[exercises]]
+type = "truefalse"
+prompt = "Se o servidor de DNS deixar de responder, os sites deixam de abrir pelo nome, mesmo que a ligação à internet esteja a funcionar."
+answer = true
+explanation = "Sem DNS, o computador não consegue saber o IP de exemplo.pt, e por isso nem chega a tentar a ligação. Por fora parece que a internet caiu, mas o que falhou foi só a tradução dos nomes."
+
+[[exercises]]
+type = "order"
+prompt = "Escreves exemplo.pt no browser. Põe por ordem o que acontece."
+items = [
+  "O computador pergunta ao servidor de DNS qual é o IP de exemplo.pt",
+  "O servidor de DNS responde com o endereço IP",
+  "O computador envia o pedido para esse IP, entregando-o ao default gateway",
+  "O router encaminha o pedido para a internet",
+]
+explanation = "Primeiro o nome é traduzido, e só depois há ligação ao IP. Como o destino está fora da tua rede, o pedido sai pelo default gateway."
+
+[[exercises]]
+type = "choice"
+prompt = "Um atacante consegue que o teu computador receba uma resposta de DNS falsa para o site do teu banco. O que acontece?"
+options = [
+  "O teu endereço IP privado passa a ser visível em toda a internet",
+  "O browser liga-se ao servidor do atacante, apesar do nome certo",
+  "O router deixa de encaminhar o tráfego até ser reiniciado",
+  "O MAC address da tua placa de rede é alterado pelo atacante",
+]
+answer = 1
+explanation = "O computador confia no IP que o DNS lhe dá. Com uma resposta falsa (DNS spoofing), o nome certo leva ao servidor errado. É uma das razões para reparar nos avisos de certificado do browser."
+
+[[exercises]]
+type = "short"
+prompt = "Que comando pergunta ao DNS qual é o endereço IP de um nome, por exemplo example.com?"
+answers = [
+  "nslookup",
+  "nslookup example.com",
+  "nslookup exemplo.pt",
+  "dig",
+  "dig example.com",
+  "dig exemplo.pt",
+  "host",
+  "host example.com",
+  "host exemplo.pt",
+  "Resolve-DnsName",
+  "Resolve-DnsName example.com",
+  "Resolve-DnsName exemplo.pt",
+]
+explanation = "nslookup. Vem com o Windows e com o macOS, e em algumas distribuições de Linux é preciso instalá-lo. O dig e o host fazem a mesma pergunta, tal como o Resolve-DnsName no PowerShell. Se responder com um endereço IP, o DNS está a funcionar. Se der erro e os dois pings (ao default gateway e a um endereço IP público) responderem, o suspeito é o DNS."
+
+[[exercises]]
+type = "choice"
+prompt = "Os sites não abrem e fazes ping ao teu default gateway. Não há nenhuma resposta. O que concluis?"
+options = [
+  "De certeza que o servidor de DNS está avariado, porque o ping usa nomes",
+  "Quase de certeza o problema está entre o computador e o router, mas há routers que não respondem ao ping",
+  "A ligação até ao router está boa, porque o ping só falha quando o disco está cheio",
+  "O operador cortou a internet, porque o default gateway fica na rede do operador",
+]
+answer = 1
+explanation = "O default gateway é o router da tua própria rede, e o ping foi feito a um endereço IP, sem passar pelo DNS. A falta de resposta é um indício forte, não uma prova: alguns routers estão configurados para ignorar o ping. Confirma com outro teste, por exemplo abrir a página de administração do router."
+
+[[exercises]]
+type = "choice"
+prompt = "Os sites não abrem no teu portátil, mas o WiFi está ligado. O ping ao teu default gateway responde, e o ping a 1.1.1.1 (um endereço IP público) também responde. O nslookup example.com dá erro: nenhum servidor responde. O que verificas a seguir?"
+options = [
+  "O sinal de WiFi entre o portátil e o router, que deve estar fraco",
+  "Os servidores de DNS que o portátil tem configurados",
+  "O espaço livre no disco do portátil, que deve estar a acabar",
+  "O MAC address da placa de rede, que deve ter sido alterado",
+]
+answer = 1
+explanation = "Os dois pings respondem, por isso a ligação até ao router e a saída para a internet estão boas. O que falha é a tradução dos nomes: vê que servidores de DNS estão configurados e se os reconheces. Sem o ping a um endereço IP público não podias concluir isto: se o router perder a ligação ao operador, o default gateway continua a responder e o nslookup falha na mesma."
+
+[[exercises]]
+type = "choice"
+prompt = "Os sites não abrem. O ping ao teu default gateway responde. O ping a 1.1.1.1 não tem resposta, e o nslookup example.com também falha. Qual é a causa mais provável?"
+options = [
+  "O servidor de DNS está avariado, porque o nslookup falhou",
+  "O router perdeu a ligação ao operador: nada sai para a internet",
+  "O sinal de WiFi entre o computador e o router está demasiado fraco",
+  "O browser está desatualizado e já não consegue abrir os sites",
+]
+answer = 1
+explanation = "O ping a 1.1.1.1 não usa o DNS, e mesmo assim falhou: o problema está na saída para a internet, depois do router. O nslookup falha por arrasto, porque o servidor de DNS também fica do lado de lá. Culpar o DNS aqui era um diagnóstico errado. O WiFi não é, porque o default gateway respondeu."
+
+[[exercises]]
+type = "mission"
+prompt = """
+Vê a configuração de rede do teu computador:
+- Windows: ipconfig /all
+- Linux: ip addr
+- macOS: ifconfig
+Se usas o WSL2, corre ipconfig /all no PowerShell do Windows: dentro do WSL só aparece a rede virtual.
+
+Procura a interface que usas para chegar à rede (WiFi ou Ethernet), e não o loopback (127.0.0.1) nem os adaptadores virtuais. Cola aqui a linha inteira onde aparece o endereço IPv4 dessa interface.
+"""
+target = "O teu próprio computador, no teu terminal"
+patterns = ['(inet\b|IPv4)[^\n]*?[^\d.](?!127\.|255\.|0\.|169\.254\.)(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}(?![\d.]*\d)']
+hints = [
+  "No Windows, a linha diz Endereço IPv4 ou IPv4 Address. No Linux e no macOS, começa por inet (inet6 é o IPv6).",
+  "Um endereço começado por 127 é o loopback: é a própria máquina a falar consigo mesma, e não a tua ligação à rede. A linha da máscara de rede (começada por 255) também não serve, nem um endereço começado por 169.254: esse quer dizer que a máquina não recebeu endereço da rede.",
+  "Cola a linha inteira, com a palavra inet ou IPv4 antes do endereço. O endereço tem quatro números de 0 a 255 separados por pontos. Em casa, o mais provável é estar numa das gamas privadas, por exemplo 192.168.1.x.",
+]
+explanation = "O endereço que viste é quase de certeza privado: é o que o teu router te atribuiu dentro da rede de casa. (Um endereço 169.254.x.x indica que o router não te atribuiu nenhum.) Na internet apareces com outro, o que o operador deu ao router. As outras interfaces são o loopback e adaptadores virtuais de VPN, de máquinas virtuais ou do WSL. Guarda este resultado: no boss do Mundo 1 vais juntar-lhe o default gateway e os servidores de DNS."

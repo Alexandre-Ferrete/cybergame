@@ -1,0 +1,71 @@
+id = "m01-n015"
+world = 1
+number = 15
+title = "Inventário e plano de diagnóstico do teu computador"
+kind = "world_boss"
+roadmap = "Fundamental IT Skills"
+
+[[links]]
+label = "Cyber Security Roadmap (roadmap.sh)"
+url = "https://roadmap.sh/cyber-security"
+
+[[cards]]
+title = "O boss do Mundo 1"
+text = """
+Este nível não tem perguntas. É um trabalho prático de 3 a 6 horas, feito só no teu computador, que junta tudo o que viste no Mundo 1: hardware, ligações, unidades, diagnóstico, contas e redes.
+
+Não se protege o que não se conhece. Em segurança, o inventário dos equipamentos e das contas é o ponto de partida de qualquer defesa, e vais começar pelo teu.
+
+O jogo cria um ficheiro de entrega com o enunciado e os critérios. Escreves lá a tua resposta e envias o ficheiro ao tutor, que o avalia e comenta.
+"""
+
+[boss]
+statement = """
+Faz o inventário do teu próprio computador e escreve um plano de diagnóstico. Trabalha só na tua máquina e nas tuas contas. Conta com 3 a 6 horas.
+
+Se usas o WSL2: faz o inventário no Windows anfitrião, no PowerShell. Dentro do WSL vês uma máquina virtual: hardware virtual, uma placa de rede virtual que, por omissão, tem um endereço privado atrás do NAT do Windows, e nenhuma informação sobre o BitLocker. Se quiseres, anota o que aparece diferente dentro do WSL e explica porquê.
+
+Parte 1: inventário. Para cada ponto, indica o valor e como o obtiveste (comando ou menu).
+- Hardware: CPU, RAM, tipo e capacidade do armazenamento, placas de rede.
+- Sistema operativo: nome, versão, e se tem atualizações por instalar.
+- Armazenamento: discos ou partições, espaço total e livre, e se o disco está cifrado. Indica a capacidade do disco principal em GB e em GiB, e explica porque é que os dois números são diferentes (nível 6).
+- Rede: interfaces de rede (com e sem fios), o MAC address e o endereço IP de cada uma, se o endereço IP é privado ou público, o default gateway e os servidores de DNS.
+- Tipos de ligação: o que está ativo e o que usas de facto (WiFi, Bluetooth, NFC, portas USB, Ethernet).
+- Contas e suites: contas de utilizador locais da máquina, suites que usas (conta Google ou Google Workspace, Microsoft 365, iCloud) e, para cada conta das suites, se tem MFA ativa.
+
+Uma conta de utilizador local é uma conta que existe só nesse computador: é com ela que alguém inicia sessão na máquina, e cada uma tem os seus ficheiros e as suas permissões. As listas abaixo mostram também contas criadas pelo próprio sistema para os seus serviços: diz quais são as contas de pessoas.
+
+Comandos para começar (os níveis 9, 11 e 14 têm mais):
+- Windows (PowerShell): systeminfo, ipconfig /all (o MAC address vem na linha do endereço físico), Get-PSDrive, net user (contas locais), manage-bde -status (este pede um terminal de administrador). As atualizações veem-se em Definições, Windows Update.
+- Linux: lscpu, free -h, lsblk -f, lsblk -b (tamanhos em bytes), df -h, ip addr (o MAC address vem na linha link/ether), ip route, resolvectl status (ou, se não existir, cat /etc/resolv.conf), cat /etc/os-release, getent passwd (contas locais). Se o /etc/resolv.conf mostrar 127.0.0.53, esse é o stub local do systemd-resolved: os servidores de DNS reais vêm no resolvectl status. Em Ubuntu e Debian, apt list --upgradable mostra as atualizações por instalar.
+- macOS: system_profiler SPHardwareDataType, sw_vers, df -h, diskutil list, fdesetup status, ifconfig (o MAC address vem na linha ether), route -n get default, scutil --dns, dscl . list /Users (contas locais; as começadas por _ são do sistema), softwareupdate -l.
+- Para o plano de diagnóstico: os logs do sistema (Visualizador de Eventos, journalctl, Consola: nível 11), e os três testes de rede (ping ao teu default gateway, ping a um endereço IP público e nslookup: nível 14).
+
+Como ler o resultado da cifra do disco:
+- Windows, manage-bde -status: procura a linha do estado da proteção (Protection Status). Protection On quer dizer que o BitLocker está a proteger essa unidade.
+- Linux, lsblk -f: uma partição cifrada com LUKS mostra crypto_LUKS na coluna FSTYPE. Se não aparecer em nenhuma linha, o disco não está cifrado com LUKS.
+- macOS, fdesetup status: responde FileVault is On ou FileVault is Off.
+
+Esta lista não cobre tudo. Descobrir os comandos ou menus que faltam na documentação do teu sistema faz parte do trabalho, e alguns pontos (a MFA, por exemplo) veem-se melhor nas definições do que no terminal.
+
+Para o GB e o GiB, parte de um valor em bytes, ou repara na unidade que a ferramenta usa, e faz as contas do nível 6.
+
+Parte 2: plano de diagnóstico. Escolhe dois ou três problemas realistas para a tua máquina (por exemplo: "o computador ficou muito lento", "os sites não abrem mas o WiFi está ligado", "o disco está quase cheio"). Para cada um, aplica os seis passos do método do nível 8: que perguntas fazias, que teorias testavas e por que ordem, com que comandos ou ferramentas, como verificavas a correção e o que deixavas documentado.
+
+Parte 3: conclusões. Indica as três coisas que mudavas na tua máquina ou nas tuas contas para ficares mais seguro, e porquê.
+
+Entrega: um único documento em Markdown, escrito no ficheiro de entrega que o jogo criou, enviado ao tutor. Antes de enviar, retira ou mascara o que não queres partilhar: palavras-passe nunca, e podes ocultar números de série, o endereço IP público e os últimos 3 bytes de cada MAC address (os 3 primeiros identificam o fabricante da placa).
+"""
+criteria = [
+  "O inventário cobre os seis pontos (hardware, sistema operativo, armazenamento, rede, tipos de ligação, contas e suites) com valores concretos da tua máquina.",
+  "Cada valor indica como foi obtido (comando ou menu), de modo que outra pessoa o consiga repetir.",
+  "A capacidade do armazenamento vem em GB e em GiB, com a diferença bem explicada.",
+  "A parte de rede identifica corretamente o MAC address e o endereço IP de cada interface, se o endereço IP é privado ou público, o default gateway e o DNS.",
+  "As contas locais estão listadas, e as contas de pessoas estão separadas das contas do sistema.",
+  "O plano trata dois ou três problemas realistas e segue os seis passos do método, pela ordem certa.",
+  "As teorias começam pelas causas simples, e cada teste muda ou verifica uma coisa de cada vez.",
+  "As conclusões apontam melhorias de segurança concretas e justificadas pelo que o inventário mostrou.",
+  "O documento está organizado e claro, e não expõe palavras-passe nem outros dados sensíveis.",
+]
+lab_node = "Posto de trabalho: o teu computador, inventariado"
+title = "Técnico de Diagnóstico"

@@ -1,8 +1,13 @@
 """Interface da fase 2 (especificação, secção 9), com o piloto do Textual.
 
 Os níveis são sintéticos (construídos em tests/ui_helpers.py), para os valores
-esperados serem dos testes e não do conteúdo. O último teste joga o Mundo 1
-real do nível 1 ao 10 com as soluções de referência (secção 2.4).
+esperados serem dos testes e não do conteúdo. O último teste da primeira parte
+joga o Mundo 1 real do nível 1 ao 15 com as soluções de referência (secção 2.4).
+
+Ronda de correções (especificação v4): os testes que a v4 contradizia foram
+atualizados aqui (f5 num worker, confirmação e campos da nota do boss de mundo,
+teclas do ecrã semanal, ligações no resultado falhado, Mundo 1 com 15 níveis).
+Os comportamentos novos da v4 estão em tests/test_ui_correcoes.py.
 """
 
 import contextlib
@@ -39,10 +44,10 @@ class LessonCase(UICase):
         return screen
 
     async def run_code(self, pilot, screen) -> None:
-        """Carrega em f5 e espera pelo relatório da execução."""
-        await pilot.press("f5")
-        finished = await ui.wait_until(pilot, lambda: screen.last_report is not None)
+        """Carrega em f5 e espera pelo relatório dessa execução (corre num worker, 9.4 [v4])."""
+        finished = await ui.run_code(pilot, screen)
         self.assertTrue(finished, "f5 não produziu nenhum relatório")
+        self.assertIsNotNone(screen.last_report)
 
 
 # --- arranque -----------------------------------------------------------------
@@ -156,11 +161,9 @@ class TestCodeExercise(LessonCase):
             screen = await self.first_question(pilot)
             previous = None
             for _ in range(3):
-                await pilot.press("f5")
-                fresh = await ui.wait_until(
-                    pilot, lambda: screen.last_report is not None and screen.last_report is not previous
-                )
+                fresh = await ui.run_code(pilot, screen)
                 self.assertTrue(fresh, "f5 não voltou a correr os testes")
+                self.assertIsNot(screen.last_report, previous)
                 previous = screen.last_report
                 self.assertFalse(previous.passed)
                 self.assertEqual(screen.phase, "question")
@@ -348,13 +351,24 @@ class TestMissionWithPatterns(LessonCase):
             self.assertIn("Corre o comando hostname e cola o resultado.", shown)
             self.assertIn(ui.MISSION_TARGET, shown)
 
+    def assert_target_is_really_visible(self, screen) -> None:
+        """MIS-03 e 9.4 [v4]: `#target` está a ser mostrado, dentro do ecrã, com o texto do alvo."""
+        target = screen.query_one("#target", Static)
+        self.assertTrue(target.display, "#target não está a ser mostrado")
+        self.assertGreaterEqual(target.region.height, 1, target.region)
+        self.assertTrue(ui.is_on_screen(screen, target), f"#target fora do ecrã: {target.region}")
+        self.assertIn(ui.MISSION_TARGET, ui.static_text(target))
+
     async def test_target_stays_visible_after_a_wrong_paste_and_a_hint(self):
         async with self.app.run_test(size=SIZE) as pilot:
             screen = await self.first_question(pilot)
+            self.assert_target_is_really_visible(screen)
             await ui.paste_text(pilot, screen, "nada disto")
             await pilot.press("f5", "f2")
             await ui.settle(pilot)
-            self.assertIn(ui.MISSION_TARGET, ui.screen_text(screen))
+            self.assertEqual(screen.phase, "question")
+            self.assertEqual(screen.hints_shown, 1)
+            self.assert_target_is_really_visible(screen)
 
     async def test_empty_paste_does_nothing(self):
         async with self.app.run_test(size=SIZE) as pilot:
@@ -925,12 +939,19 @@ class TestWorldBoss(UICase):
         self.assertIsInstance(screen, WorldBossScreen)
         return screen
 
-    async def deliver(self, pilot, screen, grade: str = "", note: str = "") -> None:
-        screen.query_one("#grade", Input).value = grade
-        screen.query_one("#note", Input).value = note
-        await pilot.pause()
-        await pilot.press("f5")
-        await ui.settle(pilot)
+    async def deliver(self, pilot, screen) -> None:
+        """Primeira entrega (9.5 [v4]: sem nota nem comentário, que ainda não existem)."""
+        await ui.deliver_world_boss(pilot, screen)
+
+    async def deliver_and_reopen(self, pilot):
+        """Entrega o boss, volta ao mapa e abre-o de novo, já entregue."""
+        screen = await self.open_boss(pilot)
+        await self.deliver(pilot, screen)
+        await pilot.press("enter")
+        again = await self.open_boss(pilot)
+        self.assertIsNot(again, screen)
+        self.assertEqual(again.phase, "open")
+        return again
 
     async def test_enter_on_the_map_opens_the_world_boss_screen(self):
         from cyberjogo.ui.app import WorldBossScreen
@@ -1039,29 +1060,31 @@ class TestWorldBoss(UICase):
             self.assertIsInstance(self.app.screen, MapScreen)
         self.assertEqual(self.state["xp"], 420)
 
-    async def test_grade_and_note_typed_before_delivering_are_stored(self):
+    async def test_grade_and_note_saved_after_the_delivery_are_stored(self):
+        # 9.5 [v4]: a nota só pode ser escrita depois da entrega, ao reabrir o ecrã.
         async with self.app.run_test(size=SIZE) as pilot:
-            screen = await self.open_boss(pilot)
-            await self.deliver(pilot, screen, grade="15", note="Falta o plano.")
+            again = await self.deliver_and_reopen(pilot)
+            await ui.save_grade(pilot, again, grade="15", note="Falta o plano.")
+            self.assertEqual(again.phase, "done")
         entry = self.state["world_bosses"][self.boss.id]
         self.assertEqual((entry["grade"], entry["note"]), ("15", "Falta o plano."))
 
     async def test_reopening_shows_the_stored_grade_and_note(self):
         async with self.app.run_test(size=SIZE) as pilot:
-            screen = await self.open_boss(pilot)
-            await self.deliver(pilot, screen, grade="15", note="Falta o plano.")
+            again = await self.deliver_and_reopen(pilot)
+            await ui.save_grade(pilot, again, grade="15", note="Falta o plano.")
             await pilot.press("enter")
-            again = await self.open_boss(pilot)
-            self.assertIsNot(again, screen)
-            self.assertEqual(again.phase, "open")
-            self.assertEqual(again.query_one("#grade", Input).value, "15")
-            self.assertEqual(again.query_one("#note", Input).value, "Falta o plano.")
+            third = await self.open_boss(pilot)
+            self.assertIsNot(third, again)
+            self.assertEqual(third.phase, "open")
+            self.assertEqual(third.query_one("#grade", Input).value, "15")
+            self.assertEqual(third.query_one("#note", Input).value, "Falta o plano.")
 
-    async def test_fields_are_empty_before_the_first_delivery(self):
+    async def test_fields_are_empty_when_reopened_without_a_grade(self):
         async with self.app.run_test(size=SIZE) as pilot:
-            screen = await self.open_boss(pilot)
-            self.assertEqual(screen.query_one("#grade", Input).value, "")
-            self.assertEqual(screen.query_one("#note", Input).value, "")
+            again = await self.deliver_and_reopen(pilot)
+            self.assertEqual(again.query_one("#grade", Input).value, "")
+            self.assertEqual(again.query_one("#note", Input).value, "")
 
     async def test_f5_again_updates_the_note_without_more_xp(self):
         async with self.app.run_test(size=SIZE) as pilot:
@@ -1070,7 +1093,7 @@ class TestWorldBoss(UICase):
             await pilot.press("enter")
             ui.set_clock(self.app, LATER)
             again = await self.open_boss(pilot)
-            await self.deliver(pilot, again, grade="18", note="Muito completo.")
+            await ui.save_grade(pilot, again, grade="18", note="Muito completo.")
             self.assertEqual(again.phase, "done")
             self.assertEqual(again.outcome["xp"], 0)
             self.assertEqual(again.outcome["loot"], [])
@@ -1091,7 +1114,8 @@ class TestWorldBoss(UICase):
             await self.deliver(pilot, screen)
             await pilot.press("enter")
             again = await self.open_boss(pilot)
-            await self.deliver(pilot, again, grade="18")
+            await ui.save_grade(pilot, again, grade="18")
+            self.assertEqual(again.phase, "done")
         self.assertEqual(self.state["weekly"]["levels"], [self.before.id, self.boss.id])
 
     async def test_f4_without_an_editor_does_not_break_or_record(self):
@@ -1172,9 +1196,12 @@ class TestInventoryScreen(UICase):
             self.assertNotIn("nivel-que-ja-nao-existe", screen.text)
 
     async def test_opening_the_inventory_changes_nothing(self):
+        # Com tudo concluído o arranque liga a pausa automática (9.1 [v4]), por isso
+        # o estado de comparação é o do mapa já aberto.
         self.earn_everything()
-        before = json.loads(json.dumps(self.state))
         async with self.build(self.levels).run_test(size=SIZE) as pilot:
+            await ui.settle(pilot)
+            before = json.loads(json.dumps(self.state))
             await self.open_inventory(pilot)
             await pilot.press("escape")
             await ui.settle(pilot)
@@ -1214,41 +1241,64 @@ class TestWeeklyScreen(UICase):
             await self.press(pilot, "escape")
         self.assertEqual(self.state, before)
 
-    async def test_a_raises_the_goal_by_one_and_saves(self):
-        async with self.build(self.levels).run_test(size=SIZE) as pilot:
-            await self.open_weekly(pilot)
-            await self.press(pilot, "a")
-            self.assertEqual(self.state["weekly"]["goal"], 7)
-            self.assertEqual(self.saved()["weekly"]["goal"], 7)
-            await self.press(pilot, "a")
-            self.assertEqual(self.saved()["weekly"]["goal"], 8)
+    async def test_plus_and_right_raise_the_goal_by_one_and_save(self):
+        # 9.3 [v4]: `+` ou seta para a direita (teclas `plus` e `right`).
+        for key in ("plus", "right"):
+            with self.subTest(key=key):
+                async with self.fresh(self.levels).run_test(size=SIZE) as pilot:
+                    await self.open_weekly(pilot)
+                    await self.press(pilot, key)
+                    self.assertEqual(self.state["weekly"]["goal"], 7)
+                    self.assertEqual(self.saved()["weekly"]["goal"], 7)
+                    await self.press(pilot, key)
+                    self.assertEqual(self.saved()["weekly"]["goal"], 8)
 
-    async def test_d_lowers_the_goal_by_one_and_saves(self):
-        async with self.build(self.levels).run_test(size=SIZE) as pilot:
-            await self.open_weekly(pilot)
-            await self.press(pilot, "d")
-            self.assertEqual(self.state["weekly"]["goal"], 5)
-            self.assertEqual(self.saved()["weekly"]["goal"], 5)
+    async def test_minus_and_left_lower_the_goal_by_one_and_save(self):
+        # 9.3 [v4]: `-` ou seta para a esquerda (teclas `minus` e `left`).
+        for key in ("minus", "left"):
+            with self.subTest(key=key):
+                async with self.fresh(self.levels).run_test(size=SIZE) as pilot:
+                    await self.open_weekly(pilot)
+                    await self.press(pilot, key)
+                    self.assertEqual(self.state["weekly"]["goal"], 5)
+                    self.assertEqual(self.saved()["weekly"]["goal"], 5)
 
-    async def test_a_stops_at_the_upper_bound(self):
-        self.state["weekly"]["goal"] = 20
-        async with self.build(self.levels).run_test(size=SIZE) as pilot:
-            await self.open_weekly(pilot)
-            await self.press(pilot, "a")
-            self.assertEqual(self.state["weekly"]["goal"], 21)
-            await self.press(pilot, "a", "a")
-            self.assertEqual(self.state["weekly"]["goal"], 21)
-            self.assertEqual(self.saved()["weekly"]["goal"], 21)
+    async def test_plus_and_right_stop_at_the_upper_bound(self):
+        for key in ("plus", "right"):
+            with self.subTest(key=key):
+                self.fresh(self.levels)
+                self.state["weekly"]["goal"] = 20
+                async with self.app.run_test(size=SIZE) as pilot:
+                    await self.open_weekly(pilot)
+                    await self.press(pilot, key)
+                    self.assertEqual(self.state["weekly"]["goal"], 21)
+                    await self.press(pilot, key, key)
+                    self.assertEqual(self.state["weekly"]["goal"], 21)
+                    self.assertEqual(self.saved()["weekly"]["goal"], 21)
 
-    async def test_d_stops_at_the_lower_bound(self):
-        self.state["weekly"]["goal"] = 2
+    async def test_minus_and_left_stop_at_the_lower_bound(self):
+        for key in ("minus", "left"):
+            with self.subTest(key=key):
+                self.fresh(self.levels)
+                self.state["weekly"]["goal"] = 2
+                async with self.app.run_test(size=SIZE) as pilot:
+                    await self.open_weekly(pilot)
+                    await self.press(pilot, key)
+                    self.assertEqual(self.state["weekly"]["goal"], 1)
+                    await self.press(pilot, key, key)
+                    self.assertEqual(self.state["weekly"]["goal"], 1)
+                    self.assertEqual(self.saved()["weekly"]["goal"], 1)
+
+    async def test_a_and_d_no_longer_change_the_goal(self):
+        # 9.3 [v4]: as teclas `a` e `d` deixam de fazer alguma coisa.
         async with self.build(self.levels).run_test(size=SIZE) as pilot:
-            await self.open_weekly(pilot)
-            await self.press(pilot, "d")
-            self.assertEqual(self.state["weekly"]["goal"], 1)
-            await self.press(pilot, "d", "d")
-            self.assertEqual(self.state["weekly"]["goal"], 1)
-            self.assertEqual(self.saved()["weekly"]["goal"], 1)
+            screen = await self.open_weekly(pilot)
+            before = screen.text
+            await self.press(pilot, "a", "a", "d", "d", "d")
+            self.assertIs(self.app.screen, screen)
+            self.assertEqual(self.state["weekly"]["goal"], 6)
+            self.assertEqual(self.app.screen.text, before)
+        self.assertFalse(self.path.exists())
 
     async def test_p_toggles_the_pause_and_saves_each_time(self):
         async with self.build(self.levels).run_test(size=SIZE) as pilot:
@@ -1266,44 +1316,74 @@ class TestWeeklyScreen(UICase):
         ui.pass_lessons(self.state, self.levels[:2])
         async with self.build(self.levels).run_test(size=SIZE) as pilot:
             await self.open_weekly(pilot)
-            await self.press(pilot, "d", "d", "p", "escape")
+            await self.press(pilot, "minus", "left", "p", "escape")
             self.assertIsInstance(self.app.screen, MapScreen)
             self.assertIn("Semana: 2/4", self.app.screen.summary)
             self.assertIn("Pausa", self.app.screen.summary)
 
+    def goal_lines(self, text: str) -> list:
+        """Linhas do texto que falam do objetivo (9.3: o ecrã mostra o objetivo)."""
+        return [line for line in text.splitlines() if "objetivo" in line.casefold()]
+
+    def assert_goal_line_has(self, text: str, number: int) -> None:
+        lines = self.goal_lines(text)
+        self.assertTrue(any(has_number(line, number) for line in lines),
+                        f"nenhuma linha do objetivo tem o número {number}: {lines}")
+
     async def test_text_follows_the_goal(self):
+        # O número tem de estar na linha do objetivo, não num sítio qualquer do texto.
         self.state["weekly"]["goal"] = 17
         async with self.build(self.levels).run_test(size=SIZE) as pilot:
             screen = await self.open_weekly(pilot)
-            self.assertIn("17", screen.text)
-            await self.press(pilot, "a")
-            self.assertIn("18", self.app.screen.text)
+            self.assert_goal_line_has(screen.text, 17)
+            self.assertFalse(any(has_number(line, 18) for line in self.goal_lines(screen.text)), screen.text)
+            await self.press(pilot, "plus")
+            after = self.app.screen.text
+            self.assert_goal_line_has(after, 18)
+            self.assertFalse(any(has_number(line, 17) for line in self.goal_lines(after)), after)
 
     async def test_text_shows_the_repair_target_when_there_is_one(self):
-        # Semana anterior falhada: a reparação pede objetivo + 2 = 19 níveis.
-        self.state["weekly"].update({"goal": 17, "repair": True})
+        # Semana anterior não cumprida, com semanas seguidas por salvar (8 [v4]):
+        # a linha começada por "Reparação" pede objetivo + 2 = 19 níveis.
+        self.state["weekly"].update({"goal": 17, "repair": True, "streak": 3})
         async with self.build(self.levels).run_test(size=SIZE) as pilot:
             screen = await self.open_weekly(pilot)
-            self.assertIn("19", screen.text)
+            lines = ui.lines_starting_with(screen.text, "Reparação")
+            self.assertEqual(len(lines), 1, screen.text)
+            self.assertTrue(has_number(lines[0], 19), lines[0])
+
+    async def test_repair_line_follows_the_goal(self):
+        self.state["weekly"].update({"goal": 9, "repair": True, "streak": 3})
+        async with self.build(self.levels).run_test(size=SIZE) as pilot:
+            screen = await self.open_weekly(pilot)
+            lines = ui.lines_starting_with(screen.text, "Reparação")
+            self.assertEqual(len(lines), 1, screen.text)
+            self.assertTrue(has_number(lines[0], 11), lines[0])
+            self.assertFalse(has_number(lines[0], 19), lines[0])
 
 
 # --- Mundo 1 real, do princípio ao fim ---------------------------------------------
 
 class TestWorldOne(UICase):
-    async def test_real_world_one_from_level_1_to_level_10(self):
+    async def test_real_world_one_from_level_1_to_level_15(self):
+        # Secção 10 [v4]: 15 níveis, 12 lições, bosses de zona 5 e 10, boss de mundo 15.
         from cyberjogo import rewards
         from cyberjogo.ui.app import WorldBossScreen
 
         levels = [level for level in content.load_levels(REAL_CONTENT) if level.world == 1]
-        self.assertEqual([level.number for level in levels], list(range(1, 11)))
+        self.assertEqual([level.number for level in levels], list(range(1, 16)))
+        self.assertEqual(
+            [level.number for level in levels if level.kind != "lesson"], [5, 10, 15]
+        )
+        self.assertEqual([levels[4].kind, levels[9].kind, levels[14].kind],
+                         ["zone_boss", "zone_boss", "world_boss"])
         async with self.build(levels).run_test(size=SIZE) as pilot:
             for level in levels:
                 screen = await self.open_highlighted(pilot)
                 self.assertEqual(screen.level.id, level.id)
                 if level.kind == "world_boss":
                     self.assertIsInstance(screen, WorldBossScreen)
-                    await pilot.press("f5")
-                    await ui.settle(pilot)
+                    await ui.deliver_world_boss(pilot, screen)
                     self.assertEqual(screen.phase, "done")
                 else:
                     self.assertIsInstance(screen, LessonScreen)
@@ -1314,25 +1394,81 @@ class TestWorldOne(UICase):
                 self.assertIsInstance(self.app.screen, MapScreen)
                 self.assertTrue(progress.is_passed(self.state, level.id), level.id)
             self.assertIn("Estagiário", self.app.screen.summary)
-            self.assertIn("10/10", self.app.screen.summary)
+            self.assertIn("15/15", self.app.screen.summary)
 
-        # Primeira passagem perfeita: 8 lições x 20 + 80 (boss de zona) + 400 (boss de mundo).
-        self.assertEqual(self.state["xp"], 640)
+        # Primeira passagem perfeita (secção 7 [v4]):
+        # 12 lições x 20 + 2 bosses de zona x 80 + 400 (boss de mundo) = 800.
+        self.assertEqual(self.state["xp"], 800)
         self.assertEqual(rewards.rank(self.state["xp"]), "Estagiário")
-        self.assertEqual(rewards.balance(self.state["ledger"]), 640)
+        self.assertEqual(rewards.balance(self.state["ledger"]), 800)
         self.assertTrue(all(progress.is_passed(self.state, level.id) for level in levels))
         lessons = [level.id for level in levels if level.kind == "lesson"]
-        self.assertEqual([progress.best_stars(self.state, level_id) for level_id in lessons], [2] * 8)
+        self.assertEqual(len(lessons), 12)
+        self.assertEqual([progress.best_stars(self.state, level_id) for level_id in lessons], [2] * 12)
+        zone_bosses = [levels[4].id, levels[9].id]
         self.assertEqual(
             self.state["inventory"],
-            {"cards": lessons, "tools": [levels[4].id], "flags": [levels[4].id],
-             "lab_nodes": [levels[9].id], "titles": [levels[9].id]},
+            {"cards": lessons, "tools": zone_bosses, "flags": zone_bosses,
+             "lab_nodes": [levels[14].id], "titles": [levels[14].id]},
         )
-        self.assertEqual(self.state["active_title"], levels[9].id)
+        self.assertEqual(self.state["active_title"], levels[14].id)
         self.assertIsNone(self.state["session"])
         saved, warning = progress.load(self.path, FIXED_NOW)
         self.assertIsNone(warning)
         self.assertEqual(saved, self.state)
+        self.assertEqual(saved["schema_version"], 3)
+
+
+class TestWorldOneVersionFive(UICase):
+    """Níveis reais que a v5 mudou (secção 10, bloco v5), jogados um a um.
+
+    Cada nível é aberto com os anteriores já concluídos e resolvido com as soluções
+    de referência, procuradas pelo id do nível e pela posição do exercício (2.4).
+    """
+
+    def open_real_level(self, number: int):
+        levels = ui.real_world(1)
+        position = [level.number for level in levels].index(number)
+        ui.pass_levels(self.state, levels[:position])
+        self.build(levels)
+        return levels[position]
+
+    async def play_alone(self, level, size=SIZE):
+        async with self.app.run_test(size=size) as pilot:
+            screen = await self.open_highlighted(pilot)
+            self.assertIsInstance(screen, LessonScreen)
+            self.assertEqual(screen.level.id, level.id)
+            await ui.play(pilot, screen, solution=ui.real_solution)
+            self.assertEqual(screen.phase, "done")
+            self.assertEqual(screen.missed, set())
+            self.assertEqual(screen.outcome["stars"], 2)
+        self.assertTrue(progress.is_passed(self.state, level.id))
+
+    async def test_real_level_6_has_count_ones_and_is_solved_by_its_reference_solution(self):
+        level = self.open_real_level(6)
+        self.assertIn("count_ones", ui.code_functions(level))
+        await self.play_alone(level)
+
+    async def test_real_level_7_has_both_code_exercises_and_is_solved_by_the_reference_solutions(self):
+        level = self.open_real_level(7)
+        self.assertEqual(sorted(ui.code_functions(level)), ["byte_to_hex", "is_hex_text"])
+        await self.play_alone(level)
+
+    async def test_real_level_7_creates_one_file_per_code_exercise(self):
+        # Secção 5: trabalho/<id>/exNN_<função>.py, com NN a posição (base 1) no nível.
+        level = self.open_real_level(7)
+        await self.play_alone(level)
+        folder = self.path.parent / "trabalho" / level.id
+        expected = sorted(
+            f"ex{index + 1:02d}_{exercise.function}.py"
+            for index, exercise in enumerate(level.exercises) if exercise.type == "code"
+        )
+        self.assertEqual(len(expected), 2)
+        self.assertEqual(sorted(path.name for path in folder.iterdir()), expected)
+
+    async def test_real_level_14_is_solved_by_its_reference_solutions_at_80x24(self):
+        level = self.open_real_level(14)
+        await self.play_alone(level, size=ui.SMALL)
 
 
 # =============================================================================
@@ -1947,8 +2083,7 @@ class TestF4EditorFailuresOnTheWorldBoss(UICase):
         self.assertIsNone(screen.outcome)
         self.assertEqual(self.state["world_bosses"], {})
         self.assertFalse(self.path.exists())
-        await pilot.press("f5")
-        await ui.settle(pilot)
+        await ui.deliver_world_boss(pilot, screen)
         self.assertEqual(screen.phase, "done")
         self.assertEqual(self.state["xp"], 400)
 
@@ -2048,15 +2183,25 @@ class TestResultText(LessonCase):
             self.assertFalse(screen.outcome["passed"])
             self.assertIn("Semana: 2/9", ui.screen_text(screen))
 
-    async def test_result_of_a_failed_attempt_shows_the_minimum_and_no_links(self):
+    async def test_result_of_a_failed_attempt_shows_the_minimum_and_the_links(self):
+        # 9.4 [v4]: as ligações do nível aparecem também quando a tentativa não passa
+        # (revoga a regra [v2] "nenhuma ligação"); os 70% continuam lá.
         async with self.app.run_test(size=SIZE) as pilot:
             await ui.settle(pilot)
             screen = await self.finish(pilot, wrong_first=1)
             self.assertFalse(screen.outcome["passed"])
             shown = ui.screen_text(screen)
             self.assertIn("70%", shown)
-            self.assertNotIn(ui.LINK_URL, shown)
-            self.assertNotIn(ui.LINK_LABEL, shown)
+            self.assertIn(ui.LINK_URL, shown)
+
+    async def test_links_are_not_on_the_screen_before_the_result(self):
+        async with self.app.run_test(size=SIZE) as pilot:
+            await ui.settle(pilot)
+            await ui.open_level(pilot, self.app, self.level.id)
+            screen = self.app.screen
+            await ui.skip_cards(pilot, screen)
+            self.assertEqual(screen.phase, "question")
+            self.assertNotIn(ui.LINK_URL, ui.screen_text(screen))
 
     async def test_result_of_a_passed_attempt_shows_the_link_urls(self):
         async with self.app.run_test(size=SIZE) as pilot:
@@ -2338,12 +2483,17 @@ class TestWorldBossVersionTwo(UICase):
         self.assertIsInstance(screen, WorldBossScreen)
         return screen
 
-    async def deliver(self, pilot, screen, grade: str = "", note: str = "") -> None:
-        screen.query_one("#grade", Input).value = grade
-        screen.query_one("#note", Input).value = note
-        await pilot.pause()
-        await pilot.press("f5")
-        await ui.settle(pilot)
+    async def deliver(self, pilot, screen) -> None:
+        await ui.deliver_world_boss(pilot, screen)
+
+    async def deliver_and_reopen(self, pilot):
+        """Entrega o boss e reabre o ecrã: só aí há campos para a nota (9.5 [v4])."""
+        screen = await self.open_boss(pilot)
+        await self.deliver(pilot, screen)
+        await pilot.press("enter")
+        again = await self.open_boss(pilot)
+        self.assertEqual(again.phase, "open")
+        return again
 
     async def test_reopening_after_delivery_shows_the_delivery_date(self):
         async with self.app.run_test(size=SIZE) as pilot:
@@ -2374,18 +2524,21 @@ class TestWorldBossVersionTwo(UICase):
 
     async def test_grade_and_note_are_stored_without_surrounding_spaces(self):
         async with self.app.run_test(size=SIZE) as pilot:
-            screen = await self.open_boss(pilot)
-            await self.deliver(pilot, screen, grade="  15 ", note="  Falta o plano.  ")
+            again = await self.deliver_and_reopen(pilot)
+            await ui.save_grade(pilot, again, grade="  15 ", note="  Falta o plano.  ")
+            self.assertEqual(again.phase, "done")
         entry = self.state["world_bosses"][self.boss.id]
         self.assertEqual((entry["grade"], entry["note"]), ("15", "Falta o plano."))
 
     async def test_clearing_the_fields_later_replaces_the_stored_values(self):
         async with self.app.run_test(size=SIZE) as pilot:
-            screen = await self.open_boss(pilot)
-            await self.deliver(pilot, screen, grade="15", note="Falta o plano.")
+            again = await self.deliver_and_reopen(pilot)
+            await ui.save_grade(pilot, again, grade="15", note="Falta o plano.")
+            entry = self.state["world_bosses"][self.boss.id]
+            self.assertEqual((entry["grade"], entry["note"]), ("15", "Falta o plano."))
             await pilot.press("enter")
-            again = await self.open_boss(pilot)
-            await self.deliver(pilot, again, grade="", note="   ")
+            third = await self.open_boss(pilot)
+            await ui.save_grade(pilot, third, grade="", note="   ")
         entry = self.state["world_bosses"][self.boss.id]
         self.assertEqual((entry["grade"], entry["note"]), ("", ""))
 
@@ -2397,7 +2550,11 @@ BLANK_PASTES = ("", "   ", " \n\t \n")
 
 
 def no_suspend(app) -> None:
-    """Troca `app.suspend` por um gestor de contexto que não faz nada (o piloto não suspende)."""
+    """Troca `app.suspend` por um gestor de contexto que não faz nada (o piloto não suspende).
+
+    Secções 9.4 e 9.5 [v4]: a suspensão para o editor é feita com `with self.app.suspend():`
+    e os testes substituem `app.suspend` por um gestor de contexto vazio.
+    """
     app.suspend = contextlib.nullcontext
 
 
@@ -2465,7 +2622,7 @@ class TestMissionEmptyPasteKeepsTheFeedback(LessonCase):
 
 # --- code: o ficheiro desapareceu com o exercício aberto (9.4 [v3]) ---------------------------
 
-ALWAYS_TRUE = "def is_even(n):\n    return True\n"      # passa um check e falha o outro
+ALWAYS_TRUE = ui.ALWAYS_TRUE      # passa um check e falha o outro
 
 
 class TestCodeFileDeletedWhileOpen(LessonCase):
@@ -2650,8 +2807,7 @@ class TestF4UnknownProgramWithSuspendOnTheWorldBoss(UICase):
             screen = await self.open_boss(pilot)
             await pilot.press("f4")
             await ui.settle(pilot)
-            await pilot.press("f5")
-            await ui.settle(pilot)
+            await ui.deliver_world_boss(pilot, screen)
             self.assertEqual(screen.phase, "done")
         self.assertEqual(self.state["xp"], 400)
 
@@ -2806,7 +2962,7 @@ class TestGoalOneWording(UICase):
         self.state["weekly"]["goal"] = 2
         async with self.build(self.levels).run_test(size=SIZE) as pilot:
             await self.weekly_text(pilot)
-            await pilot.press("d")
+            await pilot.press("minus")
             await ui.settle(pilot)
             self.assertEqual(self.state["weekly"]["goal"], 1)
             text = self.app.screen.text

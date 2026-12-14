@@ -10,17 +10,17 @@ label = "Cyber Security Roadmap (roadmap.sh)"
 url = "https://roadmap.sh/cyber-security"
 
 [boss]
-tool = "Normalizador de MAC addresses"
-flag = "FLAG{b1ts_cabos_e_portas}"
+tool = "Classificador de ligações"
+flag = "FLAG{cabos_portas_e_um_script}"
 
 [[cards]]
 title = "A tua primeira auditoria"
 text = """
 Um pequeno escritório de contabilidade pediu-te ajuda, com autorização do dono, para rever a segurança dos seus equipamentos.
 
-Vais precisar de tudo o que aprendeste nos níveis 1 a 4: hardware, ligações sem fios, bits e hexadecimal, cabos e portas.
+Vais precisar de tudo o que aprendeste nos níveis 1 a 4: hardware, ligações sem fios, cabos e portas, e o teu primeiro script.
 
-No fim escreves uma pequena ferramenta em Python para arrumar a lista de MAC addresses do escritório. Fica guardada na tua caixa de ferramentas.
+No fim escreves uma pequena ferramenta em Python que classifica as ligações do inventário do escritório. Usa só o que praticaste no nível 4 e fica guardada na tua caixa de ferramentas.
 
 Não há limite de tempo. Podes sair e continuar mais tarde.
 """
@@ -38,12 +38,6 @@ answer = 1
 explanation = "Sem cifra, basta tirar o disco e lê-lo noutro computador: a palavra-passe de início de sessão não protege os dados gravados. A RAM ser volátil só protege o que estava em memória."
 
 [[exercises]]
-type = "short"
-prompt = "No inventário do escritório, cada placa de rede está registada pelo seu MAC address, de 48 bits. Quantos bytes são?"
-answers = ["6", "seis", "6 bytes", "seis bytes"]
-explanation = "48 bits a dividir por 8 dá 6 bytes. É por isso que um MAC address se escreve com 6 pares de dígitos hexadecimais."
-
-[[exercises]]
 type = "choice"
 prompt = "O registo do router mostra um dispositivo ligado à rede com o MAC address do portátil do dono. Mas esse portátil está desligado, em casa dele. Qual é a explicação mais provável?"
 options = [
@@ -53,31 +47,19 @@ options = [
   "A RAM do router está avariada",
 ]
 answer = 1
-explanation = "O MAC address pode ser alterado por software. Alguém configurou o seu dispositivo para usar o endereço de um equipamento conhecido da rede. Por isso o MAC address, sozinho, não prova a identidade de uma máquina. O contrário também vale: os telemóveis atuais usam por omissão um MAC address aleatório para cada rede WiFi, e por isso um MAC address desconhecido não é, só por si, sinal de ataque."
-
-[[exercises]]
-type = "truefalse"
-prompt = "A cópia de segurança do escritório ocupa 2 GiB. Cabe numa pen com exatamente 2 GB (2 000 000 000 bytes) livres."
-answer = false
-explanation = "2 GiB são 2 x 1024 x 1024 x 1024 = 2 147 483 648 bytes, mais do que os 2 000 000 000 bytes livres. A diferença entre GiB e GB já vai em cerca de 7%."
-
-[[exercises]]
-type = "short"
-prompt = "Num hexdump queres encontrar o byte que em binário se escreve 1010 1111. Como se escreve em hexadecimal? (dois dígitos)"
-answers = ["af", "0xaf"]
-explanation = "Cada grupo de 4 bits dá um dígito hexadecimal. 1010 vale 10, que é o dígito a. 1111 vale 15, que é o dígito f. O byte é af."
+explanation = "O MAC address pode ser alterado por software: alguém configurou o seu dispositivo para usar o endereço de um equipamento conhecido da rede. Por isso o MAC address, sozinho, não prova a identidade de uma máquina. O contrário também vale: os telemóveis atuais usam por omissão um MAC address aleatório para cada rede WiFi, e um MAC address desconhecido não é, só por si, sinal de ataque."
 
 [[exercises]]
 type = "choice"
-prompt = "O fornecedor do programa de contabilidade publica o hash SHA-256 do instalador. O valor que te enviaram por email tem 62 dígitos hexadecimais. O que concluis?"
+prompt = "O fabricante dos computadores do escritório publicou uma atualização de firmware (UEFI). O dono pergunta se vale a pena instalá-la. O que respondes?"
 options = [
-  "Está certo: o comprimento do hash depende do tamanho do ficheiro",
-  "Está incompleto ou mal copiado: um SHA-256 tem sempre 64 dígitos",
-  "Está certo: num hash os zeros à esquerda não se chegam a escrever",
-  "Está certo: 62 dígitos hexadecimais correspondem a 256 bits",
+  "Não: o firmware só corre depois do sistema operativo, e esse já está atualizado",
+  "Sim: o firmware é o primeiro código a correr, e uma falha nele afeta tudo o que arranca depois",
+  "Não: o firmware fica na RAM e perde-se sempre que o computador se desliga",
+  "Sim: sem a atualização, o MAC address da placa de rede deixa de ser válido",
 ]
 answer = 1
-explanation = "Um SHA-256 tem sempre 256 bits, ou seja, 64 dígitos hexadecimais, seja qual for o tamanho do ficheiro. Com 62 dígitos não dá para comparar nada: pede o valor outra vez."
+explanation = "O firmware corre antes do bootloader e do sistema operativo. Quem o controla, controla tudo o que arranca depois dele, por isso as atualizações de firmware também contam."
 
 [[exercises]]
 type = "order"
@@ -91,6 +73,12 @@ items = [
 explanation = "USB exige contacto físico, o NFC funciona a poucos centímetros, o Bluetooth a cerca de 10 metros e o WiFi a dezenas de metros. Quanto maior o alcance, mais longe pode estar o atacante. São alcances típicos: com uma antena adequada, um atacante consegue mais."
 
 [[exercises]]
+type = "truefalse"
+prompt = "A impressora do escritório tem o Bluetooth ligado, mas ninguém o usa. Desligá-lo reduz a superfície de ataque."
+answer = true
+explanation = "Cada ligação ativa é mais uma entrada possível para quem estiver ao alcance. O que não se usa, desliga-se: uma ligação desligada não pode ser atacada."
+
+[[exercises]]
 type = "choice"
 prompt = "Um funcionário liga o telemóvel a uma porta USB de carregamento num café. No ecrã aparece a pergunta \"Confiar neste computador?\". O que deve fazer?"
 options = [
@@ -100,7 +88,7 @@ options = [
   "Reiniciar o telemóvel com o cabo ligado e aceitar depois",
 ]
 answer = 1
-explanation = "Um carregador simples só fornece energia e não faz o telemóvel perguntar nada. A pergunta mostra que há um computador do outro lado a pedir acesso aos dados. É o cenário de juice jacking: um ataque demonstrado por investigadores e raro na prática. Os telemóveis atuais só carregam e perguntam antes de dar acesso aos dados: recusa e desliga o cabo. Em telemóveis desatualizados já se demonstrou que um carregador malicioso consegue aceitar a pergunta sozinho (ChoiceJacking, investigação da TU Graz apresentada na USENIX Security 2025; a Apple corrigiu a falha no iOS 18.4 e a Google no Android 15, e nos outros fabricantes depende das atualizações de cada um). Por isso mantém o sistema atualizado e prefere a tomada elétrica."
+explanation = "Um carregador simples só fornece energia e não faz o telemóvel perguntar nada. A pergunta mostra que há um computador do outro lado a pedir acesso aos dados: é o cenário de juice jacking, raro na prática. Recusa e desliga o cabo. Em telemóveis desatualizados já se demonstrou em laboratório que um carregador malicioso consegue aceitar a pergunta sozinho (ChoiceJacking, 2025): mantém o sistema atualizado e prefere a tomada elétrica."
 
 [[exercises]]
 type = "choice"
@@ -108,6 +96,12 @@ prompt = "Um visitante quer ligar um aparelho seu ao portátil do dono, que est�
 options = ["HDMI", "Ethernet (RJ45)", "Thunderbolt", "A entrada de auscultadores"]
 answer = 2
 explanation = "O Thunderbolt pode dar aos dispositivos acesso direto à memória (DMA). Os sistemas atuais têm proteções, mas a regra é não ligar dispositivos desconhecidos, e muito menos a um portátil desbloqueado."
+
+[[exercises]]
+type = "truefalse"
+prompt = "O projetor da sala de reuniões liga-se por um cabo USB-C. Como o conector é USB-C, por esse cabo só pode passar vídeo."
+answer = false
+explanation = "USB-C é só a forma do conector. Pelo mesmo cabo podem passar dados USB, energia, vídeo ou Thunderbolt, conforme o equipamento. Não se avalia uma porta pelo aspeto."
 
 [[exercises]]
 type = "choice"
@@ -122,96 +116,91 @@ answer = 1
 explanation = "Um aparelho intercalado no cabo de rede pode estar a copiar o tráfego. Quem decide o que fazer é o responsável: avisa-o sem mexer, para não destruir indícios nem pôr o teu próprio computador em risco."
 
 [[exercises]]
+type = "truefalse"
+prompt = "Os computadores do escritório estão todos ligados por cabo. Por isso, só quem tiver acesso físico aos cabos ou às tomadas consegue escutar o tráfego da rede."
+answer = false
+explanation = "O acesso físico é um caminho, mas não o único. Um computador comprometido que já esteja dentro da rede também pode desviar o tráfego das outras máquinas (vês como no Mundo 3). Uma rede por cabo é mais difícil de escutar do que o WiFi, e não impossível."
+
+[[exercises]]
 type = "code"
 prompt = """
-A lista de MAC addresses do escritório foi escrita à mão por várias pessoas, cada uma à sua maneira. Implementa normalise_mac(text), que recebe um texto e devolve o MAC address num formato único.
+O inventário do escritório tem uma linha por ligação de cada equipamento. Queres separar as ligações que podem ser atacadas à distância (sem fios) das que exigem chegar ao equipamento (com fios).
 
-Um MAC address válido tem exatamente 6 grupos, cada grupo com exatamente 2 dígitos hexadecimais (0 a 9 e a a f, em maiúsculas ou minúsculas). Os grupos vêm separados por ":" ou por "-". Nada pode vir antes nem depois dos seis grupos, nem no meio deles: um espaço ou uma mudança de linha a mais torna o texto inválido.
+Implementa connection_type(name), que recebe o nome de uma ligação e devolve um destes três textos:
 
-Se o texto for válido, devolve-o em minúsculas e com os grupos separados por ":". Se não for válido, devolve um texto vazio ("").
+- "sem fios" para "wifi", "bluetooth", "nfc" e "infravermelhos";
+- "com fios" para "ethernet", "usb", "hdmi", "displayport" e "thunderbolt";
+- "desconhecida" para qualquer outro nome.
 
-Exemplos: normalise_mac("00-1A-2B-3C-4D-5E") devolve "00:1a:2b:3c:4d:5e" e normalise_mac("00:1a:2b") devolve "".
+Exemplos: connection_type("nfc") devolve "sem fios" e connection_type("fax") devolve "desconhecida".
 
-Os testes nunca misturam os dois separadores no mesmo texto.
-
-Precisas só de Python básico: métodos de texto, len, um ciclo for e o operador in.
+Os testes usam sempre minúsculas. Chega o que praticaste no nível 4: if e o operador in.
 """
-function = "normalise_mac"
+function = "connection_type"
 starter = """
-def normalise_mac(text):
-    # text é um texto como "00-1A-2B-3C-4D-5E"
-    # devolve o MAC address em minúsculas e separado por ":",
-    # ou "" se o texto não for um MAC address válido
+def connection_type(name):
+    # name é um texto em minúsculas, por exemplo "wifi" ou "usb"
+    # devolve "sem fios", "com fios" ou "desconhecida"
     pass
 """
 hints = [
-  "Começa por pôr tudo no mesmo formato: os métodos lower e replace dos textos tratam das maiúsculas e do separador.",
-  "O método split(\":\") dá-te a lista dos grupos. Quantos grupos tem de haver? Que tamanho tem cada um?",
-  "Que caracteres pode ter um grupo? Desconfia dos atalhos: int(grupo, 16) também aceita sinais e espaços, que não são dígitos hexadecimais.",
+  "Começa por um só caso: como dirias se name é uma das quatro ligações sem fios? Já o fizeste no nível 4.",
+  "Depois de um if com return, podes escrever outro if para o grupo seguinte.",
+  "Se nenhum dos dois if devolveu nada, o nome não está em nenhuma lista: o último return trata desse caso.",
 ]
-explanation = "Normalizar antes de comparar é uma tarefa de todos os dias em segurança: o mesmo MAC address escrito de três maneiras são três textos diferentes para um programa. Validar a entrada (6 grupos, 2 dígitos hexadecimais cada) evita que lixo entre no teu inventário."
+explanation = "Dois if com o operador in e um return final chegam. Classificar um inventário assim mostra depressa o que se ataca de longe e o que exige presença física. O caso \"desconhecida\" também conta: uma ferramenta de segurança deve dizer que não sabe, em vez de adivinhar."
 
 [[exercises.checks]]
-name = "Já está no formato certo"
-args = ["00:1a:2b:3c:4d:5e"]
-expected = "00:1a:2b:3c:4d:5e"
+name = "WiFi"
+args = ["wifi"]
+expected = "sem fios"
 
 [[exercises.checks]]
-name = "Maiúsculas passam a minúsculas"
-args = ["A4:83:E7:0F:9C:D2"]
-expected = "a4:83:e7:0f:9c:d2"
+name = "Bluetooth"
+args = ["bluetooth"]
+expected = "sem fios"
 
 [[exercises.checks]]
-name = "Separado por hífenes"
-args = ["00-1A-2B-3C-4D-5E"]
-expected = "00:1a:2b:3c:4d:5e"
+name = "NFC"
+args = ["nfc"]
+expected = "sem fios"
 
 [[exercises.checks]]
-name = "Só cinco grupos"
-args = ["00:1a:2b:3c:4d"]
-expected = ""
+name = "Infravermelhos"
+args = ["infravermelhos"]
+expected = "sem fios"
 
 [[exercises.checks]]
-name = "Um dígito que não é hexadecimal"
-args = ["00:1a:2b:3c:4d:5g"]
-expected = ""
+name = "Ethernet"
+args = ["ethernet"]
+expected = "com fios"
 
 [[exercises.checks]]
-name = "Um grupo com um só dígito"
-args = ["0:1a:2b:3c:4d:5e"]
-expected = ""
+name = "USB"
+args = ["usb"]
+expected = "com fios"
 
 [[exercises.checks]]
-name = "Sete grupos"
-args = ["00:1a:2b:3c:4d:5e:6f"]
-expected = ""
+name = "HDMI"
+args = ["hdmi"]
+expected = "com fios"
 
 [[exercises.checks]]
-name = "Um grupo com três dígitos"
-args = ["000:1a:2b:3c:4d:5e"]
-expected = ""
+name = "DisplayPort"
+args = ["displayport"]
+expected = "com fios"
 
 [[exercises.checks]]
-name = "Comprimento total certo, grupos errados"
-args = ["0:01a:2b:3c:4d:5e"]
-expected = ""
+name = "Thunderbolt"
+args = ["thunderbolt"]
+expected = "com fios"
 
 [[exercises.checks]]
-name = "Um sinal não é um dígito hexadecimal"
-args = ["+a:1a:2b:3c:4d:5e"]
-expected = ""
-
-[[exercises.checks]]
-name = "Um espaço dentro de um grupo"
-args = ["00:1a:2b:3c:4d: e"]
-expected = ""
-
-[[exercises.checks]]
-name = "Mudança de linha no fim"
-args = ["00:1a:2b:3c:4d:5e\n"]
-expected = ""
+name = "Um nome que não está no inventário"
+args = ["fax"]
+expected = "desconhecida"
 
 [[exercises.checks]]
 name = "Texto vazio"
 args = [""]
-expected = ""
+expected = "desconhecida"

@@ -1,4 +1,4 @@
-"""Testes de cyberjogo.runner (especificação da fase 2, secção 4 com [v2] e [v3]; COD-01..03).
+"""Testes de cyberjogo.runner (especificação da fase 2, versão 5, secção 4; COD-01..03).
 
 Usam processos reais e pastas temporárias. O módulo é importado em cada teste,
 para a sua falta fazer falhar só estes testes e não a recolha dos restantes.
@@ -10,6 +10,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -38,6 +39,41 @@ def code_exercise(function: str, checks, timeout: float = 10.0, starter: str = "
         checks=tuple(make_check(*c) for c in checks),
         timeout=timeout,
     )
+
+
+# [v5] Prazo de guarda, muito acima de qualquer `timeout + 3` usado nos testes de tempo
+# esgotado: se `run_checks` ignorar o timeout, o teste falha pelo nome em vez de a
+# suite ficar parada para sempre.
+GUARD_DEADLINE = 15.0
+
+
+def run_with_deadline(case: unittest.TestCase, runner, path: Path, exercise: Exercise,
+                      deadline: float = GUARD_DEADLINE):
+    """Corre `runner.run_checks` numa thread daemon e falha se não regressar a tempo.
+
+    Devolve (relatório, segundos gastos). Uma exceção de `run_checks` é levantada aqui.
+    """
+    outcome = {}
+
+    def target() -> None:
+        start = time.monotonic()
+        try:
+            outcome["report"] = runner.run_checks(path, exercise)
+        except BaseException as error:  # devolvida à thread do teste
+            outcome["error"] = error
+        outcome["elapsed"] = time.monotonic() - start
+
+    thread = threading.Thread(target=target, daemon=True)
+    thread.start()
+    thread.join(deadline)
+    if thread.is_alive():
+        case.fail(
+            f"run_checks não regressou em {deadline:g} s com um timeout de "
+            f"{exercise.timeout:g} s: o timeout do exercício foi ignorado"
+        )
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome["report"], outcome["elapsed"]
 
 
 class RunnerCase(unittest.TestCase):
@@ -351,10 +387,8 @@ class TestRunChecksTimeout(RunnerCase):
     TIMEOUT = 1.0
 
     def timed(self, source: str, exercise: Exercise):
-        path = self.player_file(source)
-        start = time.monotonic()
-        report = self.runner.run_checks(path, exercise)
-        return report, time.monotonic() - start
+        # [v5] Com prazo de guarda: se o timeout for ignorado o teste falha, não fica parado.
+        return run_with_deadline(self, self.runner, self.player_file(source), exercise)
 
     def assert_timeout(self, report, elapsed: float) -> None:
         self.assertEqual(report.status, "timeout")
@@ -1070,8 +1104,8 @@ class TestReprLimitV2(RunnerCase):
 class TestReadReportV3(RunnerCase):
     """[v3] `read_report`: o ficheiro de resultado está ao alcance do código do jogador.
 
-    Só se testa o que não depende do formato interno (que é livre): conteúdos que
-    nenhum formato pode aceitar dão sempre um relatório de erro, sem exceção.
+    Conteúdos que nenhum formato pode aceitar dão sempre um relatório de erro, sem
+    exceção. O formato dos checks ([v4]) é testado em TestReadReportContractV4.
     """
 
     MAX_TEXT = 1000
@@ -1292,6 +1326,492 @@ class TestTemporaryFilesV3(RunnerCase):
         second = self.runner.run_checks(path, exercise)
         self.assertEqual(first, second)
         self.assert_nothing_left(path, DOUBLE)
+
+
+# ---------------------------------------------------------------------------
+# [v4] Ronda de correções: relatório mais útil e mais robusto (secção 4)
+# ---------------------------------------------------------------------------
+
+
+def line_pattern(number: int) -> str:
+    """Expressão que encontra `linha N` sem aceitar `linha N0`."""
+    return rf"linha {number}(?!\d)"
+
+
+class TestCheckResultCallV4(RunnerCase):
+    """[v4] `CheckResult.call`: a chamada feita, calculada a partir do conteúdo."""
+
+    def test_cod02_check_result_has_four_fields_in_order(self):
+        import dataclasses
+
+        names = tuple(field.name for field in dataclasses.fields(self.runner.CheckResult))
+        self.assertEqual(names, ("name", "passed", "detail", "call"))
+
+    def test_cod02_check_result_call_defaults_to_empty_text(self):
+        self.assertEqual(self.runner.CheckResult("Teste 1", True, "").call, "")
+
+    def test_cod02_check_result_call_is_the_fourth_positional_field(self):
+        result = self.runner.CheckResult("Teste 1", True, "", "is_even(4)")
+        self.assertEqual(result.call, "is_even(4)")
+
+    def calls(self, source: str, exercise: Exercise) -> list:
+        report = self.run_source(source, exercise)
+        self.assertEqual(len(report.results), len(exercise.checks), report)
+        return [getattr(result, "call", None) for result in report.results]
+
+    def test_cod02_call_of_a_passing_check_with_one_number(self):
+        source = "def is_even(n):\n    return n % 2 == 0\n"
+        exercise = code_exercise("is_even", [("par", (4,), True)])
+        self.assertEqual(self.calls(source, exercise), ["is_even(4)"])
+
+    def test_cod02_call_of_a_failing_check_is_also_given(self):
+        source = "def is_even(n):\n    return False\n"
+        exercise = code_exercise("is_even", [("par", (4,), True), ("ímpar", (7,), False)])
+        report = self.run_source(source, exercise)
+        self.assertEqual(report.status, "failed")
+        self.assertEqual([getattr(r, "call", None) for r in report.results], ["is_even(4)", "is_even(7)"])
+
+    def test_cod02_call_of_a_check_that_raises_is_also_given(self):
+        source = "def is_even(n):\n    return 1 // 0\n"
+        exercise = code_exercise("is_even", [("par", (4,), True)])
+        self.assertEqual(self.calls(source, exercise), ["is_even(4)"])
+
+    def test_cod02_call_shows_the_repr_of_a_text_with_a_leading_space(self):
+        source = "def is_valid_ipv4(text):\n    return False\n"
+        exercise = code_exercise("is_valid_ipv4", [("espaço", (" 1.2.3.4",), False)])
+        self.assertEqual(self.calls(source, exercise), ["is_valid_ipv4(' 1.2.3.4')"])
+
+    def test_cod02_call_without_arguments(self):
+        source = "def f():\n    return 1\n"
+        exercise = code_exercise("f", [("sem argumentos", (), 1)])
+        self.assertEqual(self.calls(source, exercise), ["f()"])
+
+    def test_cod02_call_with_a_list_and_a_text(self):
+        source = "def g(items, text):\n    return len(items)\n"
+        exercise = code_exercise("g", [("lista", ([1, 2], "a"), 2)])
+        self.assertEqual(self.calls(source, exercise), ["g([1, 2], 'a')"])
+
+    def test_cod02_calls_follow_the_order_of_the_checks(self):
+        exercise = code_exercise("double", DOUBLE_CHECKS)
+        self.assertEqual(self.calls(DOUBLE, exercise), ["double(2)", "double(0)", "double(-3)"])
+
+    def test_cod02_long_call_is_cut_to_197_characters_and_dots(self):
+        argument = "x" * 300
+        full = f"f({argument!r})"
+        source = "def f(text):\n    return len(text)\n"
+        exercise = code_exercise("f", [("comprido", (argument,), 300)])
+        (call,) = self.calls(source, exercise)
+        self.assertEqual(call, full[:197] + "...")
+        self.assertEqual(len(call), 200)
+
+    def test_cod02_call_of_exactly_200_characters_is_not_cut(self):
+        argument = "x" * 195
+        full = f"f({argument!r})"
+        self.assertEqual(len(full), 200)
+        source = "def f(text):\n    return len(text)\n"
+        exercise = code_exercise("f", [("no limite", (argument,), 195)])
+        self.assertEqual(self.calls(source, exercise), [full])
+
+    def test_cod02_call_of_201_characters_is_cut(self):
+        argument = "x" * 196
+        full = f"f({argument!r})"
+        source = "def f(text):\n    return len(text)\n"
+        exercise = code_exercise("f", [("acima do limite", (argument,), 196)])
+        self.assertEqual(self.calls(source, exercise), [full[:197] + "..."])
+
+
+class TestExceptionLineV4(RunnerCase):
+    """[v4] As exceções trazem o número da linha no ficheiro do jogador."""
+
+    def failed_detail(self, source: str, args: tuple = (1,)) -> str:
+        report = self.run_source(source, code_exercise("f", [("a", args, 1)]))
+        self.assertEqual(report.status, "failed", report)
+        self.assertEqual(len(report.results), 1)
+        self.assertIs(report.results[0].passed, False)
+        return report.results[0].detail
+
+    def error_message(self, source: str) -> str:
+        report = self.run_source(source, code_exercise("f", [("a", (1,), 1)]))
+        self.assert_error_report(report)
+        return report.message
+
+    # Exceção num check
+
+    def test_cod02_division_by_zero_on_line_three(self):
+        detail = self.failed_detail("def f(n):\n    x = n\n    return 1 // 0\n")
+        self.assertIn("ZeroDivisionError", detail)
+        self.assertRegex(detail, line_pattern(3))
+
+    def test_cod02_line_follows_where_the_exception_is_raised(self):
+        detail = self.failed_detail("def f(n):\n    x = n\n\n\n    return 1 // 0\n")
+        self.assertIn("ZeroDivisionError", detail)
+        self.assertRegex(detail, line_pattern(5))
+        self.assertNotRegex(detail, line_pattern(3))
+
+    def test_cod02_helper_function_gives_the_deepest_line_of_the_player_file(self):
+        source = "def helper(n):\n    raise ValueError('mau')\n\ndef f(n):\n    return helper(n)\n"
+        detail = self.failed_detail(source)
+        self.assertIn("ValueError", detail)
+        self.assertRegex(detail, line_pattern(2))
+        self.assertNotRegex(detail, line_pattern(5))
+
+    def test_cod02_exception_raised_inside_the_standard_library_gives_the_player_line(self):
+        source = "def f(n):\n    a = 1\n    b = 2\n    return int('x')\n"
+        detail = self.failed_detail(source)
+        self.assertIn("ValueError", detail)
+        self.assertRegex(detail, line_pattern(4))
+
+    def test_cod02_wrong_number_of_parameters_has_no_line(self):
+        detail = self.failed_detail("def f():\n    return 1\n")
+        self.assertIn("TypeError", detail)
+        self.assertNotIn("linha", detail)
+
+    def test_cod02_wrong_value_has_no_line(self):
+        detail = self.failed_detail("def f(n):\n    return 2\n")
+        self.assertNotIn("linha", detail)
+
+    def test_cod02_each_failing_check_has_its_own_line(self):
+        source = (
+            "def f(n):\n"
+            "    if n == 1:\n"
+            "        raise KeyError('um')\n"
+            "    if n == 2:\n"
+            "        raise IndexError('dois')\n"
+            "    return n\n"
+        )
+        exercise = code_exercise("f", [("um", (1,), 1), ("dois", (2,), 2), ("três", (3,), 3)])
+        report = self.run_source(source, exercise)
+        self.assertEqual(report.status, "failed")
+        self.assertEqual([r.passed for r in report.results], [False, False, True])
+        self.assertRegex(report.results[0].detail, line_pattern(3))
+        self.assertRegex(report.results[1].detail, line_pattern(5))
+        self.assertEqual(report.results[2].detail, "")
+
+    # Erro ao importar
+
+    def test_cod02_syntax_error_message_has_the_line_of_the_error(self):
+        message = self.error_message("x = 1\ny = 2\ndef f(:\n    pass\n")
+        self.assertIn("SyntaxError", message)
+        self.assertRegex(message, line_pattern(3))
+
+    def test_cod02_syntax_error_on_the_first_line(self):
+        message = self.error_message("def f(:\n    pass\n")
+        self.assertRegex(message, line_pattern(1))
+
+    def test_cod02_indentation_error_message_has_the_line_of_the_error(self):
+        message = self.error_message("def f(n):\n    a = 1\n  return a\n")
+        self.assertIn("IndentationError", message)
+        self.assertRegex(message, line_pattern(3))
+
+    def test_cod02_exception_at_top_level_has_the_line(self):
+        message = self.error_message("def f(n):\n    return n\n\nvalue = 1 // 0\n")
+        self.assertIn("ZeroDivisionError", message)
+        self.assertRegex(message, line_pattern(4))
+
+    def test_cod02_exception_at_top_level_through_a_helper_gives_the_deepest_line(self):
+        source = "def setup():\n    raise RuntimeError('mau')\n\ndef f(n):\n    return n\n\nsetup()\n"
+        message = self.error_message(source)
+        self.assertIn("RuntimeError", message)
+        self.assertRegex(message, line_pattern(2))
+        self.assertNotRegex(message, line_pattern(7))
+
+    def test_cod02_sys_exit_at_top_level_has_the_line(self):
+        message = self.error_message("import sys\n\nsys.exit(1)\n\ndef f(n):\n    return n\n")
+        self.assertIn("SystemExit", message)
+        self.assertRegex(message, line_pattern(3))
+
+    def test_cod02_sys_exit_zero_at_top_level_has_the_line(self):
+        message = self.error_message("import sys\ndef f(n):\n    return n\n\n\nsys.exit(0)\n")
+        self.assertIn("SystemExit", message)
+        self.assertRegex(message, line_pattern(6))
+
+
+class TestReadReportContractV4(RunnerCase):
+    """[v4] O formato do ficheiro de resultado dos checks passa a ser contrato."""
+
+    CHECKS = [("primeiro", ("x",), "abc"), ("segundo", ("y",), "def")]
+    PASSED = {"passed": True}
+    WRONG = {"passed": False, "expected": "'def'", "got": "'xyz'"}
+
+    def exercise(self) -> Exercise:
+        return code_exercise("shout", self.CHECKS)
+
+    def read_text(self, text: str):
+        if not hasattr(self.runner, "read_report"):
+            self.fail("cyberjogo.runner não tem read_report")
+        path = self.root / "resultado.json"
+        path.write_bytes(text.encode("utf-8"))
+        return self.runner.read_report(path, self.exercise())
+
+    def read_results(self, results):
+        return self.read_text(json.dumps({"kind": "checks", "results": results}))
+
+    def assert_unusable(self, report) -> None:
+        self.assertIsInstance(report, self.runner.RunReport)
+        self.assert_error_report(report)
+        self.assertIsInstance(report.message, str)
+        self.assertTrue(report.message.strip())
+
+    def exception_detail(self, line) -> str:
+        failed = {"passed": False, "exception": "ZeroDivisionError", "text": "division by zero", "line": line}
+        report = self.read_results([self.PASSED, failed])
+        self.assertEqual(report.status, "failed", report)
+        self.assertEqual(len(report.results), 2)
+        return report.results[1].detail
+
+    # Número certo de resultados
+
+    def test_cod02_all_passed_gives_a_passed_report(self):
+        report = self.read_results([self.PASSED, self.PASSED])
+        self.assertEqual(report.status, "passed")
+        self.assertIs(report.passed, True)
+        self.assertEqual(report.message, "")
+        self.assertEqual([r.passed for r in report.results], [True, True])
+        self.assertEqual([r.detail for r in report.results], ["", ""])
+
+    def test_cod02_names_come_from_the_content(self):
+        report = self.read_results([self.PASSED, self.PASSED])
+        self.assertEqual([r.name for r in report.results], ["primeiro", "segundo"])
+
+    def test_cod02_calls_come_from_the_content(self):
+        report = self.read_results([self.PASSED, self.WRONG])
+        self.assertEqual([getattr(r, "call", None) for r in report.results], ["shout('x')", "shout('y')"])
+
+    def test_cod02_names_and_calls_in_the_file_are_ignored(self):
+        forged = {"passed": True, "name": "forjado", "call": "outra()"}
+        report = self.read_results([forged, forged])
+        self.assertEqual(report.status, "passed")
+        self.assertEqual([r.name for r in report.results], ["primeiro", "segundo"])
+        self.assertEqual([getattr(r, "call", None) for r in report.results], ["shout('x')", "shout('y')"])
+
+    def test_cod02_one_wrong_value_gives_a_failed_report(self):
+        report = self.read_results([self.PASSED, self.WRONG])
+        self.assertEqual(report.status, "failed")
+        self.assertIs(report.passed, False)
+        self.assertEqual(report.message, "")
+        self.assertEqual([r.passed for r in report.results], [True, False])
+
+    def test_cod02_wrong_value_detail_has_expected_and_obtained(self):
+        report = self.read_results([self.PASSED, self.WRONG])
+        self.assertEqual(report.results[0].detail, "")
+        self.assertIn("'def'", report.results[1].detail)
+        self.assertIn("'xyz'", report.results[1].detail)
+
+    def test_cod02_first_check_failing_is_reported_in_the_first_position(self):
+        wrong = {"passed": False, "expected": "'abc'", "got": "'zzz'"}
+        report = self.read_results([wrong, self.PASSED])
+        self.assertEqual(report.status, "failed")
+        self.assertEqual([r.passed for r in report.results], [False, True])
+        self.assertIn("'zzz'", report.results[0].detail)
+
+    def test_cod02_exception_detail_has_the_class_name_and_the_line(self):
+        detail = self.exception_detail(3)
+        self.assertIn("ZeroDivisionError", detail)
+        self.assertRegex(detail, line_pattern(3))
+
+    def test_cod02_exception_line_is_the_one_in_the_file(self):
+        self.assertRegex(self.exception_detail(41), line_pattern(41))
+
+    def test_cod02_exception_with_null_line_has_no_line_in_the_detail(self):
+        detail = self.exception_detail(None)
+        self.assertIn("ZeroDivisionError", detail)
+        self.assertNotIn("linha", detail)
+
+    def test_cod02_line_values_that_are_not_a_positive_int_are_ignored(self):
+        for line in (True, False, "3", "três", 0, -2, 2.5, [3], {"n": 3}):
+            with self.subTest(line=line):
+                detail = self.exception_detail(line)
+                self.assertIn("ZeroDivisionError", detail)
+                self.assertNotIn("linha", detail)
+
+    def test_cod02_exception_without_the_line_key_has_no_line_in_the_detail(self):
+        failed = {"passed": False, "exception": "KeyError", "text": "'a'"}
+        report = self.read_results([failed, self.PASSED])
+        self.assertEqual(report.status, "failed")
+        self.assertIn("KeyError", report.results[0].detail)
+        self.assertNotIn("linha", report.results[0].detail)
+
+    def test_cod02_extra_keys_are_ignored(self):
+        text = json.dumps({
+            "kind": "checks",
+            "results": [{"passed": True, "sobra": [1, 2]}, {"passed": True, "outra": None}],
+            "mais": {"a": 1},
+        })
+        report = self.read_text(text)
+        self.assertEqual(report.status, "passed")
+        self.assertEqual(len(report.results), 2)
+
+    def test_cod02_non_ascii_texts_in_the_file_do_not_break_the_report(self):
+        failed = {"passed": False, "exception": "ValueError", "text": "não é um número: ação", "line": 2}
+        text = json.dumps({"kind": "checks", "results": [failed, self.PASSED]}, ensure_ascii=False)
+        report = self.read_text(text)
+        self.assertEqual(report.status, "failed")
+        self.assertIn("ValueError", report.results[0].detail)
+
+    # Número errado de resultados
+
+    def test_cod02_fewer_results_than_checks_is_an_error_report(self):
+        for results in ([], [self.PASSED], [self.WRONG]):
+            with self.subTest(results=results):
+                self.assert_unusable(self.read_results(results))
+
+    def test_cod02_more_results_than_checks_is_an_error_report(self):
+        for results in ([self.PASSED] * 3, [self.PASSED, self.WRONG, self.PASSED], [self.PASSED] * 20):
+            with self.subTest(count=len(results)):
+                self.assert_unusable(self.read_results(results))
+
+    def test_cod02_element_without_a_bool_passed_is_an_error_report(self):
+        bad_elements = (
+            {}, {"passed": 1}, {"passed": 0}, {"passed": "true"}, {"passed": None},
+            {"expected": "'abc'", "got": "'x'"}, None, "passed", True, [True], 1,
+        )
+        for bad in bad_elements:
+            for results in ([self.PASSED, bad], [bad, self.PASSED]):
+                with self.subTest(results=results):
+                    self.assert_unusable(self.read_results(results))
+
+    def test_cod02_results_that_is_not_a_list_is_an_error_report(self):
+        for results in (None, {"0": self.PASSED, "1": self.PASSED}, "passed", 2, True):
+            with self.subTest(results=results):
+                self.assert_unusable(self.read_results(results))
+
+    def test_cod02_result_file_is_left_untouched(self):
+        text = json.dumps({"kind": "checks", "results": [self.PASSED, self.PASSED]})
+        self.read_text(text)
+        path = self.root / "resultado.json"
+        self.assertEqual(path.read_bytes(), text.encode("utf-8"))
+        self.assertEqual([entry.name for entry in self.root.iterdir()], ["resultado.json"])
+
+
+class TestEnvironmentFailureV4(RunnerCase):
+    """[v4] `run_checks` nunca levanta `OSError` quando o ambiente falha."""
+
+    def run_without_temp_folder(self, source: str, exercise: Exercise):
+        path = self.player_file(source)
+        missing = self.root / "nao-existe" / "tmp"
+        # mock.patch repõe tempfile.tempdir no fim, mesmo que o teste falhe.
+        with mock.patch.object(tempfile, "tempdir", str(missing)):
+            report = self.runner.run_checks(path, exercise)
+        return path, report
+
+    def test_cod02_missing_temp_folder_gives_an_error_report_without_raising(self):
+        _path, report = self.run_without_temp_folder(DOUBLE, code_exercise("double", DOUBLE_CHECKS))
+        self.assertIsInstance(report, self.runner.RunReport)
+        self.assert_error_report(report)
+        self.assertIsInstance(report.message, str)
+        self.assertTrue(report.message.strip())
+        self.assertLessEqual(len(report.message), 1000)
+
+    def test_cod02_missing_temp_folder_leaves_the_player_file_untouched(self):
+        path, _report = self.run_without_temp_folder(DOUBLE, code_exercise("double", DOUBLE_CHECKS))
+        self.assertEqual(path.read_bytes(), DOUBLE.encode("utf-8"))
+        self.assertEqual([entry.name for entry in path.parent.iterdir()], [path.name])
+
+    def test_cod02_missing_temp_folder_with_failing_code_is_still_an_error_report(self):
+        source = "def double(n):\n    return 0\n"
+        _path, report = self.run_without_temp_folder(source, code_exercise("double", DOUBLE_CHECKS))
+        self.assert_error_report(report)
+
+    def test_cod02_tempdir_is_restored_and_the_next_run_works(self):
+        before = tempfile.tempdir
+        self.run_without_temp_folder(DOUBLE, code_exercise("double", DOUBLE_CHECKS))
+        self.assertEqual(tempfile.tempdir, before)
+        report = self.run_source(DOUBLE, code_exercise("double", DOUBLE_CHECKS))
+        self.assertEqual(report.status, "passed")
+
+
+class TestTimeoutGuardV5(RunnerCase):
+    """[v5] Uma regressão que ignore o timeout falha pelo nome em vez de parar a suite."""
+
+    TIMEOUT = 1.0
+
+    def test_cod03_infinite_loop_returns_before_the_guard_deadline(self):
+        source = "def spin(n):\n    while True:\n        pass\n"
+        exercise = code_exercise("spin", [("a", (1,), 1)], timeout=self.TIMEOUT)
+        report, elapsed = run_with_deadline(self, self.runner, self.player_file(source), exercise)
+        self.assertEqual(report.status, "timeout")
+        self.assertEqual(report.results, ())
+        self.assertLess(elapsed, self.TIMEOUT + 3)
+
+    def test_cod03_infinite_loop_at_import_returns_before_the_guard_deadline(self):
+        source = "while True:\n    pass\n\ndef spin(n):\n    return n\n"
+        exercise = code_exercise("spin", [("a", (1,), 1)], timeout=self.TIMEOUT)
+        report, elapsed = run_with_deadline(self, self.runner, self.player_file(source), exercise)
+        self.assertEqual(report.status, "timeout")
+        self.assertLess(elapsed, self.TIMEOUT + 3)
+
+
+class TestPlayerModuleNameV5(RunnerCase):
+    """[v5] O ficheiro do jogador corre com `__name__ == "jogador"`."""
+
+    def run_double(self, source: str, timeout: float = 10.0):
+        exercise = code_exercise("double", DOUBLE_CHECKS, timeout=timeout)
+        report, _elapsed = run_with_deadline(self, self.runner, self.player_file(source), exercise, 30.0)
+        return report
+
+    def assert_all_passed(self, report) -> None:
+        self.assertEqual(report.status, "passed", report)
+        self.assertEqual([r.passed for r in report.results], [True, True, True])
+
+    def test_cod02_function_returning_dunder_name_gives_jogador(self):
+        source = "def who():\n    return __name__\n"
+        report = self.run_source(source, code_exercise("who", [("nome", (), "jogador")]))
+        self.assertEqual(report.status, "passed", report)
+
+    def test_cod02_dunder_name_read_at_import_is_jogador(self):
+        source = "NAME = __name__\n\ndef who():\n    return NAME\n"
+        report = self.run_source(source, code_exercise("who", [("nome", (), "jogador")]))
+        self.assertEqual(report.status, "passed", report)
+
+    def test_cod02_dunder_name_is_not_main(self):
+        # O mesmo facto visto pelo lado contrário: quem espera "__main__" falha,
+        # e o relatório mostra o nome verdadeiro.
+        source = "def who():\n    return __name__\n"
+        report = self.run_source(source, code_exercise("who", [("nome", (), "__main__")]))
+        self.assertEqual(report.status, "failed", report)
+        self.assertIn(repr("jogador"), report.results[0].detail)
+
+    def test_cod02_main_block_that_exits_does_not_run(self):
+        source = DOUBLE + '\nif __name__ == "__main__":\n    raise SystemExit(3)\n'
+        self.assert_all_passed(self.run_double(source))
+
+    def test_cod02_main_block_with_sys_exit_does_not_run(self):
+        source = "import sys\n\n" + DOUBLE + '\nif __name__ == "__main__":\n    sys.exit(0)\n'
+        self.assert_all_passed(self.run_double(source))
+
+    def test_cod02_main_block_with_input_does_not_run(self):
+        source = DOUBLE + '\nif __name__ == "__main__":\n    print(double(int(input("Número: "))))\n'
+        self.assert_all_passed(self.run_double(source))
+
+    def test_cod02_main_block_with_print_does_not_spoil_the_result(self):
+        source = DOUBLE + '\nif __name__ == "__main__":\n    print(double(21))\n'
+        self.assert_all_passed(self.run_double(source))
+
+    def test_cod02_main_block_that_replaces_the_function_does_not_run(self):
+        source = DOUBLE + '\nif __name__ == "__main__":\n    double = lambda n: "estragado"\n'
+        self.assert_all_passed(self.run_double(source))
+
+    def test_cod03_main_block_with_an_infinite_loop_is_not_a_timeout(self):
+        source = DOUBLE + '\nif __name__ == "__main__":\n    while True:\n        pass\n'
+        self.assert_all_passed(self.run_double(source, timeout=2.0))
+
+    def test_cod02_code_outside_the_main_block_still_runs(self):
+        # Controlo: só o bloco `__main__` fica de fora; o resto do topo do ficheiro corre.
+        source = (
+            "FACTOR = 2\n\n"
+            "def double(n):\n    return n * FACTOR\n\n"
+            'if __name__ != "__main__":\n    FACTOR = 3\n'
+        )
+        report = self.run_double(source)
+        self.assertEqual(report.status, "failed", report)
+        self.assertIn(repr(6), report.results[0].detail)
+
+    def test_cod02_system_exit_outside_the_main_block_is_still_an_error(self):
+        # Controlo: a regra [v2] do sys.exit no topo do ficheiro não mudou.
+        source = DOUBLE + '\nif __name__ == "jogador":\n    raise SystemExit(3)\n'
+        report = self.run_double(source)
+        self.assert_error_report(report)
+        self.assertIn("SystemExit", report.message)
 
 
 class TestEditorCommand(unittest.TestCase):

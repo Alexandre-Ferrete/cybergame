@@ -317,6 +317,12 @@ def load_levels(root: Path) -> list[Level]:
                 data = tomllib.load(handle)
         except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
             raise ContentError(f"{path}: TOML inválido ({exc})") from exc
+        except OSError as exc:
+            # Uma pasta chamada "x.toml", falta de permissão de leitura, etc.
+            reason = exc.strerror or type(exc).__name__
+            raise ContentError(
+                f"{path}: não foi possível ler o ficheiro ({reason})"
+            ) from exc
         loaded.append((path, parse_level(data, str(path))))
 
     loaded.sort(key=lambda pair: pair[1].number)

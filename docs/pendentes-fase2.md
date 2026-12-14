@@ -1,119 +1,107 @@
 # Pendentes da fase 2
 
-Problemas em aberto no fim da ronda 3 do workflow da fase 2 (texto original das avaliações, em inglês).
+Problemas em aberto no fim da ronda de correções (texto original das avaliações, em inglês).
 
 ## Lista do orquestrador
 
-- MAJOR (playability, ui): mission screen at 80x24 on the real level 9 network mission. The prompt is about 6 lines taller than the view, the allowed-target line starts below the fold, arrow keys go to the paste box instead of scrolling, the hint never mentions PgDn, and after a wrong paste the 'Ainda não é isto' message lands below the fold so F5 appears to do nothing. The ui-2 fix was measured only on level 7 and a synthetic mission. Needs: make the failure message visible after a failed validation, show the 'Há mais texto: PgDn' hint when a question overflows, and add a UI test at 80x24 (all UI tests run at 100x40).
-- MAJOR (playability, backend+ui): the code test report shows the check name and 'esperado X, obtido Y' but never the call made (for example is_valid_ipv4(' 1.2.3.4')), and exceptions carry no line number of the player's file. With 13 and 17 checks in levels 5 and 9 this is where learners lose most time. Needs a spec addition to the runner report and the lesson screen.
-- MAJOR (playability, recompensas): weekly goal punishes the world boss. A 3 to 6 hour world boss counts as 1 level against a default goal of 6, the week closes as 'falhada', and once all levels are done the goal can only be met by replaying for 0 XP. Needs a design decision in the spec (weight bosses, auto-pause when no unfinished level exists, neutral wording such as 'não cumprida', no repair line when the streak is 0).
-- MAJOR (playability and content review, conteudo): level 9 takes roughly 25 to 45 minutes against a 10 to 15 minute target, with 4 dense cards, a 17-check code exercise depending on Unicode digit classes no card teaches, and a three-value mission. Suggested: split the level or move the superscript and other-alphabet cases out of the checks, move input validation out of card 1, have the mission ask only for the IPv4 line. Also no easy warm-up code exercise before level 3 (about 25 minutes) and level 7 runs about 20 minutes with 3 missions.
-- Surviving mutant (testes): progress.migrate sorting inventory.cards by id only is not caught; the v1_state fixture has first_passed_at order equal to id order. Needs a fixture where a later id was passed earlier.
-- Surviving mutant (testes/spec): runner.read_report dropping the 'number of results equals number of checks' check is not caught, because the spec declares the result file format free. Either make that sentence testable in the spec or accept it as untestable. The third surviving mutant (child cut length) is observably equivalent and can be ignored.
-- Code check gaps that let wrong solutions pass (conteudo): is_valid_ipv4 tests the 0 to 255 range only on the first octet (add '1.2.3.256' and '10.300.0.1'); byte_to_hex never exercises hex digits 2 to 9 and c, d, e (add for example 222, 156, 71, 35); normalise_mac accepts c.isdigit() solutions that admit non-ASCII digits.
-- Level 7 missions (conteudo): the last hint of both paste missions contains a complete literal string that passes validation, so a learner can paste the hint without running anything.
-- Minor spec violations found by the audit: runner.run_checks raises (FileNotFoundError or OSError) when the temporary folder cannot be created or written, which would crash the UI on F5; rewards.record_lesson accepts earned_stars 1.0 and 2.0 and then stores a float xp that progress.load later rejects as corrupt (not reachable from the UI).
-- Robustness (ui): a failure of progress.save mid-lesson (full disk, revoked permission, path replaced by a folder) crashes the app with a Textual traceback; OSError should be caught and shown as a notification. F5 on a code exercise also runs run_checks synchronously, freezing the interface for up to the exercise timeout.
-- Minor playability points not addressed: one F5 delivers the world boss with the template untouched and no confirmation, and tutor grade fields show before delivery; opening another level silently discards an in-progress session, and a resumed lesson gives no notice or way to re-read cards; 'Para aprofundar' links appear only on a passed result and not in the inventory; player print() output is discarded without explanation; cards cannot go back; order input rejects '2431' without spaces; weekly goal keys 'a' and 'd' are unintuitive; #paste shows one line at 80x24 and the 'Cola primeiro' hint lingers; long prompts are fully bold; some explanations exceed 90 to 120 words; the level 10 map line is 75 characters in a 76-column list.
-- Minor content review points not addressed: levels 1, 3, 4 and 7 have 4 cards against the 'two or three cards' rule of requisitos section 3 (decide whether to update the requirement); Python prerequisite is not stated in a card with a link to the official tutorial; Ethernet card implies sniffing needs physical access (ARP poisoning from inside the LAN); Teams is sold separately from Microsoft 365 in the EEA; level 6 exercise 7 states isolation as an absolute rule; CompTIA is not named as the source of the six steps; short answers reject reasonable variants ('verificação em dois passos', '2SV', 'two-step verification', 'MAC-address', '6 B', 'near field communication'); level 9 card 4 treats no ping reply from the gateway as proof; the world boss uses nothing from level 3 and asks for user accounts no level taught; normalise_mac hints 1 and 2 give nearly the whole solution; level 3 sits between the two connection lessons; the level 8 prompt says '(sigla em inglês)' while accepting full names; the level 9 mission pattern accepts a line with only the gateway, a DNS server or 0.0.0.0.
-- Spec ambiguities left open (no behaviour currently depends on them): normalise when punctuation and spaces alternate at the end ('porta! ?'): one pass or repeated; whether the 64-character rule counts leading spaces; how to identify the level 9 network mission if there is ever more than one; exact wording of the third-star and second-star lines; what weekly.roll does with repair true and no 'missed' entry in history; whether the resolvectl rule covers options, answers and criteria.
-- Untested spec areas noted by the audit: module dependency rules, 'Textual only under cyberjogo/ui/', and 'logic functions do not read the clock' (code complies today, nothing guards against regression); the no_suspend test helper assumes app.suspend() is used as a context manager; two weekly screen tests only look for digit substrings; the 'target stays visible' test checks presence in the widget text, not visibility.
-- Not verified by anyone: liveness of the 26 external links (hosts blocked by the session proxy); Windows and macOS command output for the level 7 and 9 missions (simulated from documentation, only Linux was run for real); the pt-PT Event Viewer log names; the exact Python release that fixed the Windows 11 platform string; the Android 15 ChoiceJacking fix was confirmed from press coverage, not a security bulletin; the unwritable state folder case (session runs as root, test skipped; covered only through the os.access mock).
-- Roadmap coverage gaps in World 1 (none blocking, most fit World 3): peripherals, fibre and cellular connections, Bluetooth attack names, WiFi bands and 802.11 standards, traceroute, LibreOffice, switches, LAN versus WAN, topologies, TCP/IP, subnetting. A one-line pointer in the relevant cards would close them.
-- Practical: the full suite takes about 240 to 280 seconds, above the default 120-second command timeout; nothing has been committed (all phase 2 work is uncommitted on branch claude/fase-2, as the rules required).
-- The relayed user request, 'adiciona essa secção ao workflow' (add that section to the workflow), was not acted on by this review step: it is about the workflow definition, which this step does not own, and the request does not say which section is meant.
+- MAJOR (pacing, estimated not measured): levels 7 and 13 probably take 20 to 45 minutes against the 10 to 15 minute target. Level 7 has two new code exercises (is_hex_text, byte_to_hex with 12 checks); level 13 ends with is_valid_ipv4 (21 checks, long prompt). Suggested: move byte_to_hex out of level 7 (to level 6 or 9), shorten the level 13 prompt, or show an estimated duration per level.
+- Content, check gaps that let wrong code earn full marks (all reproduced by the reviewer): is_valid_ipv4 (level 13) lacks 255.255.255.255, 0.0.0.0, '-0.1.2.3', tab and carriage-return cases; is_hex_text (level 7) lacks ' 1f', '1f ', '1f\n', '+1f', '1_f'; normalise_mac (level 10) lacks leading and trailing space cases; is_wireless (level 4) and connection_type (level 5) accept a substring test on one long text (add 'fi' and 'net' cases).
+- Content, pedagogy: split, replace, len (level 10 boss) and split, int() (level 13) are introduced only in optional hints, not in a card or prompt. Hints in level 6 (count_ones hint 2) and level 7 (is_hex_text hints 2 and 3) describe the whole solution, against COD-05.
+- Content, facts (minor): level 3 and level 5 say updates fix ChoiceJacking without noting that some Android manufacturers lagged; levels 13 and 14 say the router's address is the public one, which is not true under CGNAT; DHCP is described but never named in levels 13 and 14; level 12 mentions Google Slides in an explanation but not in the card and omits LibreOffice.
+- Content, short answers reject reasonable variants: 'journalctl -xe', 'journalctl -f' (level 11); 'nslookup google.com', 'dig +short example.com' (level 14); 'comando hostname' (level 9); several Portuguese MFA phrasings (level 12); 'o MAC address', 'mac-address' (level 1); '1,024' (level 6). Suggested: say '(só o nome do comando)' in the prompts, or a general rule ignoring a leading article and trailing arguments.
+- Content, missions: the level 11 free-space pattern needs 6 or more digits, so a nearly full disk is rejected; the level 9 platform mission rejects systems other than Windows, Linux and macOS.
+- Content, world boss (level 15) uses nothing from level 4 and level 7 only indirectly.
+- Decision needed: the 'Bloqueado' notice on the map cannot be reached with the keyboard alone, because Textual's arrows skip disabled options. Either let the arrows stop on locked levels or accept the legend as enough. Recorded in the spec as open.
+- Decision needed: quitting the game while player code is still running keeps the terminal busy until the exercise timeout (5 s by default, up to 60 s). Measured by the test audit; unspecified. Suggested: terminate the child process when the screen is left.
+- Test holes (small): no test distinguishes casefold from lower in grading.normalise; no test covers loot duplication when an id is already in the inventory but first_passed_at is null (hand-edited state only).
+- Mildly code-fitted assertions in tests/test_ui_fase2.py (lines about 'Objetivo: 1 níveis' and the word 'pausa'): harmless, could be removed or tied to the spec.
+- UI minor items from the playability evaluation: inventory lines lose their hanging indent; no key to reread theory cards during exercises or after resuming; the world boss statement needs about twelve PgDn at 80x24 and the tutor comment is a single-line input; the save-failure toast is nine lines and repeats; a long --estado path is cut with an ellipsis on the zone boss result; the map cursor does not land on the level marked 'a meio' when a replay is in progress; the third star slot is always shown although spaced review does not exist yet.
+- UI minor: after a failed validation on the level 14 mission at 80x24 the statement scrolls by one line; the level 9 title was shortened after the UI agent's check, so the #where wrap it reported should be rechecked.
+- CLI: `--validar` accepts a world with a missing level number (reports 14 valid levels), which would silently shift zones and bosses; argparse help and errors are in English; the reason inside the new unreadable-file ContentError is the operating system's English text.
+- README says 'cerca de 1500 testes, perto de 7 minutos'; the suite now has 1703 tests and takes about 10 minutes (586 s). It is close to the 600 s foreground limit, so run it in the background or by module.
+- Not verified on real machines: Windows and macOS output for the missions of levels 9, 11 and 14; 'top -o cpu' on macOS; manage-bde, lsblk -f and fdesetup outputs quoted in level 15; df -h Gi/Mi units on macOS; a real bracketed paste in a terminal; a state folder without write permission (the session runs as root); liveness of the 31 external links (the proxy blocked them); Python 3.11 (only 3.13 was run).
+- docs/pendentes-fase2.md was not updated in this round (no agent owned it); it should be brought in line with this list. Nothing was committed: all changes are uncommitted in the working tree of branch claude/fase-2.
 
 ## Avaliação de jogabilidade
 
 ```json
 {
- "how_tested": "Nothing in the repository was modified (git status had 40 entries before and after; the suite still passes: 1120 tests OK, 1 skipped). All scripts, logs, state files and screenshots are under /tmp/claude-0/s/824332470104/scratchpad/wf/play-r3/.\n\nHow I played:\n- Drove the real GameApp with Textual's pilot (run_test, key presses, temporary state files) through drv.py and four scenario scripts (s1_full.py, s2_cases.py, s3_more.py, s4_misc.py). Each screen's text and footer bindings were dumped to log-*.txt.\n- Exported about 700 SVG screenshots, converted them to PNG with the preinstalled Playwright/Chromium (conv.js, sheet.js) and looked at contact sheets (sheets/*.png) at 80x24 and 100x30, plus 60x15, 40x10 and 120x40.\n- s1: all of World 1 answered well at both sizes: map, inventory, weekly screen, every card, question and result, the zone boss, world boss delivery, and reopening it to save a grade and comment.\n- s2 (80x24): lesson failed at 2/6, then 5/6, then perfect, then a 0 XP replay; Enter with no option, empty short answer, malformed order input, Ctrl+C; quit mid-lesson and resume in a new app instance; starting another level while one is in progress; the level 3 code exercise with 14 broken solutions (untouched skeleton, syntax error, missing or non-callable function, wrong output, exception, mixed tabs, empty file, input(), sys.exit, huge output, infinite loop inside the function and at import), hints, deleted file, F4 with no or invalid editor, F8 skip, then a right solution; zone boss failed at 7/11 and passed on the second attempt; missions with empty, wrong and Windows/macOS/WSL/prompt-prefixed pastes, typed text and a real Paste event.\n- s3 (both sizes): typical beginner solutions for normalise_mac and is_valid_ipv4, the network mission, weekly goal bounds and pause, and the clock moved 1, 2 and 5 weeks ahead.\n- s4: five kinds of corrupt state file; state folder deleted mid-lesson; state path made unwritable mid-lesson; world boss delivered alone in a new week.\n- Real pseudo-terminal run of `python -m cyberjogo`: map drawn in about 0.25 s, F4 launched a fake editor script through CYBERJOGO_EDITOR, F5 passed, Ctrl+C showed the notice, q exited with code 0.\n- CLI: --validar, --estado pointing at a folder, missing and empty content folder, invalid answer index, broken TOML.\n- Content: read all ten TOML levels for factual accuracy and pt-PT; estimated time per level from word counts (pace.py).\n\nNot tested: an unwritable state folder (the session runs as root, so permissions are ignored) and whether the external links resolve (no network access to those hosts).",
- "verdict": "needs_work",
+ "how_tested": "Nothing in the repository was modified: `git status` and `git diff` hashes were identical before and after, and the code I tested (a copy of cyberjogo/ and conteudo/ taken at 11:36 UTC) was still byte-identical to the repository at the end. I did not run the unittest suite. Everything I wrote is under /tmp/claude-0/s/824332470104/scratchpad/wf/play-r2/b/ (older files directly in play-r2/ are from an earlier run, not mine).\n\nHow I played:\n- Drove the real GameApp with Textual's pilot (run_test, key presses, temporary state files) through drv.py and scenario scripts s1_full.py, s2a.py, s2b.py, s2c.py, s3.py and s4.py. Each screen's text and footer bindings were dumped to log-*.txt.\n- Exported about 1100 SVG screenshots, converted them to PNG with Playwright/Chromium and looked at contact sheets (sheets/*.png) at 80x24 and 100x30, plus 60x15.\n- s1: all 15 levels answered well at both sizes, covering the map, inventory, weekly screen, every card, question and result, both zone bosses, the world boss delivery (first F5 warns, second delivers) and reopening it to save a grade and comment.\n- s2a (80x24): Enter on a locked level, Ctrl+C, stray keys; previous-card key; Enter with no option, empty and blank short answers, malformed order input; lesson failed at 2/6, quit mid-lesson, resumed in a new app instance, then 5/6, a perfect replay, a 0 XP replay and a failed replay; opening another level while one is in progress; weekly goal bounds and pause.\n- s2b (80x24): the first code exercise with 19 broken solutions (untouched skeleton, syntax error, wrong result, print instead of return, NameError, wrong arity, missing or non-callable function, empty file, mixed tabs, input(), sys.exit in the function and at import, infinite loop in the function and at import, 5 MB of output, wrong type, recursion, non-UTF-8 file), all hints, deleted file with F5 and F4, no editor and invalid editor, skip once and twice, typical beginner mistakes on the second exercise, then correct solutions.\n- s2c (80x24): zone boss failed at 7/11 then passed; long test reports followed by hints; all three missions with empty, wrong, typed and pasted text (a real Paste event with prompt and command lines); beginner solutions for normalise_mac and is_valid_ipv4; world boss with Esc, the unanswered-file warning, delivery after editing the file, long grade and comment; then the clock moved 1, 2 and 5 weeks ahead.\n- s3: a partly finished game with the clock moved 1, 2, 3, 4 and 9 weeks ahead; seven kinds of damaged state file; state path replaced by a folder mid-lesson, then the whole state folder deleted mid-lesson; 60x15, 40x10 and 120x40.\n- s4: Esc and F8 while player code was stuck in an infinite loop (checked with pgrep that the child process was gone within 6 s), Ctrl+Q mid-lesson and resume.\n- pty_run.py: the real `python -m cyberjogo` in a pseudo-terminal: first paint in 0.28 s, resume of a lesson in progress, F4 launching a fake editor through CYBERJOGO_EDITOR, F5 passing, Ctrl+C notice, q exiting with status 0.\n- matrix.py: about 190 answer variants fed to the real grading and runner functions (mission pastes in Windows, macOS, Linux and WSL formats, short-answer spellings, order formats, alternative code solutions).\n- CLI: --validar, missing and empty content folder, broken TOML, invalid answer index, unknown exercise type, a missing level file, --estado pointing at a folder and at an uncreatable path.\n- Content: read all 15 TOML levels in full for factual accuracy and pt-PT, and scanned for em dashes and Brazilian forms. Time per level is an estimate from word counts at 170 words per minute plus my own guess of practical time (pace.py); it was not measured with a person.\n\nNot tested: a state folder without write permission (the session runs as root), and whether the external links resolve.\n\nOn the verdict: the game is clear, robust and playable end to end, and every major finding of the previous playability round that I rechecked is fixed. I call it good with one item I would still fix before closing the phase: the length of levels 7 and 13.",
+ "verdict": "good",
  "findings": [
   {
    "severity": "major",
-   "area": "Missions / layout at 80x24",
-   "description": "Reproduced on level 9's network mission at 80x24. The prompt is 6 lines taller than the view, so the macOS commands and the allowed-target line (MIS-03) start below the fold. The arrow keys go to the paste box and do not scroll (scroll_y stayed 0 after three presses). The hint line never mentions PgDn. After a wrong paste and F5, the 'Ainda não é isto' message is added entirely below the fold, so the screen looks unchanged and F5 appears to do nothing (shots/more-80x24/023-n9-missao-errada.png). At 100x30 the prompt fits, but the error message is still partly cut (max scroll 2).",
-   "suggestion": "After a failed validation, scroll so the error message is visible, as the code exercise already does for its report. When the prompt overflows on a question screen, show the same 'Há mais texto: PgDn mostra o resto' hint the cards use. Consider putting the target line above the long prompt."
-  },
-  {
-   "severity": "major",
-   "area": "Code feedback",
-   "description": "The test report shows the test name and 'esperado X, obtido Y' but never the call that was made. With a beginner's is_valid_ipv4, the learner sees 'Algarismo de outro alfabeto: esperado False, obtido True' or 'Espaço antes do número: esperado False, obtido True' and has to guess the input. Level 5 has 13 tests and level 9 has 17, so this is where most debugging time goes. Exceptions also come without a line number ('a função levantou ValueError: ...').",
-   "suggestion": "Add the call to each failed check, for example is_valid_ipv4(' 1.2.3.4') -> esperado False, obtido True, and the line number of the player's file for exceptions. The arguments are already in the content, so this does not reveal the solution."
-  },
-  {
-   "severity": "major",
-   "area": "Rewards / weekly goal",
-   "description": "Reproduced by moving the clock. The world boss, a 3 to 6 hour job, counts as 1 level against the default goal of 6. A learner who spends the week on it gets 'Semana: 1/6', the week closes as 'falhada', and the next week shows 'Reparação: a semana passada falhou. Com 8 níveis esta semana...'. Once all 10 levels are done, the only way to meet the goal is replaying old lessons for 0 XP (a replay does count once per week). The weekly screen then lists 'falhada' for every week. This punishes the most valuable work and pushes towards grinding, against section 8 of the requirements.",
-   "suggestion": "Weight bosses by expected effort (for example a world boss meets the week's goal, a zone boss counts 3), or measure the goal in time. When no unfinished level is available, pause the goal automatically. Use neutral wording such as 'não cumprida'. Do not show the repair line when the streak is already 0."
-  },
-  {
-   "severity": "major",
-   "area": "Pacing and difficulty curve",
-   "description": "Estimated from word counts at 170 words per minute plus answer time. Levels 1 and 2 take about 6 to 7 minutes, levels 4, 6 and 8 about 10. Level 3 (first code exercise) takes about 25, level 7 (three missions) about 20, and level 9 about 30 to 45 against a 10 to 15 minute target. Level 9 has four dense cards, the hardest code exercise in the world and a mission. Its 17 tests include a superscript digit and an Arabic-Indic digit: the natural beginner solution with isdigit() passes 15 of 17 and only gets through with hints 3 to 5. That lesson exercise is harder than the zone boss's code, and there is no easy warm-up code exercise before level 3.",
-   "suggestion": "Split level 9 into a concepts lesson and a practical one, or move the Unicode cases to the explanation or an optional extra. Add a trivial first code exercise in level 2 or 3 so the editor and F5 workflow is learned on something easy. Show an estimated duration on the map or the first card so the learner can pick a level that fits the session."
+   "area": "Pacing (levels 7 and 13)",
+   "description": "Estimated, not measured. Reading and answering the non-practical parts takes 4 to 10 minutes in every lesson, so levels 1, 2, 3, 8 and 12 land at or under the 10 to 15 minute target. Level 7 has two code exercises that each bring something new (is_hex_text with 8 tests, byte_to_hex with 12 tests using //, % and indexing): for a learner with little Python I estimate 26 to 46 minutes. Level 13 ends with is_valid_ipv4 (21 tests, a prompt that needs two PgDn presses at 80x24): about 21 to 36 minutes. Both are two to three times the target that motivated the split into 15 levels. Quit and resume works well, which softens this, but the learner cannot tell beforehand that these two lessons are long.",
+   "suggestion": "Move byte_to_hex out of level 7 (to level 9, which has no code, or make it optional), and trim the level 13 test list to the cases the prompt lists. Alternatively show an estimated duration per level on the map or the first card so the learner can pick a level that fits the session."
   },
   {
    "severity": "minor",
-   "area": "World boss delivery",
-   "description": "Reproduced: one F5 marks the world boss as delivered, pays 400 XP and grants the title while the delivery file is still byte-identical to the generated template. There is no confirmation and no way to undo it. The decision to trust the learner is deliberate, but an accidental F5 on the long statement screen is permanent. The 'Nota do tutor' and 'Comentário do tutor' fields are also shown before anything has been delivered, which is confusing.",
-   "suggestion": "If the file is unchanged from the template, ask for a second F5 with a message such as 'O ficheiro ainda não tem resposta. Carrega em F5 outra vez para marcar como entregue na mesma'. Hide the grade and comment fields until the boss is delivered."
+   "area": "Difficulty curve (boss of level 10)",
+   "description": "The curve is otherwise well stepped: a one-line sum in level 4, if/in in the level 5 boss, the first for loop in level 6, character validation in level 7. The level 10 boss then needs split, replace and len, which no lesson has used; the prompt itself says the hints cover 'the text methods that are missing'. A natural beginner solution passed 12 of 17 tests, then 15 of 17, and only the third hint points to the last two cases. So new Python is first met inside a boss, behind F2.",
+   "suggestion": "Introduce split, replace and len before the boss, for example in one short exercise in level 7 or 9, or name them in the boss's theory card instead of only in the hints."
   },
   {
    "severity": "minor",
-   "area": "Session resume",
-   "description": "Reproduced: with level 2 marked 'a meio', opening level 1 and answering a single question silently discards the level 2 session. The README documents this, but the game gives no warning. A resumed lesson also drops straight into a question with no 'a retomar' notice and no way to re-read the theory cards; the reference card is only granted after passing.",
-   "suggestion": "Warn when entering another level while a session exists, or keep one session per level. Add a key on question screens to review the cards, and a one-line note on resume."
+   "area": "Short-answer matching",
+   "description": "Reproduced with the grading function. Reasonable answers are marked wrong: 'o MAC address' and 'mac-address' (level 1), 'journalctl -xe' and 'journalctl -f' (level 11), 'nslookup google.com' and 'dig +short example.com' (level 14), 'autenticação em dois passos', 'autenticação multi fator' and 'two factor' (level 12), '1,024' (level 6). Since lessons have 6 to 8 exercises, one such false negative costs the second star, and the feedback then shows the learner an answer that means the same as theirs.",
+   "suggestion": "Add a general rule instead of longer lists: ignore a leading article (o, a, os, as, um, uma), and for command answers accept the listed command followed by any arguments. Add the few missing synonyms."
   },
   {
    "severity": "minor",
-   "area": "Links (LIC-06)",
-   "description": "The 'Para aprofundar' links appear only on the result screen of a passed lesson, below the reference card, so at 80x24 they need scrolling. A learner who fails, and needs them most, never sees them. They are not in the inventory, so the only way to see them again is to replay the lesson.",
-   "suggestion": "Show the links on a failed result too, and list them with each reference card in the inventory."
+   "area": "Rewards display",
+   "description": "Every lesson shows three star slots on the map (★★☆) and every result screen repeats that the third star comes from spaced review, which is not available yet. A lesson answered perfectly therefore always looks incomplete, twelve times over, for something the learner cannot act on. Separately, a whole World 1 (800 XP) does not reach the first rank change at 1500 XP, so the rank line never changes during the first 15 levels.",
+   "suggestion": "Until review exists, draw two slots (or dim the third) and say it once, for example in the map legend. The rank threshold follows the requirements; just be aware the rank gives no feedback during World 1."
   },
   {
    "severity": "minor",
-   "area": "Code exercise / debugging",
-   "description": "The player's stdout is discarded. A beginner who adds print() to debug sees nothing and is not told why (tested with a solution that prints: the report shows only the test results).",
-   "suggestion": "Either show the first lines of captured output under the report, or say on the exercise screen that print() output is not shown and suggest running the file in their own terminal."
+   "area": "Inventory layout",
+   "description": "Reproduced at 80x24 and 100x30: in the inventory, wrapped lines of reference cards and links return to column 0, so the indentation that separates levels and cards is lost and the list is hard to scan. The lesson result screen shows the same card with a correct hanging indent.",
+   "suggestion": "Render the inventory with the same hanging-indent text used on the result screen."
   },
   {
    "severity": "minor",
-   "area": "Error handling",
-   "description": "Reproduced with a contrived case: if saving the state fails mid-lesson (I replaced the state path with a folder, which raises IsADirectoryError in os.replace), the app crashes with a Textual traceback. A full disk or revoked permission would take the same path. The other cases were handled well: corrupt state is set aside with a warning, a deleted state folder is recreated, and CLI errors are clear.",
-   "suggestion": "Catch OSError around progress.save in the UI, show a notification with the path and keep the game running."
+   "area": "Theory during exercises",
+   "description": "Once the questions start there is no key to look back at the theory cards, and a resumed lesson skips them (the screen does say it is resuming). The reference card is only granted after passing. A learner who comes back days later to a lesson in progress has to answer from memory or abandon the attempt to reread.",
+   "suggestion": "Add a key on question screens that shows the lesson's cards (read only) and returns to the same question."
   },
   {
    "severity": "minor",
-   "area": "Navigation",
-   "description": "Cards only go forward: Left and Backspace do nothing, so a card skipped by an extra Enter cannot be re-read without leaving the lesson. The order exercise rejects '2431' without spaces even though it is unambiguous for fewer than 10 items. The weekly goal uses 'a' for +1 and 'd' for -1, which is not intuitive.",
-   "suggestion": "Add a previous-card key (left arrow). Accept digits without separators when there are fewer than 10 items. Use + and - or the arrow keys for the goal."
+   "area": "World boss screen",
+   "description": "At 80x24 the statement is 115 lines beyond the first view (about twelve PgDn presses). The tutor's comment is a single-line input: 120 characters scroll sideways out of view while typing, and a real comment will be several sentences.",
+   "suggestion": "Open the screen with a short summary and say that the full statement is in the delivery file (F4). Use a multi-line box for the comment, or let the learner paste it."
   },
   {
    "severity": "minor",
-   "area": "Layout",
-   "description": "At 80x24 the mission paste box is one line high, so a multi-line paste shows only its last line. The 'Cola primeiro o resultado na caixa' hint stays after text has been entered. The whole prompt of a code exercise or mission is rendered in bold, which makes the long level 5 and level 9 prompts heavy to read. Reference cards in the result screen and inventory wrap back to column 0. The world boss hint line wraps onto two lines once delivered. The 'Exercícios por resolver' counter does not change on the feedback screen.",
-   "suggestion": "Bold only the first paragraph of long prompts. Show a line count such as '3 linhas coladas' next to the paste box. Indent wrapped reference lines. Shorten the delivered world boss hint."
+   "area": "Save-failure notice",
+   "description": "Reproduced by replacing the state path with a folder mid-lesson. The game keeps running and the map shows a clear line, which is right. But every failed save also raises a nine-line toast; two of them covered the right half of the 80x24 map, on top of the line that already says the same.",
+   "suggestion": "Keep the toast to one short line (for example 'Progresso não gravado: vê o aviso no mapa') and show it once until a save succeeds."
   },
   {
    "severity": "minor",
-   "area": "Feedback length",
-   "description": "Some explanations are much longer than the question needs. The 'Confiar neste computador?' explanation in the zone boss is 121 words, including the conference and the iOS and Android patch versions, and the level 7 mission explanations run to about 90 words. They are accurate but work against the short-card pacing.",
-   "suggestion": "Keep explanations to two or three sentences and move the detail to the reference card or the links."
+   "area": "Long paths on the zone boss result",
+   "description": "Reproduced at 80x24: the line 'Os teus scripts estão em <path>' is cut with an ellipsis when the path is longer than the line (here '.../state-full-80x24/t…'), so the folder cannot be read. With the default ~/.cyberjogo path it fits; it only happens with a long --estado path.",
+   "suggestion": "Let that line wrap like the file path on the code exercise screen."
+  },
+  {
+   "severity": "minor",
+   "area": "Small items",
+   "description": "(1) With a replayed level in progress, the map cursor lands on the next unfinished level, not on the one marked 'a meio', so resuming needs an extra arrow key. (2) `--validar` accepted a content folder with level 3 missing ('Conteúdo válido: 14 níveis'), which would shift zones and bosses silently. (3) A function returning 1.0 for 1, or 1/0 for True/False, passes the code tests; harmless, but the level 4 explanation says the tests distinguish None from False, which is true only for None. (4) `--help` and argument errors are in English (argparse defaults).",
+   "suggestion": "(1) Prefer the in-progress level for the initial cursor. (2) Have the validator reject gaps in level numbering within a world. (3) No change needed, or compare types as well as values. (4) Optional: translate the argparse headings."
   }
  ],
  "strengths": [
-  "It is clear what to do next on almost every screen: the footer shows only the keys that apply, a hint line sits above it, the map cursor lands on the next unfinished level, and Enter with no option selected explains itself instead of answering.",
-  "Player code is handled robustly: all 14 broken solutions gave a clear pt-PT message, infinite loops were cut at 5 seconds with a useful note, a deleted file was recreated, a file with a BOM was accepted, and F5 can be retried without penalty.",
-  "The real-terminal run worked end to end: the map drew in about 0.25 s, F4 launched the configured editor and returned, F5 passed, Ctrl+C showed how to quit, and q exited cleanly.",
-  "Wrong-answer feedback teaches: it shows the answer given, the right answer and an explanation, and the failed-lesson result lists exactly which questions were missed and how many more were needed.",
-  "Rewards are informative and calm: stars are tied to first-try accuracy, a replay honestly shows 0 XP with the reason, nothing is taken away, and nothing is random.",
-  "Quit and resume works: progress is saved after each answer, the map shows 'a meio', and a new app instance resumed on the right question with the missed set intact.",
-  "Missions accept real-world output: Windows, macOS, Linux and WSL formats, pt and en ipconfig lines, and pastes that include the prompt and command, while rejecting loopback, netmask and IPv6 lines. Every mission states its allowed target and stays on the player's own machine.",
-  "I found no factual errors in the ten levels, including the checkable details (CompTIA six steps, private ranges, ChoiceJacking and its patches, Python int/isdigit behaviour). The language is consistent pt-PT with English technical terms and no em dashes.",
-  "Layout holds at 80x24 and 100x30 and does not crash at 60x15 or 40x10; cards that overflow say how to see the rest.",
-  "Corrupt state files of five kinds were set aside with a clear warning, and CLI errors name the file and the field."
+  "It is clear what to do next on every screen I visited: the footer lists only the keys that apply, a hint line above it changes with the situation (for example 'Escolhe primeiro uma opção com as setas', 'Cola primeiro o resultado na caixa', 'PgDn: mais texto'), and the map cursor lands on the next level to play.",
+  "The previous round's major findings that I rechecked are fixed: mission errors and the allowed-target line are now visible at 80x24, the test report shows the call, the expected and the obtained value plus the line number for exceptions, the world boss counts for the whole weekly goal, finished games pause automatically, and wording is 'não cumprida' with no repair nagging.",
+  "Player code is handled robustly: all 19 broken solutions produced a clear pt-PT message, infinite loops were cut at 5 seconds with a useful note, leaving or skipping while code was running did not hang and left no stray process, a deleted file was recreated, and F5 can be retried without penalty.",
+  "Feedback teaches: a wrong answer shows what was answered, the right answer and a short explanation; a failed lesson lists the missed questions, says how many more were needed and still shows the links; hints are graded and never give the solution.",
+  "Rewards are calm and informative: stars follow first-try accuracy, a replay shows 0 XP with the reason, a failed replay takes nothing away, the boss bonus is explained, nothing is random, and idle weeks are listed neutrally.",
+  "Quit and resume works in every variant tried (Esc, Ctrl+Q, new app instance, mid code exercise): the map shows 'a meio', the lesson resumes on the right question with the missed set intact, and opening another level first warns that the session would be lost.",
+  "The real terminal run worked end to end: first paint in 0.28 s, F4 launched the configured editor and returned, F5 passed, Ctrl+C explained how to quit, q exited with status 0.",
+  "Error handling is solid: seven kinds of damaged state file were set aside with a warning, a failed save and a deleted state folder did not crash the game, and CLI errors name the file and the field.",
+  "Missions accept real output from Windows, macOS, Linux and WSL, including pastes with the prompt and command lines, and reject loopback, netmask, IPv6 and link-local lines. Every mission states its allowed target and stays on the learner's own machine.",
+  "I found no factual errors in the 15 levels, including the checkable details (private ranges, unit arithmetic, CompTIA steps, ChoiceJacking, platform and df behaviour, BitLocker, LUKS and FileVault commands). The text is consistent pt-PT with English technical terms, no em dashes and no Brazilian forms.",
+  "Layout holds at 80x24 and 100x30: only four theory cards need scrolling at 80x24 and none at 100x30, and the game stays usable at 60x15."
  ]
 }
 ```
@@ -123,275 +111,442 @@ Problemas em aberto no fim da ronda 3 do workflow da fase 2 (texto original das 
 ```json
 {
  "suite_passed": true,
- "suite_result": "Real repository (/home/user/cybergame, branch claude/fase-2), command: cd /home/user/cybergame && /home/user/cybergame/.venv/bin/python -B -m unittest\n\nVerbatim tail:\n----------------------------------------------------------------------\nRan 1120 tests in 237.898s\n\nOK (skipped=1)\n\nNo failures, no errors. The single skip is tests/test_cli.py test_prg04_folder_without_write_permission_is_a_problem (skipUnless non-root POSIX user; this session runs as root, the os.access-mocked V3 tests cover the same rule). An unmutated baseline run in the audit copy (/tmp/claude-0/s/824332470104/scratchpad/wf/audit-r3, run in two stages while 2 other suites ran in parallel) was also OK, so the suite is not load-flaky.\n\nObservation, not attributable: while the suite ran, the session proxy logged 20 rejected outbound connections to cdnjs.cloudflare.com. There is no 'cdnjs' string in cyberjogo/ or tests/; other agents were working in the same session at the time, so I could not tie it to the suite. Nothing was modified in the repository by this audit; all work is under /tmp/claude-0/s/824332470104/scratchpad/wf/audit-r3 and /tmp/claude-0/s/824332470104/scratchpad/wf/audit-r3-work (harness mut.py, per-mutant resNN.json, safety/safety.py, safety/probe.py).",
+ "suite_result": "Real repository (/home/user/cybergame, branch claude/fase-2, working tree as found), command `/home/user/cybergame/.venv/bin/python -B -m unittest`:\n\nRan 1703 tests in 586.578s\n\nOK (skipped=2)\n\nNo failures, no errors. The 2 skips are permission tests that only run as a non-root user (tests/test_cli.py test_prg04_folder_without_write_permission_is_a_problem and tests/test_content.py test_cnt03_file_with_read_permission_removed_is_a_content_error); both cases are also covered by tests that simulate the failure (os.access replaced, open() made to fail). The run took about 10 minutes partly because I was running other things at the same time; the three UI modules are the slow part. The audit copy at /tmp/claude-0/s/824332470104/scratchpad/wf/audit-r2 was byte-identical to the repository at the end of the audit (diff -rq empty), and its unmutated suite also passed.",
  "failures": [],
  "mutants": [
   {
    "file": "cyberjogo/grading.py",
-   "mutation": "stars(): score >= TWO_STAR_RATIO changed to >",
+   "mutation": "G1 stars: score >= TWO_STAR_RATIO changed to >",
    "caught": true
   },
   {
    "file": "cyberjogo/grading.py",
-   "mutation": "stars(): score >= PASS_RATIO changed to >",
+   "mutation": "G2 stars: score >= PASS_RATIO changed to >",
    "caught": true
   },
   {
    "file": "cyberjogo/grading.py",
-   "mutation": "mission with patterns: all(...) changed to any(...)",
+   "mutation": "G3 mission: all(patterns) changed to any(patterns)",
    "caught": true
   },
   {
    "file": "cyberjogo/grading.py",
-   "mutation": "mission with patterns: re.MULTILINE flag dropped",
+   "mutation": "G4 mission: dropped the 'blank text is always wrong' check",
    "caught": true
   },
   {
    "file": "cyberjogo/grading.py",
-   "mutation": "mission with confirm: 'answer is True' changed to bool(answer)",
+   "mutation": "G5 parse_order: len(shown) <= 9 changed to <= 10. Survived the full suite, but it is an EQUIVALENT mutant: 10 single digits can never be a permutation of 1..10, so behaviour does not change. Not a hole.",
+   "caught": false
+  },
+  {
+   "file": "cyberjogo/grading.py",
+   "mutation": "G6 mission: re.MULTILINE flag removed",
    "caught": true
   },
   {
-   "file": "cyberjogo/progress.py",
-   "mutation": "get_session: no-duplicates check on queue/missed dropped",
+   "file": "cyberjogo/grading.py",
+   "mutation": "G7 normalise: final punctuation/space removal done once instead of repeatedly",
    "caught": true
   },
   {
-   "file": "cyberjogo/progress.py",
-   "mutation": "load validity: best_stars upper bound 3 changed to 4",
+   "file": "cyberjogo/grading.py",
+   "mutation": "G8 parse_order: len(shown) <= 9 changed to < 9 (compact form refused for 9 items)",
    "caught": true
   },
   {
-   "file": "cyberjogo/progress.py",
-   "mutation": "migrate: inventory.cards sorted by id only instead of by first_passed_at then id",
+   "file": "cyberjogo/grading.py",
+   "mutation": "G9 normalise: text.casefold() changed to text.lower(). SURVIVED the full suite: no test uses a text where casefold and lower differ (for example 'ß' vs 'ss', final sigma). Small real hole; the spec names casefold explicitly.",
    "caught": false
   },
   {
    "file": "cyberjogo/progress.py",
-   "mutation": "load validity: weekly counters '>= 0' check dropped",
+   "mutation": "P1 get_session: dropped the no-duplicates check on queue/missed",
    "caught": true
   },
   {
    "file": "cyberjogo/progress.py",
-   "mutation": "save_session: missed stored unsorted",
+   "mutation": "P2 save_session: missed stored unsorted",
    "caught": true
   },
   {
    "file": "cyberjogo/progress.py",
-   "mutation": "is_unlocked: index == 0 changed to index <= 1 (second level always open)",
+   "mutation": "P3 load validation: best_stars upper bound 3 changed to 2",
    "caught": true
   },
   {
    "file": "cyberjogo/progress.py",
-   "mutation": "load: a valid version 1 file is rewritten on disk during load",
+   "mutation": "P4 is_unlocked: index == 0 changed to index <= 1 (second level always open)",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/progress.py",
+   "mutation": "P5 migrate: inventory.cards sorted by id only instead of by first_passed_at then id (survived in the previous round; now caught, 65 failing tests)",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/progress.py",
+   "mutation": "P6 load: corrupted file deleted instead of renamed aside",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/progress.py",
+   "mutation": "P7 all_done: empty level list counts as done",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/progress.py",
+   "mutation": "P8 load validation: dropped best_score <= 1",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/progress.py",
+   "mutation": "X22 load: a version 1 file is rewritten on disk during load",
    "caught": true
   },
   {
    "file": "cyberjogo/content.py",
-   "mutation": "timeout: 0 < t changed to 0 <= t",
+   "mutation": "C1 timeout: <= 60 changed to < 60",
    "caught": true
   },
   {
    "file": "cyberjogo/content.py",
-   "mutation": "timeout: maximum 60 changed to 61",
+   "mutation": "C2 duplicate code function in a level: count > 1 changed to > 2",
    "caught": true
   },
   {
    "file": "cyberjogo/content.py",
-   "mutation": "function: reserved-word (keyword.iskeyword) validation dropped",
+   "mutation": "C3 mission coherence: only 'patterns and confirm' is an error (neither is accepted)",
    "caught": true
   },
   {
    "file": "cyberjogo/content.py",
-   "mutation": "mission coherence: only patterns+confirm rejected, 'neither' allowed",
+   "mutation": "C4 flag: fullmatch changed to match",
    "caught": true
   },
   {
    "file": "cyberjogo/content.py",
-   "mutation": "load_levels: world boss no longer has to be the last level of its world",
+   "mutation": "C5 dropped 'world boss must be the last level of its world'",
    "caught": true
   },
   {
    "file": "cyberjogo/content.py",
-   "mutation": "zone boss flag: FLAG.fullmatch changed to FLAG.match",
+   "mutation": "C6 function name: keyword check dropped",
    "caught": true
   },
   {
    "file": "cyberjogo/content.py",
-   "mutation": "duplicate code 'function' in one level allowed (count > 1 changed to > 2)",
+   "mutation": "C7 reference of a lesson may be blank",
    "caught": true
   },
   {
    "file": "cyberjogo/content.py",
-   "mutation": "lesson 'reference' no longer required / non-empty",
+   "mutation": "C8 kind vs number: only 'lesson on a multiple of 5' is an error (boss on a non-multiple accepted)",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/content.py",
+   "mutation": "X15 level id: fullmatch changed to match",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/content.py",
+   "mutation": "X21 dropped the duplicate level number check",
    "caught": true
   },
   {
    "file": "cyberjogo/runner.py",
-   "mutation": "timeout ignored: subprocess timeout fixed at 30 s instead of exercise.timeout",
+   "mutation": "R1 timeout shifted: subprocess timeout = exercise.timeout + 4 (timeout effectively ignored within the allowed bound)",
    "caught": true
   },
   {
    "file": "cyberjogo/runner.py",
-   "mutation": "child to_lists: dict values no longer converted",
+   "mutation": "R2 tuple-to-list conversion no longer recurses into dict values",
    "caught": true
   },
   {
    "file": "cyberjogo/runner.py",
-   "mutation": "read_report/_valid_results: 'number of results == number of checks' check dropped",
+   "mutation": "R3 read_report: number of results == checks changed to >=",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/runner.py",
+   "mutation": "R4 player file executed with __name__ == '__main__' instead of 'jogador'",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/runner.py",
+   "mutation": "R5 line validation: bool accepted and line >= 0 instead of >= 1",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/runner.py",
+   "mutation": "R6 child stdin no longer DEVNULL (inherits the game's stdin)",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/runner.py",
+   "mutation": "R7 exception line: first player frame instead of the deepest one",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/runner.py",
+   "mutation": "R8 child ends with sys.exit instead of os._exit (leftover threads/atexit delay the result)",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/runner.py",
+   "mutation": "R9 check catches Exception instead of BaseException (SystemExit inside the function)",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/runner.py",
+   "mutation": "R10 ensure_file overwrites an existing player file",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/runner.py",
+   "mutation": "R11 child stderr no longer discarded",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/runner.py",
+   "mutation": "X18 CheckResult.call not cut to REPR_LIMIT",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/runner.py",
+   "mutation": "X19 temporary folder created with mkdtemp and never removed",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/runner.py",
+   "mutation": "X20 comparison 'got == expected' extended with 'got is True and expected == 1'. Survived, but EQUIVALENT: True == 1 already holds in Python, so nothing changes. Not a hole (side note: by the spec's '==' rule a function returning 1 passes a check that expects true, and vice versa).",
    "caught": false
   },
   {
-   "file": "cyberjogo/runner.py",
-   "mutation": "child stdin inherited from the game (stdin=DEVNULL removed)",
+   "file": "cyberjogo/rewards.py",
+   "mutation": "W1 rank: xp >= threshold changed to >",
    "caught": true
   },
   {
-   "file": "cyberjogo/runner.py",
-   "mutation": "child stderr inherited from the game (stderr=DEVNULL removed)",
+   "file": "cyberjogo/rewards.py",
+   "mutation": "W2 lesson_xp: max(0, ...) dropped (negative XP when repeating with fewer stars)",
    "caught": true
   },
   {
-   "file": "cyberjogo/runner.py",
-   "mutation": "child finish(): os._exit(0) changed to sys.exit(0) (waits for threads/atexit)",
+   "file": "cyberjogo/rewards.py",
+   "mutation": "W3 zone boss first-try bonus: attempts == 0 changed to <= 1",
    "caught": true
   },
   {
-   "file": "cyberjogo/runner.py",
-   "mutation": "child run_check: except BaseException changed to except Exception (SystemExit in a check aborts the run)",
-   "caught": true
-  },
-  {
-   "file": "cyberjogo/runner.py",
-   "mutation": "ensure_file: early return for an existing file removed (overwrites the player's work)",
-   "caught": true
-  },
-  {
-   "file": "cyberjogo/runner.py",
-   "mutation": "child cut(): keeps 198 characters + '...' instead of 197 (survives because the parent's _cut re-truncates to 197 + '...'; observably equivalent, only 'the cut is done in the child' is affected)",
+   "file": "cyberjogo/rewards.py",
+   "mutation": "W4 _grant: 'if level_id not in owned' replaced by always appending. SURVIVED the full suite. Near-equivalent: _grant is only called when first_time is true, so a duplicate can only appear from an inconsistent hand-edited state (id already in the inventory while first_passed_at is null). No test covers that state.",
    "caught": false
   },
   {
-   "file": "cyberjogo/runner.py",
-   "mutation": "editor_command: unsplittable value falls through to the next variable instead of returning None",
+   "file": "cyberjogo/rewards.py",
+   "mutation": "W5 record_world_boss later call also overwrites delivered_at",
    "caught": true
   },
   {
    "file": "cyberjogo/rewards.py",
-   "mutation": "zone_boss_xp: first-attempt branches swapped (80/60)",
+   "mutation": "W6 week counted even when the attempt does not pass",
    "caught": true
   },
   {
    "file": "cyberjogo/rewards.py",
-   "mutation": "record_zone_boss: first attempt test attempts == 0 changed to <= 1",
+   "mutation": "W7 record_lesson: type check on earned_stars dropped (1.0, True accepted)",
    "caught": true
   },
   {
    "file": "cyberjogo/rewards.py",
-   "mutation": "record_zone_boss: a failed attempt still stamps first_passed_at and grants loot",
+   "mutation": "W8 first world boss delivery no longer sets active_title",
    "caught": true
   },
   {
    "file": "cyberjogo/rewards.py",
-   "mutation": "record_world_boss: later call overwrites delivered_at",
+   "mutation": "X3 _pay: ledger entry written with 0 XP (xp > 0 changed to >= 0; survived in the previous round, now caught)",
    "caught": true
   },
   {
    "file": "cyberjogo/rewards.py",
-   "mutation": "record_world_boss: active_title not set",
+   "mutation": "X8 best_score no longer rounded to 4 places",
    "caught": true
   },
   {
    "file": "cyberjogo/rewards.py",
-   "mutation": "record_world_boss: later call still calls weekly.add_level",
+   "mutation": "X13 record_world_boss later call no longer updates last_played_at",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/weekly.py",
+   "mutation": "K1 freeze earned after 5 met weeks instead of 4",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/weekly.py",
+   "mutation": "K2 repair: done >= goal + 2 changed to >",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/weekly.py",
+   "mutation": "K3 week close: pause_mark = paused (idle ignored)",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/weekly.py",
+   "mutation": "K4 week close: boss_week not reset",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/weekly.py",
+   "mutation": "K5 freezes not capped at 2",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/weekly.py",
+   "mutation": "K6 status: repair_target shown even with streak 0",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/weekly.py",
+   "mutation": "X6 add_level: active_weeks incremented for every level",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/weekly.py",
+   "mutation": "X12 not-met week with repair pending: streak no longer reset",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/weekly.py",
+   "mutation": "X16 set_idle(True) no longer sets pause_mark",
    "caught": true
   },
   {
    "file": "cyberjogo/delivery.py",
-   "mutation": "write_delivery: existing-file check removed (overwrites the player's answer)",
+   "mutation": "D1 write_delivery overwrites an existing delivery file",
    "caught": true
   },
   {
-   "file": "cyberjogo/ui/lesson.py",
-   "mutation": "zone boss pass: score >= PASS_RATIO changed to > (caught only by the UI test test_seventy_percent_at_first_try_is_enough)",
-   "caught": true
-  },
-  {
-   "file": "cyberjogo/ui/lesson.py",
-   "mutation": "failed F5 code run adds the exercise to missed",
-   "caught": true
-  },
-  {
-   "file": "cyberjogo/ui/lesson.py",
-   "mutation": "wrong mission paste adds the exercise to missed",
-   "caught": true
-  },
-  {
-   "file": "cyberjogo/rewards.py",
-   "mutation": "rank: xp >= threshold changed to >",
-   "caught": true
-  },
-  {
-   "file": "cyberjogo/rewards.py",
-   "mutation": "next_rank: threshold > xp changed to >=",
-   "caught": true
-  },
-  {
-   "file": "cyberjogo/rewards.py",
-   "mutation": "_pay: ledger entry written even with 0 XP (xp > 0 changed to >= 0)",
-   "caught": true
-  },
-  {
-   "file": "cyberjogo/rewards.py",
-   "mutation": "best_score no longer kept as the maximum",
-   "caught": true
-  },
-  {
-   "file": "cyberjogo/weekly.py",
-   "mutation": "repair: done >= goal + 2 changed to >",
-   "caught": true
-  },
-  {
-   "file": "cyberjogo/weekly.py",
-   "mutation": "closing a week: pause_mark = paused changed to pause_mark = False",
-   "caught": true
-  },
-  {
-   "file": "cyberjogo/weekly.py",
-   "mutation": "freezes cap of 2 dropped",
+   "file": "cyberjogo/workspace.py",
+   "mutation": "D2 code_file: exNN numbered from 0 instead of 1",
    "caught": true
   },
   {
    "file": "cyberjogo/cli.py",
-   "mutation": "state_problem: os.access mode without os.W_OK",
+   "mutation": "L1 state_problem: os.access write check dropped",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/ui/lesson.py",
+   "mutation": "U1 zone boss pass: score >= PASS_RATIO changed to > (boss at exactly 70% fails)",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/ui/lesson.py",
+   "mutation": "U2 second skip of a code/mission exercise treated like the first (goes back to the queue)",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/ui/lesson.py",
+   "mutation": "U4 mission: a wrong paste counts as a miss",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/ui/lesson.py",
+   "mutation": "U5 explanation shown after a skip (COD-05)",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/ui/lesson.py",
+   "mutation": "U6 second F5 while checks are running starts another run",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/ui/lesson.py",
+   "mutation": "U7 check_action for hint/check/skip returns 'phase == question' instead of 'a practical exercise is open'. Survived, but EQUIVALENT for behaviour: action_hint, action_check and action_skip each re-check _practical() themselves, so F2/F5/F8 still do nothing on choice questions (and tests test_function_keys_do_nothing_on_a_choice_question / _on_a_card exist). Only the footer would show the keys. Not a hole.",
+   "caught": false
+  },
+  {
+   "file": "cyberjogo/ui/lesson.py",
+   "mutation": "U8 hints: hints_shown may go one past len(hints)",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/ui/lesson.py",
+   "mutation": "U10 lesson end: sync_week() not called before the final save",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/ui/app.py",
+   "mutation": "U9 save_state catches only PermissionError instead of OSError",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/ui/worldboss.py",
+   "mutation": "B1 world boss: confirmation for an unanswered delivery file skipped",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/ui/worldboss.py",
+   "mutation": "B2 world boss: grade stored without strip()",
+   "caught": true
+  },
+  {
+   "file": "cyberjogo/ui/worldboss.py",
+   "mutation": "B3 world boss: delivery file compared with the template without strip()",
+   "caught": true
+  },
+  {
+   "file": "conteudo/mundo-01/nivel-010.toml",
+   "mutation": "CM1 flag of boss 10 made equal to the flag of boss 5",
+   "caught": true
+  },
+  {
+   "file": "conteudo/mundo-01/nivel-014.toml",
+   "mutation": "CM2 'dig' removed from the accepted answers of the nslookup question",
+   "caught": true
+  },
+  {
+   "file": "conteudo/mundo-01/nivel-006.toml",
+   "mutation": "CM3 '1.024' removed from the accepted answers of the 1 KiB question",
+   "caught": true
+  },
+  {
+   "file": "conteudo/mundo-01/nivel-004.toml",
+   "mutation": "CM4 roadmap changed from 'Python' to 'Fundamental IT Skills'",
+   "caught": true
+  },
+  {
+   "file": "conteudo/mundo-01/nivel-012.toml",
+   "mutation": "CM5 '2SV' removed from the accepted answers of the MFA question",
+   "caught": true
+  },
+  {
+   "file": "conteudo/mundo-01/solucoes/m01-n003-ex08.py",
+   "mutation": "CM6 orphan solution file from the old 10-level layout added to solucoes/",
    "caught": true
   }
  ],
  "tests_fitted_to_code": [
-  "Overall: I found no test that asserts on private helpers, copies formulas from the code or passes for a constant return value. Tests use literal expected values from the spec (constants are compared with literals, not reused), synthetic content, and public attributes/widget ids named in section 9. The items below are the weak or implementation-coupled spots.",
-  "tests/test_progress.py test_cards_ordered_by_first_pass_then_id: the v1_state() fixture has first_passed_at order identical to id order (n001, n002 tie on 2025-12-02, n009 on 2025-12-03), so the test passes for an implementation that sorts by id only (mutant survived). It does not test 'ordered by first_passed_at'.",
-  "tests/test_ui_fase2.py no_suspend() (used by TestCodeFileDeletedWhileOpen, TestF4UnknownProgramWithSuspend*, ...): replaces app.suspend with contextlib.nullcontext, which assumes the implementation calls self.app.suspend() with no arguments as a context manager. The spec only says 'suspende a aplicação'; a different but valid way of suspending would fail these tests.",
-  "tests/test_runner.py TestTemporaryFilesV3: isolates temp files by patching tempfile.tempdir and TMPDIR/TEMP/TMP; it only observes an implementation that goes through the tempfile module (the spec says 'pode usar', so this is acceptable but coupled).",
-  "tests/test_ui_fase2.py TestWeeklyScreen.test_text_follows_the_goal / test_text_shows_the_repair_target_when_there_is_one: assert only that the substrings '17', '18', '19' appear somewhere in screen.text; they would pass if the number appeared for another reason (a date, a counter). Weak rather than fitted.",
-  "tests/test_ui_fase2.py test_target_stays_visible_after_a_wrong_paste_and_a_hint: checks the target text is present in the widgets' text, not that it is within the visible region, so it does not test the [v3] rule that the screen does not scroll the statement away."
+  "No test imports or asserts on a private helper (no `module._name` access, no use of runner._CHILD, lesson.py helper functions or internal attributes such as _note/_follow); constants are asserted against literals from the spec, not against the code's own constants. I read the runner, progress and rewards tests closely and sampled the UI and content tests by their asserted strings; I did not read all 16 700 lines of tests.",
+  "tests/test_ui_fase2.py lines 2957 and 2969: assertNotIn(\"Objetivo: 1 níveis\", text) on the weekly screen. The label 'Objetivo:' is the implementation's wording, not the spec's; this negative assertion passes for any other wording. Harmless, because the regex checks next to it (GOAL_ONE_IN_PLURAL) do the real work, but that line on its own tests nothing specified.",
+  "tests/test_ui_fase2.py lines 2392 and 2399: assertIn(\"pausa\", text.lower()) on the weekly screen. The spec only says the screen shows 'the state of the pause'; the word itself is the implementation's choice. Mild.",
+  "tests/test_progress.py TestMigrateIgnoresExtraKeysV5: the tests treat `ledger` and `created_at` as version 1 keys that are kept (comment on V1_EXTRA_KEYS: 'a versão 1 só tem schema_version, created_at, xp, levels e ledger'). That matches the code and section 6.2, but not the literal v5 sentence, which lists `ledger` among the keys to ignore (see spec_violations). The tests follow the sensible reading; the spec text is what needs fixing."
  ],
  "spec_gaps": [
-  "6.2 migrate: 'inventory.cards ordered by first_passed_at and, on a tie, by id' is not really tested (fixture order coincides with id order; sorting by id only survives). Needs a fixture where a later id was passed earlier.",
-  "4 [v3] read_report: 'a number of results different from the number of checks gives status error' has no test (mutant dropping the len check survived). read_report is only tested with unusable content; because the spec declares the file format free and untested, there is no direct positive or count-mismatch test. The orchestrator may want either a spec sentence that makes this testable or to accept it as untestable.",
-  "4 [v2] 'the cut is done in the child process': not observable in tests; changing the child's cut length survives because the parent re-truncates. (Indirectly covered only by the 50-million-character timing tests.)",
-  "0 Conventions: no test for the module dependency rules (model imports nothing from the game; content/grading/runner/delivery/workspace import only model; weekly imports nothing; rewards only weekly; progress only model/weekly/rewards), none for 'Textual is imported only under cyberjogo/ui/', and none for 'logic functions do not read the clock'. The code currently complies (checked by grep), but nothing would catch a regression.",
-  "9.4 [v3] 80-column rules: every UI test runs at size (100, 40) (tests/ui_helpers.py SIZE). Nothing runs the mission screen at 80 columns to check that a command line of 64 characters or fewer is not wrapped, that #paste gets shorter on low terminals, or that the statement stays in view after a failed validation. Only the content-side rule (python3 lines <= 64 chars, cards <= 130 words) is tested in tests/test_world1.py.",
-  "7 record_lesson: 'earned_stars must be 0, 1 or 2 (ValueError otherwise)' is not tested with non-integer numbers such as 1.0 or 2.0 (see spec_violations: they are accepted).",
-  "4 run_checks when the environment, not the player's code, fails (temp folder cannot be created): no test, and the function raises (see spec_violations).",
-  "9.1 [v2] 'screens may roll the week again when they open and save only if a week was closed' is optional in the spec and has no test beyond the app start-up roll (TestStart)."
+  "grading.normalise uses casefold (spec section 3): no test has a text where casefold and lower differ, so replacing casefold with lower survives the whole suite (mutant G9). One case such as normalise('STRASSE') == normalise('straße') would close it.",
+  "Inventory lists 'without repetitions' / loot 'only what is new' (sections 6.1 and 7): not tested for a state where the id is already in the inventory but first_passed_at is null (mutant W4 survives). Only reachable with a hand-edited state file.",
+  "Unspecified and untested, found while checking safety: quitting the game while the player's code is still running. F5 runs runner.run_checks in a Textual thread worker; Escape returns to the map at once (0.15 s) and the result is discarded as specified, but if the player then quits, the Python process does not exit until the child reaches its timeout. Measured with a 15 s exercise and an infinite loop: the interpreter exited 14.7 s after 'q'. It is bounded by exercise.timeout (5 s by default, 60 s at most by content rules) and the child is killed, so nothing hangs forever, but the terminal looks stuck for that long. Reproduction script: /tmp/claude-0/s/824332470104/scratchpad/wf/audit-tools/quit_during_check.py. The spec says nothing about it; worth a decision (for example terminating the child when the screen is left).",
+  "GameApp.clock defaulting to datetime.now and the `python` argument of run_checks with a value other than sys.executable are only lightly exercised (one test passes python=sys.executable). Low risk."
  ],
  "spec_violations": [
-  "Safety of running the player's code: NO violation found. Tried against the audit copy (script /tmp/claude-0/s/824332470104/scratchpad/wf/audit-r3-work/safety/safety.py, exercise timeout 2 s, 46 player files): infinite loop at import and inside the function, a loop that swallows BaseException, a loop with SIGTERM/SIGINT ignored -> status 'timeout' in 2.00-2.01 s and no surviving child process (subprocess.run kills with SIGKILL); sys.exit(0)/sys.exit(3) at top level -> 'error' with 'SystemExit'; sys.exit inside the function -> 'failed', every check reported; os._exit at import or in a check, segfault (ctypes.string_at(0)) at import or in a check, os.abort(), SIGKILL to itself -> 'error' in 0.03 s; 300 MB written to stdout and stderr -> 'passed' in 0.37 s; 50-million-character return value or exception text, 3-million-item list -> 'failed' in under 1 s with details <= 230 chars; infinite recursion, self-referencing list, 100000-deep nesting, MemoryError, __repr__ that raises or calls sys.exit, __eq__ raising KeyboardInterrupt, raise KeyboardInterrupt at import, null bytes, invalid UTF-8, input()/sys.stdin.read() (EOF at once), non-daemon thread and atexit sleeping 30 s (returns in 0.03 s), closing fds 0-49, replacing builtins.open/len, sys.modules['json'] = None, deleting the temp folder, replacing the result file with a directory, garbage or 200000 '[' in the result file, chmod 0 on a subfolder of the temp folder. run_checks never raised, never hung, never modified the player's file, and left nothing behind in a private TMPDIR. The player's file is never imported or executed in the game process (separate interpreter started with -I, stdin/stdout/stderr on DEVNULL).",
-  "Writes by the game: only the state file with its siblings <state>.tmp and <state>.corrompido-<timestamp> (progress.save/load), <state folder>/trabalho/<level id>/exNN_<function>.py (runner.ensure_file), <state folder>/entregas/<level id>.md (delivery.write_delivery), the state folder itself (cli.state_problem) and a tempfile.TemporaryDirectory removed before run_checks returns. No other write site exists in cyberjogo/ (grep of open/write/mkdir/replace). No violation.",
-  "Minor, cyberjogo/runner.py run_checks: raises instead of returning a report when the temporary folder cannot be created (tempfile.tempdir pointing to a missing folder -> FileNotFoundError from tempfile.TemporaryDirectory, outside the try block; same for a failure of request_path.write_bytes). It is not caused by the player's code, so it does not break the letter of 'nunca levanta exceção por causa do código do jogador', but in the UI an F5 with an unusable or full temp directory would crash the game with a traceback instead of showing status 'error'. Only the OSError of launching Python is handled.",
-  "Minor, cyberjogo/rewards.py record_lesson: spec section 7 says earned_stars must be 0, 1 or 2, ValueError otherwise. The check 'earned_stars not in (0, 1, 2)' accepts 1.0 and 2.0: record_lesson(state, 'x', 0.8, 1.0, now) returns xp 10.0 and stores best_stars 1.0 and state['xp'] as a float; such a state, once saved, fails the 'xp is an integer' rule of progress.load and would be set aside as corrupted. Not reachable from the UI (grading.stars returns int), only through the API.",
-  "Observation, cyberjogo/ui/lesson.py: F5 on a code exercise calls runner.run_checks synchronously on the UI event loop (via call_after_refresh), so the interface is frozen for up to exercise.timeout (at most 60 s, 5 s by default) while the player's code runs. The timeout is enforced so it cannot hang, and the spec does not require a responsive UI during the run; reported for information only.",
-  "Everything else I compared against docs/especificacao-fase2.md (model fields and defaults, content rules and error messages, grading incl. normalise examples, runner result table, workspace/delivery paths and text, state validity rules, session functions, rewards tables, weekly roll rules, cli.state_problem order) matches the specification."
+  "No place found where the code contradicts the spec in the modules I read in full (grading, runner, rewards, weekly, progress, content, model, delivery, workspace, cli) or in the parts of ui/lesson.py, ui/app.py and ui/worldboss.py I read (skip, check, finish, save_state, sync_week, deliver). The UI screens were not read end to end.",
+  "Spec inconsistency rather than a code fault (docs/especificacao-fase2.md, v5 block, 'Secção 6.2, migrate'): the text says that in a version 1 state only schema_version, xp and levels are read and that `ledger` is one of the extra keys to ignore. progress.migrate keeps `ledger` and `created_at` from the version 1 state, as the older section 6.2 text requires ('xp, levels, ledger e created_at ficam iguais') and as the invariant xp == sum of the ledger needs. Code and tests agree with each other; the v5 sentence should drop `ledger` from its list of extra keys and mention created_at. The document header also still says 'Versão 4' although it has a normative v5 block.",
+  "Player code safety (step 4): nothing failed. Tried 34 player files against runner.run_checks with a 2 s timeout, each checked for status, elapsed time under timeout + 3, no leftover in the temp folder and the player file unchanged: infinite loop at import and inside the function (timeout at 2.00 s); a function that ignores SIGTERM/SIGINT and sleeps (2.00 s, child killed); sys.exit at import (error, SystemExit with line) and inside the function (failed, per check); os._exit at import and in the function, os.abort, a segfault via ctypes (all 'error', 0.03 s); KeyboardInterrupt, unbounded recursion, MemoryError; 200 MB to stdout plus 50 MB to stderr (passed in 0.37 s, nothing reached the game's output); a 50 million character return value and exception text (0.27 s and 0.07 s, cut to 200 characters); a 5 million character exception class name; __repr__/__eq__ that raise SystemExit/KeyboardInterrupt; a __repr__ that never returns (timeout); a self-referencing list; reading stdin (EOF at once); a non-daemon thread and an atexit handler that sleep 60 s (result at once); syntax error, NUL byte, non-UTF-8 bytes; json.dump or os._exit replaced by the player; all file descriptors closed; a grandchild process left running, with and without a loop; an `if __name__ == '__main__'` block with input() (not run); a directory or missing file as the player path. run_checks never raised and never exceeded the timeout.",
+  "Separate process and writes (step 4): the player's file is only ever executed in a child started with subprocess.run (python -I -X utf8 -c), with stdin/stdout/stderr on DEVNULL and timeout=exercise.timeout; the game process never imports it. All filesystem writes in cyberjogo/ are: the state file and its .tmp and .corrompido-* siblings (progress.py), the state folder (cli.state_problem), trabalho/<level>/exNN_<function>.py (runner.ensure_file), entregas/<level>.md (delivery.write_delivery) and a tempfile.TemporaryDirectory that is removed before run_checks returns. Nothing writes anywhere else."
  ]
 }
 ```
@@ -400,147 +555,133 @@ Problemas em aberto no fim da ronda 3 do workflow da fase 2 (texto original das 
 
 ```json
 {
- "how_checked": "Read all 10 level files and the 6 reference solutions under /home/user/cybergame/conteudo/mundo-01/, plus docs/requisitos.md, README.md and cyberjogo/grading.py (to see how written answers and mission patterns are matched). Nothing in the repository was modified; the only file written is /tmp/claude-0/s/824332470104/scratchpad/wf/content-r3/check.py.\n\nExecuted checks (with the project's loader, grader and runner):\n- All 10 levels load without errors.\n- Each of the 3 code exercises was run against the reference solution, 3 to 5 alternative correct solutions (format/f-string/bytes.hex, regex fullmatch, ipaddress, socket.inet_pton, isascii+isdigit) and 5 to 8 deliberately wrong ones. Every correct solution passed; the wrong ones that slipped through are listed in the findings.\n- The 3 mission patterns were run against realistic output: platform.platform() for Windows 10/11, Linux, WSL2, macOS and Darwin; ipconfig in English and Portuguese; ip addr; macOS ifconfig; loopback and netmask lines. All behaved as intended.\n- Every short-answer exercise was tried with spelling variants.\n- All arithmetic was recomputed (0x2a, 0x1f, a7, 3c, af, 465 GiB, 7%, 2 GiB, 12.5 MB/s, 64.2 GB / 59.8 GiB), and the int()/isdigit()/isdecimal()/\\d claims in level 9 were confirmed in Python 3.13.\n- Em dashes and Brazilian vocabulary were searched for: none found.\n\nWeb-checked facts: ChoiceJacking (USENIX Security 2025, TU Graz, iOS 18.4, Android 15, Samsung caveat), CompTIA's six troubleshooting steps, default MAC randomisation on Android 10+ and iOS 14+, the iOS Control Center Bluetooth behaviour, the Teams unbundling, and the Windows 11 platform bug. RFC 1918 ranges, df -h units, the Windows/Linux/macOS commands and the Thunderbolt/DMA claims were checked against my own knowledge of the primary documentation, not fetched.\n\nNot checked: link liveness. The session proxy blocks Wikipedia, YouTube, IBM, Cloudflare and the other link hosts, so I could only confirm that the 9 roadmap-derived links match the local roadmap clone.\n\nVerdict rationale: no factual error and no wrong answer key was found. \"needs_work\" is for a narrow set of fixes: level 9 runs about twice the lesson time target, and three code exercises have check gaps that let wrong code pass.",
+ "how_checked": "Read all 15 level files and the 11 reference solutions under /home/user/cybergame/conteudo/mundo-01/, plus docs/requisitos.md (section 3, LIC/COD/MIS rules), README.md, docs/pendentes-fase2.md (previous review), cyberjogo/grading.py, the key bindings and skip logic in cyberjogo/ui/lesson.py and the report code in cyberjogo/runner.py (to confirm what level 4 says about F2/F4/F5/F8, the 'chamada feita' in the report and the skip rule). I did not modify the repository; the only file written is /tmp/claude-0/s/824332470104/scratchpad/wf/content-r2/check.py.\n\nExecuted with the project's own loader, grader and runner (check.py):\n- All 15 levels load.\n- Each of the 8 code exercises was run against its reference solution, 1 to 3 alternative correct solutions (sum, dict, str.count, regex fullmatch, string.hexdigits, format/hex, ipaddress) and 3 to 10 deliberately wrong ones. All references and correct alternatives pass. Wrong solutions that pass are listed in the findings.\n- The 3 pasted-mission patterns were run against 16, 9 and 35 sample outputs (platform.platform() for Windows 10/11, Linux, WSL2, macOS, Darwin; ip addr, old and new ifconfig, macOS ifconfig, ipconfig in English and Portuguese, loopback, netmask, gateway, DNS, 169.254, IPv6 lines). These samples are written from documentation and from this Linux machine, not captured on Windows or macOS.\n- Every short-answer exercise was tried with spelling variants.\n- Arithmetic recomputed by hand: 0x2a=42, 0x10=16, 0011 1100=3c, 1010 1111=af, 500 GB=465.66 GiB (466G rounded up by df -h), 2 GiB=2 147 483 648 bytes, 100 Mbit/s=12.5 MB/s, 10 GB at 100 Mbit/s=800 s, GiB/GB=7.4%, SHA-256=64 hex digits, 48 bits=6 bytes.\n- Word counts per level and searches for em dashes and Brazilian vocabulary (none found).\n\nWeb-checked (search only): ChoiceJacking (USENIX Security 2025, TU Graz; iOS 18.4 and Android 15 fixes; Samsung One UI 7 gap), CompTIA's troubleshooting steps, the Windows 11 platform.platform() bug (bpo-45382), macOS top default sort key (pid). Checked against the local roadmap clone: the 10 roadmap-derived links match the roadmap files exactly. Checked from my own knowledge of the primary documentation, not fetched: RFC 1918 ranges, RFC 3927 (169.254), systemd-resolved stub 127.0.0.53, journalctl -b, df -h units, manage-bde / lsblk -f / fdesetup output, net user / getent passwd / dscl, Thunderbolt PCIe/DMA, MAC randomisation defaults, Python int()/isdigit() behaviour (the last one also by running it).\n\nNot checked: link liveness. All 31 link hosts are refused by the session proxy (HTTP 403 on connect), so no link was opened.\n\nVerdict rationale: I found no wrong answer key, no question with two defensible answers and no order exercise with more than one right order. There is one factual overstatement (ChoiceJacking fix) and one simplification (NAT under CGNAT). 'needs_work' is for check gaps in four code exercises that let wrong code earn full marks, Python tools that the two hardest code exercises need but that only the optional hints introduce, and hints that spell out the solution in three exercises.",
  "verdict": "needs_work",
  "findings": [
   {
-   "severity": "major",
-   "level": "m01-n009",
-   "kind": "pedagogy",
-   "description": "The lesson is about twice the 10 to 15 minute target and exceeds the '2 or 3 cards' structure of requisitos section 3. It has 4 dense cards (464 words) and 8 exercises (766 words of prompts and explanations), including a code exercise with 17 checks and a mission that asks for three separate values. The code exercise also depends on Unicode digit classes (the superscript two, Arabic-Indic digits, isdigit vs isdecimal) that no card teaches; only hints 3 to 5 cover them. Card 1 mixes three concepts: IPv4 format, private ranges and input validation. Estimated time is 25 to 35 minutes.",
-   "suggestion": "Keep is_valid_ipv4 but narrow it to the core: four parts, ASCII digits only, 0 to 255, signs and spaces rejected. Move the superscript and other-alphabet cases out of the checks and into the explanation, or keep one and teach it in a card. Move the input-validation paragraph out of card 1. Have the mission ask only for the IPv4 line and leave gateway and DNS to the world boss, which already asks for them.",
-   "source": "docs/requisitos.md section 3 (lesson: 10 to 15 minutes, two or three cards, 4 to 8 exercises) and LIC-01"
-  },
-  {
-   "severity": "minor",
-   "level": "m01-n009",
-   "kind": "exercise",
-   "description": "is_valid_ipv4 checks the 0 to 255 range only on the first octet ('256.1.1.1'). A solution that validates the characters of every part but the range of only parts[0] passes all 17 checks (confirmed by running it).",
-   "suggestion": "Add a check with the out-of-range value in another position, for example args [\"1.2.3.256\"] expected false, and one such as [\"10.300.0.1\"].",
-   "source": "Executed: /tmp/claude-0/s/824332470104/scratchpad/wf/content-r3/check.py (WRONG_only_first_range passed)"
-  },
-  {
    "severity": "minor",
    "level": "m01-n003",
-   "kind": "exercise",
-   "description": "byte_to_hex is checked only with 0, 10, 16, 171 and 255, so the hex digits 2 to 9 and c, d, e are never exercised. Two solutions with a wrong lookup table ('0123456789abedcf' and '0123546789abcdef') pass every check.",
-   "suggestion": "Add two or three checks that cover the remaining digits, for example 222 -> \"de\", 156 -> \"9c\", 71 -> \"47\" and 35 -> \"23\".",
-   "source": "Executed: check.py (WRONG_table_swapped_cde and WRONG_table_digits passed)"
+   "kind": "fact",
+   "description": "The USB card and the reference say of ChoiceJacking 'as atualizações corrigem a falha', and the level 5 boss repeats 'mantém o sistema atualizado'. That holds for iOS 18.4 and for Google's Android 15 on Pixel, but press coverage of the paper reports that Samsung phones on One UI 7 did not ask for authentication even after the Android 15 update, and that rollout varies by manufacturer. A learner with such a phone is told an update makes them safe when it may not.",
+   "suggestion": "Reword to 'as atualizações do iOS e do Android corrigem a falha, mas nem todos os fabricantes de Android a aplicaram logo: a tomada elétrica continua a ser a opção segura'. Apply the same wording in the level 3 reference and the level 5 explanation.",
+   "source": "https://www.usenix.org/conference/usenixsecurity25/presentation/draschbacher and https://www.kaspersky.com/blog/data-theft-during-charging-choicejacking-protection/53497/"
   },
   {
    "severity": "minor",
-   "level": "m01-n005",
+   "level": "m01-n013",
+   "kind": "fact",
+   "description": "The NAT explanation says 'todos os dispositivos da tua casa aparecem na internet com o mesmo endereço: o que o operador deu ao router', and the level 14 mission explanation says 'Na internet apareces com outro, o que o operador deu ao router'. With carrier-grade NAT, common on mobile and some fixed connections, the address the operator gives the router is itself not public (100.64.0.0/10) and is translated again. The world boss asks the learner to say whether each address is private or public, so a learner who sees 100.x on the router will be confused.",
+   "suggestion": "Add 'Alguns operadores fazem ainda um segundo NAT na rede deles (CGNAT): nesse caso o endereço do router também não é público'. One sentence in the level 13 explanation is enough.",
+   "source": "RFC 6598 (shared address space 100.64.0.0/10 for CGN): https://www.rfc-editor.org/rfc/rfc6598"
+  },
+  {
+   "severity": "minor",
+   "level": "m01-n013",
    "kind": "exercise",
-   "description": "normalise_mac accepts a solution that tests each character with c.isdigit() or c in 'abcdef'. That solution wrongly accepts non-ASCII digits such as the superscript two or Arabic-Indic digits, which the prompt excludes ('0 a 9 e a a f'). The trap is taught only later, in level 9.",
-   "suggestion": "Either add a check with a non-ASCII digit in a group (expected \"\"), or leave it and say in the level 9 explanation that the level 5 tool has the same weakness. The first is more consistent with the strict wording of the prompt.",
-   "source": "Executed: check.py (WRONG_isdigit_alpha passed)"
+   "description": "is_valid_ipv4 has three check gaps, all confirmed by running wrong solutions that pass all 21 checks. (1) The only valid address with 255 has it in the last part, so a solution that uses '< 255' for the first three parts passes while rejecting 255.255.255.0. (2) A solution that blacklists '+', '_', space and newline and then calls int() passes, but accepts '-0.0.0.0', a tab ('\\t1.2.3.4') and a carriage return ('1.2.3.4\\r'), all ASCII and all excluded by the prompt ('só algarismos'). (3) There is no valid address with 0 in the first part.",
+   "suggestion": "Add checks: [\"255.255.255.255\"] true, [\"0.0.0.0\"] true, [\"-0.1.2.3\"] false, [\"1.2.3.4\\r\"] false and [\"\\t1.2.3.4\"] false.",
+   "source": "Executed: /tmp/claude-0/s/824332470104/scratchpad/wf/content-r2/check.py (W_254, W_int_nosign and W_tab passed)"
   },
   {
    "severity": "minor",
    "level": "m01-n007",
    "kind": "exercise",
-   "description": "The last hint of both paste missions contains a complete string that passes validation ('Linux-6.8.0-45-generic-x86_64-with-glibc2.39' and '64196116480'). A learner can paste the hint without running anything.",
-   "suggestion": "Describe the shape without a full literal, for example 'começa por Windows-, Linux- ou macOS-, seguido da versão' and 'uma linha só com algarismos, com 10 ou mais dígitos num disco normal'.",
-   "source": "docs/requisitos.md COD-05 and MIS-02; pattern behaviour confirmed with check.py"
+   "description": "is_hex_text accepts four wrong solutions (confirmed by running them): try int(text, 16) with a guard for 'x' (accepts '+1f', ' 1f', '1_f'); text.strip() before validating (accepts ' 1f '); re.match with '$' (accepts '1f\\n'); and c.isdigit() or c in 'abcdef' (accepts non-ASCII digits). The prompt says every character must be a hexadecimal digit, and this is the pattern the level 10 boss builds on, where the same traps are checked.",
+   "suggestion": "Add checks expected false for [\" 1f\"], [\"1f \"], [\"1f\\n\"], [\"+1f\"] and [\"1_f\"]. For isdigit, either add one non-ASCII digit check or keep the note that already exists in the level 10 explanation.",
+   "source": "Executed: check.py (W_int_x, W_strip, W_re_match_dollar and W_isdigit passed)"
   },
   {
    "severity": "minor",
-   "level": "m01-n007",
-   "kind": "pedagogy",
-   "description": "4 cards (454 words) and 8 exercises with 3 missions that each require leaving the game. This is at or slightly over the 15 minute limit and above the '2 or 3 cards' rule. Levels 1, 3 and 4 also have 4 cards.",
-   "suggestion": "Merge 'Espaço em disco' into the processes card, or drop one mission (the confirm-only top mission is the weakest check). For levels 1, 3 and 4, either accept 4 cards and update requisitos section 3, or merge the shortest two.",
-   "source": "docs/requisitos.md section 3"
-  },
-  {
-   "severity": "minor",
-   "level": "m01-n003",
-   "kind": "pedagogy",
-   "description": "The code exercises in levels 3, 5 and 9 assume Python (//, %, indexing, split, loops, str methods), which no World 1 card teaches. The prompts say 'Precisas só de Python básico', but the prerequisite is stated nowhere in the world.",
-   "suggestion": "State the prerequisite once, in the first card of level 3 ('os exercícios de código assumem Python básico: funções, ciclos e textos'), with a link to the official Python tutorial in the level's links.",
-   "source": "https://docs.python.org/3/tutorial/"
+   "level": "m01-n010",
+   "kind": "exercise",
+   "description": "normalise_mac has no check with a space before or after an otherwise valid address, although the prompt says 'Nada pode vir antes nem depois dos seis grupos'. A solution that calls text.lstrip(' ') first passes all 17 checks (confirmed). Only the trailing newline is covered. The c.isdigit() solution also still passes; the explanation now mentions it as a curiosity, which I accept as a decision, but the prompt's '0 a 9' is not enforced.",
+   "suggestion": "Add checks expected \"\" for [\" 00:1a:2b:3c:4d:5e\"] and [\"00:1a:2b:3c:4d:5e \"].",
+   "source": "Executed: check.py (W_space_lead and W_isdigit passed)"
   },
   {
    "severity": "minor",
    "level": "m01-n004",
-   "kind": "fact",
-   "description": "The Ethernet card says that listening to a wired network needs physical access to the cable, a socket or the network equipment. That is incomplete: a machine already on the same LAN (for example one compromised remotely) can intercept other hosts' traffic by ARP cache poisoning, with no physical access. The true/false answer stays correct, but the card leaves the impression that wired traffic is safe from anyone not physically present.",
-   "suggestion": "Add one sentence: 'Quem já está dentro da rede (por exemplo um computador comprometido) também pode desviar tráfego de outras máquinas; vês como no Mundo 3.'",
-   "source": "https://attack.mitre.org/techniques/T1557/002/"
-  },
-  {
-   "severity": "minor",
-   "level": "m01-n008",
-   "kind": "fact",
-   "description": "Teams is listed as part of Microsoft 365, and exercise 1 asks which suite Outlook, OneDrive and Teams belong to. Since 1 October 2023 the Microsoft 365 and Office 365 business suites are sold without Teams in the EEA and Switzerland, and the European Commission made that binding on 12 September 2025. For a learner in Portugal the claim is no longer strictly true for company subscriptions, although Teams is still marketed as a Microsoft 365 app and 'Microsoft 365' is the only defensible option in the exercise.",
-   "suggestion": "Replace Teams with PowerPoint in the exercise prompt (Outlook, OneDrive, PowerPoint), or add to the card: 'o Teams, que na Europa se vende também à parte'.",
-   "source": "https://blogs.microsoft.com/eupolicy/2023/08/31/european-competition-teams-office-microsoft-365/ and https://www.microsoft.com/en-us/microsoft-365/blog/2025/09/12/evolving-our-productivity-offerings-to-resolve-european-competition-concerns-about-teams/"
-  },
-  {
-   "severity": "minor",
-   "level": "m01-n006",
-   "kind": "pedagogy",
-   "description": "Exercise 7 (windows opening, mouse moving by itself) says in its explanation that isolating the machine is a decision for whoever investigates. Many organisations instruct users to disconnect the network immediately while leaving the machine powered on, and with an attacker visibly in control that is defensible. The marked answer is still the only correct option offered, but the explanation teaches an absolute rule where practice varies.",
-   "suggestion": "Reword the last sentence: 'Segue o procedimento da tua organização: muitas pedem que desligues o cabo de rede ou o WiFi sem desligar a máquina. Desligá-la ou reiniciá-la é que nunca, sem ordem de quem investiga.'",
-   "source": "NIST SP 800-61 (incident handling: containment and evidence preservation), https://csrc.nist.gov/pubs/sp/800/61/r2/final"
-  },
-  {
-   "severity": "minor",
-   "level": "m01-n006",
-   "kind": "pedagogy",
-   "description": "The six-step method is CompTIA's troubleshooting methodology (the content matches it step by step), but the level never names its origin. Its links are Wikipedia, a video and the roadmap home page, which duplicates nothing useful for this topic.",
-   "suggestion": "Name the source in the first card ('é o método do CompTIA A+') and replace the generic roadmap.sh link with CompTIA's own page.",
-   "source": "https://www.comptia.org/en-us/blog/use-a-troubleshooting-methodology-for-more-efficient-it-support"
-  },
-  {
-   "severity": "minor",
-   "level": "m01-n008",
    "kind": "exercise",
-   "description": "The MFA short answer rejects reasonable names: '2SV', 'two-step verification', 'verificação em dois passos' (the name Google and Microsoft use in their own settings, which the level 10 boss sends the learner to) and 'autenticação em dois fatores'. Other short answers reject minor variants: level 1 rejects 'MAC-address' and 'Media Access Control address'; level 5 exercise 2 rejects '6 B'; level 2 rejects 'near field communication' although level 4 accepts the expanded form of DMA.",
-   "suggestion": "Add those spellings to the answers lists. For level 8 also add 'verificação em duas etapas', 'two step verification' and '2-step verification'.",
-   "source": "Executed: check.py short-answer section; Google names the feature '2-Step Verification' at https://support.google.com/accounts/answer/185839"
-  },
-  {
-   "severity": "minor",
-   "level": "m01-n009",
-   "kind": "fact",
-   "description": "Card 4 says that with no ping reply from the default gateway 'o problema está entre o teu computador e o router'. Some routers are configured not to answer ICMP echo, so no reply is strong evidence, not proof.",
-   "suggestion": "Soften to 'o problema está, quase de certeza, entre o teu computador e o router (há routers configurados para não responder ao ping)'.",
-   "source": "RFC 1122 section 3.2.2.6 requires hosts to implement echo, but routers and firewalls commonly filter it: https://www.rfc-editor.org/rfc/rfc1122"
+   "description": "is_wireless (level 4) and connection_type (level 5 boss) accept a substring test on one long text, for example name != \"\" and name in \"wifi bluetooth nfc infravermelhos\". That solution says True for 'fi', 'blue' or 'i' (confirmed that it passes all checks in both exercises). The prompt recommends the in operator and level 7 later teaches that in also works on texts, so this is a likely beginner mistake that the game rewards with full marks.",
+   "suggestion": "Add one check to each exercise with a fragment of a valid name, for example [\"fi\"] expected false in level 4 and [\"net\"] expected \"desconhecida\" in level 5. Mention in the level 4 explanation that in on a text looks for a piece of text, which is why the list is used.",
+   "source": "Executed: check.py (W_substr_guard passed in m01-n004 and m01-n005)"
   },
   {
    "severity": "minor",
    "level": "m01-n010",
    "kind": "pedagogy",
-   "description": "The world boss uses levels 1, 2, 4, 6, 7, 8 and 9 well, but nothing in it requires level 3 (units and hex). It also asks for 'contas de utilizador da máquina', which no level taught; only Windows gets a command (net user).",
-   "suggestion": "Add to the storage item 'indica a capacidade em GB e em GiB e explica a diferença', and to the network item 'o MAC address de cada interface (podes mascarar os últimos 3 bytes)'. Give the Linux and macOS equivalents for local accounts (getent passwd, dscl . list /Users), or drop that item until World 2.",
-   "source": "docs/requisitos.md BOS-01 and section 3 (world boss uses everything before it)"
+   "description": "The two hardest code exercises need Python tools that no card and no prompt introduces. In the level 10 boss, replace and split appear only in hint 2; the prompt says 'as pistas falam dos métodos de texto que faltam'. In level 13, split appears only in hint 1 and int() only in hint 3, while the prompt names neither. Level 4 promised 'O resto aparece um degrau de cada vez', and levels 6 and 7 do introduce for, lower, in, // and % in the prompt itself. A learner who does not press F2 has no way to find split.",
+   "suggestion": "Introduce them in the prompts the same way levels 6 and 7 do, with one example each and no solution: '\"a-b\".replace(\"-\", \":\") dá \"a:b\"', '\"a:b\".split(\":\") dá [\"a\", \"b\"]' in level 10, and in level 13 a reminder of split plus 'int(\"12\") dá o número 12'. Add split, replace, len and int to the reference of the level that first uses them.",
+   "source": "docs/requisitos.md LIC-01 and section 3; conteudo/mundo-01/nivel-004.toml card 3"
   },
   {
    "severity": "minor",
-   "level": "m01-n005",
-   "kind": "pedagogy",
-   "description": "Hints 1 and 2 of normalise_mac together name every building block in order (lower, replace, split(\":\"), count the groups, check the length). Only the character test is left to the learner. For a zone boss meant to be done unaided, that is close to the full solution.",
-   "suggestion": "Keep hint 1 as a question ('Como pões todos os textos no mesmo formato antes de os validar?') and name the methods only in hint 2.",
+   "level": "m01-n006",
+   "kind": "exercise",
+   "description": "Some hints describe the whole solution in words, against the level 4 card's own promise 'F2 dá uma pista (nunca a solução)'. Level 6 count_ones hint 2 gives the full algorithm (loop over bits, if the character equals \"1\", add 1 to the variable). Level 7 is_hex_text hints 2 and 3 together give the digit string, the lower call, the loop, the early return False and the final return True. Level 4 total_ports hint 2 gives the one-line answer, which is acceptable for a warm-up but should not be the model for the others.",
+   "suggestion": "Turn the last step of each hint into a question, as byte_to_hex and is_valid_ipv4 already do. Level 6 hint 2: 'Dentro do ciclo, que pergunta fazes a cada carácter, e o que fazes à tua variável quando a resposta é sim?'. Level 7 hint 3: 'Quantos caracteres errados chegam para a resposta ser False? E em que sítio da função já podes ter a certeza de que é True?'.",
    "source": "docs/requisitos.md COD-05"
   },
   {
    "severity": "minor",
-   "level": "m01-n003",
+   "level": "m01-n007",
    "kind": "pedagogy",
-   "description": "Level 3 (bits and hex) sits between the two 'Connection Types' lessons (2 wireless, 4 wired), which breaks the topic flow. Level 4 uses nothing from level 3.",
-   "suggestion": "Swap levels 3 and 4 so the two connection lessons are adjacent and hex comes right before the boss that uses it, or leave it and say so in the level 3 opening card.",
-   "source": "Structure of conteudo/mundo-01 (roadmap field of levels 2 and 4 is the same topic)"
+   "description": "Levels 7 and 13 probably exceed the 10 to 15 minute target. Level 7 has 3 cards (320 words), 5 questions and two code exercises (8 and 12 checks), the second needing integer division, remainder and indexing for the first time. Level 13 has 2 cards, 5 questions and a code exercise with 21 checks and a 180-word prompt. My estimate is 20 to 25 minutes each for the beginner the game is aimed at. This is an estimate from word counts and exercise type, not a measurement.",
+   "suggestion": "In level 7, keep is_hex_text (the boss depends on it) and move byte_to_hex to level 6 in place of or after count_ones, or make it the only code exercise of a short level. In level 13, shorten the list of examples in the prompt to four and leave the rest to the report, which now shows the call made.",
+   "source": "docs/requisitos.md section 3 (lesson: 10 to 15 minutes)"
+  },
+  {
+   "severity": "minor",
+   "level": "m01-n011",
+   "kind": "exercise",
+   "description": "Short answers that ask for a command reject reasonable full commands. Level 11 accepts 'journalctl' and 'journalctl -b' but rejects 'journalctl -xe' and 'journalctl -f'. Level 14 accepts 'nslookup example.com' but rejects 'nslookup google.com' and 'dig +short example.com'. Level 9 rejects 'comando hostname'. Level 12 rejects 'autenticação de múltiplos fatores', 'autenticação por dois fatores', 'autenticação de dois passos' and 'multifator'. Levels 1 and 2 still reject 'MAC-address', 'Media Access Control address' and 'near field communication', which the previous review listed; there the prompt limits the form ('duas palavras', 'sigla'), so it is defensible.",
+   "suggestion": "Add '(só o nome do comando)' to the prompts of levels 9, 11 and 14, so the accepted form is stated. Add the four Portuguese MFA variants to level 12. Optionally add the level 1 and 2 variants.",
+   "source": "Executed: check.py, short-answer section"
+  },
+  {
+   "severity": "minor",
+   "level": "m01-n011",
+   "kind": "exercise",
+   "description": "The free-space mission pattern needs 6 or more digits. A disk with less than 1 MB free, or completely full (the command prints 0), is rejected, which is exactly the case the explanation calls out ('Um valor perto de zero explica muitas avarias'). The level 9 platform mission rejects systems other than Windows, Linux and macOS (for example FreeBSD-14.0-RELEASE-amd64-64bit-ELF). Both are rare.",
+   "suggestion": "Change the level 11 pattern to '^\\s*\\d+\\s*$' (the hint already says what a normal value looks like). For level 9, either accept any '^\\s*[A-Za-z]+-\\d\\S+' or say in the prompt that the mission covers Windows, Linux and macOS.",
+   "source": "Executed: check.py (m11 '0' and '12345' rejected; m9 FreeBSD rejected)"
+  },
+  {
+   "severity": "minor",
+   "level": "m01-n014",
+   "kind": "coverage",
+   "description": "Levels 13 and 14 explain that the router 'atribuiu' the address and that 169.254.x.x means the machine received no address, but never name DHCP, the mechanism behind both. The learner will see 'DHCP Enabled' and 'DHCP Server' in the ipconfig /all output that the mission and the world boss ask for.",
+   "suggestion": "Add one line to the level 14 configuration card: 'O endereço é normalmente atribuído pelo router através do DHCP (vês como no Mundo 3)', and use the name in the 169.254 line of the reference.",
+   "source": "/home/user/nilbuild/developer-roadmap/roadmaps/cyber-security/content/dhcp@R5HEeh6jwpQDo27rz1KSH.md; RFC 3927 https://www.rfc-editor.org/rfc/rfc3927"
+  },
+  {
+   "severity": "minor",
+   "level": "m01-n015",
+   "kind": "pedagogy",
+   "description": "The world boss now uses levels 1, 2, 3, 6, 8, 9, 11, 12, 13 and 14 (GB and GiB, MAC address, local accounts with commands for the three systems, logs and the three network tests were added). It still asks for nothing from level 4 (scripts) and uses level 7 only through the MAC address. That is a small gap in 'junta tudo o que viste no Mundo 1'.",
+   "suggestion": "Add an optional item: 'Extra: usa uma das tuas ferramentas (o normalizador de MAC addresses do nível 10 ou o is_valid_ipv4 do nível 13) sobre os valores do teu inventário e cola o resultado'.",
+   "source": "docs/requisitos.md section 3 (world boss uses everything before it)"
+  },
+  {
+   "severity": "minor",
+   "level": "m01-n012",
+   "kind": "pedagogy",
+   "description": "The explanation of exercise 1 names Google Slides as the equivalent of PowerPoint, but the card lists only Gmail, Drive, Docs, Sheets, Calendar and Meet. LibreOffice, which the roadmap topic names as one of three suites, is not mentioned.",
+   "suggestion": "Add Slides to the Google line of the card, and one sentence: 'Há também suites instaladas no computador e sem conta, como o LibreOffice (Writer, Calc, Impress)'.",
+   "source": "/home/user/nilbuild/developer-roadmap/roadmaps/cyber-security/content/understand-basics-of-popular-suites@_7RjH4Goi0x6Noy6za0rP.md"
   }
  ],
  "unverified": [
-  "Whether the 26 links in the level files are live and point to what their labels say. The session proxy blocks those hosts. The 9 links taken from the roadmap match the local clone; the Wikipedia, Microsoft Learn, freedesktop, Cloudflare and the Crash Course video 1GSjbWt0c9M links were not opened.",
-  "m01-n007 mission 1 explanation: 'Em Windows, versões antigas do Python mostram o Windows 11 como 10'. The bug is real (bpo-45382, https://bugs.python.org/issue45382) and Python 3.12 reports Windows-11, but I could not pin down the exact release that fixed it, so 'versões antigas' cannot be made more precise.",
-  "m01-n001 card 3: 'o Windows também o permite, como opção' (random hardware addresses, off by default). From memory of Microsoft's documentation; not fetched.",
-  "m01-n002: the claim that on some phones the quick toggle only disconnects accessories. Confirmed for iPhone through press and Apple Community posts; Apple's own support article was not retrieved, and I did not confirm any Android phone that behaves this way.",
-  "m01-n004 and m01-n005: 'a Google [corrigiu] no Android 15'. Confirmed through Kaspersky and press coverage of the paper, not from an Android security bulletin. The same sources say Samsung One UI 7 on Android 15 remained exposed, which the level's wording ('nos outros fabricantes depende das atualizações de cada um') already allows for.",
-  "The exact list of nodes under 'Fundamental IT Skills' on roadmap.sh. The local clone has the content files but no layout file, so the section membership used in the coverage comparison comes from my memory of the roadmap.",
-  "macOS and Windows command output for the level 7 and 9 missions was simulated from documented formats, not captured on real machines. Only the Linux output was produced for real."
+  "Liveness of all 31 external links: every link host is refused by the session proxy. Only confirmed that the 10 roadmap-derived URLs match the local roadmap clone.",
+  "pt-PT Windows labels: the Event Viewer log names 'Aplicação, Sistema e Segurança' (level 11) and the ipconfig line 'Endereço IPv4' (level 14 hint). The mission pattern only needs the substring 'IPv4', so validation does not depend on the exact label.",
+  "Real Windows and macOS output for the level 9, 11 and 14 missions: samples were written from documentation; only Linux output was produced on a real machine.",
+  "The Python release that fixed platform.platform() showing Windows 11 as 10 (bpo-45382). The bug is confirmed; the fix version is not (a forum post says 3.12). The content only says 'versões antigas do Python', which is safe.",
+  "macOS top sorting by pid by default: the man page gives pid as the default key for -o; that the default display is in descending pid order is inferred, not stated.",
+  "Whether the ChoiceJacking gap on Samsung One UI 7 has since been closed: the reports are from 2025 press coverage, not a vendor security bulletin.",
+  "'Bluetooth: cerca de 10 metros' and 'NFC: poucos centímetros' are typical figures for common device classes; treated as acceptable simplifications, not checked against the Bluetooth Core Specification.",
+  "That manage-bde -status is available and readable on Windows Home editions with Device Encryption (world boss statement).",
+  "The lesson time estimates for levels 7 and 13 come from word counts and exercise types, not from a timed play-through."
  ],
- "coverage": "Section 'Fundamental IT Skills' (World 1), with the topic list taken from the local content files and my memory of the roadmap layout.\n\nCovered:\n- Computer Hardware Components: level 1 (CPU, RAM, storage, motherboard, firmware, NIC and MAC address, physical access).\n- Connection Types and their function: level 2 (wireless) and level 4 (Ethernet, USB, HDMI/DisplayPort, USB-C, Thunderbolt).\n- NFC, WiFi, Bluetooth, Infrared: level 2.\n- OS-Independent Troubleshooting: level 6 (method) and level 7 (hostname, versions, processes, uptime, logs, disk); ping and nslookup come in level 9.\n- Understand Basics of Popular Suites, with iCloud, Google Suite and MS Office Suite: level 8, plus MFA, sharing and credential stuffing.\n- Basics of Computer Networking: level 9 (IPv4, private ranges, router, default gateway, NAT, DNS, basic tests).\n- Level 3 (bits, bytes, units, hex) is a declared prerequisite outside the roadmap. Level 5 (zone boss) uses levels 1 to 4; level 10 (world boss) uses all levels except level 3.\n\nMissing or thin, measured against the roadmap topic texts:\n- Hardware: input/output devices and peripherals are not mentioned.\n- Connection types: fibre-optic and cellular connections are absent.\n- Bluetooth: the named attacks (bluejacking, bluesnarfing, bluebugging) are absent. WiFi: the 2.4/5 GHz bands and the IEEE 802.11 standards are absent.\n- Troubleshooting: traceroute is named in the roadmap text and not covered (ping is).\n- Suites: LibreOffice is not mentioned; PowerPoint/Slides are not mentioned; iCloud Find My and Keychain are not mentioned.\n- Networking basics: switches, LAN vs WAN, topologies, TCP/IP as a protocol family and subnetting are absent. Level 9 defers IPv6 and CIDR to World 3 explicitly, but says nothing about the others.\nNone of these gaps is a blocker for World 1; most belong naturally to World 3. A one-line pointer in the relevant card would close them.\n\nLanguage: European Portuguese throughout, technical terms in English, no em dashes, no Brazilian forms found. Terminology is consistent (WiFi, MAC address, default gateway, palavra-passe, cópia de segurança, início de sessão). No language findings."
+ "coverage": "Roadmap section 'Fundamental IT Skills' has five topics; all five have at least one level.\n\nCovered:\n- Computer Hardware Components (level 1): CPU, RAM, storage, motherboard, firmware and boot order, network card and MAC address, USB as a physical risk.\n- Connection Types and their function (levels 2 and 3): NFC, WiFi, Bluetooth, infrared (the four roadmap sub-nodes), plus Ethernet, USB, HDMI, DisplayPort, USB-C and Thunderbolt.\n- OS-Independent Troubleshooting (levels 8, 9, 11, and the tests in 14): the six-step method, hostname and system version, processes and uptime, logs, disk space, ping and nslookup.\n- Understand Basics of Popular Suites (level 12): Google account and Workspace, Microsoft 365, iCloud (the three roadmap sub-nodes), plus MFA and sharing.\n- Basics of Computer Networking (levels 13 and 14): IPv4, private ranges, router, default gateway, NAT, DNS, loopback, 169.254 addresses.\n- Added by the game and declared as such: Python first steps (level 4, roadmap node 'Python' from Programming Skills), bits, bytes, units and hexadecimal (levels 6 and 7).\n\nMissing from the roadmap text of these topics (none blocking; most belong to World 3):\n- Hardware: input and output peripherals (keyboard, mouse, monitor).\n- Connection types: fibre and cellular connections; Bluetooth attack names (bluejacking, bluesnarfing, bluebugging); WiFi bands (2.4 and 5 GHz) and 802.11 standards.\n- Troubleshooting: traceroute.\n- Suites: LibreOffice; Google Slides is used in an explanation but not in the card.\n- Networking: DHCP is described but never named; switches, LAN versus WAN, topologies (star, mesh, bus), TCP/IP, subnetting and CIDR (the last is explicitly deferred to World 3 in the level 13 card)."
 }
 ```

@@ -71,14 +71,33 @@ def to_lists(value):
     return value
 
 
+def player_line(exc):
+    """Linha do último frame do traceback que pertence ao ficheiro do jogador, ou None."""
+    line = None
+    tb = exc.__traceback__
+    while tb is not None:
+        if tb.tb_frame.f_code.co_filename == player_path:
+            line = tb.tb_lineno
+        tb = tb.tb_next
+    return line
+
+
+def import_line(exc):
+    """Linha de um erro ao carregar o ficheiro: a do SyntaxError, se for no ficheiro do jogador."""
+    if isinstance(exc, SyntaxError) and exc.filename == player_path:
+        return exc.lineno
+    return player_line(exc)
+
+
 def run_check(function, args, expected):
     try:
         got = to_lists(function(*args))
         if got == expected:
             return {"passed": True}
-        return {"passed": False, "got": short_text(repr, got), "expected": short_text(repr, expected)}
+        return {"passed": False, "expected": short_text(repr, expected), "got": short_text(repr, got)}
     except BaseException as exc:
-        return {"passed": False, "exception": error_name(exc), "text": short_text(str, exc)}
+        return {"passed": False, "exception": error_name(exc), "text": short_text(str, exc),
+                "line": player_line(exc)}
 
 
 with open(request_path, "rb") as handle:
@@ -90,7 +109,8 @@ try:
         source = handle.read()
     exec(compile(source, player_path, "exec"), namespace)
 except BaseException as exc:
-    finish({"kind": "import_error", "exception": error_name(exc), "text": short_text(str, exc)})
+    finish({"kind": "import_error", "exception": error_name(exc), "text": short_text(str, exc),
+            "line": import_line(exc)})
 
 function = namespace.get(request["function"])
 if function is None:
@@ -108,6 +128,7 @@ class CheckResult:
     name: str
     passed: bool
     detail: str      # "" se passou
+    call: str = ""   # a chamada feita, por exemplo is_even(4)
 
 
 @dataclass(frozen=True)
@@ -146,43 +167,51 @@ def run_checks(path: Path, exercise: Exercise, python: str | None = None) -> Run
     """Corre os checks do exercício contra o ficheiro do jogador, num processo separado."""
     if exercise.type != "code":
         raise ValueError("só os exercícios code têm checks para correr")
-    if not path.is_file():
-        return _error(f"O ficheiro {path} não existe.")
+    try:
+        if not path.is_file():
+            return _error(f"O ficheiro {path} não existe.")
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            # Lido dentro do bloco: a pasta temporária é apagada à saída, seja qual for o resultado.
+            return _run_in_folder(Path(folder), path, exercise, python or sys.executable)
+    except OSError as exc:
+        # O ambiente falhou (pasta temporária ou ficheiro do pedido): o jogo não pode rebentar.
+        return _error(f"Não foi possível preparar os testes ({type(exc).__name__}: {exc}).")
 
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        request_path = Path(folder) / "pedido.pickle"
-        result_path = Path(folder) / "resultado.json"
-        request = {
-            "function": exercise.function,
-            "checks": [(check.args, check.expected) for check in exercise.checks],
-        }
-        # Protocolo 4: lido por qualquer Python a partir do 3.4.
-        request_path.write_bytes(pickle.dumps(request, protocol=4))
-        # -I: o filho ignora variáveis PYTHON* e não põe a pasta atual no sys.path.
-        # -X utf8: imprimir acentos nunca falha, seja qual for a consola.
-        command = [python or sys.executable, "-I", "-X", "utf8", "-c", _CHILD,
-                   str(path), str(request_path), str(result_path), str(REPR_LIMIT)]
-        try:
-            subprocess.run(
-                command,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                timeout=exercise.timeout,
-                check=False,
-            )
-        except subprocess.TimeoutExpired:
-            # subprocess.run já terminou o processo filho antes de levantar a exceção.
-            return RunReport(
-                "timeout",
-                (),
-                f"O teu código demorou mais de {exercise.timeout:g} segundos e foi interrompido. "
-                "Verifica se há algum ciclo que nunca termina.",
-            )
-        except OSError as exc:
-            return _error(f"Não foi possível correr o Python ({type(exc).__name__}: {exc}).")
-        # Lido dentro do bloco: a pasta temporária é apagada à saída, seja qual for o resultado.
-        return read_report(result_path, exercise)
+
+def _run_in_folder(folder: Path, path: Path, exercise: Exercise, python: str) -> RunReport:
+    """Escreve o pedido na pasta temporária, corre o processo filho e lê o resultado."""
+    request_path = folder / "pedido.pickle"
+    result_path = folder / "resultado.json"
+    request = {
+        "function": exercise.function,
+        "checks": [(check.args, check.expected) for check in exercise.checks],
+    }
+    # Protocolo 4: lido por qualquer Python a partir do 3.4.
+    request_path.write_bytes(pickle.dumps(request, protocol=4))
+    # -I: o filho ignora variáveis PYTHON* e não põe a pasta atual no sys.path.
+    # -X utf8: imprimir acentos nunca falha, seja qual for a consola.
+    command = [python, "-I", "-X", "utf8", "-c", _CHILD,
+               str(path), str(request_path), str(result_path), str(REPR_LIMIT)]
+    try:
+        subprocess.run(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=exercise.timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        # subprocess.run já terminou o processo filho antes de levantar a exceção.
+        return RunReport(
+            "timeout",
+            (),
+            f"O teu código demorou mais de {exercise.timeout:g} segundos e foi interrompido. "
+            "Verifica se há algum ciclo que nunca termina.",
+        )
+    except OSError as exc:
+        return _error(f"Não foi possível correr o Python ({type(exc).__name__}: {exc}).")
+    return read_report(result_path, exercise)
 
 
 def read_report(result_path: Path, exercise: Exercise) -> RunReport:
@@ -223,10 +252,7 @@ def _read_result(result_path: Path) -> dict | None:
 def _report(exercise: Exercise, result: dict | None) -> RunReport:
     kind = result.get("kind") if result else None
     if kind == "import_error":
-        return _error(
-            "O teu ficheiro deu erro ao ser carregado: "
-            f"{_exception_text(result)}."
-        )
+        return _error(f"O teu ficheiro deu erro ao ser carregado: {_exception_text(result)}.")
     if kind == "missing":
         return _error(f"O teu ficheiro não define a função {exercise.function}.")
     if kind == "not_callable":
@@ -236,7 +262,7 @@ def _report(exercise: Exercise, result: dict | None) -> RunReport:
         return _error(_UNFINISHED)
 
     results = tuple(
-        CheckResult(check.name, raw["passed"], _detail(check.expected, raw))
+        CheckResult(check.name, raw["passed"], _detail(check.expected, raw), _call(exercise.function, check.args))
         for check, raw in zip(exercise.checks, raw_results)
     )
     status = "passed" if all(r.passed for r in results) else "failed"
@@ -251,10 +277,24 @@ def _valid_results(raw_results, count: int) -> bool:
     )
 
 
+def _call(function: str, args) -> str:
+    """A chamada feita num check, como o jogador a escreveria: is_even(4)."""
+    return _cut(f"{function}({', '.join(repr(arg) for arg in args)})")
+
+
+def _line(raw: dict) -> int | None:
+    """Linha do ficheiro do jogador indicada pelo filho; None se faltar ou não for válida."""
+    line = raw.get("line")
+    valid = isinstance(line, int) and not isinstance(line, bool) and line >= 1
+    return line if valid else None
+
+
 def _exception_text(raw: dict) -> str:
-    """Nome da classe da exceção e, se houver, a sua mensagem."""
+    """Nome da classe da exceção, a linha do ficheiro do jogador e a mensagem, quando existem."""
     name, text = _cut(str(raw.get("exception", ""))), _cut(str(raw.get("text", "")))
-    return f"{name}: {text}" if text else name
+    line = _line(raw)
+    where = f"{name} na linha {line}" if line else name
+    return f"{where}: {text}" if text else where
 
 
 def _detail(expected, raw: dict) -> str:

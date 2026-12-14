@@ -1,132 +1,221 @@
 id = "m01-n004"
 world = 1
 number = 4
-title = "Ligações com fios e portas físicas"
+title = "O teu primeiro script"
 kind = "lesson"
-roadmap = "Connection Types and their function"
+roadmap = "Python"
 reference = """
-Ethernet (conector RJ45): escutar exige acesso físico ao cabo, a uma tomada ou ao equipamento de rede. Desativa as tomadas que não usas. Aparelho que ninguém conhece: não lhe mexas e avisa o responsável.
-USB: o mesmo cabo leva energia e dados. Juice jacking é raro na prática, mas a precaução custa pouco: em sítios públicos carrega numa tomada elétrica com o teu carregador, ou usa uma power bank. Se o telemóvel perguntar se confias no computador e só querias carregar, recusa e desliga o cabo. Mantém o telemóvel atualizado: em laboratório já se conseguiu que um carregador aceitasse essa pergunta sozinho (ChoiceJacking, 2025), e as atualizações corrigem a falha.
-HDMI e DisplayPort: vídeo e áudio para ecrãs.
-USB-C é só a forma do conector: pode levar USB, energia, vídeo ou Thunderbolt.
-Thunderbolt: transporta PCIe, o que permite a um dispositivo acesso direto à memória (DMA). Não ligues dispositivos desconhecidos.
-Bloqueia o ecrã e não deixes o equipamento sozinho: porta livre é porta de entrada.
+Script: ficheiro de texto com instruções que o Python executa por ordem.
+Função: def nome(argumentos): ... return resultado. O return entrega o valor a quem chamou. Sem return, a função devolve None.
+Exercícios de código do jogo: o ecrã mostra o caminho do ficheiro. F4 abre o editor, F5 corre os testes, F2 dá uma pista, F8 salta (conta como falhado e volta no fim).
+Relatório: por cada teste falhado, a chamada feita, o esperado e o obtido. Podes carregar em F5 as vezes que quiseres.
+O print() não aparece no jogo: os testes só veem o que a função devolve. Para experimentares, corre o ficheiro no teu terminal.
+O jogo assume Python básico: funções, if, ciclos e textos. O for aparece no nível 6, os métodos de texto no nível 7 e tudo junto no boss do nível 10. Tutorial oficial: capítulos 3 e 4.
+Nunca corras um script que não leste ou cuja origem não conheces.
 """
 
 [[links]]
-label = "Juice jacking (Wikipedia)"
-url = "https://en.wikipedia.org/wiki/Juice_jacking"
+label = "The Python Tutorial (documentação oficial)"
+url = "https://docs.python.org/3/tutorial/index.html"
 
 [[links]]
-label = "DMA attack (Wikipedia)"
-url = "https://en.wikipedia.org/wiki/DMA_attack"
-
-[[links]]
-label = "USB-C (Wikipedia)"
-url = "https://en.wikipedia.org/wiki/USB-C"
+label = "Tutorial oficial, capítulo 4: if, for e funções"
+url = "https://docs.python.org/3/tutorial/controlflow.html"
 
 [[cards]]
-title = "Ethernet: a rede por cabo"
+title = "Scripts e funções"
 text = """
-A Ethernet liga o computador à rede por um cabo, com um conector conhecido por RJ45 (parecido com o dos telefones fixos, mas mais largo).
+Um script é um ficheiro de texto com instruções que o Python executa por ordem, de cima para baixo.
 
-No WiFi o sinal chega a quem estiver ao alcance. Na Ethernet viaja dentro do cabo: para o escutar é preciso acesso físico ao cabo, a uma tomada de rede ou ao equipamento a que ele liga.
+Uma função é um bloco de código com nome. Recebe valores (os argumentos) e entrega um resultado com return:
 
-Mais difícil não é impossível. Numa tomada livre de uma sala de reuniões, qualquer visitante liga um dispositivo à rede interna. E quem chega ao cabo pode intercalar um aparelho que copia o tráfego.
+def double(n):
+    return n * 2
 
-A defesa: desativar as tomadas que não estão em uso e fechar o equipamento de rede à chave. Se encontrares um aparelho que ninguém conhece, não lhe mexas e avisa o responsável.
+Aqui double(4) devolve 8.
+
+Quem trabalha em segurança escreve scripts pequenos todos os dias, para automatizar tarefas repetitivas: percorrer um log, arrumar uma lista de endereços, comparar hashes.
+
+O reverso: um script faz tudo o que a tua conta de utilizador pode fazer. Nunca corras um script que não leste ou cuja origem não conheces.
 """
 
 [[cards]]
-title = "USB: energia e dados no mesmo cabo"
+title = "Como funcionam os exercícios de código neste jogo"
 text = """
-Uma porta USB faz duas coisas ao mesmo tempo: fornece energia e troca dados.
+Em cada exercício de código o jogo cria um ficheiro com o início da função e mostra o caminho desse ficheiro no ecrã.
 
-Numa porta USB pública para carregar (num aeroporto, num autocarro) não sabes o que está do outro lado. Se for um computador, pode tentar ler os dados do telemóvel. A este ataque chama-se juice jacking.
+- F4 abre o ficheiro no teu editor. Escreves o código e guardas.
+- F5 corre os testes. Podes repetir as vezes que quiseres, sem penalização.
+- O relatório mostra, por cada teste falhado, a chamada feita, o valor esperado e o valor obtido.
+- F2 dá uma pista (nunca a solução). F8 salta o exercício: conta como falhado e volta no fim.
 
-É um ataque demonstrado por investigadores e raro na prática. Os telemóveis atuais só carregam e perguntam antes de dar acesso aos dados: se só querias carregar, recusa e desliga o cabo. Esta proteção já foi contornada em laboratório (ChoiceJacking, 2025), e as atualizações corrigem a falha: mantém o telemóvel atualizado.
-
-A precaução custa pouco: usa o teu carregador numa tomada elétrica, leva uma power bank, ou usa um data blocker, um adaptador que só deixa passar a energia.
+Os testes só olham para o que a função devolve com return. O que escreveres com print() não aparece no jogo: se quiseres experimentar, corre o ficheiro no teu próprio terminal.
 """
 
 [[cards]]
-title = "Ecrãs e USB-C"
+title = "O que os exercícios de código assumem"
 text = """
-O HDMI e o DisplayPort foram criados para levar vídeo e áudio a um ecrã.
+O jogo ensina cibersegurança e não ensina Python de raiz. Os exercícios de código assumem Python básico:
 
-O USB-C é apenas a forma do conector (oval, encaixa nos dois sentidos). O que passa por ele depende do equipamento: dados USB, energia, vídeo ou Thunderbolt. Nem todas as portas USB-C fazem tudo.
+- funções (def, argumentos, return);
+- decisões com if;
+- ciclos (for);
+- textos (strings) e os seus métodos.
 
-Em segurança, isto quer dizer que não se avalia uma porta pelo aspeto: duas portas iguais por fora podem dar acessos muito diferentes.
-"""
+Nesta lição só precisas dos dois primeiros. O resto aparece um degrau de cada vez: o ciclo for no nível 6, os métodos de texto no nível 7, e tudo junto no boss do nível 10.
 
-[[cards]]
-title = "Thunderbolt e acesso direto à memória"
-text = """
-O Thunderbolt transporta PCIe, a ligação interna que o computador usa para placas gráficas e discos rápidos. Isso permite a um dispositivo acesso direto à memória (DMA, de direct memory access).
+Se algum destes pontos for novo para ti, o tutorial oficial do Python está nas ligações deste nível: os capítulos 3 e 4 chegam para começar.
 
-O reverso: um dispositivo malicioso ligado a essa porta pode tentar ler a RAM, onde estão palavras-passe e chaves em uso. Os sistemas atuais têm proteções contra isto, mas a regra mantém-se: não se ligam dispositivos desconhecidos.
-
-Uma porta livre é uma porta de entrada. Bloqueia o ecrã quando te levantas e não deixes o portátil sozinho em sítios públicos.
+Porquê Python? Porque muitas ferramentas de segurança estão escritas em Python ou deixam-se automatizar com ele.
 """
 
 [[exercises]]
 type = "choice"
-prompt = "Como é conhecido o conector de um cabo de rede Ethernet?"
-options = ["RJ11", "RJ45", "HDMI", "USB-A"]
+prompt = "Numa função Python, que instrução entrega o resultado a quem a chamou?"
+options = ["print", "return", "def", "import"]
 answer = 1
-explanation = "RJ45. O RJ11 é o conector mais estreito dos telefones fixos."
+explanation = "O return termina a função e entrega o valor. O print só escreve no ecrã, o def cria a função e o import carrega um módulo."
 
 [[exercises]]
 type = "truefalse"
-prompt = "Uma rede com fios não pode ser escutada, porque o sinal nunca sai do cabo."
+prompt = "Neste jogo, o que a tua função escrever com print() aparece no relatório dos testes."
 answer = false
-explanation = "É mais difícil do que no WiFi, porque exige acesso físico. Mas quem chega a uma tomada de rede, ao cabo ou ao equipamento de rede pode ligar-se ou copiar o tráfego."
+explanation = "Os testes comparam o valor que a função devolve com o valor esperado. O print() não é mostrado: para veres o que ele escreve, corre o ficheiro no teu terminal."
 
 [[exercises]]
-type = "choice"
-prompt = "A sala de reuniões, onde entram visitantes, tem tomadas de rede que ninguém usa. O que reduz mais o risco?"
-options = [
-  "Esconder o nome da rede WiFi do escritório",
-  "Desativar as tomadas que ninguém usa",
-  "Trocar os cabos de rede por outros mais curtos",
-  "Colar um aviso a proibir o uso das tomadas",
+type = "order"
+prompt = "Põe por ordem o ciclo de um exercício de código neste jogo."
+items = [
+  "Abres o ficheiro indicado no ecrã (F4)",
+  "Escreves o código e guardas o ficheiro",
+  "Corres os testes (F5)",
+  "Lês no relatório a chamada, o esperado e o obtido",
 ]
-answer = 1
-explanation = "Uma tomada desativada não dá acesso à rede. Esconder o WiFi não tem efeito sobre a rede por cabo, e um aviso não trava quem tem más intenções."
+explanation = "Editar, guardar, testar, ler o relatório. Se algum teste falhar, voltas ao editor e repetes: carregar em F5 outra vez não tem penalização."
 
 [[exercises]]
-type = "choice"
-prompt = "Estás no aeroporto com pouca bateria. Qual é a forma mais segura de carregar o telemóvel?"
-options = [
-  "Ligar o teu cabo à porta USB pública do banco de espera",
-  "Ligar o teu carregador a uma tomada elétrica",
-  "Usar a porta USB pública com o telemóvel em modo de voo",
-  "Pedir um cabo emprestado a um desconhecido e usar a porta USB pública",
+type = "code"
+prompt = """
+O teu primeiro exercício de código serve só para experimentares o ciclo: F4, escrever, guardar, F5.
+
+Antes de uma auditoria contam-se as portas físicas de cada máquina, porque cada porta é uma possível entrada (nível 3). Implementa total_ports(usb, video, network), que recebe três números (as portas USB, as de vídeo e as de rede) e devolve a soma.
+
+Exemplo: total_ports(2, 1, 1) devolve 4.
+
+Resolve-se numa linha: troca o pass por um return.
+"""
+function = "total_ports"
+starter = """
+def total_ports(usb, video, network):
+    # usb, video e network são números inteiros
+    # devolve a soma dos três
+    pass
+"""
+hints = [
+  "A função tem de devolver um valor: precisas de um return no lugar do pass.",
+  "O operador + soma números, e podes somar os três argumentos na mesma linha do return.",
 ]
-answer = 1
-explanation = "Uma tomada elétrica só fornece energia. Numa porta USB pública não sabes o que está do outro lado, o teu cabo normal também transporta dados, e o modo de voo só desliga as ligações sem fios. O ataque é raro na prática, mas a alternativa segura não custa nada."
+explanation = "Uma linha chega: devolver a soma dos três argumentos. O importante aqui era o ciclo: abrir o ficheiro, escrever, guardar, correr os testes e ler o relatório. Vais repeti-lo em todos os exercícios de código."
+
+[[exercises.checks]]
+name = "Um portátil comum"
+args = [2, 1, 1]
+expected = 4
+
+[[exercises.checks]]
+name = "Sem portas nenhumas"
+args = [0, 0, 0]
+expected = 0
+
+[[exercises.checks]]
+name = "Um computador de secretária"
+args = [6, 2, 1]
+expected = 9
+
+[[exercises.checks]]
+name = "Só portas USB"
+args = [3, 0, 0]
+expected = 3
+
+[[exercises]]
+type = "code"
+prompt = """
+Agora uma decisão. Implementa is_wireless(name), que recebe o nome de um tipo de ligação e devolve True se for uma ligação sem fios e False se não for.
+
+As ligações sem fios do nível 2 são quatro: "wifi", "bluetooth", "nfc" e "infravermelhos". Qualquer outro nome dá False.
+
+Exemplos: is_wireless("nfc") devolve True e is_wireless("ethernet") devolve False.
+
+Os testes usam sempre minúsculas. Resolve-se com um if, ou numa linha com o operador in.
+"""
+function = "is_wireless"
+starter = """
+def is_wireless(name):
+    # name é um texto em minúsculas, por exemplo "wifi" ou "ethernet"
+    # devolve True se for uma ligação sem fios, False se não for
+    pass
+"""
+hints = [
+  "Compara textos com ==. Por exemplo, name == \"wifi\" dá True ou False.",
+  "O operador in diz se um valor está numa lista: \"b\" in [\"a\", \"b\"] dá True.",
+  "Não te esqueças do caso contrário: a função tem de devolver False, e não ficar sem return.",
+]
+explanation = "A expressão name in [...] já vale True ou False, por isso pode ir diretamente no return. Uma função que chega ao fim sem return devolve None, que não é o mesmo que False: os testes distinguem os dois."
+
+[[exercises.checks]]
+name = "WiFi é sem fios"
+args = ["wifi"]
+expected = true
+
+[[exercises.checks]]
+name = "Bluetooth é sem fios"
+args = ["bluetooth"]
+expected = true
+
+[[exercises.checks]]
+name = "NFC é sem fios"
+args = ["nfc"]
+expected = true
+
+[[exercises.checks]]
+name = "Infravermelhos são sem fios"
+args = ["infravermelhos"]
+expected = true
+
+[[exercises.checks]]
+name = "Ethernet usa um cabo"
+args = ["ethernet"]
+expected = false
+
+[[exercises.checks]]
+name = "HDMI usa um cabo"
+args = ["hdmi"]
+expected = false
+
+[[exercises.checks]]
+name = "Um nome que o enunciado não refere"
+args = ["thunderbolt"]
+expected = false
+
+[[exercises.checks]]
+name = "Texto vazio"
+args = [""]
+expected = false
 
 [[exercises]]
 type = "truefalse"
-prompt = "Um adaptador data blocker deixa passar a energia para carregar, mas impede a troca de dados pela porta USB."
+prompt = "Uma função Python que chega ao fim sem passar por nenhum return devolve None."
 answer = true
-explanation = "O adaptador não liga os pinos de dados, só os de energia. Sem dados, o que estiver do outro lado não consegue falar com o telemóvel."
+explanation = "Sem return, o Python devolve None. É por isso que o ficheiro inicial de cada exercício, que só tem pass, falha todos os testes: devolve None em vez do valor esperado."
 
 [[exercises]]
 type = "choice"
-prompt = "Qual destes conectores foi criado para levar vídeo e áudio a um ecrã?"
-options = ["RJ45 (Ethernet)", "DisplayPort", "RJ11 (telefone)", "USB-A"]
+prompt = "Encontras num fórum um script que promete \"limpar e acelerar\" o teu computador. O que fazes antes de o correr?"
+options = [
+  "Corres logo: se tiver problemas, o antivírus avisa a tempo",
+  "Lês o código e só o corres se perceberes o que faz e confiares na origem",
+  "Corres como administrador, para o script não falhar a meio",
+  "Mudas o nome do ficheiro, para o sistema o tratar como seguro",
+]
 answer = 1
-explanation = "O DisplayPort, tal como o HDMI, foi feito para ligar ecrãs. O RJ45 é da rede Ethernet, o RJ11 dos telefones fixos e o USB-A é a porta USB retangular clássica."
-
-[[exercises]]
-type = "short"
-prompt = "O Thunderbolt pode dar a um dispositivo acesso direto à memória do computador. Qual é a sigla, de três letras, desse tipo de acesso?"
-answers = ["DMA", "direct memory access", "acesso direto à memória", "acesso directo à memória"]
-explanation = "DMA, de direct memory access. Um dispositivo malicioso com este acesso pode tentar ler o que está na RAM."
-
-[[exercises]]
-type = "truefalse"
-prompt = "Uma porta com conector USB-C pode não suportar Thunderbolt."
-answer = true
-explanation = "USB-C é só a forma do conector. O que a porta suporta (dados USB, energia, vídeo, Thunderbolt) depende do equipamento."
+explanation = "Um script faz tudo o que a tua conta pode fazer: apagar ficheiros, instalar programas, enviar dados. Lê-o primeiro. Corrê-lo como administrador só aumenta o estrago possível, e o nome do ficheiro não muda o que ele faz."

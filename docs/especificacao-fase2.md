@@ -1,10 +1,70 @@
 # Cyberjogo: especificação da fase 2
 
-Versão 3 (as alterações da revisão da ronda 1 estão marcadas com **[v2]** e as da ronda 2 com **[v3]**). Este documento é o contrato único da fase 2. Os testes e o código são escritos a partir dele, de forma independente. Em caso de dúvida vale o que aqui está; o que aqui não está não deve ser testado nem assumido. Os requisitos de origem estão em `docs/requisitos.md` (os IDs entre parênteses referem-se a esse documento).
+Versão 5 (o bloco "Alterações da segunda ronda de correções (v5)" é normativo; as alterações da revisão da ronda 1 estão marcadas com **[v2]**, as da ronda 2 com **[v3]** e as da ronda de correções com **[v4]**). Onde um texto **[v4]** contradiz um texto anterior, vale o **[v4]**. Este documento é o contrato único da fase 2. Os testes e o código são escritos a partir dele, de forma independente. Em caso de dúvida vale o que aqui está; o que aqui não está não deve ser testado nem assumido. Os requisitos de origem estão em `docs/requisitos.md` (os IDs entre parênteses referem-se a esse documento).
+
+## Alterações da ronda de correções (v4)
+
+Resumo; o texto que vale está nas secções indicadas.
+
+- Mundo 1 com 15 níveis em 3 zonas (lições 1 a 4, boss 5; lições 6 a 9, boss 10; lições 11 a 14, boss de mundo 15). Os antigos níveis 3, 7 e 9 foram partidos em dois e há uma lição nova de aquecimento de código (secção 10). XP do Mundo 1 completo: 800 (era 640).
+- Estado guardado na versão 3. Um ficheiro da versão 2 (disposição de 10 níveis) é posto de lado, sem ser apagado (secção 6.2).
+- Runner: cada resultado traz a chamada feita (`CheckResult.call`), as exceções trazem o número da linha no ficheiro do jogador, o formato do ficheiro de resultado dos checks passa a ser contrato, e `run_checks` nunca levanta `OSError` (secção 4).
+- `grading.parse_order` aceita algarismos sem separadores; precisões a `normalise` (secção 3).
+- `rewards.record_lesson` rejeita estrelas que não sejam inteiros; entregar um boss de mundo cumpre o objetivo da semana (secções 7 e 8).
+- Ritmo semanal: `boss_week`, `idle` (pausa automática quando não há níveis por concluir), `add_world_boss`, `set_idle`, sem linha de reparação com 0 semanas seguidas, e a palavra "não cumprida" em vez de "falhada" (secções 8 e 9.3).
+- Interface: `GameApp.save_state` (uma falha ao gravar já não rebenta o jogo), `GameApp.sync_week`, F5 num worker, `#target` e mensagens visíveis a 80x24, relatório com a chamada, aviso sobre `print()`, cartão anterior, aviso de retoma, aviso ao abrir outro nível com uma sessão a meio, ligações no resultado falhado e no inventário, teclas `+` e `-` no objetivo, confirmação antes de entregar um boss de mundo sem resposta (secção 9).
+- Regras revogadas: os casos de algarismos não ASCII nos checks e a pista obrigatória sobre `isdigit()` (secção 10, [v3]); "nenhuma ligação quando não passa" (secção 9.4, [v2]); as teclas `a` e `d` do ecrã semanal (secção 9.3).
+- Regras de arquitetura passam a ser testadas (secção 0).
+
+## Alterações da segunda ronda de correções (v5)
+
+Este bloco é normativo e, onde contrariar texto mais antigo, vale este. As linhas antigas que contrariava foram marcadas com **[v5]**.
+
+**Secção 2, `content.load_levels`.** Uma entrada da pasta de conteúdo cujo nome acaba em `.toml` e que não pode ser lida (é uma pasta, não há permissão de leitura, outro `OSError`) dá `ContentError` com o caminho na mensagem, como qualquer outro erro de conteúdo. Nunca sai um `OSError` de `load_levels`.
+
+**Secção 4, runner.** O ficheiro do jogador é executado com `__name__ == "jogador"`, por isso um bloco `if __name__ == "__main__":` do jogador não corre durante os testes (pode ter `input()` ou `print()` sem estragar a correção).
+
+**Secção 6.2, `migrate`.** Num estado da versão 1, só as chaves da versão 1 são lidas: `schema_version`, `created_at`, `xp`, `levels` e `ledger` (as quatro últimas ficam iguais, como diz a secção 6.2). Chaves a mais (`weekly`, `inventory`, `session`, `world_bosses`, `active_title` ou outras) são ignoradas: o resultado é igual ao que se obteria sem elas. (Corrigido na revisão da ronda 2: uma redação anterior punha `ledger` entre as chaves ignoradas, o que contrariava a invariante do ledger.)
+
+**Secção 9.2, mapa.** `enter` num nível bloqueado não abre nada e o resumo do mapa passa a conter `Bloqueado` e o número do nível que é preciso concluir primeiro (o primeiro nível ainda não passado). O aviso desaparece quando o realce muda. Limitação conhecida, por decidir: os níveis bloqueados são opções desativadas e as setas do Textual saltam-nas, por isso o aviso não se alcança só com o teclado; a legenda do mapa explica o símbolo `–`. Esta especificação não exige que as setas parem num nível bloqueado.
+
+**Secção 9.4, saltar pela segunda vez (decisão: um exercício prático não pode prender o nível).** `f8` continua a valer só para `code` e `mission`.
+- Primeiro salto de um exercício (o índice ainda não está em `missed`): como antes, entra em `missed` e vai para o fim da fila. O texto de `#feedback` contém `volta` e avisa que um segundo salto o dá por falhado.
+- Segundo salto (o índice já está em `missed`, porque o exercício voltou, nesta sessão ou numa sessão retomada): o exercício sai da fila de vez (não é posto no fim), continua em `missed`, fase `"feedback"`, e o texto de `#feedback` contém `não volta`. A sessão é gravada como em qualquer feedback. A explicação e a solução continuam a não ser mostradas (COD-05).
+- Quando a fila fica vazia o nível termina pelo caminho normal: a pontuação conta o exercício como falhado e a regra dos 70% decide. Vale também para os bosses de zona. LIC-04 mantém-se: o exercício falhado voltou a aparecer uma vez.
+- Uma resposta errada nos tipos da fase 1 não muda: volta ao fim da fila até ser acertada.
+
+**Secção 9.4, caixa `#paste`.**
+- `#paste` tem `soft_wrap == True`: uma linha colada mais larga do que a caixa parte-se em várias, e nunca aparece a barra de deslocamento horizontal (`paste.show_horizontal_scrollbar == False`), que a 80x24 tapava a única linha de texto.
+- A 80x24, numa missão com `patterns` cujo enunciado é curto (cabe com folga), a caixa mostra pelo menos 2 linhas de texto (`paste.size.height >= 2`) e o enunciado continua a caber (`scroll.max_scroll_y == 0`). A caixa pode encolher para 1 linha de texto quando o enunciado não coubesse de outro modo (regra antiga da linha de 64 caracteres mantém-se).
+- A mensagem de validação falhada termina com a indicação de que `F2` dá uma pista, enquanto houver pistas por pedir (`hints_shown < len(hints)`); nesse caso `#feedback` contém `F2`.
+
+**Secção 9.4, outros.**
+- Enquanto `#feedback` não tem texto, não ocupa espaço (`display == False`); passa a `True` quando recebe texto. Assim um cartão que cabe não mostra `PgDn` por causa da margem de um widget vazio.
+- Enquanto `checks_running` é `True`, `#feedback` contém `A correr` e já não contém o relatório da execução anterior (o relatório antigo estava desatualizado). O `#hint` continua a conter `A correr`.
+- Resultado de um boss de zona passado à primeira: a linha do XP mostra a decomposição e contém `60 + 20`.
+
+**Secção 9.5, boss de mundo.** Ao abrir o ecrã de um boss já entregue, o foco fica em `#grade` (`app.focused` é o widget `#grade`). Num boss ainda não entregue o foco fica como estava.
+
+**Secção 10, conteúdo.**
+- Tabela: o `roadmap` do nível 4 passa a `Python` (é o tópico do roadmap para esta lição). O título de cada nível do Mundo 1 tem no máximo 55 caracteres, para caber na linha do mapa a 80 colunas (o do nível 9 tem de ser encurtado; o tema mantém-se).
+- 10.1: a pasta `solucoes/` só tem ficheiros de exercícios que existem: cada ficheiro chama-se `<id do nível>-exNN.py` para um `code` na posição NN (base 1) ou `<id>-exNN.txt` para uma missão com `patterns` nessa posição. Qualquer outro ficheiro é um erro (apanha os ficheiros da disposição antiga).
+- 10.2, degraus antes do boss 10 (o `normalise_mac` deixava de ser o primeiro sítio onde aparecem `for` e métodos de texto):
+  - Nível 6: um `code` com a função `count_ones(bits)`, que devolve quantos caracteres `"1"` há num texto como `"1011 0001"` (os espaços e os zeros não contam). É o primeiro exercício com um ciclo `for`; tem no máximo 6 checks e pelo menos 2 pistas, e uma das pistas contém `for`. Checks obrigatórios (argumento único, esperado): `"1011 0001"` dá 4, `""` dá 0, `"0000"` dá 0, `"1111 1111"` dá 8.
+  - Nível 7: além do `byte_to_hex`, um segundo `code` com a função `is_hex_text(text)`: `True` se o texto não for vazio e todos os caracteres forem dígitos hexadecimais, maiúsculos ou minúsculos; `False` caso contrário. Pratica `lower()`, `for`, `in` e a validação carácter a carácter que o boss 10 vai pedir. No máximo 8 checks; pelo menos 2 pistas, uma delas contém `lower`. Checks obrigatórios: `"1f"` True, `"1F"` True, `"1g"` False, `""` False, `"0x1f"` False, `"1 f"` False. O nível 7 fica com no máximo 7 exercícios ao todo (sai uma pergunta de escolha ou de verdadeiro/falso, para a duração não crescer).
+  - O cartão do nível 4 sobre o que os exercícios assumem diz onde aparecem: o `for` no nível 6, os métodos de texto no nível 7, tudo junto no boss 10.
+- 10.2, checks a mais, para soluções erradas deixarem de passar (todos de argumento único):
+  - Nível 4: o limite passa a 8 checks por `code`. `is_wireless`: `"hdmi"`, `"thunderbolt"` e `""` dão False.
+  - Nível 7, `byte_to_hex`: 86 dá `"56"`, 129 dá `"81"`, 104 dá `"68"`.
+  - Nível 10, `normalise_mac`, esperado `""`: `"00.1a.2b.3c.4d.5e"`, `"00:1a:2z:3c:4d:5e"`, `"00:1a:2b:zz:4d:5e"`, `"001a2b3c4d5e"`.
+  - Nível 13, `is_valid_ipv4`, esperado False: `"1.2.300.4"`, `"1a.2.3.4"`, `"10.0.x0.1"`, `"::1"`.
+- 10.3, nível 14: o diagnóstico passa a ter três testes, no cartão e no `reference`: 1) ping ao default gateway; 2) ping a um endereço IP público (por exemplo `1.1.1.1`), que testa a saída para a internet sem usar DNS; 3) `nslookup`. Só se conclui "DNS avariado" quando 1 e 2 respondem e 3 falha. O cartão que contém `ping` e `nslookup` contém também `1.1.1.1`, e o `reference` também. A pergunta "o ping responde e o nslookup falha" diz no enunciado que o ping a um IP público também responde. O `short` cuja resposta é `nslookup` aceita também `dig`, `host` e `Resolve-DnsName`.
+- 10.3, respostas `short`: nível 6, a pergunta dos bytes de 1 KiB aceita também `1 024`, `1 024 bytes` e `1.024`; nível 13, a pergunta do NAT aceita também `tradução de endereços de rede` e `tradução de endereços`.
+- 10.3, factos: nível 9, onde se manda ver o processo com mais CPU no macOS o comando é `top -o cpu` (o `top` do macOS ordena por pid); nível 11, o cartão do `df -h` diz que no macOS as unidades aparecem como `Gi`, `Mi`; nível 12, sai a frase sobre a venda do Teams à parte; nível 15, o enunciado diz como ler o resultado da cifra do disco em cada sistema (contém `crypto_LUKS`).
 
 ## 0. Âmbito e convenções
 
-Dentro do âmbito: exercícios `code` e `mission`, bosses de zona e de mundo, recompensas (estrelas, XP, patentes, loot, objetivo semanal, registo), guardar a meio da lição (PRG-05), interface para tudo isto, Mundo 1 completo (10 níveis).
+Dentro do âmbito: exercícios `code` e `mission`, bosses de zona e de mundo, recompensas (estrelas, XP, patentes, loot, objetivo semanal, registo), guardar a meio da lição (PRG-05), interface para tudo isto, Mundo 1 completo (**[v4]** 15 níveis).
 
 Fora do âmbito (não implementar, não testar): revisão espaçada e terceira estrela, regra "falhar um boss de zona obriga a 3 revisões", loja, narrativa, estatísticas (EST-01, EST-02), aviso dos 90 minutos, tempo gasto por nível.
 
@@ -15,6 +75,12 @@ Convenções gerais:
 - As funções de lógica não leem o relógio: recebem `now` (`datetime`) ou `today` (`date`). Tal como na fase 1, as funções que registam resultados alteram o dicionário de estado recebido; não fazem I/O (exceto `progress.load`, `progress.save`, `runner`, `delivery.write_delivery`).
 - Datas e horas guardadas: `now.isoformat(timespec="seconds")`. Dias: `date.isoformat()`.
 - Dependências entre módulos (sem ciclos): `model` não importa nada do jogo; `content`, `grading`, `runner`, `delivery`, `workspace` importam só `model`; `weekly` não importa nada do jogo; `rewards` importa só `weekly`; `progress` importa `model`, `weekly` e `rewards`; a UI importa tudo.
+
+**[v4]** Estas convenções são testadas sobre o código-fonte (com `ast`, sem executar nada):
+
+- cada módulo de `cyberjogo/` fora de `ui/` só importa do jogo os módulos que a lista acima permite (`cli` e `__main__` podem importar tudo);
+- `textual` e `rich` só são importados por ficheiros dentro de `cyberjogo/ui/`;
+- os módulos `model`, `content`, `grading`, `runner`, `delivery`, `workspace`, `weekly`, `rewards` e `progress` não chamam `datetime.now`, `datetime.today`, `datetime.utcnow`, `date.today`, `time.time` nem `time.localtime` (em qualquer forma de acesso por atributo com esses nomes: `.now(`, `.today(`, `.utcnow(`, `time.time(`, `time.localtime(`).
 
 Módulos novos: `runner.py`, `delivery.py`, `workspace.py`, `rewards.py`, `weekly.py`, `ui/lesson.py`, `ui/worldboss.py`.
 
@@ -158,6 +224,9 @@ Mantém `PASS_RATIO = 0.7`, `TWO_STAR_RATIO = 0.9`, `normalise`, `parse_order`, 
 - `stars(score)` continua a devolver no máximo 2.
 - **[v3]** `normalise(text)` passa a ignorar também os acentos e a pontuação final, para uma resposta `short` certa escrita à pressa não ser dada como errada. Por esta ordem: `casefold`; remoção dos sinais diacríticos (decompor com `unicodedata.normalize("NFD", ...)` e retirar os caracteres combinantes; `ç` fica `c`); espaços seguidos reduzidos a um e sem espaços nas pontas; por fim são retirados do fim do texto os caracteres `.`, `,`, `;`, `:`, `!`, `?` e os espaços que fiquem antes deles. Exemplos: `normalise("Endereço MAC") == normalise("endereco mac")`; `normalise("3C.") == "3c"`; `normalise("6 bytes .") == "6 bytes"`; `normalise("  Autenticação   Multifator!") == "autenticacao multifator"`. Hífenes e pontuação no meio do texto não mudam (`"multi-fator"` continua diferente de `"multifator"`, `"1.5"` fica `"1.5"`). Um texto só com pontuação fica `""`.
 
+- **[v4]** Precisões a `normalise`: a remoção da pontuação final e dos espaços é repetida até o texto não acabar em nenhum deles (`normalise("porta! ?") == "porta"`, `normalise("ok . , ;") == "ok"`).
+- **[v4]** `parse_order(text, shown)` aceita também os algarismos sem separadores quando não há ambiguidade: se `len(shown) <= 9` e o texto, sem espaços nas pontas, tiver só algarismos ASCII (`0` a `9`) e exatamente `len(shown)` caracteres, cada algarismo é uma posição. `parse_order("2431", (a, b, c, d)) == (b, d, c, a)`, tal como `"2 4 3 1"` e `"2,4,3,1"`. Continua a devolver `None` se não for uma permutação de 1..n (`"2231"`, `"243"`, `"0123"`), e com 10 ou mais itens os separadores continuam a ser obrigatórios.
+
 ## 4. `cyberjogo/runner.py` (COD-02, COD-03)
 
 ```python
@@ -211,6 +280,16 @@ Garantias: nunca levanta exceção por causa do código do jogador; o que o joga
 - Ficheiros temporários: `run_checks` pode usar uma pasta temporária do sistema (`tempfile`), que apaga antes de regressar, qualquer que seja o resultado. Não escreve em mais lado nenhum.
 - Fora do âmbito (não testar): impedir que o código do jogador termine o próprio jogo de propósito (sinais ao processo pai ou ao grupo de processos), terminar processos que o código do jogador lance, e impedir que o jogador forje o resultado. O jogo não é uma sandbox; o código é do próprio jogador.
 
+**[v4]** Relatório mais útil e mais robusto (ronda de correções):
+
+- `CheckResult` ganha um quarto campo, `call: str = ""`: a chamada feita, `f"{exercise.function}({', '.join(repr(a) for a in check.args)})"`, calculada no processo do jogo a partir do conteúdo e cortada a `REPR_LIMIT` como os outros textos (197 caracteres e `...`). Exemplos: `is_even(4)`, `is_valid_ipv4(' 1.2.3.4')`, `f()`, `g([1, 2], 'a')`. Todos os resultados o trazem, passem ou falhem. Os argumentos já estão no enunciado ou no nome do teste, por isso não revela a solução.
+- Exceção num check: além do nome da classe, o `detail` contém `linha N` quando a exceção passou por código do ficheiro do jogador. `N` é o número da linha, nesse ficheiro, do último frame do traceback que pertence ao ficheiro do jogador (o ponto mais fundo dentro do código do jogador). Exemplos: `return 1 // 0` na linha 3 do ficheiro dá um `detail` com `ZeroDivisionError` e `linha 3`; se a função chama na linha 5 uma função auxiliar do mesmo ficheiro que levanta a exceção na linha 2, é `linha 2`; `int("x")` na linha 4 dá `linha 4`. Se nenhum frame for do ficheiro do jogador (por exemplo `TypeError` porque a função não aceita o número de argumentos da chamada), o `detail` não contém a palavra `linha`.
+- Erro ao importar: a `message` contém `linha N` quando se sabe a linha. Para `SyntaxError` (e subclasses) no ficheiro do jogador, `N` é a linha indicada pela própria exceção (`lineno`); para as outras exceções e para `sys.exit` no topo do ficheiro vale a regra do último frame do ficheiro do jogador.
+- Formato do ficheiro de resultado quando os checks correram (passa a fazer parte do contrato, para `read_report` poder ser testada sem correr um processo): JSON em UTF-8 com o objeto `{"kind": "checks", "results": [...]}`; `results` tem um elemento por check, pela ordem do conteúdo, com uma destas formas: `{"passed": true}`; `{"passed": false, "expected": "<repr do esperado>", "got": "<repr do obtido>"}`; `{"passed": false, "exception": "<nome da classe>", "text": "<str da exceção>", "line": <inteiro ou null>}`. Chaves a mais são ignoradas; `line` que não seja um inteiro (não bool) maior ou igual a 1 é ignorada. Os outros valores de `kind` continuam internos e não são testados.
+- `read_report` com um ficheiro nessa forma: se `results` tiver exatamente `len(exercise.checks)` elementos, todos dicionários com `passed` bool, devolve `status "passed"` (todos passaram) ou `"failed"`, com um `CheckResult` por check (`name` e `call` vêm do conteúdo, não do ficheiro). Se tiver elementos a menos ou a mais (por exemplo 1 ou 3 resultados para 2 checks), ou algum elemento sem `passed` bool, devolve `status "error"`, `results == ()` e `message` não vazia.
+- `run_checks` nunca levanta `OSError`: se o ambiente falhar (a pasta temporária não pode ser criada, por exemplo com `tempfile.tempdir` a apontar para uma pasta que não existe, ou o ficheiro do pedido não pode ser escrito), devolve `status "error"`, `results == ()` e uma `message` não vazia, sem tocar no ficheiro do jogador.
+- O que o jogador imprime com `print()` continua a não ser mostrado (decisão desta ronda: o ecrã do exercício di-lo, secção 9.4).
+
 `editor_command`: **[v3]** vale a leitura literal: é usado o primeiro valor não vazio pela ordem indicada; se esse valor não puder ser dividido devolve `None`, sem passar à variável seguinte. Procura em `environ`, por esta ordem, `CYBERJOGO_EDITOR`, `VISUAL`, `EDITOR`; usa o primeiro valor não vazio (ignorando espaços), dividido com `shlex.split`, e acrescenta `str(path)` no fim. Sem nenhum, devolve `None`. Exemplo: `{"EDITOR": "code -w"}` dá `["code", "-w", "<path>"]`.
 
 ## 5. `cyberjogo/workspace.py` e `cyberjogo/delivery.py`
@@ -242,11 +321,11 @@ def write_delivery(path: Path, level: Level) -> bool
 
 ## 6. Estado guardado e `cyberjogo/progress.py`
 
-### 6.1 Formato, versão 2
+### 6.1 Formato, versão 3 (**[v4]**; era a versão 2)
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "created_at": "2026-01-05T10:00:00",
   "xp": 0,
   "levels": {
@@ -254,7 +333,7 @@ def write_delivery(path: Path, level: Level) -> bool
                  "first_passed_at": "…", "last_played_at": "…"}
   },
   "world_bosses": {
-    "m01-n010": {"delivered_at": "…", "path": "…", "grade": "", "note": ""}
+    "m01-n015": {"delivered_at": "…", "path": "…", "grade": "", "note": ""}
   },
   "inventory": {"cards": [], "tools": [], "flags": [], "lab_nodes": [], "titles": []},
   "active_title": null,
@@ -274,7 +353,7 @@ def write_delivery(path: Path, level: Level) -> bool
 
 Mantêm-se com a mesma assinatura: `new_state(now)`, `best_stars`, `is_passed`, `is_unlocked`, `record_result`, `load`, `save`, e a constante `XP_PER_STAR = 10`. Alterações e acrescentos:
 
-- `SCHEMA_VERSION = 2`.
+- `SCHEMA_VERSION = 2`. **[v4]** Passou a 3, ver o bloco [v4] abaixo.
 - `new_state(now)`: devolve o formato acima, vazio, com `weekly = weekly.new_weekly(now.date())`.
 - `is_passed(state, level_id)`: `first_passed_at` não é `None` (**alteração**: deixa de depender das estrelas; para as lições o resultado é o mesmo).
 - `is_unlocked(levels, state, level_id)`: igual à fase 1 (o primeiro da lista está aberto; os outros exigem o anterior concluído; `KeyError` para id desconhecido). Aplica-se a todos os tipos de nível.
@@ -290,6 +369,16 @@ Mantêm-se com a mesma assinatura: `new_state(now)`, `best_stars`, `is_passed`, 
   - **[v2]** `cyberjogo/cli.py` ganha `state_problem(path: Path) -> str | None`: devolve `None` se o ficheiro de estado puder ser usado, ou uma frase para o jogador se `path` for uma pasta existente ou se a pasta de `path` não existir e não puder ser criada, ou não permitir escrita. Pode criar a pasta; não cria, não renomeia nem apaga mais nada. `cli.run` chama-a antes de `progress.load`; havendo problema escreve `Erro no estado: <frase>` no stderr e devolve 2, sem abrir o jogo e sem traceback.
   - **[v3]** A verificação de escrita de `state_problem` é feita com `os.access(<pasta de path>, ...)` com um modo que inclui `os.W_OK`: se `os.access` devolver `False` para a pasta, há problema (os testes substituem `os.access`, porque as permissões não travam o utilizador root).
   - **[v3]** A lista de regras de "válida" da ronda 1 deixava passar ficheiros que rebentavam mais tarde. Acrescenta-se, nas duas versões: em cada valor de `levels`, `best_stars` está entre 0 e 3, `attempts >= 0`, `best_score` existe e é um número (int ou float, não bool) entre 0 e 1, e `last_played_at` existe e é nulo ou texto. Só na versão 2: cada valor de `world_bosses` tem `delivered_at`, `path`, `grade` e `note`, todos textos; cada elemento de `weekly.history` tem `week` (texto que `date.fromisoformat` aceita), `levels_done` (inteiro, não bool, maior ou igual a 0), `goal` (inteiro, não bool, entre 1 e 21) e `status` (um de `"met"`, `"frozen"`, `"paused"`, `"missed"`, `"repaired"`). `created_at`, o resto do `ledger` e os ids do inventário não são validados (um id desconhecido é ignorado pela interface). "Nunca levanta exceção" inclui um JSON com aninhamento muito profundo (200 000 `[` seguidos): é posto de lado como os outros.
+
+**[v4]** Versão 3 e disposição de 15 níveis. Em tudo o que está acima nesta secção, onde se lê "versão 2" leia-se "versão 3", com estas regras:
+
+- `SCHEMA_VERSION = 3`. `new_state` devolve `schema_version 3`. O formato é o da versão 2 com duas chaves novas em `weekly` (`boss_week` e `idle`, secção 8).
+- Porquê uma versão nova: os ids `m01-n003` a `m01-n010` passaram a designar outros níveis, por isso o progresso guardado com a disposição de 10 níveis não pode ser reaproveitado. O jogo não foi publicado; só existem ficheiros de teste.
+- `load` com um ficheiro cujo `schema_version` é o inteiro 2: o ficheiro é posto de lado exatamente como um ficheiro corrompido (renomeado, nunca apagado), devolve-se um estado novo, e o aviso contém, além do nome do ficheiro posto de lado (com "corrompido"), as palavras `versão anterior`. Não importa se o resto do ficheiro é válido.
+- Versão 1 válida (ficheiros da fase 1, que só tinha os níveis 1 e 2, que não mudaram): continua a ser migrada em memória, sem aviso, agora para a versão 3. `migrate(state, now)` recebe um estado válido da versão 1 e devolve-o na versão 3 (as regras são as de cima, com `weekly = weekly.new_weekly(now.date())`); um estado já na versão 3 é devolvido sem alterações; para qualquer outro `schema_version` levanta `ValueError`. A ordem de `inventory.cards` é por `first_passed_at` e só em caso de empate por id: com `m01-n002` concluído a 1 de dezembro e `m01-n001` a 2 de dezembro, a lista é `["m01-n002", "m01-n001"]`.
+- "Válida" na versão 3 exige também que `weekly` tenha `boss_week` e `idle`, ambos bool. As restantes regras de validade ([v2] e [v3]) mantêm-se. O `schema_version` válido é o inteiro 1 ou 3 (não bool, não texto); qualquer outro valor que não seja o inteiro 2 é posto de lado com o aviso habitual.
+- Os ficheiros de trabalho e de entrega antigos (`trabalho/`, `entregas/`) não são tocados; os caminhos novos têm ids ou nomes de função diferentes.
+- Função nova `all_done(levels: list[Level], state: dict) -> bool`: `True` se a lista não for vazia e todos os níveis estiverem concluídos (`is_passed`); `False` caso contrário. Não altera nada.
 
 ### 6.3 Sessão a meio (PRG-05, BOS-04)
 
@@ -348,6 +437,12 @@ Regras comuns: a entrada do nível é criada se não existir (`best_stars 0`, `b
 
 **`record_world_boss`** (evento `"world_boss"`): marca o boss de mundo como entregue (BOS-03). Primeira chamada: `state["world_bosses"][level_id] = {"delivered_at": now, "path", "grade", "note"}`; entrada em `levels` com `attempts 1`, `first_passed_at = now`, `last_played_at = now`, `best_score 1.0`; 400 XP; o id entra em `inventory.lab_nodes` e `inventory.titles` (loot `lab_node` e `title`, por esta ordem); `active_title = level_id`. Chamadas seguintes (a nota do tutor chega mais tarde): atualizam `grade`, `note` e `path` com os valores recebidos e `last_played_at`; `delivered_at` não muda; 0 XP; sem loot; `first_time False`; `week_counted False` e `weekly.add_level` não é chamado. `passed` é sempre `True`.
 
+**[v4]** Alterações:
+
+- `record_lesson`: `earned_stars` tem de ser um `int` (não bool) igual a 0, 1 ou 2. `1.0`, `2.0`, `True` e `"1"` levantam `ValueError`, e nesse caso o estado fica exatamente como estava (a validação é feita antes de qualquer alteração).
+- `record_world_boss`, primeira chamada: em vez de `weekly.add_level` chama `weekly.add_world_boss(state["weekly"], level_id, now.date())` (secção 8) e o valor devolvido vai para `week_counted`. A entrega de um boss de mundo cumpre assim o objetivo da semana. As chamadas seguintes continuam a não tocar em `weekly`.
+- Com o Mundo 1 de 15 níveis, concluir tudo com 2 estrelas e os dois bosses de zona à primeira dá 12 × 20 + 2 × 80 + 400 = 800 XP.
+
 ## 8. `cyberjogo/weekly.py` (REC-03)
 
 A semana vai de segunda-feira a domingo e identifica-se pela data da segunda-feira.
@@ -398,6 +493,16 @@ Exemplo com objetivo 6: quatro semanas com 6 níveis dão `streak 4` e `freezes 
 
 **`status(weekly)`**: não altera nada (quem chama faz `roll` antes). Devolve `{"week": current, "done": n, "goal": g, "met": n >= g, "repair_target": g + 2 se repair senão None, "paused", "freezes", "streak", "active_weeks"}`.
 
+**[v4]** Decisões do utilizador sobre o ritmo semanal:
+
+- `new_weekly` ganha duas chaves bool, ambas `False` de início: `"boss_week"` (foi entregue um boss de mundo na semana aberta) e `"idle"` (não há nenhum nível por concluir no conteúdo carregado).
+- `add_world_boss(weekly, level_id, today) -> bool`: faz o mesmo que `add_level` (incluindo o `roll` inicial e o valor devolvido) e põe `boss_week = True`.
+- Entregar um boss de mundo vale o objetivo inteiro dessa semana, e também o alvo de reparação. Ao fechar a semana, a condição do passo 1 passa a ser `n >= g or boss_week`, e a condição de reparação passa a ser `boss_week or n >= g + 2`. No passo 4, `boss_week` volta a `False`. A entrada de `history` não muda de forma (`levels_done` continua a ser `n`). Exemplo com objetivo 6: uma semana só com a entrega de um boss de mundo fecha como `"met"` com `levels_done 1`, e `streak` sobe 1; se a semana anterior era `"missed"` com `repair` ligado, passa a `"repaired"`.
+- `set_idle(weekly, idle: bool, today) -> list[dict]`: faz `roll(weekly, today)` primeiro (com o valor antigo de `idle`) e devolve as entradas que esse `roll` fechou; depois guarda `idle = bool(idle)`; se for `True`, `pause_mark = True`. No passo 4 do fecho, `pause_mark` passa a ser `paused or idle`. Assim, as semanas em que não havia nada por concluir e o objetivo não foi cumprido fecham como `"paused"`, sem tocar em `streak` nem em `repair`; desligar `idle` (chegou conteúdo novo) não desliga o `pause_mark` da semana aberta. Quem chama é a interface (secção 9.1); `weekly` continua sem conhecer o conteúdo.
+- `status(weekly)` ganha `"boss_week"` e `"idle"`; `"met"` passa a ser `n >= g or boss_week`; `"repair_target"` passa a ser `g + 2` só se `repair` estiver ligado **e** `streak > 0`, senão `None` (com 0 semanas seguidas não há nada a salvar, por isso não se mostra a linha de reparação). O `roll` não muda por causa disto.
+- `roll` com `repair` ligado e nenhuma entrada `"missed"` em `history` (ficheiro editado à mão): não há entrada para marcar como reparada; o resto do passo aplica-se como está escrito.
+- No texto para o jogador, uma semana com status `"missed"` chama-se "não cumprida", nunca "falhada" (secção 9.3). Os nomes internos não mudam.
+
 ## 9. Interface (`cyberjogo/ui/`)
 
 Ficheiros: `ui/app.py` (`GameApp`, `MapScreen`, `InventoryScreen`, `WeeklyScreen`), `ui/lesson.py` (`LessonScreen`, `stars_text`), `ui/worldboss.py` (`WorldBossScreen`). `ui/app.py` importa dos outros dois e volta a exportar `LessonScreen`, `WorldBossScreen` e `stars_text` (o import `from cyberjogo.ui.app import GameApp, LessonScreen, MapScreen` continua a funcionar). `lesson.py` e `worldboss.py` não importam `app.py`; usam `self.app.levels`, `self.app.state`, `self.app.state_path` e `self.app.clock()`.
@@ -411,6 +516,14 @@ Os atributos e ids abaixo são a superfície de teste; o aspeto visual é livre.
 - **[v2]** Os ecrãs podem voltar a fazer `weekly.roll` quando abrem (uma sessão que atravessa a meia-noite de domingo); gravam só se alguma semana tiver sido fechada.
 - Ao arrancar faz `weekly.roll(state["weekly"], clock().date())`; só grava o estado se alguma semana tiver sido fechada. Abre o `MapScreen`.
 
+**[v4]** Gravar sem rebentar e pausa automática:
+
+- `save_state() -> bool` (método de `GameApp`): chama `progress.save(self.state_path, self.state)` (através do módulo, para os testes o poderem substituir). Se correr bem, põe `save_error = None` e devolve `True`. Se levantar `OSError` (disco cheio, permissão retirada, o caminho passou a ser uma pasta), não deixa a exceção sair: guarda em `save_error` uma frase para o jogador que contém `str(state_path)`, mostra-a com `self.notify(..., severity="error")` e devolve `False`. O jogo continua a funcionar com o estado em memória; a gravação seguinte volta a tentar.
+- Atributo `save_error: str | None` (de início `None`).
+- **Todos** os ecrãs gravam por `self.app.save_state()`; nenhum chama `progress.save` diretamente. Uma falha ao gravar nunca muda a fase de um ecrã nem impede o jogador de continuar.
+- `sync_week() -> bool`: faz `closed = weekly.set_idle(state["weekly"], progress.all_done(levels, state), clock().date())` e devolve `True` se alguma semana foi fechada ou se o valor de `idle` mudou. Não grava.
+- Ao arrancar, em vez do `weekly.roll` simples: `if self.sync_week(): self.save_state()`. O mesmo sempre que o `MapScreen` abre ou volta a ficar à frente. O `LessonScreen` (no fim, depois de `rewards.record_*`) e o `WorldBossScreen` (depois de `record_world_boss`) chamam `self.app.sync_week()` antes de gravarem. Com um estado novo e níveis por fazer nada muda, por isso nada é gravado ao arrancar.
+
 ### 9.2 `MapScreen` (PRG-01)
 
 - `#summary` (`Static`) e atributo `summary: str` com o mesmo texto simples. Contém: a patente (`rewards.rank`), o XP, o que falta para a patente seguinte, níveis concluídos `c/t`, a semana no formato `Semana: <feitos>/<objetivo>` (por exemplo `Semana: 3/6`), o número de congelamentos, o total de semanas ativas, a palavra `Pausa` quando a pausa está ligada, o título ativo quando existe, e o aviso (`warning`) quando existe.
@@ -418,10 +531,22 @@ Os atributos e ids abaixo são a superfície de teste; o aspeto visual é livre.
 - Ao abrir e ao regressar de outro ecrã, o mapa é redesenhado e fica realçado o primeiro nível disponível e ainda não concluído (ou o primeiro nível, se não houver nenhum).
 - Teclas: setas e `enter` (abre `LessonScreen(level)` para `lesson` e `zone_boss`, `WorldBossScreen(level)` para `world_boss`); `i` abre `InventoryScreen`; `s` abre `WeeklyScreen`; `q` sai.
 
+**[v4]** Acrescentos ao mapa:
+
+- `summary` contém `objetivo cumprido` quando `weekly.status(...)["met"]` é verdadeiro (inclui a semana em que se entregou um boss de mundo), `Pausa automática` quando `idle` está ligado (com uma frase a dizer que não há níveis por concluir e que as semanas não contam como não cumpridas), e o texto de `app.save_error` enquanto não for `None`. O `summary` nunca contém `falh`.
+- Aviso antes de perder uma sessão a meio. Atributo `pending_level: str | None` (de início `None`). Quando existe uma sessão a meio utilizável de um nível A (`progress.get_session`) e o jogador faz `enter` noutra lição ou boss de zona B: à primeira vez nenhum ecrã é aberto, `pending_level = B.id`, e o `summary` passa a conter o título de A e as palavras `Enter outra vez` (responder a uma pergunta de B apaga a sessão de A). Um segundo `enter` com B realçado abre B e põe `pending_level = None`. Mudar o realce para outro nível põe `pending_level = None` e retira o aviso. Abrir o próprio nível A, ou um boss de mundo, não tem aviso.
+- Cada linha de nível cabe em 76 colunas com os títulos do Mundo 1 (aspeto, não testado).
+
 ### 9.3 `InventoryScreen` e `WeeklyScreen`
 
 - `InventoryScreen`: atributo `text: str` com tudo o que mostra. Secções: cartões de consulta (título do nível e `reference`), ferramentas (`boss.tool` e a pasta `workspace.tool_dir`), flags (`boss.flag`), laboratório (`boss.lab_node`), títulos (`boss.title`, com o ativo assinalado). Ids que não existam no conteúdo carregado são ignorados. `escape` volta ao mapa.
 - `WeeklyScreen`: atributo `text: str`; mostra objetivo, feitos esta semana, alvo de reparação quando existe, congelamentos, semanas seguidas, total de semanas ativas e estado da pausa. Teclas: `a` aumenta o objetivo em 1, `d` diminui em 1 (nos limites não faz nada), `p` liga ou desliga a pausa, `escape` volta ao mapa. Cada alteração grava o estado de imediato.
+
+**[v4]** Alterações:
+
+- `InventoryScreen`: por baixo de cada cartão de consulta aparecem as ligações do nível (`label` e `url` de cada uma), para se poderem voltar a ver sem repetir a lição (LIC-06).
+- `WeeklyScreen`, teclas: `+` ou seta para a direita aumentam o objetivo em 1; `-` ou seta para a esquerda diminuem em 1 (nomes das teclas no Textual: `plus`, `right`, `minus`, `left`). As teclas `a` e `d` deixam de fazer alguma coisa. `p` e `escape` não mudam. O ecrã grava por `app.save_state()`.
+- `WeeklyScreen`, texto: uma semana fechada com status `"missed"` aparece como `não cumprida`. O texto do ecrã nunca contém `falh` (nem "falhada", nem "falhou", nem "falhar"). A linha de reparação começa por `Reparação` e só existe quando `status["repair_target"]` não é `None`; contém esse número. Quando `status["met"]` é verdadeiro o texto contém `objetivo cumprido`, e quando isso se deve a `boss_week` diz que a entrega do boss de mundo valeu o objetivo da semana (contém `boss de mundo`). Quando `idle` está ligado contém `Pausa automática`.
 
 ### 9.4 `LessonScreen(level)`: lições e bosses de zona
 
@@ -444,7 +569,7 @@ Exercício `code`:
 - `f4`: abre o ficheiro no editor. Usa `runner.editor_command(code_path, os.environ)`; se houver comando, suspende a aplicação e corre-o; se não houver, ou se suspender não for possível, mostra o caminho e pede para o abrir à mão. Nunca rebenta.
 - `f5`: corre `runner.run_checks` e guarda em `last_report`. Se passou: fase `"feedback"` com "Certo." e a explicação. Se não passou: continua na fase `"question"` e mostra em `#feedback` cada check com o nome, se passou ou falhou e o `detail` (ou a `message` em caso de `timeout` ou `error`). Pode repetir-se sem limite e **não conta como falha**.
 - `f2`: mostra a pista seguinte (`hints_shown += 1`, no máximo `len(hints)`); as pistas já pedidas continuam visíveis. Sem penalização. Nunca é mostrada uma solução (COD-05).
-- `f8`: salta o exercício: conta como falhado (`missed`), vai para o fim da fila, fase `"feedback"` com a indicação de que volta no fim. A explicação e a solução não são mostradas.
+- `f8`: salta o exercício: conta como falhado (`missed`), vai para o fim da fila, fase `"feedback"` com a indicação de que volta no fim. A explicação e a solução não são mostradas. **[v5]** O segundo salto do mesmo exercício tira-o da fila (bloco v5).
 
 Exercício `mission`:
 
@@ -476,6 +601,40 @@ Fim: `score = grading.ratio(total - len(missed), total)`.
 
 Depois `progress.clear_session`, `progress.save`, fase `"done"`. O resultado mostra: acerto à primeira, estrelas (lições), XP ganho, o loot novo (o cartão de consulta com o seu texto; a flag e o nome da ferramenta no boss), a subida de patente quando `rank_after != rank_before`, o estado da semana, e as ligações do nível (LIC-06). Quando não passa, diz o que faltou. **[v2]** Em concreto, o texto do resultado contém: `outcome["rank_after"]` quando a patente subiu; `Semana: <feitos>/<objetivo>` com os valores depois de registar; quando não passa, a percentagem mínima (`70%`) e nenhuma ligação "para aprofundar" (essas só aparecem quando passa). Num boss de zona que passa sem ser à primeira tentativa, uma linha diz que o bónus de 20 XP é só para a primeira tentativa.
 
+**[v4]** Alterações da ronda de correções. Os testes de interface passam a correr também num terminal de 80x24 (`run_test(size=(80, 24))`), incluindo a missão de rede real do nível 14.
+
+Superfície nova:
+
+- `#scroll` (`VerticalScroll`): a zona de texto que contém `#title`, `#body` e `#feedback`. "Visível" quer dizer, abaixo, dentro da área de `#scroll` que está no ecrã: para um widget `w`, `scroll.region.y <= w.region.y < scroll.region.bottom`.
+- `#target` (`Static`): fica fora de `#scroll`, entre `#where` e `#scroll`. Só está visível (`display == True`) durante a pergunta de uma missão, e nesse caso contém o texto de `exercise.target`. Como não está na zona de deslocamento, o alvo permitido fica sempre no ecrã (MIS-03), em qualquer tamanho de terminal a partir de 80x24.
+- Atributos novos: `card_index: int` (base 0, o cartão mostrado na fase `"card"`) e `checks_running: bool` (há uma execução de testes em curso).
+
+Missões:
+
+- Validação falhada (`f5` com texto que não cumpre os padrões): `#feedback` começa por `Ainda não é isto` e a sua primeira linha fica visível. Se o enunciado e a mensagem couberem os dois, o texto não é deslocado (`scroll.scroll_y == 0`), como já mandava a [v3]. Se não couberem (terminal baixo, enunciado comprido), ganha a mensagem: o texto desloca-se o mínimo necessário para a primeira linha de `#feedback` ficar visível, e o `#hint` diz que PgUp volta ao enunciado. A regra [v3] "o ecrã não desloca o texto" fica limitada ao caso em que tudo cabe.
+- Quando `#paste` tem texto, o `#hint` mostra quantas linhas foram coladas, `N linhas coladas` com `N = len(texto.splitlines())` (`1 linha colada` para uma), e deixa de dizer `Cola primeiro`. Atualiza-se sempre que o texto de `#paste` muda.
+
+Texto que não cabe:
+
+- Nas fases `"card"` e `"question"`, sempre que o texto de `#scroll` não cabe (`scroll.max_scroll_y > 0`), o `#hint` contém `PgDn`. Isto é reavaliado depois de cada alteração do texto (pergunta nova, pista pedida, relatório, mensagem). Na fase `"question"`, quando tudo cabe, o `#hint` não contém `PgDn`. `PgDn` e `PgUp` deslocam o texto mesmo com o foco em `#paste` ou em `#answer`.
+
+Exercício `code`:
+
+- Depois de um `f5` que não passa, a primeira linha de `#feedback` fica visível, e para cada check falhado `#feedback` contém o nome, a chamada (`result.call`) e o `detail`. Exemplo de uma linha: `is_valid_ipv4(' 1.2.3.4')` seguido de `esperado False, obtido True`.
+- O ecrã do exercício (em `#body`) diz que o que o código escreve com `print()` não é mostrado pelo jogo, e sugere experimentar o ficheiro no próprio terminal. O texto contém `print()`.
+- `f5` não bloqueia a interface. `runner.run_checks` (chamado através do módulo, `runner.run_checks(...)`) corre num worker do Textual em thread (`self.run_worker(..., thread=True)`), para os testes poderem esperar com `await app.workers.wait_for_complete()`. Enquanto corre: `checks_running == True`, o `#hint` contém `A correr`, outro `f5` é ignorado, e `escape`, `f2` e `f8` funcionam. Quando termina, já no ciclo de eventos: `checks_running = False` e segue-se o que a secção já descreve (`last_report`, feedback ou relatório). Se, entretanto, o jogador saiu do ecrã ou desse exercício (`escape`, `f8`), o resultado é deitado fora: nada é registado e nada rebenta.
+- A suspensão para o editor (`f4`) é feita com `with self.app.suspend():` (os testes substituem `app.suspend` por um gestor de contexto vazio).
+
+Cartões, retoma e resultado:
+
+- Na fase `"card"`, a seta para a esquerda (`left`) volta ao cartão anterior (`card_index -= 1`); no primeiro cartão não faz nada. `enter` continua a avançar. O `#hint` di-lo quando há cartão anterior.
+- Ao retomar uma sessão a meio, o `#where` da primeira pergunta mostrada contém `A retomar`.
+- Exercício `order`: o ecrã usa `grading.parse_order`, que agora aceita `2431` (secção 3).
+- Resultado: as ligações do nível (LIC-06) aparecem também quando a tentativa não passa (revoga a regra [v2] "nenhuma ligação"); o resto do texto do resultado falhado mantém-se (contém `70%`).
+- Gravação: o ecrã grava sempre por `self.app.save_state()`. Se a gravação falhar, a fase avança na mesma (a resposta conta em memória). No fim, depois de `rewards.record_*`, chama `self.app.sync_week()` antes de gravar.
+- Aspeto, não testado: num enunciado comprido de `code` ou `mission` só o primeiro parágrafo fica a negrito.
+- Texto exato das linhas sobre a segunda e a terceira estrela: livre e não testado, além do que a [v3] já diz.
+
 ### 9.5 `WorldBossScreen(level)` (BOS-02, BOS-03)
 
 - Atributos: `level`; `phase` em `"open"`, `"done"`; `delivery_path: Path`; `outcome: dict | None`.
@@ -487,49 +646,81 @@ Depois `progress.clear_session`, `progress.save`, fase `"done"`. O resultado mos
 - `enter` na fase `"done"` e `escape` em qualquer fase voltam ao mapa. `escape` na fase `"open"` não regista nada.
 - **[v2]** `grade` e `note` são passados sem espaços nas pontas (`.strip()`). Como os campos vêm preenchidos com os valores guardados, uma chamada posterior substitui sempre `grade`, `note` e `path` pelos valores recebidos (leitura literal da secção 7). O ecrã pode mostrar os cartões do nível antes do enunciado. Quando o boss já foi entregue, o texto do ecrã contém a data de entrega (os primeiros 10 caracteres de `delivered_at`, `AAAA-MM-DD`) e as instruções falam em guardar a nota e o comentário, não em entregar de novo.
 
+**[v4]** Alterações:
+
+- Os campos `#grade` e `#note` só são mostrados quando o boss já estava entregue ao abrir o ecrã. Antes da entrega têm `display == False` (não há nota de um trabalho que ainda não foi entregue) e a primeira entrega regista `grade ""` e `note ""`.
+- Confirmação quando o ficheiro de entrega não tem resposta. Atributo `confirm_pending: bool` (de início `False`). Na fase `"open"` de um boss ainda não entregue, `f5` verifica o ficheiro de entrega: se não existir, ou se o seu texto for igual a `delivery.delivery_text(level)` (comparando os dois com `.strip()`), e `confirm_pending` for `False`, nada é registado: `confirm_pending = True` e `#feedback` passa a conter `F5 outra vez` (o ficheiro ainda não tem resposta; carregar de novo marca como entregue na mesma). O `f5` seguinte regista a entrega. Se o ficheiro já foi alterado, o primeiro `f5` regista logo.
+- Depois de `rewards.record_world_boss`, o ecrã chama `self.app.sync_week()` e grava por `self.app.save_state()`. O resultado da primeira entrega contém `Semana: <feitos>/<objetivo>` e `objetivo cumprido`, e diz que a entrega de um boss de mundo vale o objetivo da semana.
+- A suspensão para o editor é feita com `with self.app.suspend():`, como no `LessonScreen`.
+
 ## 10. Conteúdo do Mundo 1
 
-Ficheiros `conteudo/mundo-01/nivel-NNN.toml`, ids `m01-nNNN`, `world = 1`.
+**[v4]** Secção reescrita na ronda de correções: o Mundo 1 passa de 10 para 15 níveis. As regras das rondas anteriores que se mantêm estão aqui com os números novos; as que saíram estão na lista final.
 
-| N | Tipo | Tema | Tópico do roadmap (`roadmap`) | Obrigatório |
-| --- | --- | --- | --- | --- |
-| 1 | lesson | O que há dentro de um computador (existe) | Computer Hardware Components | acrescentar `reference` |
-| 2 | lesson | Ligações sem fios (existe) | Connection Types and their function | acrescentar `reference` |
-| 3 | lesson | Bits, bytes e hexadecimal | Fundamental IT Skills (**[v3]**: era Computer Hardware Components, que não inclui este tema; é um pré-requisito acrescentado pelo jogo) | pelo menos 1 `code` |
-| 4 | lesson | Ligações com fios e portas físicas | Connection Types and their function | |
-| 5 | zone_boss | Junta os níveis 1 a 4 | Fundamental IT Skills | 8 a 12 exercícios, pelo menos 1 `code` |
-| 6 | lesson | Método de diagnóstico de problemas | OS-Independent Troubleshooting | |
-| 7 | lesson | Diagnóstico na prática no teu computador | OS-Independent Troubleshooting | pelo menos 1 `mission` com `patterns` |
-| 8 | lesson | Suites de produtividade e contas na cloud | Understand Basics of Popular Suites | |
-| 9 | lesson | Noções básicas de redes | Basics of Computer Networking | pelo menos 1 `code` |
-| 10 | world_boss | Inventário e plano de diagnóstico do teu computador | Fundamental IT Skills | |
+Ficheiros `conteudo/mundo-01/nivel-NNN.toml`, ids `m01-nNNN`, `world = 1`, `NNN` de 001 a 015.
 
-Regras: cada lição tem 2 a 4 cartões (**[v2]**: eram 2 ou 3) e 4 a 8 exercícios; os exercícios dos níveis 1 e 2 não mudam; toda a lição tem `reference` e pelo menos uma ligação; as missões só pedem ações no computador do próprio jogador; as flags não se repetem; cada `code` e cada missão com `patterns` tem ficheiro de solução (secção 2.4); o `starter` de um `code` não passa os seus checks.
+| N | Tipo | Tema | Origem | Tópico do roadmap (`roadmap`) | Obrigatório |
+| --- | --- | --- | --- | --- | --- |
+| 1 | lesson | O que há dentro de um computador | igual | Computer Hardware Components | não muda |
+| 2 | lesson | Ligações sem fios | igual | Connection Types and their function | não muda |
+| 3 | lesson | Ligações com fios e portas físicas | antigo 4 | Connection Types and their function | |
+| 4 | lesson | O teu primeiro script (aquecimento de código) | novo | Python (**[v5]**) | pelo menos 1 `code`, fácil |
+| 5 | zone_boss | Junta os níveis 1 a 4 | antigo 5, adaptado | Fundamental IT Skills | 8 a 12 exercícios, pelo menos 1 `code` |
+| 6 | lesson | Bits, bytes e unidades | antigo 3, primeira metade | Fundamental IT Skills | |
+| 7 | lesson | Hexadecimal | antigo 3, segunda metade | Fundamental IT Skills | `code` com a função `byte_to_hex` |
+| 8 | lesson | Método de diagnóstico de problemas | antigo 6 | OS-Independent Troubleshooting | |
+| 9 | lesson | Diagnóstico na prática: que máquina é esta e o que está a correr | antigo 7, primeira metade | OS-Independent Troubleshooting | pelo menos 1 `mission` com `patterns` |
+| 10 | zone_boss | Junta os níveis 6 a 9 | novo (herda do antigo 5 as perguntas de unidades e hexadecimal e o `normalise_mac`) | Fundamental IT Skills | 8 a 12 exercícios, `code` com a função `normalise_mac` |
+| 11 | lesson | Diagnóstico na prática: logs e espaço em disco | antigo 7, segunda metade | OS-Independent Troubleshooting | pelo menos 1 `mission` com `patterns` |
+| 12 | lesson | Suites de produtividade e contas na cloud | antigo 8 | Understand Basics of Popular Suites | |
+| 13 | lesson | Redes: endereços IPv4, router e NAT | antigo 9, primeira metade | Basics of Computer Networking | `code` com a função `is_valid_ipv4` |
+| 14 | lesson | Redes: DNS e testar a tua rede | antigo 9, segunda metade | Basics of Computer Networking | a missão de rede (ver abaixo) |
+| 15 | world_boss | Inventário e plano de diagnóstico do teu computador | antigo 10 | Fundamental IT Skills | |
 
-**[v2]** Regras acrescentadas depois da revisão do conteúdo:
+Porquê esta ordem: as duas lições de ligações ficam seguidas; o primeiro exercício `code` (nível 4) é trivial e serve para aprender o ciclo editor, F5, relatório; o boss 5 só pede código ao alcance de quem fez o nível 4; `byte_to_hex` vem no nível 7 e o `normalise_mac`, o exercício de código mais difícil até aí, passa para o boss 10, depois do hexadecimal; as lições de redes ficam com um exercício prático cada.
 
-- Como as opções `choice` são baralhadas no ecrã, nenhuma opção pode referir-se à posição de outra ("as duas anteriores", "todas as acima", "nenhuma das anteriores").
-- Nos níveis 3 a 9 em conjunto, os exercícios `truefalse` têm pelo menos 40% de respostas `true` e pelo menos 40% de `false`.
-- Os checks têm de rejeitar as soluções erradas mais prováveis. Casos obrigatórios (argumento único, valor esperado):
-  - nível 5, `normalise_mac`, esperado `""` para: `"00:1a:2b:3c:4d:5e:6f"`, `"000:1a:2b:3c:4d:5e"`, `"0:01a:2b:3c:4d:5e"`, `"+a:1a:2b:3c:4d:5e"`, `""`;
-  - nível 9, `is_valid_ipv4`, esperado `false` para: `"1.2.3.4.5"`, `" 1.2.3.4"`, `"1_0.2.3.4"`, `"-1.2.3.4"`, `""`, `"1.2.3."`.
-- Tudo o que o boss de mundo pede tem de ter sido ensinado antes ou vir com um ponto de partida no enunciado. O nível 9 tem um cartão e uma `mission` sobre ver a configuração de rede do próprio computador (endereço IP, default gateway, servidores DNS), com os comandos por sistema operativo. O enunciado do nível 10 contém `ipconfig` e `ip addr` (comandos de partida por sistema) e a palavra `WSL` (quem usa WSL2 faz o inventário no Windows anfitrião).
-- O nível 3 ensina num cartão a regra posicional (ler um número binário de 4 bits e um hexadecimal de 2 dígitos) e tem pelo menos um exercício de binário para hexadecimal antes de o boss de zona o pedir.
-- Nas missões que pedem para correr Python, o próprio enunciado (não só uma pista) diz que o comando pode ser `python3`, `python` ou `py`.
+### 10.1 Regras gerais
 
-**[v3]** Regras acrescentadas depois da revisão da ronda 2:
+- Cada lição tem 2 a 4 cartões e 4 a 8 exercícios, `reference` não vazio e pelo menos uma ligação. Cada cartão tem no máximo 130 palavras (`len(text.split())`) e fica por um conceito (LIC-01).
+- Cada lição tem no máximo 2 exercícios práticos (`code` e `mission` somados), para caber em 10 a 15 minutos. A duração não é testada diretamente; testam-se estas regras.
+- Cada `explanation` do Mundo 1 tem no máximo 80 palavras. O pormenor a mais vai para o `reference` ou para as ligações.
+- Os níveis 1 e 2 não mudam em nada (decisão do utilizador).
+- As missões só pedem ações no computador do próprio jogador (ou no seu router); todas têm `target`.
+- As flags dos dois bosses de zona são diferentes.
+- Cada `code` e cada missão com `patterns` tem ficheiro de solução (secção 2.4), com o id e a posição novos; os ficheiros de solução da disposição antiga são apagados. O `starter` de um `code` não passa os seus checks.
+- Como as opções `choice` são baralhadas, nenhuma opção pode referir-se à posição de outra ("as duas anteriores", "todas as acima", "nenhuma das anteriores").
+- Nos níveis 3 a 14 em conjunto, os exercícios `truefalse` têm pelo menos 40% de respostas `true` e pelo menos 40% de `false`.
+- Nas missões que pedem para correr Python, o próprio enunciado diz que o comando pode ser `python3`, `python` ou `py`. No enunciado de uma missão, cada linha que começa (ignorando espaços) por `python3 ` tem no máximo 64 caracteres, contando a linha inteira, com os espaços iniciais.
+- Pistas das missões com `patterns` (COD-05, MIS-02): nenhuma pista, nem o enunciado, pode conter um texto que a própria missão aceite. `grading.grade(exercício, pista)` é falso para cada pista, e `grading.grade(exercício, enunciado)` também. As pistas descrevem a forma do resultado ("começa por Windows-, Linux- ou macOS-, seguido da versão"; "uma linha só com algarismos") sem darem um exemplo completo.
+- Onde aparecer `resolvectl` num cartão, `reference`, enunciado, pista, explicação ou enunciado de boss, aparece no mesmo texto a alternativa `/etc/resolv.conf`. A regra não abrange opções, respostas nem critérios.
+- Sem travessões; português europeu; termos técnicos em inglês.
 
-- Cartões: cada cartão de uma lição do Mundo 1 tem no máximo 130 palavras (`len(text.split())`), para caber num terminal de 80x24 e ficar por um conceito (LIC-01). O que não couber vai para o `reference`, para a explicação de um exercício ou sai.
-- Missões: no enunciado de uma missão, cada linha que começa (ignorando espaços) por `python3 ` tem no máximo 64 caracteres, para não ser partida em duas num terminal de 80 colunas.
-- Casos obrigatórios acrescentados aos checks (argumento único, valor esperado):
-  - nível 5, `normalise_mac`, esperado `""` para: `"00:1a:2b:3c:4d: e"` (espaço dentro de um grupo) e `"00:1a:2b:3c:4d:5e\n"` (mudança de linha no fim);
-  - nível 9, `is_valid_ipv4`, esperado `false` para: `"1.2.3.4 "` (espaço no fim), `"1.2.3.4\n"` (mudança de linha no fim) e `"١.2.3.4"` (algarismo que não é ASCII: `isdecimal()` e `\d` aceitam-no). Como estas armadilhas são difíceis para quem sabe pouco Python, uma das pistas desse exercício tem de nomear o problema sem dar a solução (há caracteres que `isdigit()` aceita e que não são os algarismos de 0 a 9).
-- Missão do nível 9 (ver a configuração de rede): os `patterns` têm de rejeitar o que o enunciado proíbe. `grading.grade` dá errado para cada um destes textos: `127.0.0.1`, `    inet 127.0.0.1/8 scope host lo`, `999.999.999.999`, `255.255.255.0`; e dá certo para cada um destes: `    inet 192.168.1.23/24 brd 192.168.1.255 scope global wlan0`, `   IPv4 Address. . . . . . . . . . . : 192.168.1.23(Preferred)`, `   Endereço IPv4. . . . . . . . . . : 10.0.0.5`, `	inet 172.20.3.4 netmask 0xffff0000 broadcast 172.20.255.255`. O enunciado dessa missão traz ele próprio os comandos (o jogador já não consegue voltar ao cartão) e contém `WSL` (quem usa WSL2 corre `ipconfig /all` no PowerShell do Windows).
-- Nível 3: há pelo menos um exercício `short` cujo enunciado contém um número binário de 8 bits escrito como dois grupos de 4 (`[01]{4} ?[01]{4}`) e cuja lista de respostas aceites contém esse valor em hexadecimal com dois dígitos (com `normalise`).
-- Cobertura do tópico "OS-Independent Troubleshooting" (o boss de mundo sugere o cenário "os sites não abrem mas o WiFi está ligado"): um cartão do nível 9 contém `ping` e `nslookup` e ensina a separar "sem ligação" de "DNS avariado" (ping ao próprio default gateway, depois resolver um nome); um cartão do nível 6 ou do nível 7 diz onde ficam os logs do sistema e contém `journalctl` e `Visualizador de Eventos`. O que o jogador é mandado executar continua a ter como alvo só o seu computador e o seu router.
-- Onde aparecer `resolvectl`, aparece no mesmo texto a alternativa `/etc/resolv.conf` (o `resolvectl` só existe com o systemd-resolved, que falta em muitas instalações de WSL2).
+### 10.2 Exercícios `code`
+
+- Nenhum argumento de nenhum check do Mundo 1 contém caracteres que não sejam ASCII (decisão do utilizador: os casos de classes de algarismos Unicode saem dos checks, porque nenhum cartão os ensina). A armadilha de `isdigit()` pode ser referida numa explicação, como curiosidade.
+- Nível 4 (aquecimento): pelo menos um `code`; cada `code` deste nível tem no máximo 8 checks (**[v5]**; eram 6) e pelo menos uma pista, e resolve-se com uma ou duas linhas (uma conta, ou um `if`). Um cartão explica como funcionam os exercícios de código no jogo (o ficheiro, F4, F5, o relatório, as pistas) e outro diz o que os exercícios de código do jogo assumem: Python básico (funções, `if`, ciclos, textos). As ligações do nível incluem o tutorial oficial, com um url começado por `https://docs.python.org/3/tutorial`.
+- Nível 5 (boss): o seu `code` usa só o que o nível 4 praticou e os temas dos níveis 1 a 3. Não pede hexadecimal nem unidades, que só vêm na zona 2.
+- Nível 7, `byte_to_hex`: além de casos como 0, 10, 16, 171 e 255, há checks com argumento único 222, 156, 71 e 35 (esperado `"de"`, `"9c"`, `"47"`, `"23"`), para todos os dígitos hexadecimais serem exercitados.
+- Nível 10, `normalise_mac`, esperado `""` para os argumentos únicos: `"00:1a:2b:3c:4d:5e:6f"`, `"000:1a:2b:3c:4d:5e"`, `"0:01a:2b:3c:4d:5e"`, `"+a:1a:2b:3c:4d:5e"`, `""`, `"00:1a:2b:3c:4d: e"` (espaço dentro de um grupo) e `"00:1a:2b:3c:4d:5e\n"` (mudança de linha no fim). A primeira pista é uma pergunta que não nomeia métodos; os métodos (`lower`, `replace`, `split`) só são nomeados a partir da segunda.
+- Nível 13, `is_valid_ipv4`, esperado `false` para os argumentos únicos: `"1.2.3.4.5"`, `" 1.2.3.4"`, `"1_0.2.3.4"`, `"-1.2.3.4"`, `""`, `"1.2.3."`, `"1.2.3.4 "`, `"1.2.3.4\n"`, `"1.2.3.256"` e `"10.300.0.1"` (o intervalo 0 a 255 é verificado em todas as posições). O enunciado deixa de prometer a rejeição de algarismos de outros alfabetos e diz que os testes não os usam.
+
+### 10.3 Lições e missões concretas
+
+- Nível 7: um cartão ensina a regra posicional (ler um número binário de 4 bits e um hexadecimal de 2 dígitos); há pelo menos um exercício `short` cujo enunciado contém um número binário de 8 bits escrito como dois grupos de 4 (`[01]{4} ?[01]{4}`) e cuja lista de respostas aceites contém esse valor em hexadecimal com dois dígitos (com `normalise`).
+- Um cartão do nível 8, 9 ou 11 diz onde ficam os logs do sistema e contém `journalctl` e `Visualizador de Eventos`.
+- Nível 12: o exercício `short` sobre a autenticação com mais de um fator (aquele cujas respostas incluem `MFA`) aceita também `2FA`, `2SV`, `verificação em dois passos`, `verificação em duas etapas`, `autenticação em dois fatores`, `two-step verification`, `two step verification` e `2-step verification` (com `normalise`). O enunciado não diz "sigla".
+- Nível 14: um cartão fala de endereço IP, default gateway e servidores DNS, com os comandos por sistema operativo; um cartão contém `ping` e `nslookup` e ensina a separar "sem ligação" de "DNS avariado" (**[v5]** três testes, ver o bloco v5: ping ao default gateway, ping a um IP público, depois resolver um nome).
+- Missão de rede: é a única missão com `patterns` do nível 14 cujo enunciado contém `ipconfig`. Pede só a linha do endereço IPv4 da interface usada (o default gateway e os servidores DNS ficam para o boss de mundo). O enunciado traz ele próprio os comandos por sistema, contém `WSL` (quem usa WSL2 corre `ipconfig /all` no PowerShell do Windows) e tem no máximo 90 palavras, para caber num terminal de 80x24. `grading.grade` dá errado para cada um destes textos: `127.0.0.1`, `    inet 127.0.0.1/8 scope host lo`, `999.999.999.999`, `255.255.255.0`; e dá certo para cada um destes: `    inet 192.168.1.23/24 brd 192.168.1.255 scope global wlan0`, `   IPv4 Address. . . . . . . . . . . : 192.168.1.23(Preferred)`, `   Endereço IPv4. . . . . . . . . . : 10.0.0.5`, `	inet 172.20.3.4 netmask 0xffff0000 broadcast 172.20.255.255` (este último começa por um carácter de tabulação).
+- Nível 15 (boss de mundo): tudo o que pede foi ensinado antes ou vem com um ponto de partida no enunciado. O enunciado contém `ipconfig`, `ip addr`, `WSL` (quem usa WSL2 faz o inventário no Windows anfitrião), `GiB` (a capacidade do armazenamento em GB e em GiB, com a diferença explicada: usa o nível 6), `getent passwd` e `dscl` (pontos de partida para as contas locais em Linux e macOS, ao lado do `net user` do Windows). As referências a números de níveis usam a numeração nova.
+
+### 10.4 Regras das rondas anteriores que saíram
+
+- [v3] O check de `is_valid_ipv4` com `"١.2.3.4"` e a pista obrigatória que nomeia `isdigit()`: revogados (ver 10.2).
+- [v2] e [v3] As regras que referiam os níveis 3, 5, 7, 9 e 10 pela numeração antiga: substituídas pelas de cima.
 
 ## 11. Por fazer depois desta fase
+
+**[v4]** Feito nesta ronda e retirado das listas de baixo: confirmação antes de marcar o boss de mundo como entregue (quando o ficheiro não tem resposta); aviso antes de começar outro nível com uma sessão a meio. Continua por fazer, da ronda de correções: mostrar de facto o stdout do jogador (hoje o ecrã só avisa que não é mostrado); ver os cartões durante os exercícios; uma sessão a meio por nível; duração estimada no mapa; confirmar em máquinas reais a saída dos comandos de Windows e macOS das missões e os 26 endereços das ligações; ponteiros de uma linha para os temas do roadmap que o Mundo 1 não cobre (periféricos, fibra, redes móveis, bandas de WiFi, traceroute, LibreOffice, switches, LAN e WAN, topologias, TCP/IP, subnetting); variantes de resposta nos níveis 1 e 2, que não mudam por decisão do utilizador.
 
 **[v3]** Da revisão da ronda 2: ver a teoria (cartões ou cartão de consulta) durante os exercícios e ao retomar uma lição; segunda tecla para F2, F4, F5 e F8 (há terminais que apanham as teclas de função); duração estimada por nível no mapa e mais exercícios de aplicação nos níveis 1 e 2 (hoje fixos); pausa antes de o segundo `enter` fechar o ecrã de resultado; isolar o processo do código do jogador num grupo de processos próprio; fibra ótica, ligações móveis e dispositivos de entrada e saída no conteúdo; LibreOffice.
 

@@ -32,6 +32,8 @@ def new_weekly(today: date) -> dict:
         "pause_mark": False,
         "repair": False,
         "history": [],
+        "boss_week": False,
+        "idle": False,
     }
 
 
@@ -45,7 +47,8 @@ def _repair_last_missed(history: list[dict]) -> None:
 
 def _close_met(weekly: dict, done: int, goal: int) -> str:
     if weekly["repair"]:
-        if done >= goal + REPAIR_EXTRA:
+        # Um boss de mundo entregue vale também o alvo de reparação.
+        if weekly["boss_week"] or done >= goal + REPAIR_EXTRA:
             _repair_last_missed(weekly["history"])
         else:
             weekly["streak"] = 0
@@ -73,7 +76,7 @@ def _close_week(weekly: dict) -> dict:
     """Fecha a semana aberta e abre a seguinte. Devolve a entrada do histórico."""
     done = len(weekly["levels"])
     goal = weekly["goal"]
-    if done >= goal:
+    if done >= goal or weekly["boss_week"]:
         status_name = _close_met(weekly, done, goal)
     elif weekly["pause_mark"]:
         status_name = "paused"
@@ -85,7 +88,8 @@ def _close_week(weekly: dict) -> dict:
     following = date.fromisoformat(weekly["current"]) + timedelta(days=7)
     weekly["current"] = following.isoformat()
     weekly["levels"] = []
-    weekly["pause_mark"] = weekly["paused"]
+    weekly["boss_week"] = False
+    weekly["pause_mark"] = weekly["paused"] or weekly["idle"]
     return entry
 
 
@@ -112,6 +116,13 @@ def add_level(weekly: dict, level_id: str, today: date) -> bool:
     return True
 
 
+def add_world_boss(weekly: dict, level_id: str, today: date) -> bool:
+    """Como add_level, e a entrega passa a valer o objetivo inteiro da semana."""
+    counted = add_level(weekly, level_id, today)
+    weekly["boss_week"] = True
+    return counted
+
+
 def set_goal(weekly: dict, goal: int) -> None:
     if isinstance(goal, bool) or not isinstance(goal, int) or not MIN_GOAL <= goal <= MAX_GOAL:
         raise ValueError(f"O objetivo semanal tem de ser um inteiro entre {MIN_GOAL} e {MAX_GOAL}.")
@@ -125,6 +136,18 @@ def set_paused(weekly: dict, paused: bool, today: date) -> None:
         weekly["pause_mark"] = True
 
 
+def set_idle(weekly: dict, idle: bool, today: date) -> list[dict]:
+    """Liga ou desliga a pausa automática (não há nenhum nível por concluir).
+
+    Fecha primeiro as semanas em atraso com o valor antigo e devolve-as.
+    """
+    closed = roll(weekly, today)
+    weekly["idle"] = bool(idle)
+    if idle:
+        weekly["pause_mark"] = True
+    return closed
+
+
 def status(weekly: dict) -> dict:
     """Resumo da semana aberta. Não altera nada (quem chama faz roll antes)."""
     done = len(weekly["levels"])
@@ -133,10 +156,13 @@ def status(weekly: dict) -> dict:
         "week": weekly["current"],
         "done": done,
         "goal": goal,
-        "met": done >= goal,
-        "repair_target": goal + REPAIR_EXTRA if weekly["repair"] else None,
+        "met": done >= goal or weekly["boss_week"],
+        # Com 0 semanas seguidas não há nada a salvar: não há alvo de reparação.
+        "repair_target": goal + REPAIR_EXTRA if weekly["repair"] and weekly["streak"] > 0 else None,
         "paused": weekly["paused"],
         "freezes": weekly["freezes"],
         "streak": weekly["streak"],
         "active_weeks": weekly["active_weeks"],
+        "boss_week": weekly["boss_week"],
+        "idle": weekly["idle"],
     }

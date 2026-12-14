@@ -1,59 +1,227 @@
 id = "m01-n010"
 world = 1
 number = 10
-title = "Inventário e plano de diagnóstico do teu computador"
-kind = "world_boss"
+title = "Boss: avaria ou incidente?"
+kind = "zone_boss"
 roadmap = "Fundamental IT Skills"
 
 [[links]]
 label = "Cyber Security Roadmap (roadmap.sh)"
 url = "https://roadmap.sh/cyber-security"
 
-[[cards]]
-title = "O boss do Mundo 1"
-text = """
-Este nível não tem perguntas. É um trabalho prático de 3 a 6 horas, feito só no teu computador, que junta tudo o que viste no Mundo 1: hardware, ligações, diagnóstico, contas e redes.
-
-Não se protege o que não se conhece. Em segurança, o inventário dos equipamentos e das contas é o ponto de partida de qualquer defesa, e vais começar pelo teu.
-
-O jogo cria um ficheiro de entrega com o enunciado e os critérios. Escreves lá a tua resposta e envias o ficheiro ao tutor, que o avalia e comenta.
-"""
-
 [boss]
-statement = """
-Faz o inventário do teu próprio computador e escreve um plano de diagnóstico. Trabalha só na tua máquina e nas tuas contas. Conta com 3 a 6 horas.
+tool = "Normalizador de MAC addresses"
+flag = "FLAG{hex_metodo_e_diagnostico}"
 
-Se usas o WSL2: faz o inventário no Windows anfitrião, no PowerShell. Dentro do WSL vês uma máquina virtual: hardware virtual, uma placa de rede virtual que, por omissão, tem um endereço privado atrás do NAT do Windows, e nenhuma informação sobre o BitLocker. Se quiseres, anota o que aparece diferente dentro do WSL e explica porquê.
+[[cards]]
+title = "O escritório volta a chamar-te"
+text = """
+O escritório de contabilidade da tua primeira auditoria tem um problema: o computador da receção está estranho, e ninguém sabe se é uma avaria ou outra coisa.
 
-Parte 1: inventário. Para cada ponto, indica o valor e como o obtiveste (comando ou menu).
-- Hardware: CPU, RAM, tipo e capacidade do armazenamento, placas de rede.
-- Sistema operativo: nome, versão, e se tem atualizações por instalar.
-- Armazenamento: discos ou partições, espaço total e livre, e se o disco está cifrado.
-- Rede: interfaces de rede (com e sem fios), o endereço IP de cada uma e se é privado ou público, o default gateway e os servidores de DNS.
-- Tipos de ligação: o que está ativo e o que usas de facto (WiFi, Bluetooth, NFC, portas USB, Ethernet).
-- Contas e suites: contas de utilizador da máquina, suites que usas (conta Google ou Google Workspace, Microsoft 365, iCloud) e, para cada conta, se tem MFA ativa.
+Vais precisar do que aprendeste nos níveis 6 a 9: unidades, hexadecimal, o método de diagnóstico e os comandos para conhecer uma máquina.
 
-Comandos para começar (os níveis 7 e 9 têm mais):
-- Windows (PowerShell): systeminfo, ipconfig /all, Get-PSDrive, net user, manage-bde -status (este pede um terminal de administrador). As atualizações veem-se em Definições, Windows Update.
-- Linux: lscpu, free -h, lsblk -f, df -h, ip addr, ip route, resolvectl status (ou, se não existir, cat /etc/resolv.conf), cat /etc/os-release. Se o /etc/resolv.conf mostrar 127.0.0.53, esse é o stub local do systemd-resolved: os servidores de DNS reais vêm no resolvectl status. Em Ubuntu e Debian, apt list --upgradable mostra as atualizações por instalar.
-- macOS: system_profiler SPHardwareDataType, sw_vers, df -h, diskutil list, fdesetup status, ifconfig, scutil --dns, softwareupdate -l.
-- Para o plano de diagnóstico: os logs do sistema (Visualizador de Eventos, journalctl, Consola: nível 7), e ping ao teu default gateway e nslookup (nível 9).
-Esta lista não cobre tudo. Descobrir os comandos ou menus que faltam na documentação do teu sistema faz parte do trabalho, e alguns pontos (as contas e a MFA, por exemplo) veem-se melhor nas definições do que no terminal.
+No fim escreves uma ferramenta em Python que arruma a lista de MAC addresses do escritório. É o exercício de código mais exigente até aqui, mas as peças já as usaste: o ciclo for do nível 6 e, do nível 7, o lower e a validação carácter a carácter. Lê o relatório dos testes com calma e usa as pistas. A ferramenta fica na tua caixa de ferramentas.
 
-Parte 2: plano de diagnóstico. Escolhe dois ou três problemas realistas para a tua máquina (por exemplo: "o computador ficou muito lento", "os sites não abrem mas o WiFi está ligado", "o disco está quase cheio"). Para cada um, aplica os seis passos do método do nível 6: que perguntas fazias, que teorias testavas e por que ordem, com que comandos ou ferramentas, como verificavas a correção e o que deixavas documentado.
-
-Parte 3: conclusões. Indica as três coisas que mudavas na tua máquina ou nas tuas contas para ficares mais seguro, e porquê.
-
-Entrega: um único documento em Markdown, escrito no ficheiro de entrega que o jogo criou, enviado ao tutor. Antes de enviar, retira ou mascara o que não queres partilhar: palavras-passe nunca, e podes ocultar números de série, o MAC address e o endereço IP público.
+Não há limite de tempo. Podes sair e continuar mais tarde.
 """
-criteria = [
-  "O inventário cobre os seis pontos (hardware, sistema operativo, armazenamento, rede, tipos de ligação, contas e suites) com valores concretos da tua máquina.",
-  "Cada valor indica como foi obtido (comando ou menu), de modo que outra pessoa o consiga repetir.",
-  "A parte de rede identifica corretamente o endereço IP, se é privado ou público, o default gateway e o DNS.",
-  "O plano trata dois ou três problemas realistas e segue os seis passos do método, pela ordem certa.",
-  "As teorias começam pelas causas simples, e cada teste muda ou verifica uma coisa de cada vez.",
-  "As conclusões apontam melhorias de segurança concretas e justificadas pelo que o inventário mostrou.",
-  "O documento está organizado e claro, e não expõe palavras-passe nem outros dados sensíveis.",
+
+[[exercises]]
+type = "short"
+prompt = "No inventário do escritório, cada placa de rede está registada pelo seu MAC address, de 48 bits. Quantos bytes são?"
+answers = ["6", "seis", "6 bytes", "seis bytes", "6 B"]
+explanation = "48 bits a dividir por 8 dá 6 bytes. É por isso que um MAC address se escreve com 6 pares de dígitos hexadecimais."
+
+[[exercises]]
+type = "truefalse"
+prompt = "A cópia de segurança do escritório ocupa 2 GiB. Cabe numa pen com exatamente 2 GB (2 000 000 000 bytes) livres."
+answer = false
+explanation = "2 GiB são 2 x 1024 x 1024 x 1024 = 2 147 483 648 bytes, mais do que os 2 000 000 000 bytes livres. A diferença entre GiB e GB já vai em cerca de 7%."
+
+[[exercises]]
+type = "short"
+prompt = "Num hexdump queres encontrar o byte que em binário se escreve 1010 1111. Como se escreve em hexadecimal? (dois dígitos)"
+answers = ["af", "0xaf"]
+explanation = "Cada grupo de 4 bits dá um dígito hexadecimal. 1010 vale 10, que é o dígito a. 1111 vale 15, que é o dígito f. O byte é af."
+
+[[exercises]]
+type = "choice"
+prompt = "O fornecedor do programa de contabilidade publica o hash SHA-256 do instalador. O valor que te enviaram por email tem 62 dígitos hexadecimais. O que concluis?"
+options = [
+  "Está certo: o comprimento do hash depende do tamanho do ficheiro",
+  "Está incompleto ou mal copiado: um SHA-256 tem sempre 64 dígitos",
+  "Está certo: num hash os zeros à esquerda não se chegam a escrever",
+  "Está certo: 62 dígitos hexadecimais correspondem a 256 bits",
 ]
-lab_node = "Posto de trabalho: o teu computador, inventariado"
-title = "Técnico de Diagnóstico"
+answer = 1
+explanation = "Um SHA-256 tem sempre 256 bits, ou seja, 64 dígitos hexadecimais, seja qual for o tamanho do ficheiro. Com 62 dígitos não dá para comparar nada: pede o valor outra vez."
+
+[[exercises]]
+type = "order"
+prompt = "A rececionista diz que deixou de conseguir imprimir. Ordena o que fazes, segundo o método de diagnóstico."
+items = [
+  "Perguntas o que deixou de funcionar, desde quando e o que mudou",
+  "Suspeitas que o cabo de rede do computador está solto",
+  "Olhas para o cabo e confirmas que está mal encaixado",
+  "Encaixas o cabo",
+  "Confirmas que a impressão e o resto da rede funcionam",
+  "Anotas o que encontraste e o que fizeste",
+]
+explanation = "São os seis passos do nível 8: identificar o problema, formar uma teoria (a começar pelas simples), testá-la, aplicar a correção, verificar que tudo funciona e documentar."
+
+[[exercises]]
+type = "choice"
+prompt = "Mudaste uma definição da impressora e o problema continuou. O que fazes antes de testares a teoria seguinte?"
+options = [
+  "Mudas mais duas definições de uma vez, para recuperares o tempo perdido",
+  "Desfazes a alteração que não resolveu nada",
+  "Deixas a alteração ficar, porque pode vir a ajudar mais tarde",
+  "Reinstalas o sistema operativo, para partires de uma base limpa",
+]
+answer = 1
+explanation = "Uma alteração que não resolveu nada desfaz-se antes de se tentar a seguinte, e muda-se uma coisa de cada vez. Assim sabes sempre o que causou cada efeito, e o sistema não fica cheio de mudanças que ninguém sabe explicar."
+
+[[exercises]]
+type = "truefalse"
+prompt = "No computador da receção abrem-se janelas sozinhas e o rato mexe-se sem ninguém lhe tocar. O mais seguro é reiniciá-lo de imediato, para interromper o que estiver a correr."
+answer = false
+explanation = "Reiniciar apaga o que está em memória, onde estão muitas das provas. Avisa quem investiga, anota o que viste e a que horas, e segue o procedimento da organização: muitas pedem que desligues o cabo de rede ou o WiFi sem desligar a máquina."
+
+[[exercises]]
+type = "choice"
+prompt = "O portátil do dono usa Linux. Que comando te mostra qual é a distribuição e a sua versão?"
+options = ["uname -a", "cat /etc/os-release", "hostname", "top"]
+answer = 1
+explanation = "O ficheiro /etc/os-release identifica a distribuição e a versão. O uname -a mostra o kernel, o hostname mostra o nome da máquina e o top mostra os processos."
+
+[[exercises]]
+type = "choice"
+prompt = "No Gestor de Tarefas do computador da receção há um processo que ninguém reconhece, a usar 90% da CPU. Seguindo o método, o que fazes primeiro?"
+options = [
+  "Terminas o processo e dás o caso por encerrado",
+  "Anotas o nome do processo e a hora, e investigas o que é antes de mexer",
+  "Ignoras: um processo que gasta muita CPU é sempre um programa legítimo",
+  "Formatas o disco, para garantires que o processo não volta",
+]
+answer = 1
+explanation = "Primeiro recolhem-se factos e só depois se age. Um processo desconhecido pode ser uma atualização a correr ou pode ser malware: terminá-lo sem anotar nada apaga a pista. Se a suspeita de incidente se confirmar, avisa quem investiga."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Uma funcionária usa o WSL2. Para saberes a versão do sistema da máquina real dela, corres o systeminfo no PowerShell do Windows, e não um comando dentro do WSL."
+answer = true
+explanation = "Dentro do WSL2 vês uma máquina virtual Linux. O inventário da máquina real faz-se no Windows, com os comandos de Windows."
+
+[[exercises]]
+type = "code"
+prompt = """
+A lista de MAC addresses do escritório foi escrita à mão por várias pessoas, cada uma à sua maneira. Implementa normalise_mac(text), que recebe um texto e devolve o MAC address num formato único.
+
+Um MAC address válido tem exatamente 6 grupos, cada grupo com exatamente 2 dígitos hexadecimais (0 a 9 e a a f, em maiúsculas ou minúsculas). Os grupos vêm separados por ":" ou por "-". Nada pode vir antes nem depois dos seis grupos, nem no meio deles: um espaço ou uma mudança de linha a mais torna o texto inválido.
+
+Se o texto for válido, devolve-o em minúsculas e com os grupos separados por ":". Se não for válido, devolve um texto vazio ("").
+
+Exemplos: normalise_mac("00-1A-2B-3C-4D-5E") devolve "00:1a:2b:3c:4d:5e" e normalise_mac("00:1a:2b") devolve "".
+
+Os testes nunca misturam os dois separadores no mesmo texto.
+
+Já conheces as peças: o for (nível 6), o lower e a validação carácter a carácter com o operador in (nível 7). As novas são pequenas: len(x) dá o tamanho de um texto ou de uma lista, e as pistas falam dos métodos de texto que faltam.
+"""
+function = "normalise_mac"
+starter = """
+def normalise_mac(text):
+    # text é um texto como "00-1A-2B-3C-4D-5E"
+    # devolve o MAC address em minúsculas e separado por ":",
+    # ou "" se o texto não for um MAC address válido
+    pass
+"""
+hints = [
+  "Como pões todos os textos no mesmo formato antes de os validares?",
+  "Os métodos lower e replace dos textos tratam das maiúsculas e do separador. O método split(\":\") dá-te a lista dos grupos: quantos tem de haver, e de que tamanho?",
+  "Que caracteres pode ter um grupo? Desconfia dos atalhos: int(grupo, 16) também aceita sinais e espaços, que não são dígitos hexadecimais.",
+]
+explanation = "Normalizar antes de comparar é uma tarefa de todos os dias em segurança: o mesmo MAC address escrito de três maneiras são três textos diferentes para um programa. Validar a entrada evita que lixo entre no inventário. Uma curiosidade: o método isdigit() também aceita algarismos de outros alfabetos, por isso comparar cada carácter com a lista dos 16 dígitos hexadecimais é mais seguro."
+
+[[exercises.checks]]
+name = "Já está no formato certo"
+args = ["00:1a:2b:3c:4d:5e"]
+expected = "00:1a:2b:3c:4d:5e"
+
+[[exercises.checks]]
+name = "Maiúsculas passam a minúsculas"
+args = ["A4:83:E7:0F:9C:D2"]
+expected = "a4:83:e7:0f:9c:d2"
+
+[[exercises.checks]]
+name = "Separado por hífenes"
+args = ["00-1A-2B-3C-4D-5E"]
+expected = "00:1a:2b:3c:4d:5e"
+
+[[exercises.checks]]
+name = "Só cinco grupos"
+args = ["00:1a:2b:3c:4d"]
+expected = ""
+
+[[exercises.checks]]
+name = "Um dígito que não é hexadecimal"
+args = ["00:1a:2b:3c:4d:5g"]
+expected = ""
+
+[[exercises.checks]]
+name = "Um grupo com um só dígito"
+args = ["0:1a:2b:3c:4d:5e"]
+expected = ""
+
+[[exercises.checks]]
+name = "Sete grupos"
+args = ["00:1a:2b:3c:4d:5e:6f"]
+expected = ""
+
+[[exercises.checks]]
+name = "Um grupo com três dígitos"
+args = ["000:1a:2b:3c:4d:5e"]
+expected = ""
+
+[[exercises.checks]]
+name = "Comprimento total certo, grupos errados"
+args = ["0:01a:2b:3c:4d:5e"]
+expected = ""
+
+[[exercises.checks]]
+name = "Um sinal não é um dígito hexadecimal"
+args = ["+a:1a:2b:3c:4d:5e"]
+expected = ""
+
+[[exercises.checks]]
+name = "Um espaço dentro de um grupo"
+args = ["00:1a:2b:3c:4d: e"]
+expected = ""
+
+[[exercises.checks]]
+name = "Mudança de linha no fim"
+args = ["00:1a:2b:3c:4d:5e\n"]
+expected = ""
+
+[[exercises.checks]]
+name = "O ponto não é um separador aceite"
+args = ["00.1a.2b.3c.4d.5e"]
+expected = ""
+
+[[exercises.checks]]
+name = "A letra z num grupo do meio"
+args = ["00:1a:2z:3c:4d:5e"]
+expected = ""
+
+[[exercises.checks]]
+name = "Um grupo do meio sem dígitos hexadecimais"
+args = ["00:1a:2b:zz:4d:5e"]
+expected = ""
+
+[[exercises.checks]]
+name = "Doze dígitos sem separadores"
+args = ["001a2b3c4d5e"]
+expected = ""
+
+[[exercises.checks]]
+name = "Texto vazio"
+args = [""]
+expected = ""

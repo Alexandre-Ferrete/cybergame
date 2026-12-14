@@ -5,6 +5,7 @@ import random
 import subprocess
 from pathlib import Path
 
+from rich.table import Table
 from rich.text import Text
 from textual.app import ComposeResult, SuspendNotSupported
 from textual.binding import Binding
@@ -12,6 +13,7 @@ from textual.containers import VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Footer, Header, Input, OptionList, Static, TextArea
 from textual.widgets.option_list import Option
+from textual.worker import Worker, WorkerState
 
 from .. import grading, progress, rewards, runner, weekly, workspace
 from ..model import Exercise, Level
@@ -19,6 +21,7 @@ from ..model import Exercise, Level
 MAX_STARS = 3
 PRACTICAL_TYPES = ("code", "mission")
 TRUEFALSE_LABELS = ("Verdadeiro", "Falso")
+RUNNING = "A correr os testes..."
 
 
 def stars_text(count: int) -> str:
@@ -88,6 +91,30 @@ def first_line(text: str) -> str:
     return lines[0] if lines else ""
 
 
+def split_prompt(prompt: str) -> tuple[str, str]:
+    """Primeiro parágrafo do enunciado (o único a negrito) e o resto."""
+    first, _, rest = prompt.strip().partition("\n\n")
+    return first.strip(), rest.strip()
+
+
+def order_format(count: int) -> str:
+    """Como escrever a ordem: grading.parse_order só aceita os algarismos juntos até 9 itens."""
+    return "juntos (213) ou separados por espaços (2 1 3)" if count <= 9 else "separados por espaços (2 1 3)"
+
+
+def pasted_lines_text(count: int) -> str:
+    return "1 linha colada" if count == 1 else f"{count} linhas coladas"
+
+
+def overflow_note(in_question: bool, scrolled: bool) -> str:
+    """O que dizer no #hint quando o texto não cabe na zona de deslocamento."""
+    if not scrolled:
+        return "PgDn: mais texto"
+    if in_question:
+        return "PgUp: enunciado · PgDn: mais"  # curto, para o #hint caber numa linha a 80 colunas
+    return "PgUp volta ao início · PgDn desce"
+
+
 def needed_first_try(total: int) -> int:
     """Menor número de respostas certas à primeira que chega para passar."""
     return next(n for n in range(total + 1) if grading.ratio(n, total) >= grading.PASS_RATIO)
@@ -106,6 +133,14 @@ def star_lines(stars: int, total: int) -> list[str]:
     return lines
 
 
+def zone_boss_xp_text(xp: int) -> str:
+    """O XP de um boss de zona, com a decomposição quando inclui o bónus da primeira tentativa."""
+    base, bonus = rewards.ZONE_BOSS_XP, rewards.ZONE_BOSS_FIRST_TRY_BONUS
+    if xp == base + bonus:
+        return f"{xp} ({base} + {bonus} por passares à primeira tentativa)"
+    return str(xp)
+
+
 def report_text(report: runner.RunReport) -> Text:
     """Resultado de uma execução que não passou: um check por linha, ou a mensagem."""
     text = Text()
@@ -120,9 +155,37 @@ def report_text(report: runner.RunReport) -> Text:
                 text.append(f"\n  ✔ {result.name}", style="green")
             else:
                 text.append(f"\n  ✘ {result.name}", style="red")
-                text.append(f"\n      {result.detail}")
+                # A chamada feita diz ao jogador com que argumentos o teste falhou.
+                call = f"{result.call}: " if result.call else ""
+                text.append(f"\n      {call}{result.detail}")
     text.append("\nCorrige o ficheiro, guarda-o e carrega em F5 outra vez.")
     return text
+
+
+class HangingText:
+    """Texto em que as linhas indentadas, quando não cabem, continuam alinhadas pela indentação
+    (o cartão de consulta e a lista de exercícios falhados, no resultado)."""
+
+    def __init__(self, plain: str) -> None:
+        self.plain = plain
+
+    def __str__(self) -> str:
+        return self.plain
+
+    def __rich_console__(self, console, options):
+        for line in self.plain.split("\n"):
+            content = line.lstrip(" ")
+            prefix = line[: len(line) - len(content)]
+            if content.startswith("- "):
+                prefix, content = prefix + "- ", content[2:]  # a continuação alinha pelo texto do item
+            if not prefix:
+                yield Text(content)
+                continue
+            row = Table.grid()
+            row.add_column(width=len(prefix))
+            row.add_column()
+            row.add_row(Text(prefix), Text(content))
+            yield row
 
 
 class LessonScreen(Screen):
@@ -130,18 +193,22 @@ class LessonScreen(Screen):
 
     DEFAULT_CSS = """
     LessonScreen #where, LessonScreen #hint { padding: 0 2; color: $text-muted; }
+    /* Fora da zona de deslocamento: o alvo permitido da missão nunca sai do ecrã (MIS-03). */
+    LessonScreen #target { padding: 0 2; display: none; }
     /* width 100%: com 1fr, a margem lateral das caixas de resposta encolhia o texto 4 colunas. */
     LessonScreen #scroll { padding: 1 2; width: 100%; height: 1fr; }
     LessonScreen #title { text-style: bold; margin-bottom: 1; }
-    LessonScreen #feedback { margin-top: 1; }
+    /* Vazio, o #feedback não ocupa espaço: só aparece quando tem texto. */
+    LessonScreen #feedback { margin-top: 1; display: none; }
     LessonScreen #options { height: auto; max-height: 10; margin: 0 2; }
     LessonScreen #answer { margin: 0 2; }
-    LessonScreen #paste { height: 3; margin: 0 2; }
+    LessonScreen #paste { height: 4; margin: 0 2; }
     LessonScreen.-tall #paste { height: 6; }
+    LessonScreen.-short.-tight #paste { height: 3; }
     """
 
-    # Num terminal baixo a caixa de colar fica com uma só linha de texto, para o enunciado
-    # da missão (com o comando a copiar) caber sem barra de deslocamento ao lado.
+    # Num terminal baixo a caixa de colar mostra duas linhas de texto; só fica com uma (classe
+    # -tight, posta em _fit_paste) quando o enunciado da missão não coubesse de outro modo.
     VERTICAL_BREAKPOINTS = [(0, "-short"), (30, "-tall")]
 
     AUTO_FOCUS = ""  # o foco é sempre escolhido pelo ecrã, conforme o tipo de exercício
@@ -152,6 +219,7 @@ class LessonScreen(Screen):
         Binding("f4", "editor", "Editor"),
         Binding("f5", "check", "Verificar"),
         Binding("f8", "skip", "Saltar"),
+        Binding("left", "previous_card", "Cartão anterior"),
         Binding("escape", "leave", "Sair"),
         Binding("up", "scroll(-1)", show=False),
         Binding("down", "scroll(1)", show=False),
@@ -172,28 +240,38 @@ class LessonScreen(Screen):
         self.last_report: runner.RunReport | None = None
         self.hints_shown = 0
         self.outcome: dict | None = None
+        self.checks_running = False                     # há uma execução de testes em curso
+        self._check_worker: Worker | None = None        # o worker dessa execução
         self._note = Text()                             # última mensagem do exercício prático em curso
-        self._checks_pending = False                           # há uma execução de testes pedida
+        self._resumed = False                           # a próxima pergunta é a primeira de uma retoma
+        self._hint = ""                                 # texto do #hint, sem a nota de texto que não cabe
+        self._hint_shown = ""                           # texto que está no #hint
+        self._follow = ""                               # o que manter à vista: "message", "end" ou nada
 
     def compose(self) -> ComposeResult:
         yield Header()
         yield Static(id="where")
+        yield Static(id="target")
         with VerticalScroll(id="scroll", can_focus=False):
             yield Static(id="title")
             yield Static(id="body")
             yield Static(id="feedback")
         yield OptionList(id="options")
         yield Input(id="answer")
-        yield TextArea(id="paste", soft_wrap=False, show_line_numbers=False)
+        # soft_wrap: uma linha colada mais larga do que a caixa parte-se, sem barra horizontal a tapar o texto.
+        yield TextArea(id="paste", soft_wrap=True, show_line_numbers=False)
         yield Static(id="hint")
         yield Footer()
 
     def on_mount(self) -> None:
+        # As medidas do texto só estão certas depois de cada layout: é aí que o ecrã se acerta.
+        self.screen_layout_refresh_signal.subscribe(self, self._settle)
         session = progress.get_session(self.app.state, self.level)
         if session is not None:
             # Retoma a tentativa interrompida: sem cartões, com a fila guardada.
             self.queue = list(session["queue"])
             self.missed = set(session["missed"])
+            self._resumed = True
             if self.queue:
                 self.show_question()
             else:
@@ -209,8 +287,76 @@ class LessonScreen(Screen):
         self.phase = phase
         self.refresh_bindings()  # o Footer só mostra as teclas que se aplicam
 
+    def _scroll(self) -> VerticalScroll:
+        return self.query_one("#scroll", VerticalScroll)
+
     def _set_hint(self, hint: str) -> None:
-        self.query_one("#hint", Static).update(Text(hint))
+        """Muda o texto do #hint (a nota sobre o texto que não cabe é acrescentada à parte)."""
+        self._hint = hint
+        self._write_hint()
+        # Para o caso de o texto novo ser igual ao anterior e não haver layout nenhum.
+        self.call_after_refresh(self._settle)
+
+    def _write_hint(self) -> bool:
+        """Escreve o #hint, com a nota de PgDn e PgUp se o texto não couber. Devolve True se mudou."""
+        scroll = self._scroll()
+        parts = [self._hint]
+        if scroll.max_scroll_y > 0:
+            parts.insert(0, overflow_note(self.phase == "question", scroll.scroll_y > 0))
+        text = " · ".join(part for part in parts if part)
+        if text == self._hint_shown:
+            return False
+        self._hint_shown = text
+        self.query_one("#hint", Static).update(Text(text))
+        return True
+
+    def _settle(self, _screen: Screen | None = None) -> None:
+        """Depois de cada layout, com o texto já medido: põe à vista o que tem de se ver e
+        acerta o #hint. Se o #hint mudar de altura há outro layout e isto corre outra vez."""
+        if not self.is_attached:
+            return
+        if self._fit_paste():
+            return  # a altura da caixa mudou: há outro layout e isto corre outra vez
+        scroll = self._scroll()
+        if self._follow == "end":
+            scroll.scroll_to(y=scroll.max_scroll_y, animate=False, immediate=True)
+        elif self._follow == "message":
+            self._reveal_feedback()
+        self._write_hint()
+
+    def _fit_paste(self) -> bool:
+        """Num terminal baixo, encolhe a caixa de colar para uma linha de texto só quando o
+        enunciado não cabe com a caixa de duas linhas. Devolve True se a altura mudou."""
+        paste = self.query_one("#paste", TextArea)
+        if not paste.display or not self.has_class("-short"):
+            return False
+        scroll = self._scroll()
+        feedback = self.query_one("#feedback", Static)
+        # Só o enunciado conta: as mensagens e as pistas não fazem a caixa mudar de tamanho.
+        statement = scroll.virtual_size.height - (feedback.outer_size.height + 1 if feedback.display else 0)
+        roomy_view = scroll.size.height - (1 if self.has_class("-tight") else 0)
+        tight = statement > roomy_view
+        if tight == self.has_class("-tight"):
+            return False
+        self.set_class(tight, "-tight")
+        return True
+
+    def _set_feedback(self, text: Text) -> None:
+        """Escreve o #feedback, que só ocupa espaço quando tem texto."""
+        feedback = self.query_one("#feedback", Static)
+        feedback.update(text)
+        feedback.display = bool(text.plain.strip())
+
+    def _reveal_feedback(self) -> None:
+        """Desloca o texto só o necessário para a mensagem ficar à vista (toda, ou o início dela
+        se for mais alta do que a zona de texto). Se já está à vista, não mexe."""
+        scroll = self._scroll()
+        region = self.query_one("#feedback", Static).virtual_region
+        view = scroll.scrollable_content_region.height
+        lowest = max(region.y + min(region.height, view) - view, 0)
+        wanted = min(max(round(scroll.scroll_y), lowest), region.y)
+        if wanted != round(scroll.scroll_y):
+            scroll.scroll_to(y=wanted, animate=False, immediate=True)
 
     def _hide_inputs(self) -> None:
         self.query_one("#options", OptionList).display = False
@@ -218,14 +364,17 @@ class LessonScreen(Screen):
         self.query_one("#paste", TextArea).display = False
         self.set_focus(None)
 
-    def _set(self, where: str, title: str, body: str, hint: str) -> None:
+    def _set(self, where: str, title: str, body: str, hint: str, hanging: bool = False) -> None:
         self.query_one("#where", Static).update(Text(f"Nível {self.level.number} · {self.level.title} · {where}"))
         self.query_one("#title", Static).update(Text(title))
-        self.query_one("#body", Static).update(Text(body))
-        self.query_one("#feedback", Static).update(Text())
-        self._set_hint(hint)
+        self.query_one("#body", Static).update(HangingText(body) if hanging else Text(body))
+        self._set_feedback(Text())
+        self.query_one("#target", Static).display = False
+        self.remove_class("-tight")
         self._hide_inputs()
-        self.query_one("#scroll", VerticalScroll).scroll_home(animate=False)
+        self._follow = ""
+        self._scroll().scroll_home(animate=False)
+        self._set_hint(hint)
 
     def show_card(self) -> None:
         card = self.level.cards[self.card_index]
@@ -234,16 +383,8 @@ class LessonScreen(Screen):
             f"Teoria {self.card_index + 1}/{len(self.level.cards)}",
             card.title,
             card.text.strip(),
-            "Enter para continuar",
+            "Enter para continuar" + (" · ← cartão anterior" if self.card_index else ""),
         )
-        self.call_after_refresh(self._hint_card_overflow, self.card_index)
-
-    def _hint_card_overflow(self, card_index: int) -> None:
-        """Se o cartão não couber no ecrã, diz como ver o resto."""
-        if self.phase != "card" or self.card_index != card_index:
-            return
-        if self.query_one("#scroll", VerticalScroll).max_scroll_y > 0:
-            self._set_hint("Há mais texto: setas ou PgDn mostram o resto · Enter para continuar")
 
     def show_question(self) -> None:
         index = self.queue[0]
@@ -255,6 +396,10 @@ class LessonScreen(Screen):
         self._note = Text()
         self._enter_phase("question")
         where = f"Exercícios por resolver: {len(self.queue)}"
+        if self._resumed:
+            # Só na primeira pergunta de uma tentativa retomada (curto, para caber numa linha).
+            where = f"A retomar · por resolver: {len(self.queue)}"
+            self._resumed = False
         if exercise.type in ("choice", "truefalse"):
             self._show_options(exercise, where)
         elif exercise.type == "code":
@@ -290,7 +435,7 @@ class LessonScreen(Screen):
             self.shown_items = tuple(shown)
             body = "\n".join(f"{n}. {item}" for n, item in enumerate(shown, start=1))
             self._set(where, exercise.prompt, body, "Escreve os números pela ordem certa e carrega em Enter")
-            answer.placeholder = "por exemplo: 2 1 3"
+            answer.placeholder = f"os números {order_format(len(shown))}"
         else:
             self._set(where, exercise.prompt, "", "Escreve a resposta e carrega em Enter")
             answer.placeholder = "a tua resposta"
@@ -301,43 +446,56 @@ class LessonScreen(Screen):
     def _show_code(self, index: int, exercise: Exercise, where: str) -> None:
         self.code_path = workspace.code_file(self.app.state_path, self.level, index)
         runner.ensure_file(self.code_path, exercise)
-        body = (
+        title, rest = split_prompt(exercise.prompt)
+        steps = (
             f"O teu ficheiro:\n{self.code_path}\n\n"
-            "Escreve o código nesse ficheiro e guarda-o. Depois carrega em F5 para correr os testes."
+            "Escreve o código nesse ficheiro e guarda-o. Depois carrega em F5 para correr os testes.\n"
+            "O jogo não mostra o que o teu código escreve com print(): "
+            "para veres esse texto, experimenta o ficheiro no teu próprio terminal."
         )
-        self._set(where, exercise.prompt.strip(), body, "")
+        self._set(where, title, "\n\n".join(part for part in (rest, steps) if part), "")
         self._set_practice_hint(exercise)
 
     def _show_mission(self, exercise: Exercise, where: str) -> None:
-        body = f"Onde podes fazer esta tarefa: {exercise.target}"
-        if not exercise.patterns:
-            body += "\n\nQuando tiveres feito a tarefa, carrega em F5 para confirmar."
-        self._set(where, exercise.prompt.strip(), body, "")
-        self._set_practice_hint(exercise)
+        title, rest = split_prompt(exercise.prompt)
+        steps = "" if exercise.patterns else "Quando tiveres feito a tarefa, carrega em F5 para confirmar."
+        self._set(where, title, "\n\n".join(part for part in (rest, steps) if part), "")
+        target = self.query_one("#target", Static)
+        target.update(Text(f"Onde podes fazer esta tarefa: {exercise.target}"))
+        target.display = True
         if exercise.patterns:
             paste = self.query_one("#paste", TextArea)
             paste.load_text("")
             paste.display = True
             paste.focus()
+        self._set_practice_hint(exercise)
 
     def _set_practice_hint(self, exercise: Exercise, paste_first: bool = False) -> None:
         if exercise.type == "code":
-            keys = ["F4 abre o editor", "F5 corre os testes"]
+            keys = [RUNNING] if self.checks_running else ["F4 editor", "F5 corre testes"]
         elif exercise.patterns:
-            start = "Cola primeiro o resultado na caixa" if paste_first else "Cola o resultado na caixa"
+            pasted = self.query_one("#paste", TextArea).text
+            if pasted.strip():
+                # A caixa pode mostrar só uma linha: a contagem confirma que a colagem entrou toda.
+                start = pasted_lines_text(len(pasted.splitlines()))
+            elif paste_first:
+                start = "Cola primeiro o resultado na caixa"
+            else:
+                start = "Cola o resultado na caixa"
             keys = [start, "F5 valida"]
         else:
             keys = ["F5 confirma"]
         if exercise.hints:
             keys.append(f"F2 pista ({self.hints_shown}/{len(exercise.hints)})")
-        keys.append("F8 salta")
+        # O F8 (saltar) já está no Footer: fora daqui, o #hint cabe numa linha a 80 colunas.
         self._set_hint(" · ".join(keys))
 
-    def _show_practice_feedback(self, exercise: Exercise, scroll_to: str = "end") -> None:
+    def _show_practice_feedback(self, exercise: Exercise, follow: str = "end") -> None:
         """Mostra a última mensagem e as pistas já pedidas (que ficam sempre visíveis).
 
-        `scroll_to` diz onde fica o texto: "end" mostra o fim da mensagem, "top" o início dela
-        (o relatório dos testes) e "stay" não o desloca (o enunciado continua à vista).
+        `follow` diz o que fica à vista: "end" o fim do texto (a pista nova) e "message"
+        o início da mensagem (o relatório dos testes ou a colagem errada), deslocando o
+        texto só se o enunciado e a mensagem não couberem os dois.
         """
         text = Text()
         text.append_text(self._note)
@@ -346,23 +504,19 @@ class LessonScreen(Screen):
                 text.append("\n\n" if number == 1 else "\n")
             text.append(f"Pista {number}: ", style="bold yellow")
             text.append(hint.strip())
-        feedback = self.query_one("#feedback", Static)
-        feedback.update(text)
+        self._set_feedback(text)
+        self._follow = follow  # só depois de o texto novo estar medido é que se sabe para onde deslocar
         self._set_practice_hint(exercise)
-        if scroll_to == "top":
-            # Só depois de o texto novo estar medido é que se sabe onde começa.
-            self.call_after_refresh(self._scroll_to_feedback)
-        elif scroll_to == "end":
-            self.query_one("#scroll", VerticalScroll).scroll_end(animate=False)
-
-    def _scroll_to_feedback(self) -> None:
-        """Põe o início da mensagem (o relatório dos testes) no cimo da zona de texto."""
-        scroll = self.query_one("#scroll", VerticalScroll)
-        top = self.query_one("#feedback", Static).virtual_region.y
-        scroll.scroll_to(y=top, animate=False)
 
     def action_scroll(self, lines: int) -> None:
-        self.query_one("#scroll", VerticalScroll).scroll_relative(y=lines, animate=False)
+        self._follow = ""  # a partir daqui manda o jogador
+        self._scroll().scroll_relative(y=lines, animate=False, immediate=True)
+
+    def on_text_area_changed(self, event: TextArea.Changed) -> None:
+        """O #hint acompanha o que está na caixa de colar."""
+        exercise = self._practical()
+        if exercise is not None and exercise.patterns:
+            self._set_practice_hint(exercise)
 
     # --- respostas --------------------------------------------------------
 
@@ -381,6 +535,8 @@ class LessonScreen(Screen):
             return self._practical() is not None and self.code_path is not None
         if action == "advance":
             return self.phase != "question"
+        if action == "previous_card":
+            return self.phase == "card" and self.card_index > 0
         return True
 
     def on_key(self, event) -> None:
@@ -412,7 +568,7 @@ class LessonScreen(Screen):
             given = grading.parse_order(event.value, self.shown_items)
             if given is None:
                 count = len(self.shown_items)
-                self._set_hint(f"Usa cada número de 1 a {count} uma só vez, separados por espaços.")
+                self._set_hint(f"Usa cada número de 1 a {count} uma só vez, {order_format(count)}.")
                 return
             given_text = " → ".join(given)
         else:
@@ -444,7 +600,7 @@ class LessonScreen(Screen):
         if exercise is None:
             return
         if exercise.type == "code":
-            if self._checks_pending:
+            if self.checks_running:
                 return
             if runner.ensure_file(self.code_path, exercise):
                 # Não vale a pena correr os testes sobre o esqueleto acabado de criar.
@@ -455,27 +611,44 @@ class LessonScreen(Screen):
                 )
                 self._show_practice_feedback(exercise)
             else:
-                # A execução pode demorar: mostra o aviso primeiro e corre depois de o ecrã ser redesenhado.
-                self._checks_pending = True
-                self._set_hint("A correr os testes, aguarda...")
-                self.call_after_refresh(self._run_code)
+                # A execução pode demorar até ao tempo limite: corre numa thread, para o ecrã não ficar preso.
+                path = self.code_path
+                self.checks_running = True
+                self._check_worker = self.run_worker(
+                    lambda: runner.run_checks(path, exercise), thread=True, exit_on_error=False
+                )
+                # O relatório da execução anterior já não vale: sai enquanto a nova corre.
+                self._note = Text(RUNNING)
+                self._show_practice_feedback(exercise, follow="message")
         elif exercise.confirm:
             if grading.grade(exercise, True):
                 self.resolve(True)
         else:
             self._check_paste(exercise)
 
-    def _run_code(self) -> None:
-        self._checks_pending = False
+    def on_worker_state_changed(self, event: Worker.StateChanged) -> None:
+        """Fim da execução dos testes, já no ciclo de eventos."""
+        worker = event.worker
+        if worker is not self._check_worker or not worker.is_finished:
+            return  # ainda a correr, ou de um exercício que o jogador já deixou: não conta
+        self._forget_checks()
         exercise = self._practical()
-        if exercise is None or exercise.type != "code" or self.code_path is None:
+        if exercise is None or exercise.type != "code":
             return
-        self.last_report = runner.run_checks(self.code_path, exercise)
+        if worker.state == WorkerState.SUCCESS:
+            self.last_report = worker.result
+        else:
+            self.last_report = runner.RunReport("error", (), "A execução dos testes foi interrompida.")
         if self.last_report.passed:
             self.resolve(True)
         else:
             self._note = report_text(self.last_report)
-            self._show_practice_feedback(exercise, scroll_to="top")
+            self._show_practice_feedback(exercise, follow="message")
+
+    def _forget_checks(self) -> None:
+        """Deixa de esperar pela execução em curso: se ainda acabar, o resultado é deitado fora."""
+        self._check_worker = None
+        self.checks_running = False
 
     def _check_paste(self, exercise: Exercise) -> None:
         pasted = self.query_one("#paste", TextArea).text
@@ -491,43 +664,54 @@ class LessonScreen(Screen):
             "O texto colado não tem o que a missão pede. Confirma o comando, "
             "cola o resultado completo e carrega em F5 outra vez."
         )
-        # O enunciado, com o comando a copiar, tem de continuar à vista.
-        self._show_practice_feedback(exercise, scroll_to="stay")
+        if self.hints_shown < len(exercise.hints):
+            self._note.append(" Se não souberes como, F2 dá uma pista.")
+        # Se couber tudo, o enunciado (com o comando a copiar) continua à vista; se não, ganha a mensagem.
+        self._show_practice_feedback(exercise, follow="message")
 
     def action_skip(self) -> None:
         if self._practical() is not None:
             self.resolve(False, skipped=True)
 
     def resolve(self, correct: bool, skipped: bool = False, given_text: str = "") -> None:
+        self._forget_checks()  # um salto a meio de uma execução deita fora o resultado dela
         index = self.queue.pop(0)
         exercise = self.level.exercises[index]
         message = Text()
         if correct:
             message.append("Certo.", style="bold green")
+        elif skipped and index in self.missed:
+            # Segundo salto: sai da fila de vez, para um exercício prático não prender o nível.
+            message.append("Exercício saltado pela segunda vez. ", style="bold yellow")
+            message.append("Fica como falhado e não volta a aparecer nesta tentativa.")
         else:
             self.missed.add(index)
             self.queue.append(index)  # volta a aparecer no fim
-        if skipped:
-            # Nem a explicação nem a solução são mostradas a quem salta.
-            message.append("Exercício saltado. ", style="bold yellow")
-            message.append("Conta como falhado à primeira e volta a aparecer no fim.")
-        elif not correct:
+            if skipped:
+                message.append("Exercício saltado. ", style="bold yellow")
+                message.append(
+                    "Conta como falhado à primeira e volta a aparecer no fim. "
+                    "Se o saltares outra vez, fica como falhado de vez."
+                )
+        if not correct and not skipped:
             message.append("Errado.", style="bold red")
             if given_text:
                 message.append(f"\nRespondeste: {given_text}")
             message.append(f"\nResposta certa: {grading.correct_answer_text(exercise)}")
+        # Nem a explicação nem a solução são mostradas a quem salta.
         if exercise.explanation and not skipped:
             message.append(f"\n{exercise.explanation.strip()}")
 
         self._enter_phase("feedback")
         self._hide_inputs()
-        self.query_one("#feedback", Static).update(message)
+        self.query_one("#target", Static).display = False
+        self._set_feedback(message)
+        self._follow = "end"
         self._set_hint("Enter para continuar")
-        self.query_one("#scroll", VerticalScroll).scroll_end(animate=False)
         # Guardar a meio (PRG-05): a tentativa pode ser retomada a partir daqui.
-        state = self.app.state
-        progress.save_session(state, self.level.id, self.queue, sorted(self.missed), self.app.clock())
-        progress.save(self.app.state_path, state)
+        # Se a gravação falhar, a aplicação avisa e a resposta conta em memória.
+        progress.save_session(self.app.state, self.level.id, self.queue, sorted(self.missed), self.app.clock())
+        self.app.save_state()
 
     # --- progressão -------------------------------------------------------
 
@@ -546,6 +730,11 @@ class LessonScreen(Screen):
         elif self.phase == "done":
             self.dismiss()
 
+    def action_previous_card(self) -> None:
+        if self.phase == "card" and self.card_index > 0:
+            self.card_index -= 1
+            self.show_card()
+
     def action_leave(self) -> None:
         self.dismiss()
 
@@ -559,8 +748,9 @@ class LessonScreen(Screen):
             self.outcome = rewards.record_zone_boss(state, self.level.id, score, score >= grading.PASS_RATIO, now)
         else:
             self.outcome = rewards.record_lesson(state, self.level.id, score, grading.stars(score), now)
+        self.app.sync_week()  # pausa automática quando já não há níveis por concluir
         progress.clear_session(state)
-        progress.save(self.app.state_path, state)
+        self.app.save_state()
 
         self.code_path = None
         self._enter_phase("done")
@@ -568,7 +758,8 @@ class LessonScreen(Screen):
             "Resultado",
             "Fim do boss" if is_boss else "Fim da lição",
             "\n".join(self._result_lines(score)),
-            "Enter para voltar ao mapa · setas para deslocar o texto",
+            "Enter para voltar ao mapa",
+            hanging=True,
         )
 
     def _result_lines(self, score: float) -> list[str]:
@@ -580,7 +771,7 @@ class LessonScreen(Screen):
 
         if outcome["passed"]:
             if is_boss:
-                lines.append(f"Boss derrotado.   XP ganho: {outcome['xp']}")
+                lines.append(f"Boss derrotado.   XP ganho: {zone_boss_xp_text(outcome['xp'])}")
                 if outcome["first_time"] and outcome["xp"] <= rewards.ZONE_BOSS_XP:
                     lines.append(
                         f"O bónus de {rewards.ZONE_BOSS_FIRST_TRY_BONUS} XP é só para quem passa à primeira tentativa."
@@ -601,9 +792,7 @@ class LessonScreen(Screen):
         loot = self._loot_lines()
         if loot:
             lines += ["", "Novo no teu inventário (tecla i no mapa):"] + loot
-        if outcome["passed"]:
-            lines += link_lines(self.level)  # as ligações só aparecem a quem passa
-        return lines
+        return lines + link_lines(self.level)  # também para quem não passou, que é quem mais precisa
 
     def _missing_lines(self, first_try: int, total: int) -> list[str]:
         """O que faltou para passar e o que convém rever."""

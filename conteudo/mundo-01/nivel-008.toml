@@ -1,166 +1,154 @@
 id = "m01-n008"
 world = 1
 number = 8
-title = "Suites de produtividade e contas na cloud"
+title = "Método de diagnóstico de problemas"
 kind = "lesson"
-roadmap = "Understand Basics of Popular Suites"
+roadmap = "OS-Independent Troubleshooting"
 reference = """
-Conta Google: Gmail, Drive, Docs, Calendar, Meet (Google Workspace nas empresas)
-Microsoft 365: Outlook, OneDrive, Word, Excel, Teams
-iCloud (Apple): Mail, iCloud Drive, Fotografias, cópias de segurança do iPhone; Pages, Numbers e Keynote
-A conta é a chave de tudo: quem entra nela chega ao email, aos ficheiros e às cópias de segurança.
-MFA: palavra-passe mais um segundo fator (app de autenticação, chave de segurança, biometria). Com dois fatores também se diz 2FA.
-Partilha com pessoas específicas, revê os links públicos e usa uma palavra-passe diferente em cada serviço.
+Método de diagnóstico (os seis passos da CompTIA), por ordem:
+1. Identificar o problema (sintomas, o que mudou, desde quando)
+2. Formar uma teoria da causa, a começar pelas mais simples
+3. Testar a teoria; se falhar, formar outra ou pedir ajuda (escalar)
+4. Planear e aplicar a correção, uma alteração de cada vez
+5. Verificar que tudo funciona e, se fizer sentido, evitar que se repita
+6. Documentar o que encontraste, o que fizeste e o resultado
+Suspeita de incidente: avisa quem investiga e segue o procedimento da tua organização. Não reinicies nem desligues a máquina sem ordem de quem investiga.
 """
 
 [[links]]
-label = "What is multi-factor authentication? (Cloudflare Learning)"
-url = "https://www.cloudflare.com/learning/access-management/what-is-multi-factor-authentication/"
+label = "Troubleshooting (Wikipedia)"
+url = "https://en.wikipedia.org/wiki/Troubleshooting"
 
 [[links]]
-label = "Vídeo: Every Office 365 App Explained"
-url = "https://www.youtube.com/watch?v=2W0T2qGZ9Dc"
+label = "Vídeo: Operating System Troubleshooting - CompTIA A+"
+url = "https://www.youtube.com/watch?v=6gainrNiypc"
 
 [[links]]
-label = "Google Workspace (Wikipedia)"
-url = "https://en.wikipedia.org/wiki/Google_Workspace"
-
-[[links]]
-label = "Microsoft 365 (Wikipedia)"
-url = "https://en.wikipedia.org/wiki/Microsoft_365"
+label = "Use a troubleshooting methodology for more efficient IT support (CompTIA)"
+url = "https://www.comptia.org/en-us/blog/use-a-troubleshooting-methodology-for-more-efficient-it-support"
 
 [[cards]]
-title = "Três suites, a mesma ideia"
+title = "Um método em seis passos"
 text = """
-Uma suite de produtividade é um conjunto de serviços na cloud ligados a uma só conta: email, ficheiros, documentos, calendário e reuniões.
+Diagnosticar um problema (troubleshooting) não é tentar coisas ao acaso. Segue-se um método. Um dos mais conhecidos é o da CompTIA (a organização da certificação A+), com seis passos, sempre pela mesma ordem:
 
-- Conta Google: Gmail, Drive, Docs, Sheets, Calendar, Meet. Nas empresas, o mesmo conjunto vende-se como Google Workspace.
-- Microsoft 365: Outlook, OneDrive, Word, Excel, Teams.
-- iCloud, o serviço de cloud da Apple: Mail, iCloud Drive, Fotografias e as cópias de segurança do iPhone. As aplicações de escritório da Apple são o Pages, o Numbers e o Keynote.
+1. Identificar o problema: recolher sintomas, perguntar o que mudou e desde quando.
+2. Formar uma teoria sobre a causa provável.
+3. Testar a teoria. Se não se confirmar, forma-se outra ou pede-se ajuda (escalar).
+4. Planear a correção e aplicá-la.
+5. Verificar que tudo funciona, e não só o que estava avariado, e, se fizer sentido, evitar que se repita.
+6. Documentar o que se encontrou, o que se fez e o resultado.
 
-Os dados não estão só no teu computador: estão nos servidores do fornecedor, e chegas a eles de qualquer dispositivo onde inicies sessão.
-"""
-
-[[cards]]
-title = "A conta é a chave de tudo"
-text = """
-Quem entra na tua conta chega ao email, aos ficheiros e às cópias de segurança de uma só vez.
-
-O email é a parte mais sensível. A maioria dos outros serviços deixa repor a palavra-passe através de um link enviado por email. Quem controla o teu email consegue, por isso, entrar em muitas outras contas.
-
-A defesa principal é a MFA (multi-factor authentication, autenticação multifator): além da palavra-passe (algo que sabes), a conta pede um segundo fator, como um código de uma app de autenticação ou uma chave de segurança (algo que tens), ou a impressão digital (algo que és). Quando os fatores são exatamente dois, também se diz 2FA (two-factor authentication).
-
-Com MFA, uma palavra-passe roubada deixa de chegar para entrar.
+O método é o mesmo em Windows, Linux ou macOS. Só mudam as ferramentas.
 """
 
 [[cards]]
-title = "Partilha e erros típicos"
+title = "Primeiro o simples, e uma coisa de cada vez"
 text = """
-Partilhar um ficheiro é dar uma permissão a alguém: ver, comentar ou editar.
+Começa pelas causas simples e fáceis de testar: o cabo está ligado? O WiFi está ativo? Já reiniciaste (desde que não haja suspeita de incidente: vê o cartão seguinte)? Muitas avarias acabam aqui, e testar isto custa segundos.
 
-Da opção mais restrita para a mais aberta, podes partilhar com:
+Muda uma coisa de cada vez e testa depois de cada alteração. Se mudares três coisas ao mesmo tempo e o problema desaparecer, não sabes qual delas o resolveu. Se piorar, não sabes qual delas o causou.
 
-- pessoas específicas, que têm de iniciar sessão;
-- qualquer pessoa da organização com o link (nas contas de empresa ou de escola);
-- qualquer pessoa com o link.
-
-A última não pede identificação: se o link for reencaminhado ou publicado, quem o tiver abre o ficheiro.
-
-Dois erros típicos:
-
-- Links públicos esquecidos em documentos com dados sensíveis.
-- Reutilizar a palavra-passe. Quando um site é comprometido, os atacantes experimentam os mesmos emails e palavras-passe noutros serviços. Chama-se credential stuffing.
-
-Boas práticas: partilhar com o mínimo de pessoas e de permissões, rever as partilhas antigas e usar uma palavra-passe diferente em cada serviço.
+Se uma alteração não resolveu nada, desfaz essa alteração antes de tentar a seguinte. Assim o sistema não fica cheio de mudanças que ninguém sabe explicar.
 """
 
-[[exercises]]
-type = "choice"
-prompt = "A que suite pertencem o Outlook, o OneDrive e o Teams?"
-options = ["Google Workspace", "Microsoft 365", "iCloud", "A nenhuma: são produtos independentes"]
-answer = 1
-explanation = "São serviços do Microsoft 365, ligados à mesma conta Microsoft. Numa conta Google os equivalentes são o Gmail, o Google Drive e o Meet."
+[[cards]]
+title = "Porque é que documentar conta em segurança"
+text = """
+Em segurança, um problema técnico pode ser o primeiro sinal de um incidente. Um computador lento pode ter só o disco cheio, ou pode ter malware a correr.
 
-[[exercises]]
-type = "choice"
-prompt = "Um atacante descobre a palavra-passe da tua conta Google, que não tem MFA. A que é que fica com acesso?"
-options = [
-  "Só ao Gmail, porque cada serviço da Google pede a sua própria palavra-passe",
-  "Só aos ficheiros do Google Drive, porque o email tem uma proteção à parte",
-  "Ao email, aos ficheiros e aos outros serviços ligados a essa conta",
-  "A nada, porque os dados estão na cloud e não no teu computador",
-]
-answer = 2
-explanation = "Uma suite tem uma só conta para tudo. E com o email na mão, o atacante pode ainda pedir a reposição da palavra-passe de outros serviços teus."
+Se suspeitas de um incidente, não reinicies nem desligues antes de avisar quem investiga: perde-se o que está em memória (nível 1).
 
-[[exercises]]
-type = "short"
-prompt = "Como se chama a autenticação que exige mais do que a palavra-passe, por exemplo um código de uma app? (sigla em inglês)"
-answers = [
-  "MFA",
-  "2FA",
-  "multi-factor authentication",
-  "multifactor authentication",
-  "two-factor authentication",
-  "multi factor authentication",
-  "two factor authentication",
-  "autenticação multifator",
-  "autenticação multifactor",
-  "autenticação multi-fator",
-  "autenticação de dois fatores",
-  "autenticação de dois factores",
-]
-explanation = "MFA, de multi-factor authentication (autenticação multifator). Quando são exatamente dois fatores também se diz 2FA, de two-factor authentication."
+Notas com horas (o que viste, o que fizeste, o que mudou) servem para três coisas:
 
-[[exercises]]
-type = "truefalse"
-prompt = "Um ficheiro partilhado com \"qualquer pessoa com o link\" só pode ser aberto por quem iniciar sessão com uma conta autorizada."
-answer = false
-explanation = "Esse tipo de link não pede identificação: quem tiver o link abre o ficheiro. Para dados sensíveis, partilha com pessoas específicas."
+- reconstruir a linha do tempo, se afinal for um incidente;
+- deixar outra pessoa continuar o teu trabalho sem repetir tudo;
+- resolver mais depressa quando o mesmo problema voltar.
+
+Um diagnóstico que ninguém registou tem de ser feito outra vez.
+"""
 
 [[exercises]]
 type = "order"
-prompt = "Ordena as formas de partilhar um ficheiro, da mais restrita para a mais aberta."
+prompt = "Põe por ordem os passos do método de diagnóstico."
 items = [
-  "Privado: só tu tens acesso",
-  "Partilhado com pessoas específicas",
-  "Qualquer pessoa da tua organização que tenha o link",
-  "Qualquer pessoa na internet que tenha o link",
+  "Identificar o problema",
+  "Formar uma teoria sobre a causa",
+  "Testar a teoria",
+  "Planear e aplicar a correção",
+  "Verificar que tudo funciona",
+  "Documentar o que foi feito",
 ]
-explanation = "Cada passo aumenta o número de pessoas que podem abrir o ficheiro. A regra é escolher a opção mais restrita que ainda te deixa trabalhar."
+explanation = "Primeiro percebe-se o problema, depois testa-se uma teoria, e só então se corrige. No fim verifica-se e documenta-se."
 
 [[exercises]]
 type = "choice"
-prompt = "Usas a mesma palavra-passe num fórum e no teu email. O fórum é comprometido e as palavras-passe são divulgadas. Qual é o risco?"
+prompt = "Um colega diz-te: \"A internet não funciona.\" O que fazes primeiro?"
 options = [
-  "Nenhum, porque o fórum e o email são sites diferentes e não partilham dados",
-  "Os atacantes experimentam o mesmo email e palavra-passe noutros serviços",
-  "O teu email passa a receber mais spam, mas a conta continua protegida",
-  "O fórum fica com acesso direto aos ficheiros que tens no Google Drive",
+  "Reinstalas o sistema operativo, para começares de uma base limpa e conhecida",
+  "Perguntas o que deixou de funcionar, desde quando e o que mudou entretanto",
+  "Trocas o router por um novo, porque é o equipamento que mais vezes avaria",
+  "Alteras as definições de rede, uma a uma, até a ligação voltar a funcionar",
 ]
 answer = 1
-explanation = "É o credential stuffing: testar credenciais divulgadas noutros serviços, até entrarem no teu email. Uma palavra-passe diferente em cada serviço (com um gestor de palavras-passe) e MFA travam este ataque."
+explanation = "O primeiro passo é identificar o problema. \"A internet não funciona\" tanto pode ser um site em baixo como um cabo desligado. As perguntas dizem-te onde procurar."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Para poupar tempo, o melhor é fazer várias alterações de uma vez e testar só no fim."
+answer = false
+explanation = "Com várias alterações ao mesmo tempo não sabes qual delas resolveu (ou causou) o problema. Muda uma coisa, testa, e só depois passa à seguinte."
 
 [[exercises]]
 type = "choice"
-prompt = "Há um ano partilhaste uma folha com as moradas dos sócios de um clube, com \"qualquer pessoa com o link\", para um colega te ajudar a preenchê-la. O trabalho acabou. O que fazes?"
+prompt = "Um computador de secretária não liga. Que teoria testas primeiro?"
 options = [
-  "Mudas o nome do ficheiro, para o link antigo deixar de funcionar",
-  "Nada, porque um link tão comprido ninguém o consegue adivinhar",
-  "Pedes ao colega que apague a mensagem em que lhe enviaste o link",
-  "Mudas a partilha para restrita, só com quem ainda precisa do ficheiro",
-]
-answer = 3
-explanation = "O link abre o ficheiro enquanto a partilha estiver ativa, mesmo que mudes o nome ao ficheiro ou que a mensagem seja apagada: entretanto pode ter sido reencaminhado ou copiado. Fechar as partilhas quando o trabalho acaba é aplicar a regra do mínimo de pessoas e de permissões."
-
-[[exercises]]
-type = "choice"
-prompt = "Qual destes é um segundo fator do tipo \"algo que tens\"?"
-options = [
-  "Uma segunda palavra-passe, diferente da primeira",
-  "A resposta a uma pergunta secreta que só tu conheces",
-  "Uma chave de segurança física, ligada por USB ou NFC",
-  "O endereço de email que usaste para criar a conta",
+  "A motherboard está queimada e tem de ser substituída por outra",
+  "O firmware ficou corrompido na última atualização",
+  "O cabo de alimentação está solto ou a tomada sem corrente",
+  "O computador tem malware que o impede de arrancar",
 ]
 answer = 2
-explanation = "Os fatores são de três tipos: algo que sabes, algo que tens e algo que és. A chave de segurança e o telemóvel com a app de autenticação são coisas que tens. Duas palavras-passe são duas vezes o mesmo fator, por isso não contam como MFA."
+explanation = "Começa pelas causas simples e rápidas de testar. Verificar o cabo e a tomada custa segundos. Abrir a caixa para testar a motherboard custa muito mais."
+
+[[exercises]]
+type = "choice"
+prompt = "Testaste a tua teoria e ela não se confirmou. O que manda o método?"
+options = [
+  "Aplicar a correção na mesma, porque ainda pode resultar",
+  "Formar uma nova teoria ou pedir ajuda a quem saiba mais",
+  "Dar o problema por resolvido e fechar o caso sem mais testes",
+  "Saltar para a documentação e deixar a causa por descobrir",
+]
+answer = 1
+explanation = "Uma teoria que falha também é informação: elimina uma causa. Voltas ao passo 2 com outra teoria, ou escalas o problema para alguém mais experiente."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Depois de aplicares a correção, ainda falta verificar que tudo funciona, incluindo o que não estava avariado."
+answer = true
+explanation = "A verificação confirma que o problema desapareceu e que a correção não estragou outra coisa. Só depois se documenta e se fecha o caso."
+
+[[exercises]]
+type = "choice"
+prompt = "O computador de uma colega começou a comportar-se de forma estranha: abrem-se janelas sozinhas e o rato mexe-se sem ninguém lhe tocar. Suspeitas de malware. O que fazes antes de pensar em reiniciar?"
+options = [
+  "Desligas o computador no botão, para o malware deixar de correr",
+  "Reinicias na mesma, porque um reinício resolve a maioria das avarias",
+  "Avisas quem investiga incidentes e anotas o que viste e a que horas",
+  "Esperas uns dias, para veres se o problema desaparece sozinho",
+]
+answer = 2
+explanation = "Reiniciar ou desligar apaga o que está em memória (nível 1), e é lá que estão muitas das provas. Com suspeita de incidente, o primeiro passo é avisar quem investiga (a equipa de segurança ou de TI) e anotar o que viste e a que horas. Segue o procedimento da tua organização: muitas pedem que desligues o cabo de rede ou o WiFi sem desligar a máquina. Desligá-la ou reiniciá-la é que nunca, sem ordem de quem investiga."
+
+[[exercises]]
+type = "choice"
+prompt = "Porque é que as notas de um diagnóstico interessam a uma equipa de segurança?"
+options = [
+  "Porque permitem reconstruir a linha do tempo se afinal for um incidente",
+  "Porque provam que o computador nunca chegou a estar infetado com malware",
+  "Porque substituem as cópias de segurança dos ficheiros que se perderam",
+  "Porque dispensam a equipa de verificar a correção no fim do trabalho",
+]
+answer = 0
+explanation = "Saber o que foi visto, o que foi feito e a que horas é essencial para investigar um incidente. As notas não provam nada sozinhas nem substituem cópias de segurança ou verificações: servem para não se perder o que se aprendeu."
