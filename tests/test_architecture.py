@@ -1,4 +1,4 @@
-"""Regras de arquitetura (especificação da fase 2, versão 4, secção 0, e V7.1).
+"""Regras de arquitetura (especificação da fase 2, versão 4, secção 0, V7.1 e V8.1).
 
 O código-fonte é lido com `ast`, sem importar nem executar nenhum módulo do jogo:
 dependências entre módulos, onde o Textual pode ser importado e a proibição de
@@ -12,7 +12,7 @@ from pathlib import Path
 PACKAGE = Path(__file__).resolve().parent.parent / "cyberjogo"
 UI_DIR = PACKAGE / "ui"
 
-# Secção 0 e V7.1: módulos do jogo que cada módulo de lógica pode importar.
+# Secção 0, V7.1 e V8.1: módulos do jogo que cada módulo de lógica pode importar.
 ALLOWED = {
     "model": set(),
     "art": {"model"},
@@ -25,6 +25,8 @@ ALLOWED = {
     "weekly": set(),
     "rewards": {"weekly"},
     "progress": {"model", "weekly", "rewards"},
+    "raid": set(),                      # V8.12
+    "raid_content": {"raid", "content"},
 }
 LOGIC_MODULES = tuple(ALLOWED)
 FREE_MODULES = ("cli", "__main__")          # podem importar tudo
@@ -186,6 +188,25 @@ class TestModuleDependencies(unittest.TestCase):
         # V7.1: art não faz I/O (não abre ficheiros nem importa os módulos de I/O habituais).
         tree = parse(PACKAGE / "art.py")
         self.assertEqual(top_level_libraries(tree) & {"os", "pathlib", "io", "json", "shutil"}, set())
+        calls = [
+            node.func.id for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+        ]
+        self.assertNotIn("open", calls)
+        self.assertNotIn("print", calls)
+
+    def test_v8_raid_modules_are_in_the_rules(self):
+        # V8.1 e V8.12: raid não importa nenhum módulo do jogo; raid_content importa raid e content.
+        self.assertIn("raid", LOGIC_MODULES)
+        self.assertIn("raid_content", LOGIC_MODULES)
+        self.assertEqual(ALLOWED["raid"], set())
+        self.assertEqual(ALLOWED["raid_content"], {"raid", "content"})
+
+    def test_v8_raid_does_no_io(self):
+        # V8.1: raid não importa os módulos de I/O habituais nem chama open ou print.
+        tree = parse(PACKAGE / "raid.py")
+        self.assertEqual(top_level_libraries(tree) & {"os", "pathlib", "io", "json", "tomllib"},
+                         set())
         calls = [
             node.func.id for node in ast.walk(tree)
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)

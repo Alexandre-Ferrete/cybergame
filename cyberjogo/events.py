@@ -1,4 +1,4 @@
-"""Registo local de eventos, só de acrescentar (especificação da fase 2, V7.6).
+"""Registo local de eventos, só de acrescentar (especificação da fase 2, V7.6 e V8.7).
 
 Uma linha JSON por evento, num ficheiro ao lado do ficheiro de estado. Nada sai
 da máquina e o registo não guarda texto livre: respostas escritas, texto colado,
@@ -16,6 +16,9 @@ KINDS = ("app_start", "level_start", "screen", "decision", "level_end", "level_l
 FIELDS = ("format", "resumed", "name", "index", "type", "correct", "scored", "skipped",
           "option", "passed", "score", "first_try", "total", "question", "value")
 SURVEY_QUESTIONS = (("continuar", "Queria continuar?"), ("esforco", "Esforço?"), ("aprendi", "Aprendi algo?"))
+# Eventos do raid (V8.7): o campo level leva o id do cenário.
+RAID_KINDS = ("raid_start", "raid_draft", "raid_action", "raid_turn", "raid_end", "raid_leave")
+RAID_FIELDS = ("profile", "control", "action", "turn", "ap", "attacker", "outcome", "damage", "debt")
 IDLE_CAP_SECONDS = 300
 CONTINUE_SECONDS = 30
 
@@ -31,10 +34,10 @@ def _allowed_value(value) -> bool:
 
 def make_event(now: datetime, kind: str, level_id: str | None = None, **fields) -> dict:
     """Constrói um evento; ValueError se o tipo, um campo ou um valor não forem aceites."""
-    if kind not in KINDS:
+    if kind not in KINDS + RAID_KINDS:
         raise ValueError(f"tipo de evento desconhecido: {kind!r}")
     for name, value in fields.items():
-        if name not in FIELDS:
+        if name not in FIELDS + RAID_FIELDS:
             raise ValueError(f"campo de evento desconhecido: {name!r}")
         if not _allowed_value(value):
             raise ValueError(f"valor não aceite no campo {name!r}")
@@ -195,11 +198,89 @@ def _summarise_level(events: list[dict], level_id, attempts: list[list[dict]]) -
 
 
 def summarise(events: list[dict]) -> list[dict]:
-    """Uma linha por nível com pelo menos um level_start, pela ordem do primeiro."""
+    """Uma linha por nível com pelo menos um level_start, pela ordem do primeiro.
+    Os eventos do raid não contam: o resultado é o mesmo com ou sem eles."""
+    events = [event for event in events if event["kind"] not in RAID_KINDS]
     by_level: dict = {}
     for attempt in _attempts(events):
         by_level.setdefault(attempt[0].get("level"), []).append(attempt)
     return [_summarise_level(events, level_id, attempts) for level_id, attempts in by_level.items()]
+
+
+# --------------------------------------------------------------------------
+# Resumo do raid (V8.7)
+# --------------------------------------------------------------------------
+
+_ATTEMPT_BREAKS = ("raid_start", "level_start", "app_start")
+
+
+def _raid_attempts(events: list[dict]) -> list[list[dict]]:
+    """Tentativas de raid: cada uma começa num raid_start e junta os eventos seguintes do
+    mesmo cenário (do raid ou survey) até ao próximo raid_start, level_start ou app_start."""
+    attempts = []
+    current = None
+    for event in events:
+        kind = event["kind"]
+        if kind == "raid_start":
+            current = [event]
+            attempts.append(current)
+        elif kind in _ATTEMPT_BREAKS:
+            current = None
+        elif (current is not None and event.get("level") == current[0].get("level")
+              and (kind in RAID_KINDS or kind == "survey")):
+            current.append(event)
+    return attempts
+
+
+def _raid_played_span(attempt: list[dict]) -> list[dict]:
+    """Do raid_start ao primeiro raid_end ou raid_leave (inclusive), ou até ao fim."""
+    for position, event in enumerate(attempt):
+        if event["kind"] in ("raid_end", "raid_leave"):
+            return attempt[: position + 1]
+    return attempt
+
+
+def _seconds_to_replay(events: list[dict], attempt: list[dict]) -> float | None:
+    """Segundos entre o fim da tentativa (raid_end ou última resposta) e o raid_start
+    seguinte, se o próximo arranque no registo for um raid_start."""
+    last = next(event for event in reversed(attempt) if event["kind"] in ("raid_end", "survey"))
+    position = next(i for i, event in enumerate(events) if event is last)
+    for event in events[position + 1:]:
+        if event["kind"] in _ATTEMPT_BREAKS:
+            return round(_seconds(last, event), 1) if event["kind"] == "raid_start" else None
+    return None
+
+
+def _summarise_raid(events: list[dict], attempt: list[dict]) -> dict:
+    span = _raid_played_span(attempt)
+    actions = sum(1 for event in span if event["kind"] == "raid_action")
+    seconds = _span_seconds(span)
+    end = next((event for event in attempt if event["kind"] == "raid_end"), None)
+    replay = _seconds_to_replay(events, attempt) if end is not None else None
+    if end is None:
+        within = None
+    else:
+        within = replay is not None and replay <= CONTINUE_SECONDS
+    return {
+        "raid": attempt[0].get("level"),
+        "profile": attempt[0].get("profile"),
+        "controls": [event.get("control") for event in attempt if event["kind"] == "raid_draft"],
+        "turns": sum(1 for event in span if event["kind"] == "raid_turn"),
+        "actions": actions,
+        "total_seconds": round(seconds, 1),
+        "actions_per_minute": round(actions / (seconds / 60), 2) if seconds > 0 else None,
+        "outcome": None if end is None else end.get("outcome"),
+        "damage": None if end is None else end.get("damage"),
+        "debt": None if end is None else end.get("debt"),
+        "seconds_to_replay": replay,
+        "replay_within_30s": within,
+        "survey": _survey([attempt]),
+    }
+
+
+def summarise_raids(events: list[dict]) -> list[dict]:
+    """Uma linha por tentativa de raid, pela ordem do registo."""
+    return [_summarise_raid(events, attempt) for attempt in _raid_attempts(events)]
 
 
 # --------------------------------------------------------------------------
@@ -244,7 +325,46 @@ def format_summary(rows: list[dict], titles: dict | None = None) -> str:
     """Tabela com um cabeçalho e uma linha por nível; None aparece como '-'."""
     if not rows:
         return "Ainda não há eventos no registo. Joga um nível e volta a pedir o resumo."
-    table = [list(HEADER)] + [_cells(row, titles or {}) for row in rows]
-    widths = [max(len(line[column]) for line in table) for column in range(len(HEADER))]
+    return _table(HEADER, [_cells(row, titles or {}) for row in rows])
+
+
+def _table(header: tuple, body: list[list[str]]) -> str:
+    """Colunas alinhadas à esquerda, separadas por dois espaços."""
+    table = [list(header)] + body
+    widths = [max(len(line[column]) for line in table) for column in range(len(header))]
     lines = ["  ".join(cell.ljust(width) for cell, width in zip(line, widths)).rstrip() for line in table]
     return "\n".join(lines)
+
+
+RAID_HEADER = ("Raid", "Perfil", "Controlos", "Desfecho", "Dano", "Dívida", "Turnos", "Ações",
+               "Ações/min", "Tempo (s)", "Repetiu em 30 s", "Continuar", "Esforço", "Aprendi")
+
+
+def _plain(value) -> str:
+    return "-" if value is None else str(value)
+
+
+def _raid_cells(row: dict) -> list[str]:
+    survey = row.get("survey") or {}
+    outcome = row.get("outcome")
+    return [
+        _plain(row.get("raid")),
+        _plain(row.get("profile")),
+        "+".join(str(control) for control in row.get("controls") or ()) or "-",
+        "-" if outcome is None else str(outcome).replace("_", " "),
+        _plain(row.get("damage")),
+        _plain(row.get("debt")),
+        _plain(row.get("turns")),
+        _plain(row.get("actions")),
+        _number(row.get("actions_per_minute"), 2),
+        _number(row.get("total_seconds"), 1),
+        _yes_no(row.get("replay_within_30s")),
+        *(_plain(survey.get(question)) for question, _text in SURVEY_QUESTIONS),
+    ]
+
+
+def format_raid_summary(rows: list[dict]) -> str:
+    """Tabela com um cabeçalho e uma linha por tentativa de raid; None aparece como '-'."""
+    if not rows:
+        return "Ainda não há raids no registo. Joga um raid e volta a pedir o resumo."
+    return _table(RAID_HEADER, [_raid_cells(row) for row in rows])

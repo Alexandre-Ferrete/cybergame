@@ -1,0 +1,613 @@
+id = "escritorio"
+title = "Intruso no escritório"
+briefing = "A Contabilidade Silva pediu-te uma auditoria à própria rede, com autorização escrita do dono, o Rui. Hoje alguém tenta entrar. O Rui estreou um telemóvel novo e a contabilista usa auscultadores Bluetooth. Tens cinco turnos e dois pontos de ação por turno."
+turns = 5
+action_points = 2
+contained_max_damage = 0
+
+# Endereços fixos do cenário (iguais em todas as evidências):
+# router 192.168.1.1; por DHCP: receção .20, impressora .40 (cabo),
+# telemóvel do Rui .101 (WiFi, MAC aleatório 6a:3f:91:c2:07:5e);
+# IP fixo (fora da lista DHCP): contabilidade .21, NAS .30.
+# Intruso WiFi .102 (02:5c:3e:71:a0:9d, ou o MAC copiado 00:00:5e:00:53:50,
+# do portátil do Rui, que está no inventário); aparelho no cabo .103 (0e:91:4d:22:6b:30).
+# Os MAC address dos equipamentos do escritório são da gama de documentação
+# 00:00:5e:00:53:xx (RFC 7042).
+#
+# Famílias de perfis (o jogador vê o mesmo nome e as mesmas táticas):
+# - vizinho: antena_wps (entra pelo PIN WPS, alvo NAS) e antena_psk (já tem a
+#   palavra-passe WiFi, alvo a partilha do PC da contabilidade);
+# - técnico: tecnico_usb (teclado USB falso na receção) e tecnico_porta
+#   (aparelho no cabo da impressora).
+
+[[devices]]
+id = "router"
+name = "Router"
+
+[[devices]]
+id = "rececao"
+name = "PC receção"
+
+[[devices]]
+id = "contab"
+name = "PC contab."
+
+[[devices]]
+id = "nas"
+name = "NAS"
+
+[[devices]]
+id = "impressora"
+name = "Impressora"
+
+[[controls]]
+id = "conta_admin"
+name = "Conta admin do router"
+text = "Sem ela só vês o router. Com ela, mudas a configuração."
+
+[[controls]]
+id = "registo_router"
+name = "Registo do router"
+text = "O router guarda cada ligação WiFi, cada IP e cada PIN WPS."
+
+[[controls]]
+id = "inventario_mac"
+name = "Inventário de MAC"
+text = "Lista dos MAC do escritório, pronta para um filtro no router."
+
+[[controls]]
+id = "usbguard"
+name = "USBGuard na receção"
+text = "O PC da receção só aceita dispositivos USB de uma lista."
+
+[[controls]]
+id = "kit_ram"
+name = "Kit de cópia da RAM"
+text = "Pen autorizada que copia a RAM de um PC ligado."
+
+[[controls]]
+id = "switch_gerivel"
+name = "Switch gerível"
+text = "Diz em que tomada de rede está cada MAC address."
+
+# ---------------------------------------------------------------- investigar
+
+[[actions]]
+id = "ver_clientes"
+kind = "investigate"
+label = "Ver clientes do router"
+device = "router"
+cost = 1
+intel = "O router lista quem recebeu IP por DHCP: IP, MAC address, ligação e o nome anunciado (* se nenhum). Um MAC com segundo dígito 2, 6, a ou e é administrado localmente (não vem de fábrica): muitos telemóveis inventam um por rede."
+
+  [[actions.variants]]
+  when = ["step:p_liga", "!done:tirar_aparelho"]
+  evidence = """
+IP             MAC                Rede   Nome
+192.168.1.20   00:00:5e:00:53:20  cabo   rececao
+192.168.1.40   00:00:5e:00:53:40  cabo   impressora
+192.168.1.101  6a:3f:91:c2:07:5e  WiFi   Telemovel-Rui
+192.168.1.103  0e:91:4d:22:6b:30  cabo   *"""
+  intel = "Rede cabo: o equipamento está ligado a uma tomada de rede do escritório. * quer dizer que não anuncia nome. Um MAC com segundo dígito 2, 6, a ou e é administrado localmente (não vem de fábrica). O NAS e a contabilidade têm IP fixo."
+  marks = { router = "suspect" }
+
+  [[actions.variants]]
+  when = ["done:mudar_wifi"]
+  evidence = """
+IP             MAC                Rede   Nome
+192.168.1.20   00:00:5e:00:53:20  cabo   rececao
+192.168.1.40   00:00:5e:00:53:40  cabo   impressora
+192.168.1.101  6a:3f:91:c2:07:5e  WiFi   Telemovel-Rui"""
+  marks = { router = "clean" }
+
+  [[actions.variants]]
+  when = ["profile:antena_psk"]
+  evidence = """
+IP             MAC                Rede   Nome
+192.168.1.20   00:00:5e:00:53:20  cabo   rececao
+192.168.1.40   00:00:5e:00:53:40  cabo   impressora
+192.168.1.101  6a:3f:91:c2:07:5e  WiFi   Telemovel-Rui
+192.168.1.102  02:5c:3e:71:a0:9d  WiFi   *"""
+  marks = { router = "suspect" }
+
+  [[actions.variants]]
+  when = ["step:a_entra", "done:filtro_mac"]
+  evidence = """
+IP             MAC                Rede   Nome
+192.168.1.20   00:00:5e:00:53:20  cabo   rececao
+192.168.1.40   00:00:5e:00:53:40  cabo   impressora
+192.168.1.101  6a:3f:91:c2:07:5e  WiFi   Telemovel-Rui
+192.168.1.102  00:00:5e:00:53:50  WiFi   *"""
+  intel = "O MAC 00:00:5e:00:53:50 está no inventário: é do portátil do Rui. Mas o MAC address viaja sem cifra na WiFi e qualquer um pode copiar um autorizado. O portátil verdadeiro anuncia o nome; este equipamento não anuncia nenhum."
+  marks = { router = "suspect" }
+
+  [[actions.variants]]
+  when = ["step:a_entra"]
+  evidence = """
+IP             MAC                Rede   Nome
+192.168.1.20   00:00:5e:00:53:20  cabo   rececao
+192.168.1.40   00:00:5e:00:53:40  cabo   impressora
+192.168.1.101  6a:3f:91:c2:07:5e  WiFi   Telemovel-Rui
+192.168.1.102  02:5c:3e:71:a0:9d  WiFi   *"""
+  marks = { router = "suspect" }
+
+  [[actions.variants]]
+  evidence = """
+IP             MAC                Rede   Nome
+192.168.1.20   00:00:5e:00:53:20  cabo   rececao
+192.168.1.40   00:00:5e:00:53:40  cabo   impressora
+192.168.1.101  6a:3f:91:c2:07:5e  WiFi   Telemovel-Rui"""
+  marks = { router = "clean" }
+
+[[actions]]
+id = "ver_registo"
+kind = "investigate"
+label = "Ver registo do router"
+device = "router"
+cost = 1
+requires = ["control:registo_router"]
+intel = "O WPS liga equipamentos à WiFi com um PIN de 8 dígitos. O router confere o PIN em duas metades e o último dígito é de controlo: chegam cerca de 11 000 tentativas. Com o PIN, o router entrega a palavra-passe WiFi."
+
+  [[actions.variants]]
+  when = ["step:a_entra", "done:filtro_mac"]
+  evidence = """
+09:12:03 WPS: PIN recusado, 02:5c:3e:71:a0:9d
+(mais 1 384 PIN recusados do mesmo MAC)
+10:21:19 WLAN: 02:5c:3e:71:a0:9d recusado (filtro)
+10:39:58 WPS: PIN aceite, 00:00:5e:00:53:50
+10:40:02 WLAN: 00:00:5e:00:53:50 associado
+10:40:03 DHCP: 192.168.1.102 para 00:00:5e:00:53:50"""
+  intel = "O filtro recusou o MAC do intruso e, minutos depois, entrou um MAC do inventário com o mesmo PIN. O MAC address viaja sem cifra na WiFi: quem está perto copia um autorizado. Um filtro de MAC só atrasa."
+  marks = { router = "suspect" }
+
+  [[actions.variants]]
+  when = ["step:a_entra"]
+  evidence = """
+09:12:03 WPS: PIN recusado, 02:5c:3e:71:a0:9d
+(mais 1 384 PIN recusados do mesmo MAC)
+10:21:17 WPS: PIN aceite, 02:5c:3e:71:a0:9d
+10:21:19 WLAN: 02:5c:3e:71:a0:9d associado
+10:21:20 DHCP: 192.168.1.102 para 02:5c:3e:71:a0:9d"""
+  marks = { router = "suspect" }
+
+  [[actions.variants]]
+  when = ["profile:antena_wps"]
+  evidence = """
+09:12:03 WPS: PIN recusado, 02:5c:3e:71:a0:9d
+09:12:06 WPS: PIN recusado, 02:5c:3e:71:a0:9d
+(mais 1 210 PIN recusados do mesmo MAC)
+10:14:51 WPS: PIN recusado, 02:5c:3e:71:a0:9d"""
+  marks = { router = "suspect" }
+
+  [[actions.variants]]
+  when = ["profile:antena_psk"]
+  evidence = """
+08:47:10 WLAN: 6a:3f:91:c2:07:5e associado
+08:47:11 DHCP: 192.168.1.101 para 6a:3f:91:c2:07:5e
+09:58:40 WLAN: 02:5c:3e:71:a0:9d associado
+09:58:41 DHCP: 192.168.1.102 para 02:5c:3e:71:a0:9d"""
+  intel = "WLAN é uma ligação à WiFi; DHCP é o router a entregar um IP. O MAC 02:5c:3e:71:a0:9d entrou à primeira, sem nenhum PIN WPS recusado: quem o usa já sabia a palavra-passe WiFi."
+  marks = { router = "suspect" }
+
+  [[actions.variants]]
+  when = ["step:p_liga"]
+  evidence = """
+08:47:10 WLAN: 6a:3f:91:c2:07:5e associado
+08:47:11 DHCP: 192.168.1.101 para 6a:3f:91:c2:07:5e
+10:05:12 DHCP: 192.168.1.103 para 0e:91:4d:22:6b:30"""
+  intel = "WLAN é uma ligação à WiFi; DHCP é o router a entregar um IP a quem se liga. Um pedido DHCP sem uma linha WLAN antes veio de um equipamento ligado por cabo."
+  marks = { router = "suspect" }
+
+  [[actions.variants]]
+  evidence = """
+08:47:10 WLAN: 6a:3f:91:c2:07:5e associado
+08:47:11 DHCP: 192.168.1.101 para 6a:3f:91:c2:07:5e
+09:03:55 DHCP: 192.168.1.40 para 00:00:5e:00:53:40"""
+  intel = "WLAN é uma ligação à WiFi; DHCP é o router a entregar um IP a quem se liga. O telemóvel do Rui ligou-se de manhã e a impressora, por cabo, pediu IP depois de ligada."
+  marks = { router = "clean" }
+
+[[actions]]
+id = "ver_usb"
+kind = "investigate"
+label = "Ver último USB da receção"
+device = "rececao"
+cost = 1
+intel = "Cada dispositivo USB declara a sua classe: 8 é armazenamento, como uma pen; 3 é HID, a classe dos teclados e ratos. O PC acredita no que o dispositivo declara, e o nome do produto é escolhido pelo próprio dispositivo."
+
+  [[actions.variants]]
+  when = ["step:t_usb", "control:usbguard"]
+  evidence = """
+$ sudo lsusb -v -s 1:7 | grep -E 'iProd|InterfaceCl'
+  iProduct                2 USB Keyboard
+      bInterfaceClass         3 Human Interface Device"""
+  intel = "Este dispositivo diz ser o teclado autorizado da receção. O USBGuard decide pelo que o dispositivo declara (ID, nome, interfaces), e um dispositivo pode declarar os valores de outro. Classe 3 é HID: teclados e ratos."
+  marks = { rececao = "suspect" }
+
+  [[actions.variants]]
+  when = ["step:t_usb"]
+  evidence = """
+$ sudo lsusb -v -s 1:7 | grep -E 'iProd|InterfaceCl'
+  iProduct                2 Flash Drive
+      bInterfaceClass         3 Human Interface Device"""
+  marks = { rececao = "suspect" }
+
+  [[actions.variants]]
+  evidence = """
+$ sudo lsusb -v -s 1:7 | grep -E 'iProd|InterfaceCl'
+  iProduct                2 Flash Drive
+      bInterfaceClass         8 Mass Storage"""
+  marks = { rececao = "clean" }
+
+[[actions]]
+id = "ver_processos"
+kind = "investigate"
+label = "Ver processos da receção"
+device = "rececao"
+cost = 2
+intel = "ps lista os programas em execução. ELAPSED é o tempo desde que cada um arrancou: 01:12:40 é 1 hora e 12 minutos. Num PC de receção o normal é o browser e um leitor de PDF."
+
+  [[actions.variants]]
+  when = ["done:desligar_rececao"]
+  evidence = """
+$ uptime -p
+up 3 minutes
+$ ls -a /dev/shm
+.  .."""
+  intel = "uptime -p diz há quanto tempo o PC arrancou. /dev/shm é um tmpfs: uma pasta guardada na RAM e não no disco. A RAM é volátil: ao desligar, o que lá estava perde-se, e a pasta volta vazia."
+  marks = { rececao = "clean" }
+
+  [[actions.variants]]
+  when = ["step:t_usb"]
+  evidence = """
+$ ps -u rececao -o pid,etime,args
+    PID     ELAPSED COMMAND
+   1893    01:12:40 /usr/lib/firefox/firefox
+   4127       03:05 /dev/shm/.u
+$ sudo readlink /proc/4127/exe
+/dev/shm/.u (deleted)"""
+  intel = "ELAPSED 03:05 são 3 minutos. /proc/PID/exe aponta para o ficheiro do programa; (deleted) quer dizer que foi apagado e o programa só existe em memória. /dev/shm é uma pasta guardada na RAM, que é volátil."
+  marks = { rececao = "suspect" }
+
+  [[actions.variants]]
+  evidence = """
+$ ps -u rececao -o pid,etime,args
+    PID     ELAPSED COMMAND
+   1893    01:12:40 /usr/lib/firefox/firefox
+   2210       41:18 /usr/bin/evince fatura-0412.pdf"""
+  marks = { rececao = "clean" }
+
+[[actions]]
+id = "ver_nas"
+kind = "investigate"
+label = "Ver registo do NAS"
+device = "nas"
+cost = 1
+intel = "O NAS é um disco ligado à rede que partilha pastas. O registo diz que endereço, com que conta, fez o quê. A conta guest entra sem palavra-passe; a conta scanner é a da impressora, que grava as digitalizações."
+
+  [[actions.variants]]
+  when = ["step:a_copia"]
+  evidence = """
+Hora   Origem         Conta    Ação
+10:32  192.168.1.102  guest    apagou /Copias/2026-12-20
+10:51  192.168.1.102  guest    leu /Clientes (2,3 GB)"""
+  intel = "Quem prepara um pedido de resgate apaga primeiro as cópias de segurança, para não haver outra forma de recuperar. Uma cópia offline, num disco desligado da rede, não se apaga assim. Aqui as cópias estavam no próprio NAS."
+  marks = { nas = "suspect" }
+
+  [[actions.variants]]
+  when = ["step:a_apaga"]
+  evidence = """
+Hora   Origem         Conta    Ação
+09:15  192.168.1.21   contab   leu /Clientes/Silva.xlsx
+10:32  192.168.1.102  guest    apagou /Copias/2026-12-20"""
+  intel = "Quem prepara um pedido de resgate apaga primeiro as cópias de segurança, para não haver outra forma de recuperar. Uma cópia offline, num disco desligado da rede, não se apaga assim. Aqui as cópias estavam no próprio NAS."
+  marks = { nas = "suspect" }
+
+  [[actions.variants]]
+  when = ["step:a_entra"]
+  evidence = """
+Hora   Origem         Conta    Ação
+09:15  192.168.1.21   contab   leu /Clientes/Silva.xlsx
+10:24  192.168.1.102  guest    listou as pastas de /"""
+  marks = { nas = "suspect" }
+
+  [[actions.variants]]
+  evidence = """
+Hora   Origem         Conta    Ação
+09:15  192.168.1.21   contab   leu /Clientes/Silva.xlsx
+09:40  192.168.1.40   scanner  gravou scan-0412.pdf"""
+  marks = { nas = "clean" }
+
+[[actions]]
+id = "ver_contab"
+kind = "investigate"
+label = "Ver ligações do PC contab."
+device = "contab"
+cost = 1
+intel = "ss lista as ligações de rede abertas. A porta 445 é a das pastas partilhadas (SMB): sem linhas, ninguém está ligado à partilha. Os auscultadores Bluetooth são da contabilista: o Bluetooth só chega a poucos metros."
+
+  [[actions.variants]]
+  when = ["profile:antena_psk", "!done:cabo_contab", "!done:mudar_wifi"]
+  evidence = """
+$ ss -Htn sport = :445
+ESTAB 0      0      192.168.1.21:445 192.168.1.102:51544
+$ bluetoothctl devices Connected
+Device 00:00:5E:00:53:B1 Auscultadores"""
+  intel = "ss lista as ligações de rede abertas. A porta 445 é a das pastas partilhadas (SMB): à direita está quem está ligado à partilha deste PC agora. Os auscultadores Bluetooth são da contabilista."
+  marks = { contab = "suspect" }
+
+  [[actions.variants]]
+  evidence = """
+$ ss -Htn sport = :445
+$ bluetoothctl devices Connected
+Device 00:00:5E:00:53:B1 Auscultadores"""
+  marks = { contab = "clean" }
+
+# ---------------------------------------------------------------- conter
+
+[[actions]]
+id = "desligar_rececao"
+kind = "contain"
+label = "Desligar o PC da receção"
+device = "rececao"
+cost = 1
+requires = ["done:ver_processos"]
+result = "O PC desligou-se e voltou a arrancar sem rede. A RAM foi limpa."
+isolates = ["rececao"]
+damage = 1
+loss = "Tudo o que estava só na RAM da receção perdeu-se."
+
+[[actions]]
+id = "cabo_rececao"
+kind = "contain"
+label = "Tirar o cabo de rede à receção"
+device = "rececao"
+cost = 1
+requires = ["done:ver_processos"]
+result = "O PC continua ligado, sem rede. O que está na RAM fica lá."
+isolates = ["rececao"]
+
+[[actions]]
+id = "cabo_contab"
+kind = "contain"
+label = "Tirar o cabo ao PC contab."
+device = "contab"
+cost = 1
+requires = ["done:ver_contab", "done:ver_clientes"]
+result = "O PC da contabilidade continua ligado, sem rede. A partilha deixa de se ver."
+isolates = ["contab"]
+
+[[actions]]
+id = "mudar_senhas_nas"
+kind = "contain"
+label = "Mudar palavras-passe do NAS"
+device = "nas"
+cost = 2
+requires = ["done:ver_nas"]
+result = "Palavras-passe novas nas contas do NAS, incluindo a de administração. A conta guest não tem palavra-passe para mudar."
+resolves = ["t_rouba", "p_escuta"]
+
+[[actions]]
+id = "copiar_ram"
+kind = "contain"
+label = "Copiar a RAM da receção"
+device = "rececao"
+cost = 2
+requires = ["control:kit_ram", "done:ver_processos", "!done:desligar_rececao"]
+result = "Imagem da RAM guardada na pen do kit: o programa e os dados que tinha em memória ficam para análise."
+resolves = ["t_usb"]
+
+[[actions]]
+id = "tirar_aparelho"
+kind = "contain"
+label = "Seguir MAC estranho no switch"
+device = "impressora"
+cost = 1
+requires = ["control:switch_gerivel", "done:ver_clientes"]
+result = "Seguiste no switch cada MAC desconhecido ligado por cabo até à tomada e retiraste o que lá estava a mais."
+resolves = ["p_liga"]
+
+[[actions]]
+id = "desligar_wps"
+kind = "contain"
+label = "Desligar o WPS no router"
+device = "router"
+cost = 2
+requires = ["control:conta_admin", "done:ver_clientes"]
+result = "O router deixa de aceitar PIN WPS. Quem já está na WiFi continua ligado."
+
+[[actions]]
+id = "filtro_mac"
+kind = "contain"
+label = "Ligar filtro de MAC"
+device = "router"
+cost = 2
+requires = ["control:conta_admin", "control:inventario_mac", "done:ver_clientes"]
+result = "O router recusa ligações novas de MAC fora do inventário. O MAC viaja sem cifra e pode ser copiado."
+
+[[actions]]
+id = "mudar_wifi"
+kind = "contain"
+label = "Mudar a palavra-passe WiFi"
+device = "router"
+cost = 2
+requires = ["control:conta_admin", "done:ver_clientes", "done:desligar_wps"]
+result = "Palavra-passe nova e longa, posta à mão em cada equipamento WiFi do escritório. Quem estava ligado saiu."
+resolves = ["a_entra", "b_entra"]
+
+# ---------------------------------------------------------------- atacantes
+
+[[profiles]]
+id = "antena_wps"
+name = "O vizinho com uma antena"
+tactics = [
+  "Ataca a WiFi a partir da rua, sem entrar no escritório",
+  "Procura pastas partilhadas que não pedem palavra-passe",
+  "Apaga as cópias de segurança antes de cifrar",
+]
+
+  [[profiles.steps]]
+  id = "a_pin"
+  text = "Tentativas de PIN WPS, uma atrás da outra, a partir de um carro na rua."
+  weakness = "WPS ligado com PIN: o router confere o PIN em duas metades, e cerca de 11 000 tentativas chegam para o descobrir."
+  device = "router"
+  delayed_by = ["done:filtro_mac"]
+  alert = "Router: muitos PIN WPS recusados seguidos."
+  blocked_alert = "Router: ligação recusada pelo filtro de MAC."
+  alert_if = ["control:registo_router"]
+
+  [[profiles.steps]]
+  id = "a_entra"
+  text = "Entrada na WiFi com o PIN WPS descoberto, que dá a palavra-passe da rede."
+  weakness = "O WPS continuava ligado, e com o PIN o router entrega a palavra-passe WiFi a quem o pedir."
+  device = "router"
+  debt = "O intruso sabe a palavra-passe WiFi do escritório."
+  blocked_by = ["done:desligar_wps"]
+  delayed_by = ["done:filtro_mac"]
+  alert = "Router: novo cliente WiFi associado."
+  blocked_alert = "Router: ligação recusada pelo filtro de MAC."
+  alert_if = ["control:registo_router"]
+
+  [[profiles.steps]]
+  id = "a_apaga"
+  text = "Acesso como guest à partilha do NAS para apagar a pasta das cópias de segurança."
+  weakness = "O NAS aceitava a conta guest sem palavra-passe, e as cópias estavam no mesmo NAS."
+  device = "nas"
+  debt = "O NAS ficou sem cópias de segurança."
+  blocked_by = ["done:mudar_wifi"]
+
+  [[profiles.steps]]
+  id = "a_copia"
+  text = "Cópia da pasta de clientes do NAS para o portátil do intruso, pela WiFi."
+  weakness = "O intruso continuava na WiFi e a pasta de clientes estava aberta à conta guest."
+  device = "nas"
+  damage = 1
+  loss = "Dados dos clientes copiados para fora do escritório."
+  blocked_by = ["done:mudar_wifi"]
+
+  [[profiles.steps]]
+  id = "a_cifra"
+  text = "Cifra das pastas do NAS pela página de administração, com a conta admin de fábrica."
+  weakness = "A conta de administração do NAS nunca tinha sido mudada, e o intruso continuava na WiFi."
+  device = "nas"
+  damage = 2
+  loss = "Pastas do NAS cifradas, com pedido de resgate."
+  compromises = ["nas"]
+  blocked_by = ["done:mudar_wifi", "done:mudar_senhas_nas"]
+
+[[profiles]]
+id = "tecnico_usb"
+name = "O falso técnico de manutenção"
+tactics = [
+  "Entra no escritório com uma desculpa e um aparelho pequeno",
+  "Procura palavras-passe que abrem o NAS",
+  "Leva os dados de clientes para fora pela rede",
+]
+
+  [[profiles.steps]]
+  id = "t_usb"
+  text = "Teclado USB falso na receção, a escrever comandos que descarregam um programa para a RAM."
+  weakness = "O PC confia em qualquer teclado USB, e um teclado escreve o que quiser. Uma lista USB só atrasa quem imita um teclado autorizado."
+  device = "rececao"
+  debt = "Ninguém sabe o que o programa leu da RAM da receção."
+  compromises = ["rececao"]
+  blocked_by = ["done:cabo_rececao", "done:desligar_rececao"]
+  delayed_by = ["control:usbguard"]
+  blocked_alert = "USBGuard: dispositivo USB recusado na receção."
+
+  [[profiles.steps]]
+  id = "t_rouba"
+  text = "Leitura da palavra-passe do NAS guardada na memória da receção, enviada para fora pela rede."
+  weakness = "O PC da receção guardava a palavra-passe do NAS e continuava com rede."
+  device = "rececao"
+  damage = 1
+  loss = "A palavra-passe da conta rececao no NAS saiu do escritório."
+  debt = "A palavra-passe da conta rececao no NAS continua válida."
+  blocked_by = ["done:cabo_rececao", "done:desligar_rececao"]
+
+  [[profiles.steps]]
+  id = "t_leva"
+  text = "Cópia da pasta de clientes do NAS com a conta rececao, enviada para fora pelo programa."
+  weakness = "A conta da receção podia ler a pasta de clientes inteira, e ninguém a mudou a tempo."
+  device = "nas"
+  damage = 2
+  loss = "Dados dos clientes levados para fora do escritório."
+  blocked_by = ["done:cabo_rececao", "done:desligar_rececao", "done:mudar_senhas_nas"]
+
+[[profiles]]
+id = "antena_psk"
+name = "O vizinho com uma antena"
+tactics = [
+  "Ataca a WiFi a partir da rua, sem entrar no escritório",
+  "Procura pastas partilhadas que não pedem palavra-passe",
+  "Apaga as cópias de segurança antes de cifrar",
+]
+
+  [[profiles.steps]]
+  id = "b_entra"
+  text = "Entrada na partilha sem palavra-passe do PC da contabilidade, pela WiFi, com uma palavra-passe WiFi antiga."
+  weakness = "A palavra-passe WiFi nunca tinha mudado desde que saíram funcionários, e a partilha não pedia palavra-passe."
+  device = "contab"
+  debt = "O intruso sabe a palavra-passe WiFi do escritório."
+  blocked_by = ["done:cabo_contab", "done:mudar_wifi"]
+
+  [[profiles.steps]]
+  id = "b_apaga"
+  text = "Apagamento das cópias de segurança no disco USB partilhado pelo PC da contabilidade."
+  weakness = "As cópias estavam num disco USB sempre ligado e partilhado na rede, sem nenhuma cópia offline."
+  device = "contab"
+  debt = "O disco USB da contabilidade ficou sem cópias."
+  blocked_by = ["done:cabo_contab", "done:mudar_wifi"]
+
+  [[profiles.steps]]
+  id = "b_copia"
+  text = "Cópia das folhas de clientes da partilha da contabilidade para fora, pela WiFi."
+  weakness = "A partilha da contabilidade continuava aberta a quem estivesse na WiFi."
+  device = "contab"
+  damage = 1
+  loss = "Dados dos clientes copiados para fora do escritório."
+  blocked_by = ["done:cabo_contab", "done:mudar_wifi"]
+
+  [[profiles.steps]]
+  id = "b_cifra"
+  text = "Cifra dos ficheiros da partilha da contabilidade, com um pedido de resgate."
+  weakness = "A partilha deixava escrever sem palavra-passe, e o intruso continuava na WiFi."
+  device = "contab"
+  damage = 2
+  loss = "Ficheiros da contabilidade cifrados, com pedido de resgate."
+  compromises = ["contab"]
+  blocked_by = ["done:cabo_contab", "done:mudar_wifi"]
+
+[[profiles]]
+id = "tecnico_porta"
+name = "O falso técnico de manutenção"
+tactics = [
+  "Entra no escritório com uma desculpa e um aparelho pequeno",
+  "Procura palavras-passe que abrem o NAS",
+  "Leva os dados de clientes para fora pela rede",
+]
+
+  [[profiles.steps]]
+  id = "p_liga"
+  text = "Aparelho pequeno ligado entre a impressora e a tomada de rede da parede."
+  weakness = "Ninguém olha para trás da impressora, e a tomada de rede aceita qualquer equipamento."
+  device = "impressora"
+  debt = "Há um aparelho desconhecido no cabo da impressora."
+
+  [[profiles.steps]]
+  id = "p_escuta"
+  text = "Captura da palavra-passe da conta scanner, que a impressora envia ao NAS por FTP sem cifra."
+  weakness = "A impressora grava no NAS por FTP, que manda a palavra-passe sem cifra pelo cabo."
+  device = "impressora"
+  damage = 1
+  loss = "A palavra-passe da conta scanner no NAS saiu do escritório."
+  debt = "A palavra-passe da conta scanner no NAS continua válida."
+  blocked_by = ["done:tirar_aparelho"]
+
+  [[profiles.steps]]
+  id = "p_leva"
+  text = "Cópia da pasta de clientes do NAS com a conta scanner, enviada para fora pelo aparelho."
+  weakness = "A conta da impressora podia ler todas as pastas do NAS, e ninguém a mudou a tempo."
+  device = "nas"
+  damage = 2
+  loss = "Dados dos clientes levados para fora do escritório."
+  blocked_by = ["done:tirar_aparelho", "done:mudar_senhas_nas"]

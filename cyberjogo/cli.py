@@ -6,7 +6,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from . import content, events, progress, workspace
+from . import content, events, progress, raid, raid_content, workspace
 
 DEFAULT_CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
 DEFAULT_STATE = Path.home() / ".cyberjogo" / "progresso.json"
@@ -28,6 +28,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="mostra o resumo do registo de eventos e termina, sem abrir o jogo",
     )
     parser.add_argument("--sem-animacao", action="store_true", help="arranca o jogo sem animações")
+    parser.add_argument(
+        "--raid", nargs="?", const="", default=None, metavar="PERFIL",
+        help="arranca o jogo e abre logo o draft do raid; PERFIL escolhe o perfil do atacante",
+    )
     return parser
 
 
@@ -51,8 +55,32 @@ def state_problem(path: Path) -> str | None:
 def print_event_summary(levels, state_path: Path) -> None:
     """Imprime o resumo do registo de eventos. Só lê: não cria nem altera ficheiros."""
     titles = {level.id: level.title for level in levels}
-    rows = events.summarise(events.read(workspace.events_file(state_path)))
-    print(events.format_summary(rows, titles))
+    log = events.read(workspace.events_file(state_path))
+    print(events.format_summary(events.summarise(log), titles))
+    raid_rows = events.summarise_raids(log)
+    if raid_rows:
+        print()
+        print(events.format_raid_summary(raid_rows))
+
+
+def balance_errors(raids) -> list[str]:
+    """Uma linha de erro por problema de equilíbrio de cada cenário."""
+    return [
+        f"raid {scenario.id}: {problem}"
+        for scenario in raids for problem in raid.balance_problems(scenario)
+    ]
+
+
+def requested_round(raids, args) -> tuple[int, str | None]:
+    """Posição do perfil pedido com --raid no primeiro cenário, ou a linha de erro."""
+    if not raids:
+        return 0, f"Erro no conteúdo: não há raids em {args.conteudo / raid_content.RAIDS_DIR}."
+    if not args.raid:
+        return 0, None
+    ids = [profile.id for profile in raids[0].profiles]
+    if args.raid not in ids:
+        return 0, f"Erro: perfil de raid desconhecido: {args.raid}. Perfis válidos: {', '.join(ids)}."
+    return ids.index(args.raid), None
 
 
 def run(argv: list[str] | None = None) -> int:
@@ -64,15 +92,30 @@ def run(argv: list[str] | None = None) -> int:
         return 0
     try:
         levels = content.load_levels(args.conteudo)
+        raids = raid_content.load_raids(args.conteudo)
     except content.ContentError as exc:
         print(f"Erro no conteúdo: {exc}", file=sys.stderr)
         return 2
     if args.validar:
+        errors = balance_errors(raids)
+        for error in errors:
+            print(f"Erro no conteúdo: {error}", file=sys.stderr)
+        if errors:
+            return 2
         print(f"Conteúdo válido: {len(levels)} níveis.")
+        if raids:
+            print(f"Raids válidos: {len(raids)}.")
         return 0
     if args.resumo_registo:
         print_event_summary(levels, args.estado)
         return 0
+
+    start_round = 0
+    if args.raid is not None:
+        start_round, error = requested_round(raids, args)
+        if error is not None:
+            print(error, file=sys.stderr)
+            return 2
 
     problem = state_problem(args.estado)
     if problem is not None:
@@ -85,5 +128,8 @@ def run(argv: list[str] | None = None) -> int:
     app = GameApp(levels, state, args.estado, warning)
     if args.sem_animacao:
         app.animations = False
+    app.raids = raids
+    app.start_raid = args.raid is not None
+    app.raid_round = start_round
     app.run()
     return 0

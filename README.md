@@ -71,6 +71,7 @@ Joga-se só com o teclado. As teclas disponíveis aparecem sempre no rodapé.
 | Setas, Enter | Escolher um nível e entrar |
 | `i` | Inventário: cartões de consulta (com as ligações para aprofundar de cada lição), ferramentas, flags, laboratório e títulos |
 | `s` | Objetivo semanal |
+| `r` | Raid (protótipo, ver [O raid](#o-raid-protótipo)) |
 | `q` | Sair |
 
 O mapa mostra os mundos, as zonas (5 níveis cada) e o estado de cada nível: estrelas numa lição concluída, `✔` num boss concluído, `▶` disponível, `–` bloqueado. Cada linha começa por um nó do caminho: `●` lição concluída, `◉` lição disponível, `○` lição bloqueada, `◆` boss concluído, `◇` boss por concluir. Por baixo da lista, um painel mostra o nível realçado: nos níveis do formato novo, o pedido (`PEDIDO #001`), o gancho e a duração estimada. O nível que deixaste a meio tem a indicação `a meio`. Um nível abre quando o anterior está concluído, e um nível concluído pode ser repetido. Por baixo do resumo há uma linha com a legenda destes símbolos.
@@ -193,6 +194,56 @@ O jogo está a testar um formato novo, inspirado nos jogos de simulação de hac
 
 Depois de jogares estes níveis, o resumo do registo (mais abaixo) e as tuas respostas ajudam a decidir se o Mundo 2 é escrito neste formato.
 
+### O raid (protótipo)
+
+O raid é um modo de jogo à parte dos níveis. Em vez de responderes a perguntas, ages sobre a rede simulada de um cliente que te contratou, por turnos, contra um atacante que avança passo a passo. Serve para responder a uma pergunta: isto prende mais do que os níveis?
+
+O cenário do protótipo chama-se "Intruso no escritório": a rede pequena de um escritório, com 5 ou 6 equipamentos.
+
+- Abre com `r` no mapa, ou logo no arranque:
+
+  ```bash
+  .venv/bin/python -m cyberjogo --raid
+  .venv/bin/python -m cyberjogo --raid PERFIL
+  ```
+
+  Com `PERFIL` (o id de um perfil de atacante do cenário) começas por esse perfil. Um id desconhecido dá um erro com a lista dos ids válidos.
+- Primeiro vês o perfil do atacante e escolhes 2 controlos (o draft). Depois, em cada turno, gastas pontos de ação (PA) a investigar ou a conter, e no fim do turno o atacante avança, a não ser que o tenhas travado. Durante o raid o jogo nunca diz se uma ação foi boa ou má: mostra só o que revelou ou mudou. O balanço aparece no fim.
+- Há 4 perfis de atacante, em 2 famílias. Os dois perfis de uma família têm o mesmo nome e as mesmas táticas no draft, mas planos diferentes: só as evidências mostram qual deles está a atacar.
+- O raid acaba no último turno, ou antes: quando o atacante chega ao objetivo, ou quando fica travado e já não há nada por resolver.
+- No fim vês o desfecho (contido, contido com perdas ou comprometido), em que turno acabou, o dano, o que ficou por resolver, a melhor jogada, a falha exposta e a linha do tempo de cada turno jogado. Depois vêm as mesmas três perguntas de 1 a 5.
+- O perfil do atacante muda por rotação a cada raid terminado. Cada execução do jogo começa no primeiro perfil (ou no pedido com `--raid PERFIL`).
+- Não há sorte nem tempo real. O raid não mexe no progresso: não dá XP nem loot, não conta para o objetivo semanal e não fica guardado se saíres a meio.
+
+Teclas do draft:
+
+| Tecla | O que faz |
+| --- | --- |
+| `1` a `6` | Escolher ou largar o controlo com esse número (no máximo 2) |
+| Enter | Começar o raid, com 2 controlos escolhidos |
+| Esc | Voltar ao mapa |
+
+Teclas do raid:
+
+| Tecla | O que faz |
+| --- | --- |
+| `1` a `9`, `a`, `b`, `c` | Fazer a ação com essa tecla (só as que estão no ecrã) |
+| Enter | Terminar o turno |
+| Setas para a esquerda e para a direita | Evidência anterior e seguinte |
+| Setas para cima e para baixo | Deslocar o painel da evidência |
+| Esc | Sair para o mapa (o raid perde-se) |
+
+Teclas do ecrã final:
+
+| Tecla | O que faz |
+| --- | --- |
+| `1` a `5` | Responder à pergunta (1 = nada, 5 = muito), só enquanto há perguntas |
+| Enter | Saltar a pergunta; depois das perguntas, jogar outra vez com o perfil seguinte |
+| Setas para cima e para baixo | Deslocar o ecrã |
+| Esc | Voltar ao mapa |
+
+O ecrã mostra sempre as teclas disponíveis nesse momento.
+
 ### Teclas do formato novo
 
 | Tecla | O que faz |
@@ -217,10 +268,13 @@ Em todos os níveis com nota (formato novo e de sempre), depois de o resultado f
 
 - `--teste-glifos`: abre um ecrã de teste com os caracteres (blocos, meios-blocos, molduras) e as 5 cores da paleta, para confirmares que o teu terminal (por exemplo o Windows Terminal) os mostra bem: linhas alinhadas, blocos sem falhas e 5 cores diferentes. Sai com `q` ou Esc. Não lê o conteúdo nem o progresso.
 - `--sem-animacao`: arranca o jogo sem os pequenos efeitos de realce (no máximo 0,3 segundos) que acompanham as respostas. O texto e o feedback aparecem exatamente da mesma forma.
+- `--raid [PERFIL]`: arranca o jogo e abre logo o draft do raid (ver [O raid](#o-raid-protótipo)).
+- `--validar`: valida os níveis e os cenários de raid e termina (ver [Conteúdo](#conteúdo)). Com cenários de raid, mostra uma segunda linha, `Raids válidos: N.`.
 
 ```bash
 .venv/bin/python -m cyberjogo --teste-glifos
 .venv/bin/python -m cyberjogo --sem-animacao
+.venv/bin/python -m cyberjogo --raid
 ```
 
 ### Registo de eventos
@@ -236,7 +290,9 @@ Para medir a experiência, o jogo escreve um registo local no ficheiro `eventos.
   rm ~/.cyberjogo/eventos.jsonl
   ```
 
-O boss de mundo não escreve eventos, e um F5 que não passa, uma pista ou o editor aberto não contam como decisões.
+No raid, o registo guarda: a abertura do draft (perfil), cada controlo escolhido, cada ação (turno, id da ação, se investiga ou contém e os PA que restam), cada fim de turno (o que o atacante fez e os PA por gastar), o fim (desfecho, dano e número de itens por resolver), a saída a meio e as respostas às três perguntas. Só guarda ids, nunca os textos do cenário.
+
+O boss de mundo não escreve eventos, e um F5 que não passa, uma pista ou o editor aberto não contam como decisões. Uma tecla que não faz nada no raid também não escreve eventos.
 
 ### Resumo do registo
 
@@ -259,21 +315,40 @@ Mostra uma tabela com uma linha por nível jogado e termina, sem abrir o jogo e 
 
 Um `-` quer dizer que não há valor (por exemplo, o nível ainda não foi passado ou a pergunta não foi respondida). Para a comparação, olha sobretudo para os níveis 1, 2 e 5 contra o nível 3: menos segundos até à primeira decisão, mais decisões por minuto, mais `sim` e respostas mais altas em "Queria continuar?" são sinais a favor do formato novo.
 
+Se já jogaste algum raid, segue-se uma linha em branco e uma segunda tabela, com uma linha por raid aberto (sem raids no registo, a saída é só a dos níveis):
+
+| Coluna | O que é |
+| --- | --- |
+| Raid | id do cenário |
+| Perfil | id do perfil do atacante |
+| Controlos | ids dos controlos escolhidos, ligados por `+` |
+| Desfecho | contido, contido com perdas ou comprometido |
+| Dano, Dívida | o dano no fim e o número de itens que ficaram por resolver |
+| Turnos, Ações | turnos jogados (menos do que o máximo se o raid acabou antes) e ações feitas |
+| Ações/min | ações por minuto de jogo |
+| Tempo (s) | tempo de jogo até ao fim ou à saída; cada pausa conta no máximo 5 minutos |
+| Repetiu em 30 s | `sim` se abriste outro raid até 30 segundos depois do fim (ou da última resposta às perguntas), sem abrir um nível nem fechar o jogo pelo meio; `não` se não; `-` se saíste a meio |
+| Continuar, Esforço, Aprendi | a última resposta a cada uma das três perguntas |
+
+Para o raid, compara com os níveis: mais ações por minuto, mais `sim` em "Repetiu em 30 s" e respostas mais altas em "Queria continuar?" são sinais de que o raid prende mais.
+
 ## Testes
 
 ```bash
 .venv/bin/python -m unittest
 ```
 
-A suite completa (cerca de 2400 testes) demora perto de 10 minutos, quase tudo nos testes da interface. Para correr só uma parte, por exemplo: `.venv/bin/python -m unittest tests.test_weekly`.
+A suite completa (3022 testes) demora perto de 15 minutos, quase tudo nos testes da interface. Para correr só uma parte, por exemplo: `.venv/bin/python -m unittest tests.test_weekly`.
 
 ## Conteúdo
 
-Cada nível é um ficheiro TOML em `conteudo/`. Acrescentar um nível não obriga a mexer no código. Para validar o conteúdo sem abrir o jogo:
+Cada nível é um ficheiro TOML em `conteudo/`. Acrescentar um nível não obriga a mexer no código. Os cenários de raid ficam à parte, em `conteudo/raids/`, um TOML por cenário. Para validar o conteúdo sem abrir o jogo:
 
 ```bash
 .venv/bin/python -m cyberjogo --validar
 ```
+
+O `--validar` também verifica o equilíbrio de cada cenário de raid (por exemplo, que há pares de controlos melhores e piores para cada perfil e que carregar nas teclas pela ordem não chega). As regras EQ7 e EQ8 verificam que é preciso ler as evidências: nenhuma sequência fixa serve para os dois perfis de uma família, e nenhuma sequência só de contenções evita `comprometido` contra todos os perfis. Um problema aparece como `Erro no conteúdo: raid <id>: EQ<n>: ...`. Sem problemas, mostra `Conteúdo válido: N níveis.` e, havendo cenários, `Raids válidos: M.`.
 
 Tipos de exercício: `choice` (escolha múltipla), `truefalse`, `short` (resposta escrita), `order` (ordenar), `code` (função em Python corrigida por testes), `mission` (tarefa no teu próprio computador, validada pelo texto colado ou por confirmação) e `shell` (terminal simulado: comandos e saídas escritos no nível, e respondes com um comando ou com o que leste na saída; só nos níveis do formato novo).
 
@@ -321,16 +396,20 @@ cyberjogo/
 ├── rewards.py      # XP, patentes e loot
 ├── weekly.py       # objetivo semanal, congelamentos e pausa
 ├── progress.py     # desbloqueio, sessão a meio, guardar e ler
+├── raid.py         # motor do raid: turnos, atacante, desfecho e equilíbrio
+├── raid_content.py # carrega e valida os cenários de raid
 └── ui/
     ├── app.py        # aplicação, mapa, inventário e objetivo semanal
     ├── theme.py      # paleta de cores com significado
     ├── lesson.py     # lições e bosses de zona no formato de sempre
     ├── case.py       # níveis no formato novo e ecrã de referência
     ├── glyphs.py     # ecrã de teste de caracteres e cores
+    ├── raid.py       # ecrãs do raid: draft, raid e fim
     └── worldboss.py  # bosses de mundo
 conteudo/
-└── mundo-01/       # um TOML por nível, e solucoes/ (usadas só pelos testes)
-docs/               # requisitos, especificação da fase 2 e direção de design
+├── mundo-01/       # um TOML por nível, e solucoes/ (usadas só pelos testes)
+└── raids/          # um TOML por cenário de raid
+docs/               # requisitos, especificação da fase 2, direção de design e design do raid
 tests/
 ```
 

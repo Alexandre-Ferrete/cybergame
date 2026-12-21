@@ -346,6 +346,7 @@ class MapScreen(Screen):
         Binding("down", "move(1)", show=False, priority=True),
         Binding("i", "inventory", "Inventário"),
         Binding("s", "weekly", "Semana"),
+        Binding("r", "raid", "Raid"),
         Binding("q", "app.quit", "Sair"),
     ]
 
@@ -498,6 +499,9 @@ class MapScreen(Screen):
     def action_weekly(self) -> None:
         self.app.push_screen(WeeklyScreen())
 
+    def action_raid(self) -> None:
+        self.app.open_raid()
+
 
 class InventoryScreen(Screen):
     """O que o jogador já ganhou: cartões, ferramentas, flags, laboratório e títulos."""
@@ -621,6 +625,9 @@ class GameApp(App):
         self.events_path = workspace.events_file(state_path)  # registo de eventos local (V7.6)
         self.animations = True  # `--sem-animacao` desliga
         self.survey_enabled = True  # as três perguntas de uma tecla no fim de cada nível
+        self.raids: list = []  # cenários do raid jogável (V8.9)
+        self.raid_round = 0  # raids terminados nesta execução; escolhe o perfil por rotação
+        self.start_raid = False  # `--raid`: abre o draft logo a seguir ao mapa
 
     def action_help_quit(self) -> None:
         """Ctrl+C não fecha o jogo: em vez do aviso em inglês do Textual, diz como sair."""
@@ -669,6 +676,16 @@ class GameApp(App):
             return CaseScreen(level)
         return LessonScreen(level)
 
+    def open_raid(self) -> bool:
+        """Abre o draft do primeiro cenário do raid, com o perfil da rotação (V8.9)."""
+        if not self.raids:
+            self.notify("Não há raids no conteúdo.", title="Raid")
+            return False
+        from .raid import RaidDraftScreen  # importado aqui: o resto da interface não depende do raid
+
+        self.push_screen(RaidDraftScreen(self.raids[0], self.raid_round))
+        return True
+
     def open_next(self, level: Level) -> bool:
         """Troca o ecrã atual pelo nível seguinte, se existir e estiver desbloqueado."""
         ids = [candidate.id for candidate in self.levels]
@@ -688,3 +705,5 @@ class GameApp(App):
         if self.sync_week():
             self.save_state()
         self.push_screen(MapScreen())
+        if self.start_raid:
+            self.open_raid()

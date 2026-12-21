@@ -1,6 +1,6 @@
 # Cyberjogo: especificação da fase 2
 
-Versão 7 (o bloco "Experiência da consola de SOC (v7)" é normativo e, onde contradiz qualquer texto anterior, vale o **[v7]**; aplica-se a uma fatia vertical e deixa o resto como estava). Antes disso, versão 6 (os blocos "Alterações da segunda ronda de correções (v5)" e "Alterações da terceira ronda de correções (v6)" são normativos; onde o **[v6]** contradiz texto anterior, incluindo o bloco v5, vale o **[v6]**; as alterações da revisão da ronda 1 estão marcadas com **[v2]**, as da ronda 2 com **[v3]** e as da ronda de correções com **[v4]**). Onde um texto **[v4]** contradiz um texto anterior, vale o **[v4]**. Este documento é o contrato único da fase 2. Os testes e o código são escritos a partir dele, de forma independente. Em caso de dúvida vale o que aqui está; o que aqui não está não deve ser testado nem assumido. Os requisitos de origem estão em `docs/requisitos.md` (os IDs entre parênteses referem-se a esse documento).
+Versão 8 (o bloco "Protótipo do raid jogável (v8)" é normativo e, onde contradiz qualquer texto anterior, vale o **[v8]**; acrescenta um modo de jogo e não muda os níveis). Antes disso, versão 7 (o bloco "Experiência da consola de SOC (v7)" é normativo e, onde contradiz qualquer texto anterior, vale o **[v7]**; aplica-se a uma fatia vertical e deixa o resto como estava). Antes disso, versão 6 (os blocos "Alterações da segunda ronda de correções (v5)" e "Alterações da terceira ronda de correções (v6)" são normativos; onde o **[v6]** contradiz texto anterior, incluindo o bloco v5, vale o **[v6]**; as alterações da revisão da ronda 1 estão marcadas com **[v2]**, as da ronda 2 com **[v3]** e as da ronda de correções com **[v4]**). Onde um texto **[v4]** contradiz um texto anterior, vale o **[v4]**. Este documento é o contrato único da fase 2. Os testes e o código são escritos a partir dele, de forma independente. Em caso de dúvida vale o que aqui está; o que aqui não está não deve ser testado nem assumido. Os requisitos de origem estão em `docs/requisitos.md` (os IDs entre parênteses referem-se a esse documento).
 
 ## Alterações da ronda de correções (v4)
 
@@ -592,6 +592,470 @@ Conteúdo dos níveis 1, 2 e 5 (acrescenta a V7.14; `[[cards]]`, `reference`, `[
 - Nível 2: 7 ou 8 exercícios. O `shell` com `expect = "answer"` das redes do café mantém-se, e a sua `explanation` ou `teach` contém `evil twin` e diz que quem gere um ponto de acesso vê o tráfego que passa por ele, com ou sem cifra. Depois dele há um `shell` com `expect = "command"` cujo `answers[0]` é o `input` de um comando desse exercício anterior. `NFC` e `10 metros` aparecem no texto anterior do exercício `short` do NFC e do `order` do alcance, respetivamente. Algum `teach` ou `explanation` contém `WPA3` e diz que, num WPA2 com palavra-passe partilhada, quem a conhece pode decifrar o tráfego dos outros.
 - Nível 5: o enunciado do `order` contém `típic`. A `explanation` do `shell` de `ip neigh` não afirma o MAC spoofing como certo (contém `provavelmente`). Num `shell`, quando um comando do guião é `hostname`, o `output` é o nome de máquina do `host` (a parte entre `@` e `:`).
 - Em todos os `shell` com `expect = "command"` da fatia cujo comando seja o `nmcli` de listar redes, `grading.grade` dá certo para `nmcli -f SSID,SECURITY device wifi list`, `nmcli device wifi list`, `nmcli dev wifi`, `nmcli d wifi list` e `sudo nmcli device wifi list`; e errado para `nmcli device wifi connect CafeDoCanto password x`, `nmcli device wifi rescan`, `nmcli device wifi show-password`, `nmcli dxyz wifi` e `nmcli`.
+
+## Protótipo do raid jogável (v8)
+
+**[v8]**
+
+Este bloco é normativo e, onde contrariar texto mais antigo, vale este. A ronda 2 alterou-o no sítio; a lista do que mudou está em V8.14. Aplica `docs/design-raid.md`: um modo de jogo novo, o raid, ao lado dos níveis. O que este bloco não diz não muda: níveis, recompensas, estado guardado e os testes deles ficam como estão. As subsecções chamam-se V8.1 a V8.13.
+
+### V8.1 Âmbito e princípios
+
+- Regra principal: do draft até ao último turno, o jogo nunca marca uma ação como certa ou errada, nunca dá pontos e nunca faz uma pergunta com nota. Mostra só o que a ação revelou ou mudou. O balanço (desfecho, dano, dívida, resumo) só aparece no ecrã final.
+- Sem sorte: nada no motor, no conteúdo ou nos ecrãs do raid usa `random` nem o relógio (o relógio só entra no registo de eventos, através de `GameApp.record_event`).
+- O raid não lê nem escreve o estado do jogador: não chama `progress`, `rewards` nem `weekly`, não chama `save_state`, não dá XP nem loot e não conta para a semana. O ficheiro de progresso fica byte a byte igual depois de um raid.
+- Ficheiros novos: `cyberjogo/raid.py` (motor), `cyberjogo/raid_content.py` (leitura e validação), `cyberjogo/ui/raid.py` (ecrãs), `conteudo/raids/escritorio.toml` (cenário).
+- Dependências (acrescenta à tabela das regras de arquitetura): `raid` não importa nenhum módulo do jogo; `raid_content` pode importar `raid` e `content`. Os dois são módulos de lógica: não importam `textual` nem `rich` e não leem o relógio. `raid` não faz I/O (não importa `os`, `pathlib`, `io`, `json`, `tomllib`; não chama `open` nem `print`). `ui/raid.py` não importa `ui/app.py`.
+- Texto mostrado ao jogador: português europeu, termos técnicos em inglês, sem travessões. Contagem de palavras: `content.word_count`.
+- Caracteres: nos textos do conteúdo do raid e nos textos próprios dos ecrãs do raid, cada carácter é ASCII imprimível, uma mudança de linha, uma letra (`str.isalpha()`) ou um de `raid_content.ALLOWED_GLYPHS = "┌─┐│└┘╭╮╰╯█▓▒░▀▄▌▐▶▼●◉○◆◇▲×·★☆"` (os do ecrã de teste de caracteres, sem `✔` nem `✘`). Não há setas `←→↑↓`, reticências `…`, aspas curvas nem travessões.
+- Palavras proibidas nos ecrãs de draft e de raid e em todo o conteúdo do raid: `raid_content.FORBIDDEN_WORDS = ("certo", "certa", "errado", "errada", "correto", "correta", "incorreto", "incorreta", "pontuação")`. A comparação é por palavra inteira, sem distinguir maiúsculas: o texto é partido com `re.findall(r"[^\W\d_]+", text.lower())`.
+
+### V8.2 `cyberjogo/raid.py`: dados
+
+Tudo `@dataclass(frozen=True)`, com os campos por esta ordem. As listas são tuplos.
+
+```python
+ID_PATTERN = r"[a-z][a-z0-9_]{0,19}"       # ids de cenário, equipamento, controlo, ação, perfil e passo
+ACTION_KINDS = ("investigate", "contain")
+DEVICE_STATES = ("clean", "compromised", "isolated")                        # estado verdadeiro
+VISIBLE_STATES = ("unknown", "clean", "suspect", "compromised", "isolated")  # o que o jogador vê
+MARK_STATES = ("clean", "suspect", "compromised")                           # o que uma evidência pode marcar
+OUTCOMES = ("contido", "contido_com_perdas", "comprometido")
+MOVES = ("advanced", "delayed", "blocked")
+NOT_COMPROMISED = "nao_comprometido"       # alvo extra de find_plan: qualquer desfecho menos "comprometido"
+DRAFT_SIZE = 2
+ACTION_KEYS = "123456789abc"               # uma tecla por posição da lista de ações do raid
+
+class Device:   id: str; name: str
+class Control:  id: str; name: str; text: str
+class Variant:  when: tuple[str, ...]; evidence: str; intel: str; marks: tuple[tuple[str, str], ...]
+class Action:   id: str; kind: str; label: str; device: str; cost: int
+                requires: tuple[str, ...] = ()
+                variants: tuple[Variant, ...] = ()   # só investigate
+                result: str = ""                     # só contain: o que o jogador vê acontecer
+                isolates: tuple[str, ...] = ()       # só contain: ids de equipamentos
+                resolves: tuple[str, ...] = ()       # só contain: ids de passos cuja dívida salda
+                damage: int = 0                      # só contain: custo colateral
+                loss: str = ""                       # só contain: o que se perdeu com a contenção
+class Step:     id: str; text: str; weakness: str
+                device: str = ""                     # equipamento onde o passo acontece ("" se nenhum)
+                damage: int = 0; loss: str = ""; debt: str = ""
+                compromises: tuple[str, ...] = ()
+                blocked_by: tuple[str, ...] = (); delayed_by: tuple[str, ...] = ()
+                alert: str = ""; blocked_alert: str = ""; alert_if: tuple[str, ...] = ()
+class Profile:  id: str; name: str; tactics: tuple[str, ...]; steps: tuple[Step, ...]
+class Scenario: id: str; title: str; briefing: str; turns: int; action_points: int
+                contained_max_damage: int
+                devices: tuple[Device, ...]; controls: tuple[Control, ...]
+                actions: tuple[Action, ...]; profiles: tuple[Profile, ...]
+
+class Finding:    turn: int; action: str; variant: int          # evidência vista (índice em action.variants)
+class LogEntry:   turn: int; source: str; text: str             # source: "player" ou "attacker"
+class TurnRecord: turn: int; actions: tuple[str, ...]; move: str; step: str; alert: str
+class RaidState:
+    scenario: Scenario
+    profile: str                          # id do perfil
+    draft: tuple[str, ...]                # ids dos controlos, pela ordem de scenario.controls
+    turn: int                             # a contar de 1
+    ap: int                               # pontos de ação que restam neste turno
+    position: int                         # quantos passos do plano já tiveram êxito
+    delayed: tuple[str, ...]              # ids dos passos que já foram atrasados uma vez
+    done: tuple[str, ...]                 # ids das ações já feitas, pela ordem da primeira vez, sem repetições
+    resolved: tuple[str, ...]             # ids dos passos cuja dívida foi saldada
+    turn_actions: tuple[str, ...]         # ações feitas neste turno, com repetições
+    visible: tuple[tuple[str, str], ...]  # (id do equipamento, estado visível), pela ordem de scenario.devices
+    findings: tuple[Finding, ...]
+    log: tuple[LogEntry, ...]
+    history: tuple[TurnRecord, ...]       # um registo por turno terminado
+    finished: bool                        # o raid acabou (no último turno ou mais cedo, ver end_turn)
+class TimelineRow: turn: int; move: str; step_text: str; seen: tuple[str, ...]
+class Summary:
+    outcome: str; damage: int; losses: tuple[str, ...]; debt: tuple[str, ...]
+    best_play: tuple[str, str, str]       # (tipo, id, motivo)
+    weakness: tuple[str, str]             # (tipo, id)
+    timeline: tuple[TimelineRow, ...]
+```
+
+Condições (tokens). Um token é um texto `prefixo:id`, opcionalmente precedido de `!` (negação):
+
+| Token | É verdadeiro quando |
+| --- | --- |
+| `control:C` | `C` está em `state.draft` |
+| `done:A` | `A` está em `state.done` |
+| `step:S` | `S` é um dos primeiros `state.position` passos do perfil em jogo (um passo de outro perfil nunca é verdadeiro) |
+| `profile:P` | `state.profile == P` |
+
+`holds(state, token) -> bool` avalia um token (`ValueError` se o prefixo for desconhecido). Uma lista `requires` ou `when` é cumprida quando todos os tokens são verdadeiros (lista vazia: cumprida). Uma lista `blocked_by`, `delayed_by` ou `alert_if` aplica-se quando pelo menos um token é verdadeiro.
+
+### V8.3 `cyberjogo/raid.py`: funções e ordem do turno
+
+```python
+def profile_for_round(scenario, round_index: int) -> Profile       # scenario.profiles[round_index % len(profiles)]
+def drafts(scenario) -> tuple[tuple[str, ...], ...]                 # combinações de DRAFT_SIZE controlos, pela ordem do ficheiro
+def new_raid(scenario, profile_id: str, draft) -> RaidState
+def raid_actions(scenario, draft) -> tuple[Action, ...]
+def action_status(state, action_id: str) -> str                    # "available", "locked", "used" ou "no_ap"
+def act(state, action_id: str) -> RaidState
+def end_turn(state) -> RaidState
+def visible_states(state) -> dict[str, str]
+def device_states(state) -> dict[str, str]
+def finding_text(scenario, finding) -> tuple[str, str, str]        # (label da ação, evidence, intel)
+def damage(state) -> int
+def losses(state) -> tuple[str, ...]
+def debt(state) -> tuple[str, ...]
+def outcome(state) -> str
+def summary(state) -> Summary
+def play(scenario, profile_id: str, draft, plan) -> RaidState
+def naive_plan(scenario, draft, contain_only: bool = False) -> tuple[tuple[str, ...], ...]
+def find_plan(scenario, draft, profile_ids, target: str = "contido", kinds=ACTION_KINDS) -> tuple[tuple[str, ...], ...] | None
+def balance_problems(scenario) -> tuple[str, ...]
+```
+
+Todas as funções são puras: devolvem estados novos e nunca alteram os que recebem.
+
+`new_raid`. `ValueError` se o perfil não existir ou se `draft` não tiver exatamente `DRAFT_SIZE` ids diferentes de controlos do cenário. Estado inicial: `draft` ordenado pela ordem de `scenario.controls`, `turn = 1`, `ap = scenario.action_points`, `position = 0`, todos os equipamentos `"unknown"` em `visible`, tudo o resto vazio, `finished = False`.
+
+`raid_actions`. As ações do cenário, pela ordem do ficheiro, cujos tokens `control:` de `requires` (com ou sem `!`) são verdadeiros para este draft. É a lista de ações do raid: não muda durante o raid, e a ação da posição `i` tem a tecla `ACTION_KEYS[i]`. Uma ação fora desta lista não existe neste raid.
+
+`action_status`. `ValueError` se a ação não estiver em `raid_actions(state.scenario, state.draft)`. Senão, a primeira regra que se aplicar: `"used"` se for `contain` e já estiver em `done`; `"locked"` se algum token `done:` de `requires` (com ou sem `!`) for falso; `"no_ap"` se `cost > state.ap`; `"available"`. Uma ação `investigate` pode ser repetida (volta a custar); uma `contain` só pode ser feita uma vez.
+
+`act`. `ValueError` se `state.finished` ou se o estado da ação não for `"available"`. Efeitos, por esta ordem:
+
+1. `ap` desce `cost`; a ação entra no fim de `turn_actions`.
+2. `investigate`: a variante escolhida é a primeira cuja lista `when` é cumprida no estado antes desta ação. Acrescenta `Finding(turn, id, índice)` a `findings`. Para cada `(equipamento, marca)` de `marks`, o estado visível passa a ser a marca, exceto se já for `"isolated"`. Acrescenta `LogEntry(turn, "player", label)`.
+3. `contain`: cada equipamento de `isolates` fica `"isolated"` em `visible`. Cada id de `resolves` que seja um passo já com êxito (um dos primeiros `position` passos do perfil em jogo) entra em `resolved`, sem repetições. Acrescenta `LogEntry(turn, "player", f"{label}: {result}")`.
+4. A ação entra em `done` se ainda lá não estiver.
+
+Uma contenção feita antes de o passo acontecer não salda a dívida desse passo (só pode travá-lo ou atrasá-lo, pelas listas do passo).
+
+`end_turn`. `ValueError` se `state.finished`. É a vez do atacante, que tenta um só passo:
+
+1. Seja `step = steps[position]` (como o raid acaba quando o plano se completa, `position < len(steps)` sempre que `end_turn` é chamada; a jogada `"idle"` deixou de existir).
+2. Se `blocked_by` se aplica: `"blocked"` (nada muda; como as condições nunca deixam de ser verdadeiras, o plano fica parado até ao fim). Senão, se `step.id` não está em `delayed` e `delayed_by` se aplica: `"delayed"`, e `step.id` entra em `delayed` (na tentativa seguinte o passo já não é atrasado). Senão: `"advanced"`, e `position` sobe 1.
+3. Alerta: o texto candidato é `step.alert` num `"advanced"` e `step.blocked_alert` num `"delayed"`; num `"blocked"` não há alerta (o `blocked_alert` é o aviso do controlo que atrasou o passo, e só aparece no turno em que o atraso acontece). É mostrado se não for vazio e se `alert_if` for vazia ou se aplicar (avaliada depois do passo 2). Quando é mostrado, acrescenta `LogEntry(turn, "attacker", texto)`; num `"advanced"` com `step.device` não vazio, o estado visível desse equipamento passa a `"suspect"` se era `"unknown"` ou `"clean"`.
+4. Acrescenta `TurnRecord(turn, turn_actions, jogada, step.id, alerta mostrado ou "")` a `history`.
+5. O raid acaba (`finished = True` e `ap = 0`; o `turn` não muda) quando, depois dos passos de cima, se verifica uma destas condições: `turn == scenario.turns`; ou `position == len(steps)` (o atacante chegou ao objetivo); ou a jogada foi `"blocked"` e `debt(state) == ()` (o atacante ficou sem caminho e não há nada por resolver). Senão: `turn` sobe 1, `ap = scenario.action_points`, `turn_actions = ()`.
+
+O raid dura no máximo `scenario.turns` turnos e acaba mais cedo nos dois casos do ponto 5, em que mais nada do que o jogador fizesse podia melhorar o desfecho. Com o plano travado mas com dívida por saldar, o raid continua (o jogador ainda pode saldá-la) até ao último turno ou até um `"blocked"` já sem dívida. `history` tem um registo por turno jogado, e `state.turn` no fim é o turno em que o raid acabou.
+
+Leituras do estado (válidas em qualquer momento, salvo indicação):
+
+- `visible_states`: `dict(state.visible)`.
+- `device_states` (estado verdadeiro): `"isolated"` se alguma ação de `done` isolar o equipamento; senão `"compromised"` se algum passo com êxito o tiver em `compromises`; senão `"clean"`.
+- `finding_text`: o `label` da ação e o `evidence` e o `intel` da variante.
+- `damage`: soma do `damage` dos passos com êxito e do `damage` das ações `contain` de `done`.
+- `losses`: os `loss` não vazios dos passos com êxito (pela ordem do plano) e depois os das ações `contain` de `done` (pela ordem de `done`).
+- `debt`: o `debt` de cada passo com êxito que tenha `debt` não vazio e não esteja em `resolved`, pela ordem do plano.
+- `outcome`: `ValueError` se o raid não tiver terminado. `"comprometido"` se `position == len(steps)` (o último passo é o objetivo do atacante); senão `"contido"` se `damage(state) <= scenario.contained_max_damage` e `debt(state) == ()`; senão `"contido_com_perdas"`.
+
+`summary` (`ValueError` se o raid não tiver terminado). `outcome`, `damage`, `losses` e `debt` são os de cima.
+
+- `timeline`: uma linha por registo de `history` (um por turno jogado, pela ordem): `move`; `step_text` é o `text` do passo; `seen` são os `label` das ações desse turno, pela ordem e com repetições, seguidos do alerta desse turno se houve.
+- `best_play`, a primeira regra que se aplicar. "Verdadeiro na altura" quer dizer: um `control:` do draft, ou um `done:A` em que `A` foi feita num turno menor ou igual ao do registo.
+  1. Existe um registo `"blocked"`: no primeiro, o primeiro token de `blocked_by` do passo que era verdadeiro na altura. Dá `("action", A, "blocked")` ou `("control", C, "blocked")`.
+  2. Existe um registo `"delayed"`: no primeiro, o primeiro token de `delayed_by` verdadeiro na altura. Dá `(tipo, id, "delayed")`.
+  3. `resolved` não é vazio: a primeira ação de `done` cujo `resolves` contém um passo de `resolved`. Dá `("action", A, "resolved")`.
+  4. `("none", "", "none")`.
+- `weakness`: entre os passos com êxito, o de maior `damage` (empate: o mais tardio), `("step", id)`. Se nenhum passo teve êxito: a ação `contain` de `done` com maior `damage`, se for maior que 0 (empate: a primeira de `done`), `("action", id)`. Senão `("none", "")`.
+
+`play`. `plan` é uma sequência de turnos, cada um uma sequência de ids de ações; os turnos em falta são passados sem agir. `ValueError` logo à entrada se `plan` tiver mais turnos do que o cenário. Enquanto o raid não tiver acabado: `act` por ordem nas ações do turno e depois `end_turn`. Os turnos do plano que ficarem depois de o raid acabar são ignorados (nem sequer são validados). Devolve o estado final (terminado). O `ValueError` de `act` sai tal e qual. A disponibilidade das ações não depende do perfil (V8.4 proíbe `step:` e `profile:` em `requires`), só de `done` e dos pontos de ação.
+
+`naive_plan`. O plano de quem carrega nas teclas pela ordem: em cada turno, enquanto houver, faz a primeira ação de `raid_actions` com estado `"available"` que ainda não esteja em `done` (com `contain_only`, só entre as ações `contain`); depois termina o turno. Devolve `scenario.turns` tuplos. Não depende do perfil nem do atacante: é calculado como se o raid durasse sempre `scenario.turns` turnos (a disponibilidade só depende de `done` e dos pontos de ação), e `play` ignora o que sobrar.
+
+`find_plan`. Devolve um plano (`scenario.turns` tuplos) com que `outcome(play(scenario, p, draft, plano)) == target` para todos os perfis `p` de `profile_ids`, ou `None` se não existir nenhum. O resultado tem de ser o de uma procura exaustiva sobre todos os planos válidos; a implementação pode memorizar estados e deixar de fora o que não altera o desfecho (repetir ações, e ações `investigate` cujo id não aparece em nenhum token `done:`). Qualquer plano que cumpra serve. `ValueError` se `profile_ids` for vazio ou tiver um perfil desconhecido, se `target` não for um de `OUTCOMES` nem `NOT_COMPROMISED`, ou se `kinds` for vazio ou tiver um valor fora de `ACTION_KINDS`. Com `target=NOT_COMPROMISED`, a condição para cada perfil é `outcome(...) != "comprometido"`. `kinds` limita a procura aos planos em que todas as ações são de um desses tipos (por omissão, todos).
+
+`balance_problems`. Devolve as frases dos problemas de equilíbrio, em português, cada uma a começar pelo código da regra e `": "` (por exemplo `"EQ3: ..."`); `()` quando não há nenhum. Seja `D = drafts(scenario)` e `P` os perfis.
+
+| Código | Regra (há problema quando falha) |
+| --- | --- |
+| `EQ1` | Para cada perfil existe pelo menos um draft com `find_plan(scenario, draft, (p,))` diferente de `None`. A frase contém o id do perfil. |
+| `EQ2` | Para cada perfil e cada draft, passar todos os turnos dá `"comprometido"`. A frase contém o id do perfil. |
+| `EQ3` | Para cada draft, `find_plan(scenario, draft, todos os perfis)` é `None`: não há um draft e uma sequência que cheguem a `"contido"` contra todos os perfis. |
+| `EQ4` | Para cada draft, `turns * action_points` é menor que a soma dos `cost` de `raid_actions(scenario, draft)`: não dá para fazer tudo. |
+| `EQ5` | Para cada perfil, o número de drafts com que se chega a `"contido"` é pelo menos 2 e menor que `len(D)`: há pares melhores e piores, e não um par único. A frase contém o id do perfil. |
+| `EQ6` | Para cada perfil e cada draft, nem `naive_plan(scenario, draft)` nem `naive_plan(scenario, draft, contain_only=True)` chegam a `"contido"`. |
+| `EQ7` | Para cada par de perfis diferentes com o mesmo `name` e as mesmas `tactics` (o jogador não os distingue no draft) e para cada draft, `find_plan(scenario, draft, (p, q))` é `None`: nenhuma sequência fixa contém as duas variantes, por isso é preciso ler as evidências para saber qual delas está a atacar. A frase contém os ids dos dois perfis. Sem pares assim, não há problema. |
+| `EQ8` | Para cada draft, `find_plan(scenario, draft, todos os perfis, target=NOT_COMPROMISED, kinds=("contain",))` é `None`: não há uma sequência só de contenções, feita sem investigar nada, que evite `"comprometido"` contra todos os perfis. |
+
+Limites que os testes fixam: `EQ5` falha com exatamente 1 draft e passa com exatamente 2; `EQ4` falha quando `turns * action_points` é igual à soma dos custos; `EQ6` falha quando só o plano `contain_only=True` chega a `"contido"`.
+
+### V8.4 Conteúdo: `conteudo/raids/*.toml` e `cyberjogo/raid_content.py`
+
+```python
+RAIDS_DIR = "raids"
+def parse_scenario(data: dict, where: str) -> raid.Scenario
+def load_raids(root: Path) -> list[raid.Scenario]
+```
+
+- `load_raids(root)` lê `root / "raids" / "*.toml"` (só essa pasta, sem subpastas), por ordem do nome do ficheiro, e devolve os cenários. Sem pasta ou sem ficheiros: `[]`. Dois cenários com o mesmo `id`: `ContentError`. TOML inválido ou ficheiro ilegível: `ContentError` com o caminho, como em `load_levels`.
+- `content.load_levels(root)` passa a ignorar os ficheiros que estejam dentro de `root / "raids"` (um conteúdo só com raids continua a dar "não há ficheiros de conteúdo").
+- Todos os erros são `content.ContentError`, e a mensagem contém `where` (o caminho do ficheiro) e o nome do campo em causa. `parse_scenario` só faz a validação de estrutura desta secção; não corre `balance_problems` (que só o `--validar` e os testes correm), para o arranque do jogo continuar rápido.
+- Uma chave que não esteja nas tabelas de baixo é um erro (apanha gralhas).
+
+Formato (os campos sem "opcional" são obrigatórios; os textos obrigatórios não podem ser vazios nem só espaços):
+
+```toml
+id = "escritorio"               # ID_PATTERN
+title = "Auditoria ao escritório"   # no máximo 40 caracteres
+briefing = "..."                # no máximo 45 palavras
+turns = 6                       # 3 a 8
+action_points = 3               # 2 a 4
+contained_max_damage = 1        # 0 a 5
+
+[[devices]]                     # 4 a 6
+id = "router"
+name = "Router"                 # no máximo 10 caracteres
+
+[[controls]]                    # 5 ou 6
+id = "registo_router"
+name = "Registo do router"      # no máximo 24 caracteres
+text = "..."                    # no máximo 12 palavras: o que dá, em linguagem simples
+
+[[actions]]                     # 4 a 20
+id = "ver_clientes_wifi"
+kind = "investigate"
+label = "Ver clientes WiFi"     # no máximo 30 caracteres
+device = "router"               # id de um equipamento
+cost = 1                        # 1 a 3
+requires = ["control:registo_router"]   # opcional
+intel = "..."                   # opcional: intel por omissão das variantes; no máximo 45 palavras
+  [[actions.variants]]          # 1 a 6; só em investigate
+  when = ["step:a_entra"]       # obrigatório e não vazio em todas menos na última; proibido na última
+  evidence = """..."""          # 1 a 6 linhas, cada uma com 1 a 56 caracteres
+  intel = "..."                 # opcional se a ação tiver intel; no máximo 45 palavras
+  marks = { router = "suspect" }   # opcional: id de equipamento para um de MARK_STATES
+
+[[actions]]
+id = "tirar_cabo_pc"
+kind = "contain"
+label = "Tirar o cabo de rede ao PC"
+device = "pc_rececao"
+cost = 2
+result = "..."                  # no máximo 20 palavras
+isolates = ["pc_rececao"]       # opcional
+resolves = ["b_executa"]        # opcional: ids de passos
+damage = 1                      # opcional, 0 a 3 (por omissão 0)
+loss = "..."                    # obrigatório se damage > 0, proibido se damage == 0; no máximo 12 palavras
+
+[[profiles]]                    # 2 a 4
+id = "vizinho"
+name = "O vizinho do lado"      # no máximo 30 caracteres
+tactics = ["...", "..."]        # 2 ou 3, cada uma com 12 palavras no máximo
+  [[profiles.steps]]            # 2 a turns
+  id = "a_entra"
+  text = "..."                  # no máximo 20 palavras: o que o atacante fez (só aparece no fim)
+  weakness = "..."              # no máximo 25 palavras: a falha que deixou o passo acontecer
+  device = "router"             # opcional
+  damage = 0                    # opcional, 0 a 3
+  loss = "..."                  # obrigatório se damage > 0, proibido se damage == 0; no máximo 12 palavras
+  debt = "..."                  # opcional; no máximo 12 palavras: o que fica por resolver
+  compromises = ["nas"]         # opcional
+  blocked_by = ["done:mudar_wifi"]     # opcional
+  delayed_by = ["control:wpa3"]        # opcional
+  alert = "..."                 # opcional; no máximo 20 palavras, uma linha
+  blocked_alert = "..."         # opcional; no máximo 20 palavras, uma linha; só é mostrado num "delayed" (V8.3)
+  alert_if = ["control:registo_router"]   # opcional
+```
+
+Regras de estrutura (cada uma dá `ContentError`):
+
+1. Tipos, limites e contagens do formato acima. Um `intel` final (o da variante, ou o da ação quando a variante não tem) existe sempre; `Variant.intel` fica com esse texto. Os campos de `contain` (`result`, `isolates`, `resolves`, `damage`, `loss`) são proibidos numa ação `investigate`, e `variants` e `intel` numa `contain`.
+2. Ids: todos cumprem `ID_PATTERN`; únicos dentro de equipamentos, de controlos, de ações e de perfis; os ids dos passos são únicos em todo o cenário.
+3. Referências: `device`, `isolates`, `compromises` e as chaves de `marks` são equipamentos do cenário; `resolves` são passos do cenário com `debt` não vazio.
+4. Tokens: têm a forma de V8.2 e o id existe. Onde cada prefixo é permitido: em `requires`, `control:` e `done:`, com ou sem `!`; em `when`, os quatro, com ou sem `!`; em `blocked_by`, `delayed_by` e `alert_if`, só `control:` e `done:`, sem `!`.
+5. Um `done:A` de `requires` refere uma ação definida antes no ficheiro (não há ciclos nem auto-referência).
+6. Cada controlo aparece em pelo menos um token `control:` do cenário.
+7. Coerência do isolamento: se um passo tem `E` em `compromises`, cada ação que tenha `E` em `isolates` aparece como `done:` no `blocked_by` desse passo.
+8. Para cada draft de `raid.drafts`, `raid_actions` tem no máximo `len(ACTION_KEYS)` ações e pelo menos uma `investigate` e uma `contain`.
+9. Caracteres e palavras proibidas de V8.1, em todos os textos (`title`, `briefing`, `name`, `text`, `label`, `evidence`, `intel`, `result`, `loss`, `debt`, `weakness`, `tactics`, `alert`, `blocked_alert`). `evidence` não tem tabulações; os outros textos têm uma só linha.
+
+Constantes públicas de `raid_content` com estes limites: `BRIEFING_MAX_WORDS = 45`, `INTEL_MAX_WORDS = 45`, `LABEL_MAX_CHARS = 30`, `DEVICE_NAME_MAX_CHARS = 10`, `EVIDENCE_MAX_LINES = 6`, `EVIDENCE_MAX_COLUMNS = 56`, e `ALLOWED_GLYPHS` e `FORBIDDEN_WORDS` de V8.1.
+
+### V8.5 Exemplo normativo
+
+Este cenário pequeno fixa a leitura das regras. Os testes do motor constroem-no (com estes ids, números e listas; os textos podem ser quaisquer) e os resultados de baixo são obrigatórios. Não cumpre as regras de equilíbrio, de propósito.
+
+`turns = 4`, `action_points = 2`, `contained_max_damage = 1`. Equipamentos, por ordem: `router`, `pc`, `nas`, `imp`. Controlos, por ordem: `c_log`, `c_wpa3`, `c_usb`, `c_inv`, `c_bkp`.
+
+| Ação (por ordem) | Tipo | `device` | `cost` | Resto |
+| --- | --- | --- | --- | --- |
+| `ver_wifi` | investigate | `router` | 1 | variante 0: `when = ["step:a1"]`, `marks = {router = "suspect"}`; variante 1: `marks = {router = "clean"}` |
+| `ver_inventario` | investigate | `router` | 1 | `requires = ["control:c_inv"]`; variante 0: `when = ["profile:b"]`, `marks = {pc = "suspect"}`; variante 1 sem marcas |
+| `ver_pc` | investigate | `pc` | 1 | variante 0: `when = ["step:b1", "!done:desligar_pc"]`, `marks = {pc = "suspect"}`; variante 1: `marks = {pc = "clean"}` |
+| `mudar_wifi` | contain | `router` | 2 | `resolves = ["a1"]` |
+| `desligar_pc` | contain | `pc` | 1 | `isolates = ["pc"]`, `damage = 1` |
+| `isolar_nas` | contain | `nas` | 2 | `requires = ["done:ver_wifi"]`, `isolates = ["nas"]` |
+| `repor_copia` | contain | `nas` | 1 | `requires = ["control:c_bkp"]`, `resolves = ["a3", "b3"]` |
+
+| Perfil | Passo | `device` | `damage` | `debt` | `compromises` | `blocked_by` | `delayed_by` | Alertas |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `a` | `a1` | `router` | 0 | sim | | | `control:c_wpa3` | `alert` e `blocked_alert`, com `alert_if = ["control:c_log"]` |
+| `a` | `a2` | `nas` | 1 | | | `done:mudar_wifi` | | nenhum |
+| `a` | `a3` | `nas` | 2 | sim | `nas` | `done:isolar_nas` | | nenhum |
+| `b` | `b1` | `pc` | 0 | sim | `pc` | `done:desligar_pc` | `control:c_usb` | `alert`, com `alert_if` vazia |
+| `b` | `b2` | `pc` | 1 | | | `done:desligar_pc` | | nenhum |
+| `b` | `b3` | `nas` | 2 | sim | `nas` | `done:isolar_nas` | | nenhum |
+
+Com o draft `("c_log", "c_inv")`, `raid_actions` dá `ver_wifi`, `ver_inventario`, `ver_pc`, `mudar_wifi`, `desligar_pc`, `isolar_nas` (teclas `1` a `6`).
+
+| Caso | Perfil, draft | Plano | Resultado final |
+| --- | --- | --- | --- |
+| P0 | qualquer, qualquer | `()` | `"comprometido"`, `position == 3`, `damage == 3`; o raid acaba no turno em que o terceiro passo tem êxito (turno 3, ou turno 4 quando o draft tem o controlo que atrasa o primeiro passo do perfil) |
+| P1 | `a`, `(c_log, c_inv)` | `(("ver_wifi",), ("mudar_wifi",))` | jogadas `advanced`, `blocked` e o raid acaba no turno 2 (travado e sem dívida: `history` e `timeline` têm 2 linhas, `state.turn == 2`); `position == 1`; `damage == 0`; `resolved == ("a1",)`; `debt == ()`; `"contido"`; `best_play == ("action", "mudar_wifi", "blocked")`; `weakness == ("step", "a1")`. No turno 1 a evidência é a variante 1 (`router` fica `"clean"`) e o alerta de `a1` é mostrado (`router` passa a `"suspect"`); `timeline[0].seen` é o label de `ver_wifi` seguido do alerta |
+| P2 | `a`, `(c_log, c_inv)` | `(("mudar_wifi",),)` | jogadas `advanced`, `blocked`, `blocked`, `blocked` (travado, mas com dívida: o raid vai até ao turno 4); `position == 1`; `resolved == ()`; `debt` tem o `debt` de `a1`; `"contido_com_perdas"` |
+| P3 | `a`, `(c_log, c_wpa3)` | `((), ("ver_wifi",), ("isolar_nas",))` | jogadas `delayed`, `advanced`, `advanced`, `blocked`; no turno 1 é mostrado o `blocked_alert` de `a1`; `position == 2`; `damage == 1`; `"contido_com_perdas"`; `best_play == ("action", "isolar_nas", "blocked")`; `weakness == ("step", "a2")` |
+| P4 | `b`, `(c_log, c_inv)` | `(("desligar_pc", "ver_pc"),)` | uma só jogada, `blocked`, e o raid acaba no turno 1; `position == 0`; `damage == 1`; `"contido"`; `ver_pc` dá a variante 1, mas `pc` continua `"isolated"` em `visible`; `device_states` dá `pc` `"isolated"`; `weakness == ("action", "desligar_pc")` |
+| P5 | `b`, `(c_log, c_inv)` | `((), ("ver_pc", "desligar_pc"))` | jogadas `advanced`, `blocked`, `blocked`, `blocked` (a dívida de `b1` nunca é saldada); depois do turno 1, `pc` está `"suspect"` (alerta); `ver_pc` dá a variante 0; `damage == 1`; `debt` tem o `debt` de `b1`; `"contido_com_perdas"` |
+
+Mais factos do exemplo: `act(estado inicial, "isolar_nas")` levanta `ValueError` (estado `"locked"`); depois de `mudar_wifi` no turno 1, `action_status` dá `"no_ap"` para `ver_wifi` e, no turno 2, `"used"` para `mudar_wifi`; `find_plan(exemplo, ("c_log", "c_inv"), ("a", "b"))` devolve um plano (por exemplo `(("desligar_pc", "ver_wifi"), ("mudar_wifi",))`), por isso `balance_problems(exemplo)` tem uma frase `EQ3` e nenhuma `EQ2`. Contra o perfil `b` esse plano acaba no turno 1 e o segundo turno é ignorado. O exemplo também tem `EQ8` (o plano só de contenções `(("desligar_pc",), ("mudar_wifi",))` evita `"comprometido"` contra `a` e `b` em qualquer draft) e não tem `EQ7`, desde que os perfis `a` e `b` tenham `name` diferentes (os testes dão-lhes nomes diferentes; uma cópia do exemplo em que `b` fica com o `name` e as `tactics` de `a` passa a ter uma frase `EQ7` com os dois ids). No caso P3, o `blocked_alert` de `a1` aparece no turno 1 (`delayed`) e não há alerta no turno 4 (`blocked`).
+
+### V8.6 Cenário entregue: `conteudo/raids/escritorio.toml`
+
+- `id = "escritorio"`, `title = "Intruso no escritório"` (o nome antigo era igual ao do boss do nível 5): a rede de um pequeno escritório de contabilidade, que pediu a auditoria. O jogador age sempre sobre a rede do cliente que o contratou, nunca sobre sistemas de terceiros.
+- 5 ou 6 equipamentos, 6 controlos, 4 perfis em 2 famílias. Uma família são 2 perfis com o mesmo `name` e as mesmas `tactics` (o draft e o ecrã do raid mostram o mesmo para os dois) mas com planos diferentes: pelo menos um passo decisivo muda (o equipamento ou a via de entrada), e as contenções que travam uma variante não travam a outra. Só as evidências dizem qual das variantes está a atacar (`EQ7`). No ficheiro, os perfis alternam de família (família 1, família 2, família 1, família 2), para a rotação alternar. As duas famílias têm planos diferentes entre si (passos, equipamentos e contenções). Nenhum texto que o jogador vê antes do fim (briefing, táticas, controlos, labels, resultados) distingue as duas variantes de uma família.
+- Todas as ações `contain` que isolam um equipamento ou travam o último passo de um perfil pedem uma investigação feita antes (`requires` com `done:` de uma ação `investigate`), para que não haja uma tecla que sirva de seguro sem ler nada (`EQ8`).
+- Cada equipamento do cenário é o `device` de pelo menos uma ação, e cada variante de cada ação `investigate` marca pelo menos um equipamento (`marks` não vazio): investigar muda sempre o mapa. `turns` e `action_points` escolhidos para um raid caber em 10 a 15 minutos.
+- Só conceitos do Mundo 1: hardware, RAM e disco e volatilidade, firmware, MAC address, WiFi, Bluetooth, NFC, USB, ligações com fios. O que for além disso fica explicado numa nota de intel. No conjunto, as evidências e as notas de intel usam pelo menos 5 destes temas, e pelo menos uma decisão depende da volatilidade da RAM (por exemplo: desligar um equipamento trava o atacante mas apaga o que estava em memória). Em concreto: existe uma ação `contain` X com `loss` que fala da RAM ou da memória, e outra ação `contain` com `resolves` não vazio e `!done:X` em `requires` (quem desliga primeiro já não consegue saldar essa dívida).
+- Rigor do que os controlos e as contenções fazem: um efeito só é `delayed_by` quando na realidade só atrasa (por exemplo um filtro de MAC, que se contorna copiando um MAC autorizado, e o texto que o jogador vê diz porquê); o que na realidade trava é `blocked_by` (por exemplo o bloqueio do WPS depois de poucas tentativas falhadas). Uma credencial roubada deixa dívida até ser mudada. Uma contenção só trava um passo que dependa daquilo que ela corta (tirar o cabo de rede não trava um teclado USB falso, só o que precisar da rede).
+- As evidências são saídas de comandos ou linhas de log realistas e corretas (por exemplo `ip neigh`, `lsusb`, `dmesg`, `nmcli`, a lista de clientes de um router, `bluetoothctl`), com endereços privados (RFC 1918) e MAC addresses plausíveis. Cada `intel` explica o conceito de que o jogador precisa para ler essa evidência, sem dizer o que fazer.
+- Pelo menos uma evidência é um falso alarme explicável (algo invulgar mas legítimo), para que ler conte mais do que carregar.
+- Nenhum texto do cenário diz ao jogador qual é a jogada boa, nem usa as palavras proibidas. Os `weakness` e os `text` dos passos só aparecem no fim.
+- `raid.balance_problems(cenário) == ()`.
+
+### V8.7 `cyberjogo/events.py`: eventos e resumo do raid
+
+`KINDS` e `FIELDS` não mudam (os testes existentes continuam a valer). Acrescenta-se:
+
+```python
+RAID_KINDS = ("raid_start", "raid_draft", "raid_action", "raid_turn", "raid_end", "raid_leave")
+RAID_FIELDS = ("profile", "control", "action", "turn", "ap", "attacker", "outcome", "damage", "debt")
+
+def summarise_raids(events: list[dict]) -> list[dict]
+def format_raid_summary(rows: list[dict]) -> str
+```
+
+`make_event` passa a aceitar os tipos de `KINDS + RAID_KINDS` e os campos de `FIELDS + RAID_FIELDS`, com a mesma regra para os valores (por isso os ids do raid cumprem `ID_PATTERN`, e nenhum texto livre entra). Em todos os eventos do raid, `level` é o id do cenário.
+
+| `kind` | Quando | Campos |
+| --- | --- | --- |
+| `raid_start` | abre o ecrã de draft | `profile` (id) |
+| `raid_draft` | o draft é confirmado: um evento por controlo, pela ordem do draft | `control` (id), `index` (0 ou 1) |
+| `raid_action` | cada ação feita | `turn`, `action` (id), `type` (`investigate` ou `contain`), `ap` (os que restam depois) |
+| `raid_turn` | cada fim de turno | `turn` (o que terminou), `attacker` (a jogada, um de `MOVES`), `ap` (os que ficaram por gastar) |
+| `raid_end` | abre o ecrã final | `profile`, `outcome`, `damage`, `debt` (número de itens) |
+| `raid_leave` | `escape` no draft ou durante o raid | nenhum |
+| `survey` | resposta a uma das três perguntas no ecrã final | `question`, `value` |
+
+Uma tecla que não faz nada (ação indisponível, tecla sem ação) não escreve eventos. `summarise` (níveis) não muda de resultado com eventos do raid no registo.
+
+`summarise_raids` (função pura). Uma tentativa começa num `raid_start` e junta os eventos seguintes com o mesmo `level` e `kind` em `RAID_KINDS` ou `survey`, até ao próximo `raid_start`, `level_start` ou `app_start`, ou ao fim do registo. O troço jogado vai do `raid_start` ao primeiro `raid_end` ou `raid_leave` (inclusive), ou ao último evento da tentativa. Devolve uma linha por tentativa, pela ordem do registo:
+
+- `raid` (id do cenário), `profile`, `controls` (lista dos `control` dos `raid_draft`, pela ordem);
+- `turns` e `actions`: número de `raid_turn` e de `raid_action` no troço jogado;
+- `total_seconds`: soma dos intervalos entre eventos seguidos do troço, cada um limitado a `IDLE_CAP_SECONDS` (negativo conta 0); `actions_per_minute`: `actions / (total_seconds / 60)`, ou `None` se `total_seconds` for 0;
+- `outcome`, `damage`, `debt`: os do `raid_end`, ou `None` se não houver;
+- `seconds_to_replay` e `replay_within_30s`: seja E o último evento da tentativa, se ela tiver `raid_end` (o `raid_end` ou a última resposta `survey`), e N o primeiro evento do registo depois de E com `kind` `raid_start`, `level_start` ou `app_start`. `seconds_to_replay` é a diferença entre E e N se N for um `raid_start`, senão `None`. `replay_within_30s` é `None` sem `raid_end`; `True` se `seconds_to_replay` não for `None` e for no máximo `CONTINUE_SECONDS`; senão `False`;
+- `survey`: a última resposta a cada pergunta respondida na tentativa.
+
+Segundos arredondados a 1 casa decimal e `actions_per_minute` a 2.
+
+`format_raid_summary`: uma linha de cabeçalho e uma por tentativa, com: raid, perfil, controlos (ids ligados por `+`), desfecho (com espaços em vez de `_`), dano, dívida, turnos, ações, ações por minuto, tempo, `sim`, `não` ou `-` para a repetição em 30 segundos, e as três respostas. `None` aparece como `-`. Sem linhas, devolve uma frase que contém `Ainda não há raids`. Sem travessões.
+
+### V8.8 `cli.py`
+
+- Depois de `load_levels`, em todos os modos menos `--teste-glifos`: `raids = raid_content.load_raids(args.conteudo)`. Um `ContentError` é tratado como o dos níveis (`Erro no conteúdo: ...` no stderr, código 2).
+- `--validar`: corre também `raid.balance_problems` em cada cenário. Havendo problemas: uma linha `Erro no conteúdo: raid {id}: {frase}` por problema no stderr, código 2, e nada de `Conteúdo válido`. Sem problemas: a linha de sempre (`Conteúdo válido: N níveis.`) e, se houver cenários, uma segunda linha `Raids válidos: M.`. Continua a não importar o Textual.
+- `--resumo-registo`: imprime o resumo dos níveis como antes e, se `summarise_raids` devolver linhas, uma linha em branco e `format_raid_summary(...)`. Sem linhas de raid, a saída é exatamente a de antes.
+- `--raid [PERFIL]` (`nargs="?"`): arranca o jogo e abre logo o draft do raid. Sem cenários: `Erro no conteúdo: não há raids em <pasta>.` no stderr, código 2, sem abrir a interface. Com `PERFIL`, um id de perfil do primeiro cenário: a rotação começa nesse perfil; id desconhecido: erro no stderr que lista os ids válidos, código 2.
+- Arranque normal: `app.raids = raids` antes de `run()`. Com `--raid`: também `app.start_raid = True` e `app.raid_round` igual à posição do perfil pedido (0 sem `PERFIL`).
+
+### V8.9 `GameApp` e `MapScreen`
+
+- Atributos novos de `GameApp` (o construtor não muda): `raids: list` (por omissão `[]`), `raid_round: int` (por omissão 0; conta os raids terminados nesta execução e escolhe o perfil por rotação), `start_raid: bool` (por omissão `False`).
+- `open_raid() -> bool`: sem cenários em `raids`, mostra um aviso (`notify`) e devolve `False`; senão faz `push_screen(RaidDraftScreen(self.raids[0], self.raid_round))` e devolve `True`.
+- Com `start_raid` verdadeiro, o `on_mount` abre o mapa e logo a seguir chama `open_raid()`.
+- `MapScreen`: tecla `r`, com a descrição `Raid` no rodapé, chama `self.app.open_raid()`. O resto do mapa não muda.
+- A rotação não é guardada: cada execução do jogo começa no primeiro perfil (ou no pedido com `--raid PERFIL`).
+
+### V8.10 Ecrãs do raid: `cyberjogo/ui/raid.py`
+
+Três ecrãs. As cores vêm só de `theme` (sem cores literais, como em `ui/case.py`); os textos são escritos com `markup=False`. Não há animações nem temporizadores. Todos os ecrãs têm um widget de dicas com as teclas disponíveis nesse momento, sempre visível, e não usam `Footer`. Funcionam a 80x24 e a 100x30.
+
+Glifos e palavras de estado (constantes do módulo): `STATE_GLYPHS = {"unknown": "·", "clean": "○", "suspect": "◉", "compromised": "×", "isolated": "◇"}` e `STATE_WORDS = {"unknown": "por ver", "clean": "limpo", "suspect": "suspeito", "compromised": "comprometido", "isolated": "isolado"}`. O estado nunca é dado só pela cor: o glifo e a palavra aparecem sempre os dois.
+
+`RaidDraftScreen(scenario, round_index=0)`:
+
+- Atributos: `scenario`, `round_index`, `profile` (`raid.profile_for_round(scenario, round_index)`), `picked: tuple[str, ...]` (ids dos controlos escolhidos, pela ordem de `scenario.controls`).
+- Ao abrir regista `raid_start`.
+- Widgets: `#draft-briefing` (contém o `title` e o `briefing`; a moldura é opcional); `#draft-profile` (`border_title` `Perfil do atacante`; contém o `name` e todas as `tactics`); `#draft-controls` (`border_title` que contém `Controlos`; para cada controlo, a tecla, `●` se escolhido ou `○` se não, o `name` e o `text`; a disposição é livre, por exemplo duas colunas); `#draft-hint`. O atributo `text` de cada um destes widgets não é exigido: os testes leem o texto desenhado.
+- Teclas: `1` ao número de controlos alterna a escolha desse controlo; com `DRAFT_SIZE` já escolhidos, a tecla de um controlo por escolher não muda nada. `enter` com exatamente `DRAFT_SIZE` escolhidos regista os `raid_draft` e troca o ecrã (`switch_screen`) por `RaidScreen(scenario, profile.id, picked, round_index)`; com menos, não faz nada. `escape` regista `raid_leave` e volta ao mapa.
+- `#draft-hint` contém `Esc` e, conforme o caso, quantos controlos faltam escolher (sem `Enter`, que ainda não faz nada) ou `Enter`.
+- A 80x24 e a 100x30, com 6 controlos, 3 táticas e textos nos limites de V8.4, estão no ecrã sem deslocar: o `briefing` inteiro, o perfil com as táticas, os 6 controlos com o nome e o texto, e as dicas.
+
+`RaidScreen(scenario, profile_id, draft, round_index=0)`:
+
+- Atributos: `state: raid.RaidState` (começa em `raid.new_raid(...)`), `actions` (`raid.raid_actions(scenario, draft)`), `round_index`, `evidence_index: int | None` (posição em `state.findings` da evidência mostrada; `None` enquanto não há nenhuma), `log_lines: tuple[str, ...]` (as linhas do painel de registo), `notice: str`.
+- Widgets:
+  - `#raid-status` (uma linha): contém o `title`, `Turno {turn}/{turns}`, `PA` seguido de um `●` por ponto que resta e um `○` por ponto gasto, e o `name` do perfil.
+  - `#raid-network` (a moldura é opcional; a disposição é livre, por exemplo uma grelha): para cada equipamento, pela ordem do cenário, o `name`, o glifo e a palavra inteira do estado visível.
+  - `#raid-evidence`: um painel deslocável com moldura, que contém dois `Static`, `#raid-evidence-text` e `#raid-intel`. Sem evidências: `border_title` `Briefing`, `#raid-evidence-text` contém o `briefing` e `#raid-intel` não é mostrado. Com evidências: `border_title` contém `Evidência`, o label da ação, o turno em que foi vista (`turno {n}`) e, havendo mais de uma, a posição (`2/3`); `#raid-evidence-text` contém as linhas de `evidence` tal e qual (sem quebras de linha novas: a largura útil é de pelo menos `EVIDENCE_MAX_COLUMNS` a 80 colunas); `#raid-intel` começa por `Intel:` e contém o `intel`. Quando o conteúdo não cabe todo no painel, `border_subtitle` contém `▼`; quando cabe, é vazio.
+  - `#raid-actions` (`border_title` que contém `Ações`): uma entrada por ação de `actions` que não esteja `"locked"`, com a tecla, o `label` e o custo (`{cost} PA`); as `"used"` têm também `feito` (numa `"used"` o custo pode ser omitido se não couber). As `"locked"` não aparecem (a tecla delas fica reservada). As `"no_ap"` e `"used"` aparecem mais apagadas (cor `frame`).
+  - `#raid-log` (a moldura é opcional): mostra o fim de `log_lines`.
+  - `#raid-hint`: contém `Enter` (terminar o turno), `Esc` (sair) e as teclas das ações.
+- `log_lines`: no turno 1, uma linha de abertura. Num turno `n > 1`: primeiro o que se viu do fim do turno `n - 1` (os textos dos `LogEntry` `"attacker"` desse turno, ou, se não houver, uma linha que contém `Turno {n - 1}` e `nada de novo`); depois os textos dos `LogEntry` `"player"` do turno `n`; no fim, `notice` se não for vazio.
+- Teclas:
+  - `ACTION_KEYS[i]`: se a ação `i` existir e estiver `"available"`, `state = raid.act(state, id)`, regista `raid_action`, e, sendo `investigate`, `evidence_index` passa a apontar para a evidência nova. `"no_ap"`: nada muda no estado e `notice` passa a conter `PA`. `"used"`: `notice` passa a conter `já`. `"locked"` ou tecla sem ação: nada. `notice` volta a `""` em qualquer ação feita e em cada fim de turno.
+  - `enter`: `state = raid.end_turn(state)` e regista `raid_turn`. Se o raid terminou, troca o ecrã por `RaidEndScreen(state, round_index)`.
+  - `left` e `right`: evidência anterior e seguinte (param nas pontas). `up` e `down`: deslocam o painel da evidência.
+  - `escape`: regista `raid_leave` e volta ao mapa. O raid não fica guardado.
+- Depois de cada tecla tratada, todos os painéis mostram o estado novo.
+- Nenhum texto deste ecrã nem do de draft contém palavras de `FORBIDDEN_WORDS`, `✔`, `✘` ou `%`, nem o `text` ou o `weakness` de um passo do atacante, nem o `id` do perfil (as duas variantes de uma família têm de parecer iguais), nem o estado verdadeiro de um equipamento que o jogador não viu: um equipamento realmente comprometido que o jogador não investigou continua desenhado como `por ver`, e a palavra `comprometido` não aparece em `#raid-network`.
+- A 80x24 e a 100x30, com 6 equipamentos e 12 ações visíveis: os seis widgets estão no ecrã; todos os equipamentos e todas as entradas de ações estão visíveis sem deslocar; a primeira linha da evidência está visível quando a evidência aparece; o painel de registo mostra pelo menos as 2 últimas linhas de `log_lines`. A 80x24, com uma evidência de 4 linhas, a primeira linha de `#raid-intel` está visível sem deslocar. A 100x30, uma evidência de 6 linhas com um `intel` de 45 palavras cabe sem deslocar.
+
+`RaidEndScreen(state, round_index=0)` (`state` terminado):
+
+- Atributos: `state`, `round_index`, `summary` (`raid.summary(state)`), `phase` (`"survey"` ou `"done"`), `survey_index: int`, `survey_answers: dict`.
+- Ao abrir: regista `raid_end` e põe `self.app.raid_round = round_index + 1`.
+- Constante `OUTCOME_LABELS = {"contido": "CONTIDO", "contido_com_perdas": "CONTIDO COM PERDAS", "comprometido": "COMPROMETIDO"}`.
+- Widgets (`Static`), por esta ordem: `#end-outcome` (o label do desfecho, o `name` do perfil, os `name` dos dois controlos e `Fim no turno {n} de {turns}`, em que `n` é `state.turn`); `#end-damage` (`Dano: {damage}` e uma linha por item de `losses`); `#end-debt` (`Por resolver:` e uma linha por item, ou `Nada ficou por resolver.`); `#end-summary` (uma linha que começa por `Melhor jogada:` e outra por `Falha exposta:`); `#end-timeline` (`border_title` que contém `Linha do tempo`; para cada turno, `T{n}`, o que o atacante fez e, a seguir a `Tu:`, os itens de `seen` ou `nada`); `#end-network` (cada equipamento com o glifo e a palavra do estado verdadeiro); `#end-survey`; `#end-hint`.
+- Melhor jogada: o `label` da ação ou o `name` do controlo, e o motivo: `blocked` contém `travou`, `delayed` contém `atrasou`, `resolved` contém `resolveu`; `none` dá uma frase que contém `Nenhuma`. Falha exposta: o `weakness` do passo, ou o `loss` da ação, ou uma frase que contém `Nenhuma`.
+- Linha do tempo: uma linha por linha de `summary.timeline` (os turnos jogados). `advanced` mostra o `step_text`; `delayed` contém `Atrasado` e o `step_text`; `blocked` contém `Travado` e o `step_text`, exceto quando a linha anterior também é `blocked`: essa linha contém `Continuou travado` e não repete o `step_text`.
+- Fase `"survey"` (só com `self.app.survey_enabled`): `#end-survey` mostra, uma de cada vez, as perguntas de `events.SURVEY_QUESTIONS` com a escala `1 = nada, 5 = muito`. Teclas `1` a `5`: guarda em `survey_answers`, regista `survey` (com `level` igual ao id do cenário) e passa à seguinte; `enter` salta a pergunta sem registar. Depois da terceira, fase `"done"` e `#end-survey` deixa de ser mostrado. O desfecho e o resumo estão no ecrã durante as perguntas.
+- Fase `"done"`: `enter` troca o ecrã por `RaidDraftScreen(scenario, round_index + 1)` (o perfil seguinte, por rotação). `up` e `down` deslocam o ecrã em qualquer fase. `escape` volta ao mapa em qualquer fase, sem registar `raid_leave`.
+- `#end-hint` diz, em cada fase, o que fazem as teclas que funcionam nessa fase: na fase `"survey"`, `1 a 5`, `Enter` e `Esc`; na fase `"done"`, `Enter` e `Esc` (sem `1 a 5`).
+- A 80x24, com o cenário entregue e todos os turnos passados, `#end-outcome`, `#end-damage`, `#end-debt` e a primeira linha de `#end-summary` estão visíveis sem deslocar; o resto alcança-se com `down`.
+
+### V8.11 `README.md`
+
+Uma secção curta sobre o protótipo do raid: o que é e para que serve (uma frase ou duas), como se abre (`r` no mapa e `--raid`, com o perfil opcional), as teclas dos três ecrãs, que não mexe no progresso nem dá XP, os eventos novos no registo, as colunas novas do `--resumo-registo` e a linha nova do `--validar`. A estrutura de pastas e o número de testes são atualizados.
+
+### V8.12 Testes existentes
+
+A suite existente continua verde sem alterações, com uma exceção: a tabela de dependências de `tests/test_architecture.py` ganha `raid` (não importa nada do jogo) e `raid_content` (`raid` e `content`).
+
+### V8.13 Fora deste bloco
+
+Loja, ouro, equipamento, lanes, XP do raid, guardar um raid a meio, mais cenários, e a correção da lista de checks repetida no boss de zona (`docs/pendentes-experiencia.md`), que fica como está.
+
+### V8.14 O que mudou na ronda 2
+
+Resumo, para quem leu a versão anterior; o texto normativo é o das secções de cima.
+
+1. Fim antecipado (V8.3 `end_turn`, ponto 5): o raid acaba quando o atacante chega ao objetivo ou quando fica travado sem dívida por saldar. A jogada `"idle"` saiu de `MOVES`. `timeline` e `history` têm uma linha por turno jogado. `play` ignora os turnos do plano depois do fim. V8.5 foi recalculado (P0, P1 e P4 acabam mais cedo).
+2. `blocked_alert` só é mostrado num `"delayed"`, nunca num `"blocked"`.
+3. `find_plan` ganha o alvo `NOT_COMPROMISED` e o parâmetro `kinds`. Regras novas `EQ7` (famílias de perfis com o mesmo nome e táticas: nenhuma sequência fixa contém as duas variantes) e `EQ8` (nenhuma sequência só de contenções evita `"comprometido"` contra todos os perfis).
+4. Limites de V8.4: até 20 ações no cenário (continuam a ser no máximo 12 por draft) e até 6 variantes por ação.
+5. V8.6: título novo, 4 perfis em 2 famílias, contenções de isolamento atrás de uma investigação, todos os equipamentos com uma ação, todas as variantes com marcas, regra da RAM em forma verificável, e regras de rigor (bloqueio do WPS trava, filtro de MAC só atrasa e diz porquê, credencial roubada deixa dívida, o cabo de rede não trava um teclado USB falso).
+6. V8.10: `#end-outcome` diz em que turno acabou; `Continuou travado` na linha do tempo; `#end-hint` só fala das teclas que funcionam; uma ação `"used"` pode omitir o custo; o `id` do perfil nunca aparece nos ecrãs de draft e de raid.
+
+### V8.15 Por resolver depois da ronda 2
+
+Não normativo. O protótipo fecha com a suite verde; isto é o que a avaliação da ronda 2 deixou em aberto e que uma ronda seguinte deve tratar primeiro.
+
+1. `EQ8` é fraca demais: como todas as contenções do cenário pedem uma investigação, uma sequência só de contenções não faz nada e a regra passa sempre. Deve passar a valer para qualquer sequência fixa (`kinds` com os dois tipos, alvo `NOT_COMPROMISED`, todos os perfis). O cenário `escritorio` tem hoje uma sequência fixa, com investigações, que dá `"contido_com_perdas"` com dano 1 contra os 4 perfis em qualquer draft.
+2. Falta uma regra que garanta que cada família se contém a ler as evidências (estratégia adaptativa), e que a evidência que justifica a contenção existe no draft que ganha (`antena_wps` com `conta_admin` e sem `registo_router` não mostra nada sobre o WPS).
+3. Coerência das evidências no tempo: variantes posteriores devem conter as linhas das anteriores, e as horas das variantes com `filtro_mac` não podem contradizer o registo do router.
+4. Testes em falta: `find_plan` com um perfil que não se trava mas fica sem turnos; texto com `[` nos ecrãs do raid (`markup=False`).
 
 ## 0. Âmbito e convenções
 
@@ -1252,6 +1716,8 @@ Porquê esta ordem: as duas lições de ligações ficam seguidas; o primeiro ex
 - [v2] e [v3] As regras que referiam os níveis 3, 5, 7, 9 e 10 pela numeração antiga: substituídas pelas de cima.
 
 ## 11. Por fazer depois desta fase
+
+**[v8]** Em curso: o protótipo do raid jogável (bloco v8). Depois de o jogador o jogar e de se ler o resumo do registo, decide-se se a economia, a loja, o equipamento e as lanes se constroem por cima. Fora do protótipo: ver V8.13.
 
 **[v7]** Em curso: a experiência da consola de SOC (níveis 1, 2 e boss 5 no formato `case`; bloco v7). Depois de o jogador a jogar e de se ler o resumo do registo (`--resumo-registo`), decide-se se o Mundo 2 é escrito neste formato. Feito no bloco v7 e retirado das listas de baixo: ver a teoria durante os exercícios e ao retomar (só nos níveis `case`, com `F1` ou `Ctrl+R`); duração estimada no mapa (só onde o nível tem `minutes`). Continua por fazer: aplicar o formato aos outros níveis; confirmar no Windows Terminal do jogador os caracteres e as cores (`--teste-glifos`).
 
