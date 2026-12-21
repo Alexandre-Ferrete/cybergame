@@ -1,6 +1,6 @@
 # Cyberjogo: especificação da fase 2
 
-Versão 6 (os blocos "Alterações da segunda ronda de correções (v5)" e "Alterações da terceira ronda de correções (v6)" são normativos; onde o **[v6]** contradiz texto anterior, incluindo o bloco v5, vale o **[v6]**; as alterações da revisão da ronda 1 estão marcadas com **[v2]**, as da ronda 2 com **[v3]** e as da ronda de correções com **[v4]**). Onde um texto **[v4]** contradiz um texto anterior, vale o **[v4]**. Este documento é o contrato único da fase 2. Os testes e o código são escritos a partir dele, de forma independente. Em caso de dúvida vale o que aqui está; o que aqui não está não deve ser testado nem assumido. Os requisitos de origem estão em `docs/requisitos.md` (os IDs entre parênteses referem-se a esse documento).
+Versão 7 (o bloco "Experiência da consola de SOC (v7)" é normativo e, onde contradiz qualquer texto anterior, vale o **[v7]**; aplica-se a uma fatia vertical e deixa o resto como estava). Antes disso, versão 6 (os blocos "Alterações da segunda ronda de correções (v5)" e "Alterações da terceira ronda de correções (v6)" são normativos; onde o **[v6]** contradiz texto anterior, incluindo o bloco v5, vale o **[v6]**; as alterações da revisão da ronda 1 estão marcadas com **[v2]**, as da ronda 2 com **[v3]** e as da ronda de correções com **[v4]**). Onde um texto **[v4]** contradiz um texto anterior, vale o **[v4]**. Este documento é o contrato único da fase 2. Os testes e o código são escritos a partir dele, de forma independente. Em caso de dúvida vale o que aqui está; o que aqui não está não deve ser testado nem assumido. Os requisitos de origem estão em `docs/requisitos.md` (os IDs entre parênteses referem-se a esse documento).
 
 ## Alterações da ronda de correções (v4)
 
@@ -129,6 +129,469 @@ def run_checks(path: Path, exercise: Exercise, python: str | None = None,
 - **[v6r]** Secção 10, nível 9, não testado: no `reference`, a linha de Python fica no fim, depois das linhas dos comandos de diagnóstico; o nome do check do 222 escreve os dígitos entre aspas (`Os dígitos "d" e "e"`), para o `e` não se confundir com a conjunção; o convite para abrir a lista de processos diz o comando de cada sistema e liga-o à baseline.
 - **[v6r]** Secção 10, nível 13, enunciado do `is_valid_ipv4`: volta a dizer que as partes com zeros à esquerda não são testadas (contém `zeros à esquerda`), porque a regra do enunciado, lida à letra, aceita `"01.2.3.4"` e programas rigorosos recusam-no. Os limites de 120 palavras e de 5 ocorrências de `is_valid_ipv4(` mantêm-se, e a regra completa também (o enunciado contém `quatro`).
 - **[v6r]** Continuam fora desta ronda, por decisão de âmbito (ficam em `docs/pendentes-fase2.md`): os checks e as pistas do `is_hex_text` do nível 7, os checks em falta do `is_valid_ipv4`, o CGNAT e o DHCP no nível 13, e as teclas `home`, `end`, `pageup` e `pagedown` do mapa.
+
+## Experiência da consola de SOC (v7)
+
+**[v7]**
+
+Este bloco é normativo e, onde contrariar texto mais antigo (incluindo os blocos v4, v5 e v6 e as secções 0 a 11), vale este. Aplica a direção de `docs/design-consola-soc.md` a uma fatia vertical: os níveis 1 e 2 e o boss de zona do nível 5 passam a um formato novo (`case`); o nível 3 e todos os outros ficam no formato de sempre (`classic`), sem alterações de conteúdo, e servem de controlo. O que este bloco não diz não muda. As subsecções chamam-se V7.1 a V7.17 (a V7.17 tem as correções da revisão da ronda 1 e prevalece sobre as outras).
+
+### V7.1 Âmbito, princípios e regras revogadas
+
+- Não mudam: as regras de pontuação (70% à primeira, segunda estrela aos 90%), o XP, o loot, o ritmo semanal, o `schema_version` (continua 3) e o formato de `state["session"]`. Não há recompensas aleatórias, vidas, temporizadores, sequências diárias nem notificações (REC-04).
+- Não há migração de estado: os ids dos níveis não mudam e um nível concluído continua concluído. Uma sessão a meio dos níveis 1, 2 ou 5 gravada com a disposição anterior é tratada pelas regras que já existem (índices fora do nível invalidam a sessão; os outros são retomados como estão). O palpite de abertura, a sequência de acertos e as respostas às três perguntas não são guardados no estado.
+- Regras revogadas: "os níveis 1 e 2 não mudam em nada" (secção 10.1 e tabela da secção 10); "sem narrativa" (secção 0); num nível `case`, LIC-01 ("a lição começa com cartões") é substituído por V7.10 (os cartões passam a referência); `EXERCISE_TYPES` ganha `"shell"`; num nível `case`, as ligações (LIC-06) saem do ecrã de resultado e passam para o ecrã de referência (continuam no inventário).
+- Ficção, na segunda pessoa e sem cenas nem diálogos: o jogador é o estagiário novo de uma pequena empresa de segurança; cada lição `case` é um pedido (ticket) e o boss é uma auditoria.
+- Dependências entre módulos (substitui a lista da secção 0 só nestes pontos): módulos novos `art` (importa só `model`) e `events` (não importa nada do jogo); `content` passa a poder importar `model` e `art`. `art` e `events` entram nas regras de arquitetura testadas (não importam `textual` nem `rich`, não leem o relógio). `events.append` e `events.read` fazem I/O; `art` não faz nenhum.
+- Ficheiros novos: `cyberjogo/art.py`, `cyberjogo/events.py`, `cyberjogo/ui/theme.py`, `cyberjogo/ui/case.py`, `cyberjogo/ui/glyphs.py`.
+- Contagem de palavras em todo este bloco: `content.word_count(text) == len(text.split())`.
+
+### V7.2 `model.py`
+
+Tudo o que existe mantém-se; os campos novos ficam no fim de cada dataclass, por esta ordem, todos com valor por omissão.
+
+```python
+EXERCISE_TYPES = ("choice", "truefalse", "short", "order", "code", "mission", "shell")
+LEVEL_FORMATS = ("classic", "case")
+DIAGRAM_KINDS = ("boxes", "chain", "bars")
+SHELL_EXPECTS = ("command", "answer")
+
+@dataclass(frozen=True)
+class Diagram:
+    kind: str                        # um de DIAGRAM_KINDS
+    labels: tuple[str, ...]
+    notes: tuple[str, ...] = ()      # boxes e bars: um texto por label (ou vazio)
+    values: tuple[int, ...] = ()     # bars: um inteiro por label
+    arrows: bool = True              # boxes: setas entre caixas seguidas
+    caption: str = ""
+
+@dataclass(frozen=True)
+class Command:                       # uma linha do terminal simulado
+    input: str
+    output: str = ""
+
+@dataclass(frozen=True)
+class Guess:                         # palpite de abertura, não conta para a nota
+    prompt: str
+    options: tuple[str, ...]
+    consequences: tuple[str, ...]    # uma por opção
+    teach: str
+    diagram: Diagram | None = None
+```
+
+- `Exercise`, a seguir a `confirm`: `teach: str = ""`, `diagram: Diagram | None = None`, `evidence: str = ""`, `host: str = ""`, `commands: tuple[Command, ...] = ()`, `expect: str = ""`, `result: str = ""`. O tipo `shell` usa também `answers` e `patterns`.
+- `Boss`, a seguir a `flag`: `emblem: tuple[str, ...] = ()`.
+- `Level`, a seguir a `boss`: `format: str = "classic"`, `ticket: int = 0`, `hook: str = ""`, `minutes: int = 0`, `teaser: str = ""`, `guess: Guess | None = None`.
+
+Num nível `case`, `level.exercises` continua a ser a lista dos exercícios que contam para a nota, pela ordem do ficheiro, e `level.cards` são os cartões de referência. Os índices de `queue`, `missed`, `workspace.code_file` e dos ficheiros de solução (secção 2.4) são posições em `level.exercises`, como sempre.
+
+### V7.3 Formato do conteúdo e `content.py`
+
+Um nível declara o formato com o campo de topo `format`: `"classic"` (valor por omissão quando falta) ou `"case"`. Qualquer outro valor é `ContentError`. Um `world_boss` não pode ser `case`.
+
+`minutes` (inteiro de 1 a 60, duração estimada) é opcional em qualquer formato; ausente fica 0.
+
+Num nível `classic`, a presença de `ticket`, `hook`, `teaser` ou `guess` no nível, de `teach`, `diagram` ou `evidence` num exercício, de `emblem` no `boss`, ou de um exercício `shell`, é `ContentError`. Tudo o resto num nível `classic` é validado exatamente como antes.
+
+Exemplo de um nível `case` (os campos de sempre mantêm-se: `id`, `world`, `number`, `title`, `kind`, `roadmap`, `reference` nas lições, `[[links]]`, `[[cards]]`, `[boss]`):
+
+```toml
+format = "case"
+ticket = 1
+hook = "A polícia apreendeu o portátil de um suspeito. Está ligado e desbloqueado, em cima da mesa. O agente no local telefona e pergunta o que deve fazer."
+minutes = 8
+teaser = "Uma linha sobre este pedido, mostrada no resultado do nível anterior."
+
+[guess]
+prompt = "O agente pergunta: desligo-o para o levar?"
+options = ["Sim, desliga já", "Não, primeiro copia-se a memória"]
+consequences = ["Ao desligar, o que estava em memória perde-se.", "Certo instinto: a memória só existe com o computador ligado."]
+teach = "A RAM é volátil: perde o conteúdo sem energia. O disco é persistente."
+[guess.diagram]
+kind = "boxes"
+labels = ["RAM", "Disco"]
+notes = ["volátil", "persistente"]
+arrows = false
+
+[[exercises]]
+type = "order"
+prompt = "Põe por ordem os passos do arranque."
+items = ["...", "..."]
+explanation = "O firmware corre primeiro."
+teach = "Quem controla o firmware controla tudo o que arranca depois."
+[exercises.diagram]
+kind = "chain"
+labels = ["Botão de ligar", "Firmware", "Bootloader", "Sistema operativo"]
+
+[[exercises]]
+type = "shell"
+prompt = "Que rede não tem cifra? Escreve o nome (SSID)."
+host = "analista@soc:~$"
+expect = "answer"
+answers = ["CafeLivre"]
+[[exercises.commands]]
+input = "nmcli -f SSID,SECURITY device wifi list"
+output = """
+SSID       SECURITY
+Escritorio WPA2
+CafeLivre  --
+"""
+```
+
+Regras de um nível `case` (cada violação é um `ContentError` cuja mensagem contém o caminho do ficheiro e o nome do campo entre plicas, por exemplo `'hook'`; nos limites de palavras contém também o número encontrado e o limite). Como `--validar` chama `load_levels`, é `--validar` que as faz cumprir.
+
+| Campo | Regra |
+| --- | --- |
+| `ticket` | obrigatório, inteiro maior ou igual a 1; não se repete entre níveis `case` |
+| `hook` | obrigatório, 20 a 30 palavras |
+| `minutes` | obrigatório num nível `case` |
+| `teaser` | opcional, no máximo 20 palavras |
+| `[guess]` | obrigatório (lições e boss de zona) |
+| `guess.prompt` | 1 a 30 palavras; `hook` e `guess.prompt` juntos têm no máximo 45 palavras |
+| `guess.options` | 2 a 4 textos não vazios |
+| `guess.consequences` | tantos textos como opções; cada um com 1 a 25 palavras |
+| `guess.teach` | 1 a 45 palavras; para cada opção, consequência mais `teach` têm no máximo 45 palavras |
+| `guess.diagram` | opcional (tabela de diagrama, abaixo) |
+| exercício `teach` | opcional; `explanation` e `teach` juntos têm no máximo 45 palavras |
+| exercício `explanation` | obrigatório e não vazio nos níveis `case` |
+| exercício `diagram` | opcional; é mostrado depois da decisão |
+| exercício `evidence` | opcional; texto monoespaçado mostrado antes da decisão; no máximo 12 linhas de no máximo 72 caracteres; não conta para os limites de palavras; não é permitido num `shell` |
+| `prompt` | no máximo 40 palavras em `choice`, `truefalse`, `short`, `order` e `shell`; 90 em `mission`; 150 em `code` |
+| `choice` | no máximo 4 opções |
+| `boss.emblem` | obrigatório num `zone_boss` `case` (regras em V7.5) |
+| `zone_boss` `case` | tem exatamente um exercício `code`, e é o último |
+
+Constantes públicas em `content`: `HOOK_MIN_WORDS = 20`, `HOOK_MAX_WORDS = 30`, `TEACH_MAX_WORDS = 45`, `CASE_PROMPT_MAX_WORDS = 40`.
+
+Tabela de diagrama (`[guess.diagram]` ou `[exercises.diagram]`):
+
+- `kind`: um de `DIAGRAM_KINDS`. `labels`: 2 a 6 textos não vazios. `caption`: opcional.
+- `boxes`: `notes` opcional (se existir, tantos textos como `labels`; podem ser vazios); `arrows` opcional (booleano, por omissão `true`). No máximo 4 caixas.
+- `chain`: só `labels` (e `caption`).
+- `bars`: `values` obrigatório, tantos inteiros de 1 a 1000 como `labels`; `notes` opcional como em `boxes`.
+- Campos que não pertencem ao `kind` (por exemplo `values` num `chain`) são `ContentError`.
+- Nenhum texto de um diagrama tem mudanças de linha, tabulações, caracteres de largura dupla (`unicodedata.east_asian_width` igual a `W` ou `F`) nem caracteres combinatórios.
+- O diagrama tem de caber: `content` chama `art.diagram_lines(diagram)` e transforma o `ValueError` em `ContentError`.
+
+Exercício `shell` (só em níveis `case`):
+
+- `prompt` (o que se pede), `explanation`, e opcionalmente `teach` e `diagram`.
+- `host`: opcional; uma linha de 1 a 24 caracteres; por omissão `analista@soc:~$`.
+- `[[exercises.commands]]`: 1 a 4 tabelas com `input` (texto não vazio, uma linha) e `output` (texto, pode faltar ou ser vazio). É o guião que aparece já corrido. Cada linha mostrada (`host`, espaço, `input`; e cada linha de `output`) tem no máximo 72 caracteres; ao todo no máximo 14 linhas.
+- `expect`: `"command"` (o jogador escreve o comando seguinte) ou `"answer"` (responde a uma pergunta sobre a saída).
+- `answers`: obrigatório, pelo menos 1 texto; o primeiro é o que o jogo mostra como resposta certa.
+- `patterns`: opcional, expressões regulares válidas (mesma validação das missões).
+- `result`: opcional; saída mostrada depois de uma resposta certa (mesmos limites de largura; no máximo 8 linhas).
+- Não tem `hints`, `target` nem `confirm`, e não é um exercício prático (não conta para o máximo de 2 práticos; não tem ficheiro de solução).
+
+API: `parse_exercise(data, where, case=False)` e `parse_level(data, where)` (assinatura igual; lê `format`). `word_count(text) -> int`. `load_levels` verifica também que os `ticket` não se repetem.
+
+### V7.4 `grading.py`
+
+- `grade(exercise, answer)` para `shell`: `answer` é o texto escrito. Certo se `normalise(answer)` for igual a `normalise(a)` para algum `a` de `answers`; ou se houver `patterns` e todos forem encontrados (`re.search` com `re.IGNORECASE`) em `" ".join(answer.split())`. Texto vazio ou só com espaços, ou um valor que não é texto: errado.
+- `correct_answer_text(exercise)` para `shell`: `answers[0]`.
+- O resto não muda.
+
+### V7.5 `cyberjogo/art.py`: diagramas e arte gerados por código
+
+Funções puras que devolvem linhas de texto. Nenhum agente de conteúdo desenha molduras à mão: o TOML descreve, o código desenha. Cada carácter usado ocupa uma coluna.
+
+```python
+MAX_WIDTH = 72
+BAR_WIDTH = 24
+
+def boxes_lines(labels, notes=(), arrows=True) -> tuple[str, ...]
+def chain_lines(labels) -> tuple[str, ...]
+def bars_lines(labels, values, notes=()) -> tuple[str, ...]
+def diagram_lines(diagram: Diagram) -> tuple[str, ...]
+def progress_bar(done: int, total: int, width: int) -> str
+def track_line(misses: int, limit: int) -> str
+def emblem_lines(rows) -> tuple[str, ...]
+def glyph_sample() -> tuple[str, ...]
+```
+
+`boxes_lines`. Caixas lado a lado. A largura interior de cada caixa é `max(len(label), len(note)) + 2`. Linhas: topo `┌` + `─` vezes a largura + `┐`; linha do label `│` + `label.center(largura)` + `│`; com `notes` (pelo menos um não vazio), uma linha igual com `note.center(largura)`; fundo `└…┘`. Entre caixas seguidas há sempre 5 colunas: na linha do label ` ──▶ ` se `arrows`, e 5 espaços nas outras linhas (e na do label sem `arrows`). Todas as linhas têm o mesmo comprimento. Exemplo exato de `boxes_lines(("RAM", "Disco"))`:
+
+```text
+┌─────┐     ┌───────┐
+│ RAM │ ──▶ │ Disco │
+└─────┘     └───────┘
+```
+
+Alinhamento (testado para vários tamanhos de texto, com e sem `notes`): em cada coluna onde o topo tem `┌` o fundo tem `└` e as linhas do meio têm `│`; o mesmo para `┐`, `┘` e `│`.
+
+`chain_lines`. Cadeia vertical, `2n - 1` linhas: a linha de cada passo é `f"{n:>2} ● {label}"` (n a contar de 1) e entre dois passos há a linha `"   ▼"`. O `●` e o `▼` ficam todos na coluna de índice 3. Sem espaços no fim das linhas.
+
+`bars_lines`. Uma linha por label: o label alinhado à esquerda na largura do maior, dois espaços, a barra, e, se houver nota não vazia, a barra preenchida com espaços até `BAR_WIDTH`, dois espaços e a nota. A barra tem `max(1, round(value * BAR_WIDTH / max(values)))` caracteres `█`. Todas as barras começam na mesma coluna; o maior valor dá uma barra de `BAR_WIDTH`. Sem espaços no fim das linhas.
+
+`diagram_lines`. Escolhe a função pelo `kind`, com os campos do `Diagram`, e acrescenta `caption` como última linha quando não é vazio. Levanta `ValueError` se alguma linha tiver mais de `MAX_WIDTH` caracteres, se o `kind` for desconhecido ou se as contagens de `notes` ou `values` não baterem com `labels`.
+
+`progress_bar`. `width` caracteres: `width * done // total` vezes `█` e o resto `░`. `ValueError` se `total < 1`, `width < 1` ou `done` fora de `0..total`. Só fica cheia com `done == total`.
+
+`track_line`. Pista do intruso num boss: `limit + 2` casas ligadas por `─` (comprimento `2 * (limit + 2) - 1`). Seja `p = min(misses, limit + 1)`. As casas de índice 0 a `limit` são `×` se o índice for menor que `p`, `▲` se for igual a `p`, `·` se for maior; a última casa é `◆` (o alvo), ou `▲` quando `p == limit + 1`. Exemplos com `limit = 3`: `track_line(0, 3) == "▲─·─·─·─◆"`, `track_line(2, 3) == "×─×─▲─·─◆"`, `track_line(4, 3) == "×─×─×─×─▲"`, e `track_line(9, 3)` é igual a `track_line(4, 3)`. `ValueError` se `misses < 0` ou `limit < 0`.
+
+`emblem_lines`. `rows` é uma sequência de textos só com `#` e `.`, todos com o mesmo comprimento (1 a 16), em número par (2 a 8). Cada par de linhas dá uma linha de texto com meios blocos: (`#`, `#`) dá `█`, (`#`, `.`) dá `▀`, (`.`, `#`) dá `▄`, (`.`, `.`) dá um espaço. As linhas ficam com o comprimento original (os espaços do fim mantêm-se). `ValueError` se `rows` não cumprir estas regras; `content` usa esta função para validar `boss.emblem` e transforma o `ValueError` em `ContentError`.
+
+`glyph_sample`. Linhas para o ecrã de teste de caracteres. Contém pelo menos uma vez cada um destes caracteres: `┌ ─ ┐ │ └ ┘ ╭ ╮ ╰ ╯ █ ▓ ▒ ░ ▀ ▄ ▌ ▐ ▶ ▼ ● ◉ ○ ◆ ◇ ▲ × · ✔ ✘ ★ ☆`, e inclui, tal como as funções os devolvem, um exemplo de `boxes_lines`, de `chain_lines`, de `bars_lines`, de `progress_bar`, de `track_line` e de `emblem_lines`. Nenhuma linha passa de `MAX_WIDTH`.
+
+### V7.6 `cyberjogo/events.py` e `workspace.events_file`: registo de eventos
+
+Um ficheiro local, só de acrescentar, ao lado do ficheiro de estado: `workspace.events_file(state_path) == state_path.parent / "eventos.jsonl"`. Uma linha JSON por evento. Nada sai da máquina e o registo não tem dados pessoais: não guarda respostas escritas, texto colado, caminhos nem nomes. O jogo nunca lê o registo para decidir nada (só o comando de resumo o lê).
+
+```python
+KINDS = ("app_start", "level_start", "screen", "decision", "level_end", "level_leave", "survey")
+FIELDS = ("format", "resumed", "name", "index", "type", "correct", "scored", "skipped",
+          "option", "passed", "score", "first_try", "total", "question", "value")
+SURVEY_QUESTIONS = (("continuar", "Queria continuar?"), ("esforco", "Esforço?"), ("aprendi", "Aprendi algo?"))
+IDLE_CAP_SECONDS = 300
+CONTINUE_SECONDS = 30
+
+def make_event(now: datetime, kind: str, level_id: str | None = None, **fields) -> dict
+def append(path: Path, event: dict) -> None
+def read(path: Path) -> list[dict]
+def summarise(events: list[dict]) -> list[dict]
+def format_summary(rows: list[dict], titles: dict | None = None) -> str
+```
+
+- `make_event` devolve `{"ts": now.isoformat(timespec="milliseconds"), "kind": kind, "level": level_id, **fields}`. `ValueError` se `kind` não estiver em `KINDS`, se algum nome de campo não estiver em `FIELDS`, ou se algum valor não for `None`, `bool`, `int`, `float` ou um texto de 1 a 20 caracteres só com letras minúsculas ASCII, algarismos e `_` (é isto que impede texto livre de entrar no registo).
+- `append` abre o ficheiro em modo de acrescentar e escreve uma linha (`json.dumps(event, ensure_ascii=False, sort_keys=True)` e `"\n"`), em UTF-8. Cria o ficheiro se não existir, mas não cria a pasta (o arranque do jogo já a criou; os testes antigos não ganham pastas novas). Nunca reescreve nem trunca o que lá está. Um `OSError` (incluindo a pasta em falta) sai para quem chamou.
+- `read` devolve os eventos pela ordem do ficheiro. Ficheiro inexistente ou ilegível: `[]`. Ignora as linhas que não sejam um objeto JSON com `ts` (texto aceite por `datetime.fromisoformat`) e `kind` (texto).
+
+Quando cada evento é escrito (pelos ecrãs, através de `GameApp.record_event`, V7.8):
+
+| `kind` | Quando | Campos |
+| --- | --- | --- |
+| `app_start` | a aplicação arranca | nenhum; `level` é `None` |
+| `level_start` | abre-se um `LessonScreen` ou `CaseScreen` | `format`, `resumed` |
+| `screen` | o ecrã mostra uma coisa nova | `name`: `card`, `guess`, `question`, `feedback`, `survey`, `result` ou `reference`; `index`: posição do cartão, do exercício ou da pergunta final (ausente em `guess`, `result` e `reference`) |
+| `decision` | o jogador decide: palpite, resposta, exercício prático resolvido ou saltado | `index` (posição do exercício; -1 no palpite), `type` (tipo do exercício, ou `guess`), `scored` (`False` só no palpite), `correct` (`None` no palpite), `skipped`; no palpite também `option` |
+| `level_end` | o resultado é registado (`rewards.record_*`) | `passed`, `score`, `first_try`, `total` |
+| `level_leave` | `escape` antes de o nível terminar | nenhum |
+| `survey` | uma das três perguntas finais é respondida | `question` (`continuar`, `esforco`, `aprendi`), `value` (1 a 5) |
+
+Um `f5` que não passa, uma pista pedida ou o editor aberto não são decisões e não são registados. O boss de mundo não escreve eventos.
+
+`summarise` (função pura). Definições:
+
+- Uma tentativa de um nível começa num `level_start` e junta os eventos seguintes desse nível até ao próximo `level_start` (de qualquer nível), ao próximo `app_start`, ou ao fim do registo. O troço jogado de uma tentativa vai do `level_start` até ao primeiro `level_end` ou `level_leave` da tentativa (inclusive), ou até ao último evento da tentativa se não houver nenhum.
+- A duração de um troço é a soma dos intervalos entre eventos seguidos do troço, cada um limitado a `IDLE_CAP_SECONDS` (um intervalo negativo conta 0).
+
+Devolve uma linha (dicionário) por nível com pelo menos um `level_start`, pela ordem do primeiro `level_start`, com as chaves:
+
+- `level`: o id. `format`: o do último `level_start`. `attempts`: número de tentativas.
+- `seconds_to_first_decision`: na primeira tentativa com `resumed` falso que tenha uma `decision`, os segundos entre o `level_start` e essa primeira `decision` (sem limite); `None` se não houver.
+- `decisions`: número de eventos `decision` nos troços jogados. `total_seconds`: soma das durações dos troços jogados.
+- `decisions_per_minute`: `decisions / (total_seconds / 60)`; `None` se `total_seconds` for 0.
+- `passed`: `True` se algum `level_end` tiver `passed` verdadeiro.
+- `next_within_30s`: seja R o instante do primeiro evento `screen` com `name == "result"` que venha depois de um `level_end` com `passed` verdadeiro na mesma tentativa. `True` se o primeiro `level_start` do registo depois de R for de outro nível, não houver nenhum `app_start` entre os dois, e a diferença for no máximo `CONTINUE_SECONDS`; `False` se R existir e isso não acontecer; `None` se R não existir.
+- `survey`: dicionário com a última resposta a cada pergunta respondida (pode ser vazio).
+
+Os segundos são arredondados a 1 casa decimal e `decisions_per_minute` a 2.
+
+`format_summary` devolve texto para o terminal, em português, com uma linha de cabeçalho e uma linha por nível: o id (e o título, se vier em `titles`), o formato, as tentativas, os segundos até à primeira decisão, as decisões por minuto, o tempo total, `sim`, `não` ou `-` para o nível seguinte em 30 segundos, e as três respostas (ou `-`). Um valor `None` aparece como `-`. Sem linhas, devolve uma frase que contém `Ainda não há`. Sem travessões.
+
+### V7.7 `cli.py`
+
+Argumentos novos (os de sempre mantêm-se):
+
+- `--teste-glifos`: abre o ecrã de teste de caracteres (`cyberjogo.ui.glyphs.GlyphApp().run()`) e devolve 0. É verificado antes de tudo o resto: não lê o conteúdo nem o estado.
+- `--resumo-registo`: carrega o conteúdo (erro de conteúdo: como sempre, código 2), lê `events.read(workspace.events_file(args.estado))`, imprime `events.format_summary(events.summarise(...), títulos por id)` e devolve 0. Não abre a interface, não importa o Textual, não cria nem altera nenhum ficheiro.
+- `--sem-animacao`: arranca o jogo com `app.animations = False`.
+- `--validar` não muda de saída; passa a fazer cumprir V7.3 porque `load_levels` o faz.
+
+O jogo é construído como antes (`GameApp(levels, state, args.estado, warning)`), e as opções são postas como atributos antes de `run()`.
+
+### V7.8 `GameApp` e `ui/theme.py`
+
+Atributos e métodos novos de `GameApp` (a assinatura do construtor não muda):
+
+- `events_path: Path`, igual a `workspace.events_file(state_path)`.
+- `animations: bool`, por omissão `True`. `survey_enabled: bool`, por omissão `True`. Os testes antigos correm com os dois a `False` (ver V7.16).
+- `record_event(kind, level_id=None, **fields) -> None`: `events.append(self.events_path, events.make_event(self.clock(), kind, level_id, **fields))`, chamados através do módulo. Um `OSError` é engolido (o registo nunca estraga o jogo nem mostra avisos). Ao arrancar (`on_mount`), a aplicação regista `app_start`.
+- `screen_for(level) -> Screen`: `WorldBossScreen(level)` para `world_boss`; `CaseScreen(level)` quando `level.format == "case"`; `LessonScreen(level)` nos outros casos. O mapa abre os níveis por aqui.
+- `open_next(level) -> bool`: se existir um nível a seguir a `level` em `self.levels` e estiver desbloqueado (`progress.is_unlocked`), troca o ecrã atual por `screen_for(seguinte)` (`switch_screen`) e devolve `True`; caso contrário não faz nada e devolve `False`.
+
+`cyberjogo/ui/theme.py` (não importa outros módulos da interface):
+
+```python
+PALETTE = {"safe": "#......", "current": "#......", "threat": "#......", "frame": "#......", "text": "#......"}
+LABELS = {"safe": "seguro", "current": "atual", "threat": "ameaça", "frame": "moldura", "text": "texto"}
+def style(name: str, bold: bool = False) -> str   # estilo Rich para uma cor da paleta
+```
+
+- Exatamente estas 5 chaves, com 5 valores `#rrggbb` diferentes. Significado: `safe` é seguro ou feito; `current` é o que está em curso ou escolhido; `threat` é ameaça ou erro; `frame` são molduras e texto secundário; `text` é o texto normal. `style` levanta `KeyError` para um nome desconhecido.
+- A casca nova só usa estas cores: `ui/case.py` e `ui/glyphs.py` não têm cores literais (nenhum `#rrggbb` e nenhuma das palavras `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` dentro de um texto); obtêm-nas de `theme`. `ui/lesson.py` (formato antigo) fica como está.
+- Painel com moldura e título: um widget com borda (`styles.border_top[0]` diferente de `""`, `"none"` e `"hidden"`) e `border_title` não vazio.
+
+### V7.9 `MapScreen`
+
+Toda a superfície das secções 9.2 e dos blocos v5 e v6 se mantém (`#summary`, `summary`, `#levels` com os mesmos ids, opções desativadas, cabeçalhos, realce, avisos, `pending_level`). Acrescenta-se:
+
+- Caminho de nós. A linha de cada nível começa por um nó, seguido de um espaço e da linha de sempre: lição concluída `●`, lição disponível `◉`, lição bloqueada `○`; boss (de zona ou de mundo) concluído `◆`, por concluir `◇`. Os símbolos de estado de sempre (`★`, `✔`, `▶`, `–`), o número, o título e o tipo continuam na linha. A linha continua a caber em 76 colunas.
+- Painel do pedido: `#ticket` (`Static`, com moldura e `border_title` não vazio), entre a lista e o rodapé, e o atributo `ticket: str` com o mesmo texto simples. Mostra o nível realçado e é atualizado sempre que o realce muda.
+  - Nível `case`: contém `PEDIDO #NNN` (`ticket` com 3 algarismos), o tipo (Lição ou Boss), `cerca de N min` e o `hook`.
+  - Nível `classic`: contém o número e o título do nível e o tipo; contém `cerca de N min` só se `minutes > 0`; nunca contém `PEDIDO`.
+  - Nível bloqueado: contém também `Bloqueado`.
+- `enter` abre `self.app.screen_for(level)`.
+- A 80x24, com o resumo de um estado novo, `#ticket` e `#levels` estão os dois no ecrã, `#levels` mostra pelo menos 5 linhas e `#ticket` ocupa no máximo 7.
+
+### V7.10 `LessonScreen` (formato `classic`): registo e perguntas finais
+
+O ecrã do formato antigo não muda de aspeto nem de teclas. Ganha só a medição, igual à do formato novo, para os dois se poderem comparar:
+
+- Regista os eventos de V7.6: `level_start` ao abrir (`format = level.format`, `resumed` conforme houve sessão retomada), `screen` ao mostrar cada cartão, pergunta, feedback e o resultado, `decision` em cada `resolve`, `level_end` no fim, `level_leave` no `escape` dado nas fases `"card"`, `"question"` ou `"feedback"`.
+- Fase nova `"survey"`, só quando `self.app.survey_enabled` é verdadeiro. Acontece depois de o resultado ser registado e gravado (tudo o que `finish` já fazia: `rewards.record_*`, `sync_week`, `clear_session`, `save_state`, e `outcome` preenchido) e antes da fase `"done"`. Mostra, uma de cada vez, as três perguntas de `events.SURVEY_QUESTIONS`, com a escala `1 = nada, 5 = muito`.
+  - Atributos: `survey_index: int` (0, 1 ou 2: a pergunta mostrada) e `survey_answers: dict` (pergunta para valor).
+  - Teclas `1` a `5`: guarda a resposta em `survey_answers`, regista o evento `survey` e passa à pergunta seguinte; depois da terceira, fase `"done"` com o resultado de sempre.
+  - `enter`: salta a pergunta mostrada sem registar nada. `escape`: volta ao mapa, como em qualquer fase (o resultado já está gravado).
+  - O texto do ecrã contém a pergunta mostrada. Nada disto altera o estado guardado.
+- Com `survey_enabled` falso, o fluxo é exatamente o de antes (do último feedback passa-se a `"done"`).
+- Na fase `"done"`, `enter` continua a voltar ao mapa (o formato antigo não abre o nível seguinte).
+
+### V7.11 `CaseScreen(level)` em `ui/case.py`: níveis `case`
+
+`CaseScreen` é uma subclasse de `LessonScreen` e não importa `ui/app.py`. Herda, sem alterações de comportamento, tudo o que a secção 9.4 e os blocos v5 e v6 dizem dos exercícios `code` e `mission` (`f2`, `f4`, `f5`, `f8`, `#paste`, `#target`, `code_path`, `last_report`, `hints_shown`, `checks_running`, cancelamento, segundo salto), a gravação a meio (`save_session` em cada feedback de um exercício que conta), a retoma, o cálculo final (`score`, `rewards.record_*`, `outcome`), o registo de eventos e as perguntas finais de V7.10. Muda o seguinte.
+
+Fases: `"guess"`, `"question"`, `"feedback"`, `"survey"`, `"done"`. Nunca passa por `"card"`.
+
+Widgets novos (além dos herdados; `#options` nunca é mostrado):
+
+- `#status` (`Static`, uma linha no topo): contém `PEDIDO #NNN`, a barra `art.progress_bar(progress_done, progress_total, 20)`, o texto `{progress_done}/{progress_total}`, `XP {state["xp"]}` e `Seguidas {streak}`. Na primeira pergunta de uma sessão retomada contém também `A retomar`.
+- `#scroll` passa a ser um painel com moldura e `border_title` com o título do nível. Dentro dele, por esta ordem: `#title`, `#evidence`, `#body`, `#choices`, `#checks`, `#feedback`, `#art` (todos `Static`; cada um só é mostrado quando tem texto).
+- `#encounter` (`Static`): só nos bosses (V7.12); numa lição tem `display == False`.
+
+Atributos novos: `guess_choice: int | None`; `guess_done: bool`; `choice_marks: tuple[str, ...]`; `streak: int`; `progress_done: int`; `progress_total: int`.
+
+- `progress_total == len(level.exercises) + 1`; `progress_done == (1 se guess_done) + len(level.exercises) - len(queue)`.
+- `streak`: número de exercícios seguidos acertados à primeira nesta abertura do ecrã. Sobe 1 quando um exercício que não está em `missed` é acertado; volta a 0 num erro ou num salto; não muda quando se acerta um exercício que já estava em `missed`. Começa em 0 (também ao retomar), não é guardado e não dá recompensa nenhuma.
+
+Abertura sem sessão a meio: fase `"guess"`. `#body` contém o `hook`, `#title` contém `guess.prompt`, `#choices` lista as opções do palpite pela ordem do ficheiro, numeradas a partir de 1. Uma tecla de `1` ao número de opções escolhe logo, sem `enter`: `guess_choice` fica com o índice, `guess_done = True`, fase `"feedback"`, `#feedback` contém a consequência dessa opção e `guess.teach`, `#art` contém as linhas de `art.diagram_lines(guess.diagram)` se houver diagrama, e `#choices` continua visível com a opção escolhida assinalada (`choice_marks[guess_choice] == "chosen"`, as outras `""`). O palpite não conta para a nota: `queue` e `missed` não mudam, nada é gravado no estado (nem sessão, nem ficheiro de progresso); só é registado o evento `decision`. `enter` passa à primeira pergunta.
+
+Abertura com sessão a meio: como na secção 9.4 (fila e falhados da sessão, direto à fase `"question"`), com `guess_done = True`.
+
+Perguntas `choice` e `truefalse`:
+
+- `#title` contém o enunciado; `#evidence` contém `exercise.evidence` quando existe (painel com `border_title`); `#choices` tem uma linha por opção, com o número da tecla e o texto. No `choice` a ordem é baralhada com `self.app.rng` e `shown_options` tem o significado de sempre; no `truefalse` a ordem é Verdadeiro, Falso.
+- Responde-se com um só toque: a tecla `k` (de `1` ao número de opções) responde com a opção da posição `k - 1`. No `truefalse`, `v` e `f` também respondem. Não há realce nem `enter` para responder; as setas e o `enter` não respondem. Teclas de números sem opção correspondente são ignoradas.
+- Na mesma tecla, sem esperar por nenhuma animação: `resolve` como sempre (fila, `missed`, sessão gravada), fase `"feedback"`, e `#feedback` já contém `Certo` ou `Errado`, a `explanation` e o `teach`. `#art` contém as linhas do diagrama do exercício, se houver.
+- As opções ficam no ecrã: `#choices` continua visível e contém o texto de todas. `choice_marks` tem uma entrada por posição: resposta certa, a posição escolhida fica `"right"`; resposta errada, a escolhida fica `"wrong"` e a da opção certa fica `"correct"`; as outras `""`. A linha da opção escolhida contém `✔` (certa) ou `✘` (errada); quando a escolhida está errada, a linha da opção certa contém `✔`. As cores vêm da paleta (`safe`, `threat`), mas a marca não depende só da cor.
+
+Perguntas `short` e `order`: como no formato antigo (`#answer` e `enter`; o feedback de uma resposta errada mostra a resposta dada e a certa), mais o `teach` e o diagrama no feedback. Num `order` com diagrama `chain`, é o feedback que desenha a cadeia.
+
+Perguntas `shell`:
+
+- `#evidence` é o terminal simulado (painel com `border_title` que contém `simulado`): para cada comando do guião, a linha `{host} {input}` e a seguir as linhas de `output`; no fim, uma linha com o `host`. `#title` contém o enunciado.
+- `#answer` recebe o texto; `enter` responde. Texto vazio: nada acontece. Corrige-se com `grading.grade`; uma tentativa só, como no `short`: certo ou errado, e o errado volta ao fim da fila e conta como falhado à primeira.
+- Feedback: `Certo` ou `Errado`, a resposta certa (`answers[0]`) quando errou, `explanation` e `teach`. Quando acerta e há `result`, `#evidence` passa a conter também as linhas de `result`.
+- `f2`, `f5` e `f8` não fazem nada num `shell`.
+
+Exercícios `code`: além do que herda, `#checks` lista o nome de cada check, um por linha: antes de qualquer execução com `·`; enquanto `checks_running`, com `…`; depois de uma execução, `✔` nos que passaram e `✘` nos que falharam (num `timeout` ou `error` voltam a `·`). O relatório com a chamada, o esperado e o obtido continua em `#feedback`.
+
+Referência: `f1` e `ctrl+r` (em qualquer foco, também com o cursor em `#answer` ou `#paste`) abrem `ReferenceScreen(level)` nas fases `"guess"`, `"question"` e `"feedback"`, quando o nível tem cartões ou `reference`. `ReferenceScreen` (em `ui/case.py`) tem o atributo `text: str` com o título e o texto de cada cartão, o `reference` e as ligações (`label` e `url`); `escape`, `f1` e `ctrl+r` fecham-no. Ao voltar, o `CaseScreen` está exatamente como estava (fase, fila, texto já escrito, testes a correr). Abrir a referência não conta como falha e regista um evento `screen` com `name = "reference"`.
+
+Animação: `FLASH_SECONDS = 0.3` (constante de `ui/case.py`, nunca maior que 0.3). Com `self.app.animations` verdadeiro, a resposta pode fazer piscar a linha escolhida e a barra de progresso durante no máximo `FLASH_SECONDS`; é só estilo e nunca atrasa o texto: fase, `#feedback`, `choice_marks` e `#status` já estão certos quando a tecla acaba de ser tratada. Com `animations` falso não há temporizadores nem classes de animação. O comportamento testado é igual nos dois modos.
+
+Resultado (fase `"done"`), curto: no máximo 10 linhas de `#body` num nível passado. Contém:
+
+- `{first_try} de {total}` à primeira e a percentagem;
+- lição passada: as estrelas (`stars_text`) e `+{xp} XP`; boss passado: `+{xp} XP` (com `60 + 20` quando inclui o bónus), `boss.flag` e `boss.tool`;
+- `Semana: <feitos>/<objetivo>`; `outcome["rank_after"]` quando a patente subiu;
+- loot novo numa linha (contém `cartão de consulta` quando o cartão é novo), sem o texto do cartão;
+- nível passado e com nível seguinte: uma linha que começa por `A seguir:` com o `teaser` do nível seguinte, ou o título dele se não tiver `teaser`;
+- nível não passado: `70%`, quantos faltaram e, no máximo, 3 enunciados falhados (primeira linha de cada); nunca contém `A seguir:`, nem a flag.
+- Não lista as ligações nem o texto do cartão de consulta (estão na referência e no inventário).
+
+Teclas no resultado: `enter` num nível passado chama `self.app.open_next(self.level)` e, se devolver `False`, volta ao mapa; num nível não passado volta ao mapa. `escape` volta sempre ao mapa. O `#hint` diz o que o `enter` vai fazer.
+
+Tamanho: a 80x24, em cada pergunta dos níveis 1, 2 e 5 reais, a primeira linha de `#title` está visível quando a pergunta aparece, e depois de uma resposta `choice` ou `truefalse` a primeira linha de `#feedback` está visível (definição de "visível" da secção 9.4).
+
+### V7.12 Boss de zona como confronto (`CaseScreen` com `kind == "zone_boss"`)
+
+As regras são as de sempre: passa com 70% à primeira, sem temporizador, pode ser interrompido e retomado, mesmas recompensas (`rewards.record_zone_boss`). Um erro nunca termina a tentativa. Acrescenta-se estado visível:
+
+- Atributos: `misses_allowed: int`, o maior número de falhas com que ainda se passa (`total - needed`, com `needed` o menor número de acertos à primeira que dá 70%; com 11 exercícios é 3); `findings: int`, o número de exercícios que já saíram da fila e não estão em `missed`.
+- `#encounter` (painel com `border_title` igual ao título do nível, `display == True`) contém: as linhas de `art.emblem_lines(boss.emblem)`; `Achados {findings}/{total}` e `art.progress_bar(findings, total, 16)`; `art.track_line(len(missed), misses_allowed)`; `Erros {len(missed)}/{misses_allowed}`; e a flag tapada, `FLAG{` seguido de `▒` (um por carácter do interior) e `}`. É atualizado em cada resposta.
+- Quando `len(missed) > misses_allowed`, `#encounter` contém `já não passa` (esta tentativa já não chega aos 70%; o jogador pode continuar a treinar ou sair). Antes disso não contém.
+- Golpe final: enquanto a pergunta em curso é o exercício `code`, `#encounter` contém `Golpe final`. As verificações a correr veem-se em `#checks` (V7.11).
+- Ordem da fila num boss `case`: um exercício que não é `code`, errado pela primeira vez, volta à fila imediatamente antes do exercício `code`, se este ainda lá estiver (senão vai para o fim). Assim o código é o último passo. O `code` saltado com `f8` vai para o fim, como sempre. A pontuação não muda.
+- A flag só é revelada no fim: antes da fase `"done"`, nenhum texto do ecrã contém `boss.flag`; o resultado de um boss passado contém-na (também numa repetição); o de um boss não passado não.
+- A 80x24, `#encounter` ocupa no máximo 7 linhas.
+
+### V7.13 Ecrã de teste de caracteres: `ui/glyphs.py`
+
+`GlyphApp` (uma `App` do Textual, sem argumentos): `#glyphs` (`Static`) com `"\n".join(art.glyph_sample())`; `#palette` (`Static`) com uma linha por cor da paleta, cada uma com o nome de `theme.LABELS` e uma amostra `████` nessa cor; uma frase a dizer o que o jogador deve confirmar (linhas alinhadas, blocos sem falhas, 5 cores distintas) e como sair. `q` e `escape` saem. Cabe em 80x24 sem deslocamento, ou desloca-se com as setas.
+
+### V7.14 Conteúdo dos níveis 1, 2 e 5
+
+Os três passam a `format = "case"`, com os mesmos factos de hoje. Mantêm, sem alterações: `id`, `world`, `number`, `title`, `kind`, `roadmap`, `[[links]]`, `[[cards]]` (são agora a referência) e, nas lições, `reference`; no nível 5, `boss.tool` e `boss.flag`. Os outros 12 ficheiros de níveis não são tocados. Valem as regras gerais da secção 10.1 que não foram revogadas (4 a 8 exercícios por lição, no máximo 2 práticos, 8 a 12 exercícios num boss, opções que não se referem à posição de outras, sem travessões, alvo em todas as missões, ficheiros de solução) e as de V7.3. Tudo o que o jogador faz fora do jogo é na máquina dele.
+
+Nível 1 (`ticket = 1`, `minutes` entre 6 e 12), segundo o exemplo de `docs/design-consola-soc.md`:
+
+- `hook`: o portátil apreendido, ligado e desbloqueado. `guess`: desligar ou não; o `teach` contém `RAM` e `volátil`; diagrama `boxes` cujos `labels` incluem `RAM`.
+- 6 a 8 exercícios, de pelo menos 4 tipos diferentes.
+- Um `choice` sobre o componente que perde o conteúdo ao desligar (a opção certa contém `RAM`) e um `choice` sobre o portátil roubado desligado (a opção certa contém `cifr`).
+- Um `order` com os 4 passos do arranque que o nível já tinha, com diagrama `chain`; e um `truefalse` sobre o firmware.
+- Exatamente uma `mission` com `patterns`, no terminal real: correr `ip link` (Linux), `ipconfig /all` (Windows; quem usa WSL2 pode usar qualquer um dos dois) ou `ifconfig` (macOS) e colar uma linha com o MAC address de uma placa. O enunciado contém `ip link` e `ipconfig /all`, e diz que o texto colado é verificado no próprio computador e não é guardado. `target` fala do próprio computador. Pelo menos 1 pista. `grading.grade` dá certo para: `    link/ether 08:00:27:4e:66:a1 brd ff:ff:ff:ff:ff:ff`, `   Physical Address. . . . . . . . . : 00-1A-2B-3C-4D-5E`, `   Endereço Físico . . . . . . . . . : 00-1A-2B-3C-4D-5E`, `	ether a4:83:e7:12:34:56` (começa por tabulação); e errado para: `    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00`, `ff:ff:ff:ff:ff:ff`, `192.168.1.23`, `08:00:27:4e:66`, o enunciado e cada pista. Ficheiro de solução `m01-n001-exNN.txt`. O `teach` ou a `explanation` falam de MAC spoofing.
+- Um exercício sobre um MAC address desconhecido no registo do router (não é, só por si, sinal de ataque).
+- O último exercício é a pen USB do parque de estacionamento (o enunciado contém `pen USB`).
+
+Nível 2 (`ticket = 2`, `minutes` entre 6 e 12, com `teaser`):
+
+- 6 a 8 exercícios, de pelo menos 4 tipos diferentes; pelo menos um `shell` com `expect = "answer"` (por exemplo a lista de redes WiFi ao alcance, para encontrar a que não tem cifra; o comando e o formato da saída têm de ser reais).
+- Um diagrama `bars` com os `labels` `NFC`, `Bluetooth`, `WiFi`, por esta ordem, e `values` estritamente crescentes.
+- O `order` de NFC, Bluetooth e WiFi mantém-se. Os factos mantêm-se: NFC a poucos centímetros, Bluetooth a cerca de 10 metros, WiFi a dezenas de metros, infravermelhos com linha de vista, WPA2 e WPA3, desligar o que não se usa.
+
+Nível 5 (`ticket = 5`, `minutes` entre 25 e 45):
+
+- `boss.emblem` preenchido; `guess` e `hook` da auditoria ao escritório (com autorização do dono).
+- 8 a 12 exercícios; os temas das 10 perguntas atuais mantêm-se (cifra do disco, MAC spoofing, firmware, alcance, Bluetooth desligado, juice jacking, Thunderbolt e DMA, USB-C, caixa desconhecida no cabo de rede, escuta em rede por cabo), podendo uma ou duas passar a `shell`.
+- Pelo menos um `shell`. Entre os níveis 2 e 5 há pelo menos um `shell` com `expect = "command"`, que só pede um comando já usado na fatia (por exemplo `ip link`, do nível 1).
+- O exercício `code` é o último e não muda: função `connection_type`, o mesmo `starter`, os mesmos 11 checks e as mesmas pistas. O ficheiro de solução chama-se `m01-n005-exNN.py` com a posição dele.
+
+Depois desta ronda, `python -m cyberjogo --validar` diz `Conteúdo válido: 15 níveis.`
+
+### V7.15 `README.md`
+
+- Instalar: criar primeiro o ambiente virtual (`python3 -m venv .venv`), o que fazer quando o Debian ou Ubuntu responde que falta o `ensurepip` (instalar o pacote `python3-venv` da versão de Python em uso, por exemplo `sudo apt install python3.12-venv`, e repetir), instalar as dependências e arrancar o jogo com o Python do ambiente. Nota para WSL2: um ambiente virtual criado no sistema de ficheiros do Linux (por exemplo em `~/.venvs/cyberjogo`) é muito mais rápido do que um criado em `/mnt/c/...`; o repositório pode ficar onde está.
+- A experiência: o que é (níveis 1, 2 e boss 5 no formato novo, nível 3 no antigo para comparar), as teclas novas (1 a 4, `F1` ou `Ctrl+R`, 1 a 5 nas perguntas finais), `--teste-glifos`, `--sem-animacao`, o registo de eventos (onde fica, o que guarda e o que não guarda, que nada sai da máquina, como o apagar) e `--resumo-registo`.
+- Tipos de exercício, estrutura de pastas e número de testes atualizados.
+
+### V7.16 Testes existentes que mudam
+
+A suite existente continua verde, com estas exceções, que os testes passam a refletir:
+
+- `EXERCISE_TYPES` e a ordem dos campos de `Exercise`, `Boss` e `Level` (V7.2); a tabela de dependências das regras de arquitetura (V7.1).
+- As regras "os níveis 1 e 2 só usam tipos da fase 1" e "mantêm os exercícios da fase 1" saem; entram as de V7.14.
+- Os testes de interface que jogam os níveis 1, 2 ou 5 reais passam a jogá-los pelo `CaseScreen` (as ajudas de `tests/ui_helpers.py` aprendem o formato novo), e a contar com o `enter` do resultado a abrir o nível seguinte.
+- As ajudas de teste constroem a aplicação com `animations = False` e `survey_enabled = False`, salvo nos testes que tratam disso; o registo de eventos fica sempre ligado (escreve na pasta temporária do teste).
+- A linha de cada nível no mapa passa a começar pelo nó (V7.9).
+
+### V7.17 Correções da revisão da ronda 1 da experiência
+
+**[v7.17]** Onde contrariar V7.1 a V7.16, vale este texto.
+
+`events.read` e `events.summarise` (precisa V7.6):
+
+- `read` nunca levanta exceção por causa do conteúdo do ficheiro. Uma linha é ignorada quando: não é JSON válido; o `json.loads` falha por qualquer motivo (incluindo `RecursionError` numa linha com milhares de `[` seguidos); não é um objeto; `ts` não é um texto aceite por `datetime.fromisoformat` ou tem fuso horário (o jogo só escreve horas locais sem fuso); `kind` não é texto; ou `level` existe e não é `None` nem texto. Uma linha sem a chave `level` é aceite e vale como `level = None`.
+- Consequência: `summarise(read(path))` e `python -m cyberjogo --resumo-registo` nunca rebentam com um registo editado à mão; as linhas boas à volta de uma linha má continuam a contar.
+
+`CaseScreen` (precisa V7.11):
+
+- `enter` no resultado de um nível não passado volta ao mapa mesmo quando o nível seguinte já está desbloqueado (por exemplo, uma repetição falhada de um nível já concluído): o ecrã ativo passa a ser o `MapScreen` e `open_next` não é chamado.
+- Nenhum texto do resultado (fase `"done"`) menciona `F1` nem `Ctrl+R`, porque a referência não abre nessa fase.
+
+Registo de eventos nos ecrãs (precisa V7.6, sem alterar): num exercício `code` ou `mission`, `f2`, `f4` e um `f5` que não passa não escrevem nenhum evento; o `WorldBossScreen` não escreve nenhum evento (nem `level_start`).
+
+Conteúdo dos níveis 1, 2 e 5 (acrescenta a V7.14; `[[cards]]`, `reference`, `[[links]]`, títulos, `boss.tool`, `boss.flag` e o exercício `code` continuam sem alterações):
+
+- Termo mostrado antes de ser pedido. Seja o "texto anterior" de um exercício a junção de: `hook`; `guess.prompt`, as opções, as consequências e `guess.teach`; e, de cada exercício anterior do mesmo nível, `prompt`, `options`, `items`, `evidence`, `explanation`, `teach`, `result` e o `input` e o `output` de cada comando. O "texto próprio" de um exercício é o seu `prompt`, `evidence` e o `input` e `output` dos seus comandos. Regras (comparação sem distinguir maiúsculas):
+  - em cada exercício `short` dos níveis 1, 2 e 5, `answers[0]` aparece no texto anterior;
+  - em cada exercício `shell` com `expect = "command"`, o nome do programa (a primeira palavra de `answers[0]`) aparece no texto anterior ou no `prompt`, e `answers[0]` inteiro aparece no texto anterior do mesmo nível ou, só no nível 5, como `input` de um comando de um exercício do nível 2;
+  - em nenhum exercício `short` ou `shell` a resposta `answers[0]` aparece no `prompt` do próprio exercício.
+- Nível 1: a `mission` do MAC address vem antes do exercício `short` que pede o nome `MAC address` (o enunciado da missão diz `MAC address`). Esse `short` aceita também `MAC-address`, `endereço físico`, `physical address` e `hardware address`. O enunciado do `order` do arranque não contém `apreendido` (não se arranca um computador apreendido; examina-se uma cópia). Algum `teach` ou `explanation` do nível contém `CPU`.
+- Nível 2: 7 ou 8 exercícios. O `shell` com `expect = "answer"` das redes do café mantém-se, e a sua `explanation` ou `teach` contém `evil twin` e diz que quem gere um ponto de acesso vê o tráfego que passa por ele, com ou sem cifra. Depois dele há um `shell` com `expect = "command"` cujo `answers[0]` é o `input` de um comando desse exercício anterior. `NFC` e `10 metros` aparecem no texto anterior do exercício `short` do NFC e do `order` do alcance, respetivamente. Algum `teach` ou `explanation` contém `WPA3` e diz que, num WPA2 com palavra-passe partilhada, quem a conhece pode decifrar o tráfego dos outros.
+- Nível 5: o enunciado do `order` contém `típic`. A `explanation` do `shell` de `ip neigh` não afirma o MAC spoofing como certo (contém `provavelmente`). Num `shell`, quando um comando do guião é `hostname`, o `output` é o nome de máquina do `host` (a parte entre `@` e `:`).
+- Em todos os `shell` com `expect = "command"` da fatia cujo comando seja o `nmcli` de listar redes, `grading.grade` dá certo para `nmcli -f SSID,SECURITY device wifi list`, `nmcli device wifi list`, `nmcli dev wifi`, `nmcli d wifi list` e `sudo nmcli device wifi list`; e errado para `nmcli device wifi connect CafeDoCanto password x`, `nmcli device wifi rescan`, `nmcli device wifi show-password`, `nmcli dxyz wifi` e `nmcli`.
 
 ## 0. Âmbito e convenções
 
@@ -789,6 +1252,8 @@ Porquê esta ordem: as duas lições de ligações ficam seguidas; o primeiro ex
 - [v2] e [v3] As regras que referiam os níveis 3, 5, 7, 9 e 10 pela numeração antiga: substituídas pelas de cima.
 
 ## 11. Por fazer depois desta fase
+
+**[v7]** Em curso: a experiência da consola de SOC (níveis 1, 2 e boss 5 no formato `case`; bloco v7). Depois de o jogador a jogar e de se ler o resumo do registo (`--resumo-registo`), decide-se se o Mundo 2 é escrito neste formato. Feito no bloco v7 e retirado das listas de baixo: ver a teoria durante os exercícios e ao retomar (só nos níveis `case`, com `F1` ou `Ctrl+R`); duração estimada no mapa (só onde o nível tem `minutes`). Continua por fazer: aplicar o formato aos outros níveis; confirmar no Windows Terminal do jogador os caracteres e as cores (`--teste-glifos`).
 
 **[v6]** Feito na terceira ronda de correções e retirado das listas de baixo: as setas do mapa param nos níveis bloqueados; sair de um exercício ou do jogo termina o processo do código do jogador; o `byte_to_hex` passou do nível 7 para o nível 9 e o enunciado do `is_valid_ipv4` foi encurtado. Continua por fazer: medir a duração real dos níveis com um jogador (as estimativas vêm de contagens de palavras e de tipos de exercício); duração estimada por nível no mapa; os restantes pendentes de `docs/pendentes-fase2.md`.
 

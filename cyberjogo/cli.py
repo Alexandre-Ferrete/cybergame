@@ -6,7 +6,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from . import content, progress
+from . import content, events, progress, workspace
 
 DEFAULT_CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
 DEFAULT_STATE = Path.home() / ".cyberjogo" / "progresso.json"
@@ -19,6 +19,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--conteudo", type=Path, default=DEFAULT_CONTENT, help="pasta com os níveis (.toml)")
     parser.add_argument("--estado", type=Path, default=DEFAULT_STATE, help="ficheiro onde o progresso é guardado")
     parser.add_argument("--validar", action="store_true", help="valida o conteúdo e termina, sem abrir o jogo")
+    parser.add_argument(
+        "--teste-glifos", action="store_true",
+        help="mostra o ecrã de teste de caracteres e cores e termina, sem ler o conteúdo nem o progresso",
+    )
+    parser.add_argument(
+        "--resumo-registo", action="store_true",
+        help="mostra o resumo do registo de eventos e termina, sem abrir o jogo",
+    )
+    parser.add_argument("--sem-animacao", action="store_true", help="arranca o jogo sem animações")
     return parser
 
 
@@ -39,8 +48,20 @@ def state_problem(path: Path) -> str | None:
     return None
 
 
+def print_event_summary(levels, state_path: Path) -> None:
+    """Imprime o resumo do registo de eventos. Só lê: não cria nem altera ficheiros."""
+    titles = {level.id: level.title for level in levels}
+    rows = events.summarise(events.read(workspace.events_file(state_path)))
+    print(events.format_summary(rows, titles))
+
+
 def run(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.teste_glifos:
+        from .ui.glyphs import GlyphApp  # só aqui: não lê o conteúdo nem o estado
+
+        GlyphApp().run()
+        return 0
     try:
         levels = content.load_levels(args.conteudo)
     except content.ContentError as exc:
@@ -48,6 +69,9 @@ def run(argv: list[str] | None = None) -> int:
         return 2
     if args.validar:
         print(f"Conteúdo válido: {len(levels)} níveis.")
+        return 0
+    if args.resumo_registo:
+        print_event_summary(levels, args.estado)
         return 0
 
     problem = state_problem(args.estado)
@@ -58,5 +82,8 @@ def run(argv: list[str] | None = None) -> int:
 
     from .ui.app import GameApp  # só aqui, para --validar não precisar do Textual
 
-    GameApp(levels, state, args.estado, warning).run()
+    app = GameApp(levels, state, args.estado, warning)
+    if args.sem_animacao:
+        app.animations = False
+    app.run()
     return 0

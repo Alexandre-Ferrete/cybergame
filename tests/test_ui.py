@@ -1,8 +1,9 @@
 """Joga os níveis de ponta a ponta, sem terminal, com o piloto do Textual.
 
 Primeira parte: o comportamento da fase 1 que a especificação da fase 2 mantém,
-com o conteúdo real (Mundo 1 de 15 níveis, secção 10 [v4]; os níveis 1 e 2 não
-mudaram). Segunda parte: o mapa (secção 9.2), com níveis sintéticos.
+com o conteúdo real (Mundo 1 de 15 níveis, secção 10 [v4]; desde a v7 os níveis 1
+e 2 são `case` e jogam-se pelo CaseScreen, V7.16). Segunda parte: o mapa (secção
+9.2), com níveis sintéticos.
 """
 
 from datetime import datetime
@@ -20,19 +21,35 @@ class TestGame(UICase):
         self.build(content.load_levels(REAL_CONTENT))
 
     async def test_two_levels_from_start_to_finish(self):
+        # V7.16: os níveis 1 e 2 jogam-se pelo CaseScreen; o enter no resultado de um nível
+        # `case` passado abre o nível seguinte (V7.11), o escape volta ao mapa.
         async with self.app.run_test(size=SIZE) as pilot:
             await pilot.pause()
             self.assertIsInstance(self.app.screen, MapScreen)
-            for level in self.levels[:2]:
-                await pilot.press("enter")
-                await pilot.pause()
+            await pilot.press("enter")
+            await ui.settle(pilot)
+            first, second = self.levels[0], self.levels[1]
+            screen = self.app.screen
+            self.assertIsInstance(screen, LessonScreen)
+            self.assertEqual(screen.level.id, first.id)
+            await ui.play(pilot, screen, solution=ui.real_solution)
+            self.assertEqual(progress.best_stars(self.state, first.id), 2)
+            await pilot.press("enter")
+            await ui.settle(pilot)
+            if ui.is_case_screen(screen):
                 self.assertIsInstance(self.app.screen, LessonScreen)
-                self.assertEqual(self.app.screen.level.id, level.id)
-                await ui.play(pilot, self.app.screen, solution=ui.real_solution)
-                await pilot.press("enter")
-                await pilot.pause()
+                self.assertEqual(self.app.screen.level.id, second.id)
+            else:
                 self.assertIsInstance(self.app.screen, MapScreen)
-                self.assertEqual(progress.best_stars(self.state, level.id), 2)
+                await pilot.press("enter")
+                await ui.settle(pilot)
+            screen = self.app.screen
+            self.assertEqual(screen.level.id, second.id)
+            await ui.play(pilot, screen, solution=ui.real_solution)
+            self.assertEqual(progress.best_stars(self.state, second.id), 2)
+            await pilot.press("escape")
+            await ui.settle(pilot)
+            self.assertIsInstance(self.app.screen, MapScreen)
         self.assertEqual(self.state["xp"], 40)
         saved, warning = progress.load(self.path, FIXED_NOW)
         self.assertIsNone(warning)

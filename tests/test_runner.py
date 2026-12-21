@@ -1102,6 +1102,101 @@ class TestReprLimitV2(RunnerCase):
         self.assertIn("ValueError", report.message)
 
 
+SPY_PYTHON = """#!{python}
+# Interpretador "espião" para run_checks(..., python=...): corre o Python verdadeiro com os
+# mesmos argumentos e, quando o processo filho termina (antes de run_checks apagar a pasta
+# temporária), guarda uma cópia de cada ficheiro de resultado com a forma do contrato [v4]
+# ({{"kind": "checks", "results": [...]}}) que encontrar na pasta temporária do teste.
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+done = subprocess.run([{python!r}, *sys.argv[1:]])
+count = 0
+for folder, _dirs, files in os.walk({temp!r}):
+    for name in files:
+        path = os.path.join(folder, name)
+        try:
+            with open(path, encoding="utf-8") as handle:
+                data = json.load(handle)
+        except Exception:
+            continue
+        if isinstance(data, dict) and data.get("kind") == "checks":
+            count += 1
+            shutil.copyfile(path, os.path.join({capture!r}, "resultado-%d.json" % count))
+sys.exit(done.returncode)
+"""
+
+
+class TestReprCutInTheChildV2(RunnerCase):
+    """[v2] "O corte é feito no processo filho", observado no ficheiro de resultado do contrato [v4].
+
+    O teste passa a `run_checks` o argumento público `python` com um interpretador que
+    corre o Python verdadeiro e depois copia o ficheiro de resultado que o filho escreveu.
+    Se o filho deixar de cortar e o corte passar a ser feito só no processo do jogo, o
+    relatório continua igual mas o ficheiro traz os textos inteiros, e este teste falha.
+    A pasta temporária é a do teste, como em TestTemporaryFilesV3.
+    """
+
+    SOURCE = (
+        "def f(kind):\n"
+        "    if kind == 'raise':\n"
+        "        raise ValueError('m' * 5000)\n"
+        "    return 'x' * 5000\n"
+    )
+
+    def setUp(self):
+        super().setUp()
+        private = tempfile.TemporaryDirectory()
+        self.addCleanup(private.cleanup)
+        self.private = Path(private.name)
+        self.capture = self.root / "capturados"
+        self.capture.mkdir()
+        for target in (
+            mock.patch.object(tempfile, "tempdir", str(self.private)),
+            mock.patch.dict(os.environ, {"TMPDIR": str(self.private), "TEMP": str(self.private),
+                                         "TMP": str(self.private)}),
+        ):
+            target.start()
+            self.addCleanup(target.stop)
+        self.spy = self.root / "python-espiao"
+        self.spy.write_text(
+            SPY_PYTHON.format(python=sys.executable, temp=str(self.private), capture=str(self.capture)),
+            encoding="utf-8",
+        )
+        self.spy.chmod(0o755)
+
+    def run_with_spy(self):
+        exercise = code_exercise("f", [("valor", ("value",), "y" * 5000), ("exceção", ("raise",), 1)])
+        report = self.runner.run_checks(self.player_file(self.SOURCE), exercise, python=str(self.spy))
+        captured = sorted(self.capture.iterdir())
+        self.assertEqual(len(captured), 1, f"o filho devia escrever um ficheiro de resultado; relatório: {report}")
+        return report, json.loads(captured[0].read_text(encoding="utf-8"))
+
+    def test_cod02_spy_interpreter_gives_the_same_report(self):
+        # Controlo: o interpretador espião não muda o resultado.
+        report, data = self.run_with_spy()
+        self.assertEqual(report.status, "failed", report)
+        self.assertEqual([result.passed for result in report.results], [False, False])
+        self.assertEqual(len(data["results"]), 2)
+
+    def test_cod02_child_writes_the_obtained_and_expected_reprs_already_cut(self):
+        _report, data = self.run_with_spy()
+        first = data["results"][0]
+        self.assertIs(first["passed"], False)
+        self.assertEqual(first["got"], repr("x" * 5000)[:197] + "...")
+        self.assertEqual(first["expected"], repr("y" * 5000)[:197] + "...")
+
+    def test_cod02_child_writes_the_exception_text_already_cut(self):
+        _report, data = self.run_with_spy()
+        second = data["results"][1]
+        self.assertIs(second["passed"], False)
+        self.assertEqual(second["exception"], "ValueError")
+        self.assertEqual(second["text"], ("m" * 5000)[:197] + "...")
+
+
 class TestReadReportV3(RunnerCase):
     """[v3] `read_report`: o ficheiro de resultado está ao alcance do código do jogador.
 

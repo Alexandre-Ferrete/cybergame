@@ -1,4 +1,4 @@
-"""Regras de arquitetura (especificação da fase 2, versão 4, secção 0).
+"""Regras de arquitetura (especificação da fase 2, versão 4, secção 0, e V7.1).
 
 O código-fonte é lido com `ast`, sem importar nem executar nenhum módulo do jogo:
 dependências entre módulos, onde o Textual pode ser importado e a proibição de
@@ -12,10 +12,12 @@ from pathlib import Path
 PACKAGE = Path(__file__).resolve().parent.parent / "cyberjogo"
 UI_DIR = PACKAGE / "ui"
 
-# Secção 0: módulos do jogo que cada módulo de lógica pode importar.
+# Secção 0 e V7.1: módulos do jogo que cada módulo de lógica pode importar.
 ALLOWED = {
     "model": set(),
-    "content": {"model"},
+    "art": {"model"},
+    "events": set(),
+    "content": {"model", "art"},
     "grading": {"model"},
     "runner": {"model"},
     "delivery": {"model"},
@@ -174,6 +176,23 @@ class TestCheckers(unittest.TestCase):
 
 
 class TestModuleDependencies(unittest.TestCase):
+    def test_v7_new_modules_are_in_the_rules(self):
+        # V7.1: art e events entram nas regras de dependências, do Textual e do relógio.
+        self.assertIn("art", LOGIC_MODULES)
+        self.assertIn("events", LOGIC_MODULES)
+        self.assertEqual(ALLOWED["content"], {"model", "art"})
+
+    def test_v7_art_does_no_io(self):
+        # V7.1: art não faz I/O (não abre ficheiros nem importa os módulos de I/O habituais).
+        tree = parse(PACKAGE / "art.py")
+        self.assertEqual(top_level_libraries(tree) & {"os", "pathlib", "io", "json", "shutil"}, set())
+        calls = [
+            node.func.id for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+        ]
+        self.assertNotIn("open", calls)
+        self.assertNotIn("print", calls)
+
     def test_every_logic_module_exists(self):
         for name in LOGIC_MODULES + FREE_MODULES:
             with self.subTest(module=name):

@@ -4,6 +4,11 @@ number = 2
 title = "Ligações sem fios"
 kind = "lesson"
 roadmap = "Connection Types and their function"
+format = "case"
+ticket = 2
+minutes = 10
+hook = "Um café pediu uma vistoria às ligações sem fios. Os clientes queixam-se de que alguém lhes lê o tráfego, e o dono garante que ninguém toca nos aparelhos."
+teaser = "Um café queixa-se de que alguém lê o tráfego dos clientes sem tocar em nada."
 reference = """
 NFC: poucos centímetros (pagamentos contactless, cartões de acesso).
 Bluetooth: cerca de 10 metros. Para trocar dados de forma protegida, os dispositivos normalmente emparelham-se (pairing).
@@ -52,46 +57,109 @@ Daí a boa prática: desligar o que não estás a usar. Bluetooth desligado não
 Atenção: em alguns telemóveis, o atalho rápido só desliga os acessórios e deixa o rádio ligado. Para desligar mesmo, vai às definições.
 """
 
+[guess]
+prompt = "Por onde é mais provável alguém ler o tráfego sem tocar em nada?"
+options = ["Pelo cabo de rede do balcão", "Pelo WiFi do café", "Pela porta USB da caixa registadora"]
+consequences = [
+  "O cabo exige chegar até ele. Quem não toca em nada tem de estar ao alcance de um sinal de rádio.",
+  "Bom instinto: o sinal de rádio do WiFi chega a quem estiver ao alcance, dentro ou fora do café.",
+  "A porta USB exige tocar no equipamento. Quem não toca em nada tem de usar um sinal de rádio.",
+]
+teach = "O WiFi tem um alcance típico de dezenas de metros e atravessa paredes. Por isso as redes WiFi usam cifra (WPA2 ou WPA3)."
+
 [[exercises]]
-type = "choice"
-prompt = "Qual destas tecnologias tem o menor alcance?"
-options = ["WiFi", "Bluetooth", "NFC"]
-answer = 2
-explanation = "O NFC funciona a poucos centímetros."
+type = "shell"
+prompt = "Listaste as redes WiFi ao alcance no portátil da empresa. A rede oficial do café é a CafeDoCanto. Que rede não tem cifra? Escreve o nome (SSID)."
+host = "estagiario@portatil:~$"
+expect = "answer"
+answers = ["CafeDoCanto-Gratis", "CafeDoCanto Gratis", "CafeDoCantoGratis"]
+explanation = "Na coluna SECURITY, -- quer dizer rede aberta, sem cifra."
+teach = "Uma rede com nome parecido que não é a oficial pode ser de um atacante (evil twin): quem gere o ponto de acesso vê o tráfego que passa por ele, com ou sem cifra."
+[[exercises.commands]]
+input = "nmcli -f SSID,SECURITY device wifi list"
+output = """
+SSID                SECURITY
+CafeDoCanto         WPA2
+Vizinho_5G          WPA2 WPA3
+CafeDoCanto-Gratis  --
+Loja_Flores         WPA2
+"""
+
+[[exercises]]
+type = "shell"
+prompt = "O dono do café quer aprender a ver por si as redes ao alcance e a cifra de cada uma. Já confirmaste que o WiFi está ligado. Escreve o comando nmcli que usaste há pouco."
+host = "estagiario@portatil:~$"
+expect = "command"
+answers = ["nmcli -f SSID,SECURITY device wifi list"]
+patterns = ['^(sudo )?nmcli (-\S+ (\S+ )?)*d(ev(ice)?)? wifi( list)?( -\S+( \S+)?)*$']
+explanation = "Com -f SSID,SECURITY o nmcli mostra só o nome de cada rede e a cifra."
+teach = "A CafeDoCanto usa WPA2 com palavra-passe partilhada: quem a conhece e captura o handshake de um cliente pode decifrar o tráfego dele. O WPA3 impede-o."
+result = """
+SSID                SECURITY
+CafeDoCanto         WPA2
+Vizinho_5G          WPA2 WPA3
+CafeDoCanto-Gratis  --
+Loja_Flores         WPA2
+"""
+[[exercises.commands]]
+input = "nmcli radio wifi"
+output = "enabled"
 
 [[exercises]]
 type = "truefalse"
-prompt = "Numa rede WiFi sem cifra, quem estiver ao alcance do sinal consegue capturar o tráfego."
-answer = true
-explanation = "O sinal de rádio chega a todos os que estão ao alcance. Sem cifra no WiFi, tudo o que não for cifrado por outra camada (por exemplo HTTPS) pode ser lido por quem o captar."
+prompt = "O sinal de WiFi do café não sai das paredes, por isso só quem está lá dentro o consegue captar."
+answer = false
+explanation = "O sinal de rádio atravessa paredes e chega a dezenas de metros. Quem estiver ao alcance, dentro ou fora do café, consegue captá-lo."
+teach = "O NFC, dos pagamentos contactless, fica-se por poucos centímetros; o Bluetooth por cerca de 10 metros."
 
 [[exercises]]
 type = "short"
-prompt = "Que tecnologia usa um cartão contactless para pagar? (sigla)"
+prompt = "Ao pagar, um cliente encosta o cartão ao terminal do balcão. Que tecnologia sem fios está a usar? (sigla)"
 answers = ["NFC"]
-explanation = "NFC, de near field communication."
-
-[[exercises]]
-type = "choice"
-prompt = "O que é que uma ligação por infravermelhos exige e as outras não?"
-options = ["Uma palavra-passe", "Linha de vista entre os dois dispositivos", "Um router", "Emparelhamento"]
-answer = 1
-explanation = "Os infravermelhos são luz: um obstáculo entre o emissor e o recetor corta a ligação."
+explanation = "NFC, de near field communication. Funciona a poucos centímetros."
+teach = "Para quem ataca, isso é uma limitação: tem de estar quase a tocar no cartão."
 
 [[exercises]]
 type = "order"
-prompt = "Ordena pelo alcance típico, do menor para o maior."
+prompt = "Para o relatório, ordena as ligações do café pelo alcance típico, do menor para o maior."
 items = ["NFC", "Bluetooth", "WiFi"]
-explanation = "Centímetros, cerca de 10 metros, dezenas de metros."
+explanation = "Centímetros, cerca de 10 metros, dezenas de metros. Quanto maior o alcance, mais longe pode estar um atacante."
+teach = "Ao conjunto de pontos por onde um sistema pode ser atacado chama-se superfície de ataque. Cada ligação sem fios ativa aumenta-a."
+[exercises.diagram]
+kind = "bars"
+labels = ["NFC", "Bluetooth", "WiFi"]
+values = [1, 10, 50]
+notes = ["poucos centímetros", "cerca de 10 metros", "dezenas de metros"]
+caption = "Alcance típico (só a ordem conta)"
 
 [[exercises]]
 type = "choice"
-prompt = "Não estás a usar o Bluetooth do telemóvel. O que reduz mais a superfície de ataque?"
+prompt = "O comando da televisão do café deixa de funcionar sempre que alguém passa à frente dela. Porquê?"
+options = [
+  "Usa infravermelhos",
+  "A pessoa tem o Bluetooth ligado",
+  "O WiFi do café interfere com o comando",
+  "O comando precisa de emparelhamento",
+]
+answer = 0
+explanation = "Os infravermelhos usam luz invisível e exigem linha de vista: o emissor tem de estar apontado ao recetor, sem obstáculos."
+teach = "Para quem ataca, é uma limitação: tem de estar à vista do recetor."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Para trocarem dados de forma protegida, dois dispositivos Bluetooth normalmente fazem primeiro o emparelhamento (pairing)."
+answer = true
+explanation = "No emparelhamento, os dois dispositivos combinam as chaves que protegem a ligação. O Bluetooth tem um alcance típico de cerca de 10 metros."
+
+[[exercises]]
+type = "choice"
+prompt = "O telemóvel das encomendas, no balcão, tem o Bluetooth ligado, mas ninguém o usa. O que reduz mais a superfície de ataque?"
 options = [
   "Mudar o nome do dispositivo",
-  "Desligar o Bluetooth",
+  "Desligar o Bluetooth nas definições",
   "Baixar o volume",
   "Ligar o modo de poupança de bateria",
 ]
 answer = 1
 explanation = "Uma ligação desligada não pode ser atacada. Mudar o nome não impede ninguém de a encontrar."
+teach = "Em alguns telemóveis, o atalho rápido só desliga os acessórios e deixa o rádio ligado. Para desligar mesmo, vai às definições."

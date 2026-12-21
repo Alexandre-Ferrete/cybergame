@@ -1,4 +1,4 @@
-"""Solução de referência de m01-n005, exercício 11 (o jogo nunca mostra este ficheiro)."""
+"""Solução de referência de m01-n005, exercício 12 (o jogo nunca mostra este ficheiro)."""
 
 WIRELESS = ["wifi", "bluetooth", "nfc", "infravermelhos"]
 WIRED = ["ethernet", "usb", "hdmi", "displayport", "thunderbolt"]

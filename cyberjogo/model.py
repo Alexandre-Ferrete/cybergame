@@ -3,7 +3,10 @@
 from dataclasses import dataclass, field
 
 LEVEL_KINDS = ("lesson", "zone_boss", "world_boss")
-EXERCISE_TYPES = ("choice", "truefalse", "short", "order", "code", "mission")
+EXERCISE_TYPES = ("choice", "truefalse", "short", "order", "code", "mission", "shell")
+LEVEL_FORMATS = ("classic", "case")
+DIAGRAM_KINDS = ("boxes", "chain", "bars")
+SHELL_EXPECTS = ("command", "answer")
 ZONE_SIZE = 5
 WORLD_NAMES = {
     1: "Fundamentos de TI", 2: "Sistemas operativos e linha de comandos", 3: "Redes",
@@ -45,6 +48,37 @@ class Check:
 
 
 @dataclass(frozen=True)
+class Diagram:
+    """Diagrama esquemático descrito no conteúdo e desenhado por art.diagram_lines."""
+
+    kind: str                        # um de DIAGRAM_KINDS
+    labels: tuple[str, ...]
+    notes: tuple[str, ...] = ()      # boxes e bars: um texto por label (ou vazio)
+    values: tuple[int, ...] = ()     # bars: um inteiro por label
+    arrows: bool = True              # boxes: setas entre caixas seguidas
+    caption: str = ""
+
+
+@dataclass(frozen=True)
+class Command:
+    """Uma linha do terminal simulado de um exercício shell."""
+
+    input: str
+    output: str = ""
+
+
+@dataclass(frozen=True)
+class Guess:
+    """Palpite de abertura de um nível case. Não conta para a nota."""
+
+    prompt: str
+    options: tuple[str, ...]
+    consequences: tuple[str, ...]    # uma por opção
+    teach: str
+    diagram: Diagram | None = None
+
+
+@dataclass(frozen=True)
 class Boss:
     statement: str = ""              # world_boss
     criteria: tuple[str, ...] = ()   # world_boss
@@ -52,6 +86,7 @@ class Boss:
     title: str = ""                  # world_boss
     tool: str = ""                   # zone_boss: nome da ferramenta
     flag: str = ""                   # zone_boss
+    emblem: tuple[str, ...] = ()     # zone_boss case: linhas de '#' e '.'
 
 
 @dataclass(frozen=True)
@@ -71,6 +106,13 @@ class Exercise:
     target: str = ""                 # mission: onde a tarefa pode ser feita (MIS-03)
     patterns: tuple[str, ...] = ()   # mission: expressões regulares
     confirm: bool = False            # mission: aceita-se a confirmação do jogador
+    teach: str = ""                  # case: teoria mostrada depois da decisão
+    diagram: Diagram | None = None   # case: mostrado depois da decisão
+    evidence: str = ""               # case: texto monoespaçado mostrado antes da decisão
+    host: str = ""                   # shell: o que aparece antes de cada comando
+    commands: tuple[Command, ...] = ()  # shell: guião já corrido
+    expect: str = ""                 # shell: um de SHELL_EXPECTS
+    result: str = ""                 # shell: saída mostrada depois de uma resposta certa
 
 
 @dataclass(frozen=True)
@@ -86,3 +128,9 @@ class Level:
     links: tuple[Link, ...] = field(default=())
     reference: str = ""              # cartão de consulta (só lições)
     boss: Boss | None = None
+    format: str = "classic"          # um de LEVEL_FORMATS
+    ticket: int = 0                  # case: número do pedido
+    hook: str = ""                   # case: a situação que abre o nível
+    minutes: int = 0                 # duração estimada (0: desconhecida)
+    teaser: str = ""                 # case: anúncio mostrado no resultado do nível anterior
+    guess: Guess | None = None       # case: palpite de abertura

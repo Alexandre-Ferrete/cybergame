@@ -2,21 +2,59 @@
 
 Jogo local, em Python, para aprender cibersegurança por níveis, seguindo o roadmap de Cyber Security do roadmap.sh. Um só jogador, sem ligação à internet.
 
-Estado: fase 2. O Mundo 1 (Fundamentos de TI) está completo, com 15 níveis em 3 zonas: 12 lições, 2 bosses de zona e 1 boss de mundo. Concluído por inteiro, com todas as estrelas disponíveis, dá 800 XP.
+Estado: fase 2. O Mundo 1 (Fundamentos de TI) está completo, com 15 níveis em 3 zonas: 12 lições, 2 bosses de zona e 1 boss de mundo. Concluído por inteiro, com todas as estrelas disponíveis, dá 800 XP. Está a decorrer uma experiência com um formato novo em três níveis (ver [A experiência](#a-experiência)).
 
 ## Instalar
 
-Precisa de Python 3.11 ou mais recente.
+Precisa de Python 3.11 ou mais recente. Os comandos correm na pasta do repositório.
+
+1. Cria primeiro o ambiente virtual:
+
+   ```bash
+   python3 -m venv .venv
+   ```
+
+2. Instala as dependências no ambiente:
+
+   ```bash
+   .venv/bin/pip install -r requirements.txt
+   ```
+
+3. Arranca o jogo com o Python do ambiente:
+
+   ```bash
+   .venv/bin/python -m cyberjogo
+   ```
+
+No Windows (PowerShell), os comandos 2 e 3 são `.venv\Scripts\pip install -r requirements.txt` e `.venv\Scripts\python -m cyberjogo`.
+
+### Quando falta o ensurepip (Debian e Ubuntu)
+
+Se o primeiro comando responder que o ambiente virtual não foi criado porque o `ensurepip` não está disponível, falta o pacote `python3-venv` da versão de Python que estás a usar. Vê a versão e instala o pacote correspondente, por exemplo para o Python 3.12:
 
 ```bash
+python3 --version
+sudo apt install python3.12-venv
+```
+
+Troca `3.12` pela versão que o primeiro comando mostrar (a própria mensagem de erro costuma dizer o nome certo do pacote). Depois apaga a pasta `.venv` que ficou a meio e repete o passo 1:
+
+```bash
+rm -rf .venv
 python3 -m venv .venv
 ```
 
+### WSL2: ambiente virtual no sistema de ficheiros do Linux
+
+No WSL2, um ambiente virtual criado no sistema de ficheiros do Linux (por exemplo em `~/.venvs/cyberjogo`) é muito mais rápido, a criar, a instalar e a arrancar, do que um criado em `/mnt/c/...`. O repositório pode ficar onde está; só o ambiente vai para a pasta do Linux. Na pasta do repositório:
+
 ```bash
-.venv/bin/pip install -r requirements.txt
+python3 -m venv ~/.venvs/cyberjogo
+~/.venvs/cyberjogo/bin/pip install -r requirements.txt
+~/.venvs/cyberjogo/bin/python -m cyberjogo
 ```
 
-No Windows (PowerShell), o segundo comando é `.venv\Scripts\pip install -r requirements.txt`.
+Nesse caso, nos comandos deste ficheiro, troca `.venv/bin/` por `~/.venvs/cyberjogo/bin/`.
 
 ## Jogar
 
@@ -35,7 +73,7 @@ Joga-se só com o teclado. As teclas disponíveis aparecem sempre no rodapé.
 | `s` | Objetivo semanal |
 | `q` | Sair |
 
-O mapa mostra os mundos, as zonas (5 níveis cada) e o estado de cada nível: estrelas numa lição concluída, `✔` num boss concluído, `▶` disponível, `–` bloqueado. O nível que deixaste a meio tem a indicação `a meio`. Um nível abre quando o anterior está concluído, e um nível concluído pode ser repetido. Por baixo do resumo há uma linha com a legenda destes símbolos.
+O mapa mostra os mundos, as zonas (5 níveis cada) e o estado de cada nível: estrelas numa lição concluída, `✔` num boss concluído, `▶` disponível, `–` bloqueado. Cada linha começa por um nó do caminho: `●` lição concluída, `◉` lição disponível, `○` lição bloqueada, `◆` boss concluído, `◇` boss por concluir. Por baixo da lista, um painel mostra o nível realçado: nos níveis do formato novo, o pedido (`PEDIDO #001`), o gancho e a duração estimada. O nível que deixaste a meio tem a indicação `a meio`. Um nível abre quando o anterior está concluído, e um nível concluído pode ser repetido. Por baixo do resumo há uma linha com a legenda destes símbolos.
 
 As setas param em todos os níveis, também nos bloqueados, e só saltam os cabeçalhos dos mundos e das zonas. Enter num nível bloqueado não abre nada: o mapa mostra porquê, com o nível que é preciso concluir primeiro (por exemplo `Bloqueado: conclui primeiro o nível 4.`), e o aviso desaparece quando mudas de linha.
 
@@ -46,6 +84,8 @@ Se o progresso não puder ser gravado (disco cheio, permissões), o jogo não fe
 Ctrl+Q sai do jogo em qualquer ecrã. Ctrl+C não sai: mostra um aviso com as teclas para sair.
 
 ### Lição
+
+Esta secção descreve as lições no formato de sempre (o nível 3 e os níveis 4 em diante, exceto o boss 5). Os níveis 1, 2 e 5 usam o formato novo, descrito em [A experiência](#a-experiência).
 
 | Tecla | O que faz |
 | --- | --- |
@@ -73,6 +113,7 @@ Ctrl+Q sai do jogo em qualquer ecrã. Ctrl+C não sai: mostra um aviso com as te
 - O progresso é guardado depois de cada resposta. Se saíres a meio, a lição continua onde ficou, já sem os cartões iniciais, e o ecrã avisa que estás a retomar.
 - Só uma lição fica guardada a meio de cada vez: se responderes a uma pergunta de outro nível, a que estava a meio perde-se e recomeça do início. O mapa avisa antes de abrires esse outro nível.
 - No fim, o resultado mostra o acerto à primeira, as estrelas, o XP, o que ganhaste e o estado da semana. Se não passares, diz o que faltou.
+- Antes do resultado aparecem três perguntas rápidas sobre o nível (ver [A experiência](#a-experiência)).
 
 ### Editor
 
@@ -133,13 +174,90 @@ O progresso fica em `~/.cyberjogo/progresso.json`. Para usar outro ficheiro: `--
 ```text
 ~/.cyberjogo/
 ├── progresso.json
+├── eventos.jsonl                                   # registo de eventos da experiência
 ├── trabalho/<id do nível>/ex03_nome_da_funcao.py   # o teu código, um ficheiro por exercício
 └── entregas/<id do nível>.md                       # entregas dos bosses de mundo
 ```
 
-O jogo nunca apaga nem substitui estes ficheiros. Se faltar o ficheiro de um exercício de código, cria-o de novo com o código inicial.
+O jogo nunca apaga nem substitui estes ficheiros (ao registo de eventos só acrescenta linhas). Se faltar o ficheiro de um exercício de código, cria-o de novo com o código inicial.
 
 Um ficheiro de progresso feito com a disposição anterior do Mundo 1 (10 níveis) não serve para os 15 níveis atuais. O jogo põe-no de lado, com outro nome na mesma pasta e sem o apagar, avisa no mapa e começa um progresso novo.
+
+## A experiência
+
+O jogo está a testar um formato novo, inspirado nos jogos de simulação de hacking, do lado de quem defende: o ecrã é a consola de um analista de um SOC e tu és o estagiário novo de uma pequena empresa de segurança. Cada lição é um pedido (ticket) e o boss de zona é uma auditoria. A teoria chega em pedaços curtos, logo a seguir à decisão que explica, com diagramas gerados pelo jogo.
+
+- Formato novo: os níveis 1 e 2 e o boss de zona do nível 5.
+- Formato de sempre, para comparar: o nível 3 (e todos os outros).
+- As regras não mudam: 70% à primeira para passar, as mesmas estrelas, o mesmo XP e o mesmo loot. Não há temporizadores, vidas nem recompensas aleatórias.
+
+Depois de jogares estes níveis, o resumo do registo (mais abaixo) e as tuas respostas ajudam a decidir se o Mundo 2 é escrito neste formato.
+
+### Teclas do formato novo
+
+| Tecla | O que faz |
+| --- | --- |
+| `1` a `4` | Responder logo, com um só toque, ao palpite de abertura e às perguntas de escolha (o número é o da opção no ecrã) |
+| `v`, `f` | Verdadeiro ou falso (também `1` e `2`) |
+| Enter | Continuar depois do feedback; responder nas perguntas escritas, de ordenar e de terminal simulado; no resultado de um nível passado, abrir o nível seguinte (noutro caso, voltar ao mapa) |
+| `F1` ou `Ctrl+R` | Abrir a referência do nível (os cartões, o cartão de consulta e as ligações); fecha com Esc, `F1` ou `Ctrl+R` e volta tudo como estava |
+| `F2`, `F4`, `F5`, `F8` | Como no formato de sempre, nos exercícios de código e nas missões |
+| Esc | Sair para o mapa |
+
+- O nível abre com uma situação e um palpite que não conta para a nota.
+- Ao responder, a opção escolhida fica no ecrã com `✔` ou `✘`, e a certa fica assinalada. No topo vês a barra de progresso, o XP e os acertos seguidos à primeira.
+- No boss do nível 5 vês os achados, o número de erros que ainda podes dar e a flag tapada, que só aparece no fim se passares. O exercício de código é o golpe final.
+- Abrir a referência não conta como falha.
+
+### Perguntas no fim de cada nível
+
+Em todos os níveis com nota (formato novo e de sempre), depois de o resultado ficar gravado, o jogo faz três perguntas: "Queria continuar?", "Esforço?" e "Aprendi algo?". Respondes com `1` a `5` (1 = nada, 5 = muito). Enter salta a pergunta sem responder, e Esc volta ao mapa. As respostas não mudam o progresso.
+
+### Opções da linha de comandos
+
+- `--teste-glifos`: abre um ecrã de teste com os caracteres (blocos, meios-blocos, molduras) e as 5 cores da paleta, para confirmares que o teu terminal (por exemplo o Windows Terminal) os mostra bem: linhas alinhadas, blocos sem falhas e 5 cores diferentes. Sai com `q` ou Esc. Não lê o conteúdo nem o progresso.
+- `--sem-animacao`: arranca o jogo sem os pequenos efeitos de realce (no máximo 0,3 segundos) que acompanham as respostas. O texto e o feedback aparecem exatamente da mesma forma.
+
+```bash
+.venv/bin/python -m cyberjogo --teste-glifos
+.venv/bin/python -m cyberjogo --sem-animacao
+```
+
+### Registo de eventos
+
+Para medir a experiência, o jogo escreve um registo local no ficheiro `eventos.jsonl`, ao lado do ficheiro de progresso (por omissão `~/.cyberjogo/eventos.jsonl`; com `--estado`, na pasta desse ficheiro). Cada linha é um evento em JSON, e o jogo só acrescenta linhas.
+
+- Guarda: o instante de cada evento; o arranque do jogo; a entrada e a saída de cada nível (id do nível, formato, se foi retomado); cada ecrã mostrado (cartão, palpite, pergunta, feedback, perguntas finais, resultado, referência) e a sua posição; cada decisão (posição e tipo do exercício, certo ou errado, saltado, e no palpite o número da opção); o resultado (passou, percentagem, acertos à primeira, total); e as respostas de 1 a 5 às três perguntas.
+- Não guarda: respostas escritas, texto colado, comandos, código, caminhos de ficheiros nem nomes. O jogo recusa gravar qualquer texto livre.
+- Nada sai da máquina: o ficheiro fica no teu computador e o jogo não tem ligação à internet. O jogo nunca o lê para decidir nada.
+- Para o apagar, basta apagar o ficheiro (o jogo começa um novo no arranque seguinte):
+
+  ```bash
+  rm ~/.cyberjogo/eventos.jsonl
+  ```
+
+O boss de mundo não escreve eventos, e um F5 que não passa, uma pista ou o editor aberto não contam como decisões.
+
+### Resumo do registo
+
+```bash
+.venv/bin/python -m cyberjogo --resumo-registo
+```
+
+Mostra uma tabela com uma linha por nível jogado e termina, sem abrir o jogo e sem criar nem alterar nenhum ficheiro. Usa o mesmo `--estado` do jogo, se o tiveres mudado. As colunas:
+
+| Coluna | O que é |
+| --- | --- |
+| Nível | id e título do nível |
+| Formato | `case` (formato novo) ou `classic` (formato de sempre) |
+| Tentativas | quantas vezes o nível foi aberto |
+| 1.ª decisão (s) | segundos desde a abertura até à primeira decisão, na primeira vez que o nível foi aberto do início |
+| Decisões/min | decisões por minuto de jogo |
+| Tempo (s) | tempo de jogo, somado em todas as tentativas, até ao resultado ou à saída; cada pausa conta no máximo 5 minutos |
+| Seguinte em 30 s | `sim` se, depois de passares, abriste outro nível até 30 segundos depois do resultado, sem fechar o jogo; `não` se não o fizeste |
+| Continuar, Esforço, Aprendi | a última resposta a cada uma das três perguntas |
+
+Um `-` quer dizer que não há valor (por exemplo, o nível ainda não foi passado ou a pergunta não foi respondida). Para a comparação, olha sobretudo para os níveis 1, 2 e 5 contra o nível 3: menos segundos até à primeira decisão, mais decisões por minuto, mais `sim` e respostas mais altas em "Queria continuar?" são sinais a favor do formato novo.
 
 ## Testes
 
@@ -147,7 +265,7 @@ Um ficheiro de progresso feito com a disposição anterior do Mundo 1 (10 nívei
 .venv/bin/python -m unittest
 ```
 
-A suite completa (cerca de 1800 testes) demora perto de 10 minutos, quase tudo nos testes da interface. Para correr só uma parte, por exemplo: `.venv/bin/python -m unittest tests.test_weekly`.
+A suite completa (cerca de 2400 testes) demora perto de 10 minutos, quase tudo nos testes da interface. Para correr só uma parte, por exemplo: `.venv/bin/python -m unittest tests.test_weekly`.
 
 ## Conteúdo
 
@@ -157,7 +275,9 @@ Cada nível é um ficheiro TOML em `conteudo/`. Acrescentar um nível não obrig
 .venv/bin/python -m cyberjogo --validar
 ```
 
-Tipos de exercício: `choice` (escolha múltipla), `truefalse`, `short` (resposta escrita), `order` (ordenar), `code` (função em Python corrigida por testes) e `mission` (tarefa no teu próprio computador, validada pelo texto colado ou por confirmação).
+Tipos de exercício: `choice` (escolha múltipla), `truefalse`, `short` (resposta escrita), `order` (ordenar), `code` (função em Python corrigida por testes), `mission` (tarefa no teu próprio computador, validada pelo texto colado ou por confirmação) e `shell` (terminal simulado: comandos e saídas escritos no nível, e respondes com um comando ou com o que leste na saída; só nos níveis do formato novo).
+
+Um nível declara o formato com `format = "classic"` (o de sempre, e o valor por omissão) ou `format = "case"` (o formato novo da experiência, com pedido, gancho, palpite de abertura, diagramas e evidência). Os níveis 1, 2 e 5 do Mundo 1 servem de exemplo do formato novo.
 
 ```toml
 [[exercises]]
@@ -192,6 +312,8 @@ cyberjogo/
 ├── cli.py          # argumentos e arranque
 ├── model.py        # nível, cartão, exercício, boss
 ├── content.py      # carrega e valida os TOML
+├── art.py          # diagramas, barras e emblemas gerados por código
+├── events.py       # registo de eventos e o seu resumo
 ├── grading.py      # correção e estrelas (funções puras)
 ├── runner.py       # corre o código do jogador num processo separado
 ├── workspace.py    # caminhos dos ficheiros do jogador
@@ -201,11 +323,14 @@ cyberjogo/
 ├── progress.py     # desbloqueio, sessão a meio, guardar e ler
 └── ui/
     ├── app.py        # aplicação, mapa, inventário e objetivo semanal
-    ├── lesson.py     # lições e bosses de zona
+    ├── theme.py      # paleta de cores com significado
+    ├── lesson.py     # lições e bosses de zona no formato de sempre
+    ├── case.py       # níveis no formato novo e ecrã de referência
+    ├── glyphs.py     # ecrã de teste de caracteres e cores
     └── worldboss.py  # bosses de mundo
 conteudo/
 └── mundo-01/       # um TOML por nível, e solucoes/ (usadas só pelos testes)
-docs/               # requisitos e especificação da fase 2
+docs/               # requisitos, especificação da fase 2 e direção de design
 tests/
 ```
 
@@ -217,3 +342,4 @@ tests/
 - Aviso dos 90 minutos.
 - Loja.
 - Mundos 2 a 10.
+- Decidir, com o resultado da experiência, se o formato novo passa aos outros níveis.

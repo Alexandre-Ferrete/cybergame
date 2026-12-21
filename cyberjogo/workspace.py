@@ -21,6 +21,11 @@ def code_file(state_path: Path, level: Level, index: int) -> Path:
     return tool_dir(state_path, level) / f"ex{index + 1:02d}_{function}.py"
 
 
+def events_file(state_path: Path) -> Path:
+    """Registo de eventos, ao lado do ficheiro de estado (V7.6)."""
+    return state_path.parent / "eventos.jsonl"
+
+
 def delivery_file(state_path: Path, level: Level) -> Path:
     """Ficheiro onde o jogador escreve a resposta a um boss de mundo."""
     return state_path.parent / "entregas" / f"{level.id}.md"

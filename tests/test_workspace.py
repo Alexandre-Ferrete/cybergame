@@ -1,4 +1,4 @@
-"""Testes de cyberjogo.workspace (especificação da fase 2, secção 5)."""
+"""Testes de cyberjogo.workspace (especificação da fase 2, secção 5, e V7.6)."""
 
 import importlib
 import tempfile
@@ -153,6 +153,22 @@ class TestDeliveryFile(WorkspaceCase):
     def test_returns_a_path_and_creates_nothing(self):
         level = level_with([], level_id="m01-n010", kind="world_boss", number=10)
         path = self.workspace.delivery_file(self.state_path, level)
+        self.assertIsInstance(path, Path)
+        self.assertFalse(self.base.exists())
+
+
+class TestEventsFileV7(WorkspaceCase):
+    def test_v7_exact_path(self):
+        self.assertEqual(
+            self.workspace.events_file(self.state_path), self.base / "eventos.jsonl"
+        )
+
+    def test_v7_is_next_to_any_state_file(self):
+        other = Path(self.dir.name) / "outra" / "pasta" / "meu-estado.json"
+        self.assertEqual(self.workspace.events_file(other), other.parent / "eventos.jsonl")
+
+    def test_v7_returns_a_path_and_creates_nothing(self):
+        path = self.workspace.events_file(self.state_path)
         self.assertIsInstance(path, Path)
         self.assertFalse(self.base.exists())
 

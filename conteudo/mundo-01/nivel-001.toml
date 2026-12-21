@@ -4,6 +4,10 @@ number = 1
 title = "O que há dentro de um computador"
 kind = "lesson"
 roadmap = "Computer Hardware Components"
+format = "case"
+ticket = 1
+minutes = 8
+hook = "Primeiro dia de estágio. A polícia apreendeu o portátil de um suspeito, que está ligado e desbloqueado em cima da mesa. O agente no local telefona-te a pedir conselho."
 reference = """
 CPU: executa as instruções. RAM: memória de trabalho, volátil (perde-se ao desligar).
 Armazenamento (SSD, disco): persistente. Cifra-se o disco para proteger os ficheiros.
@@ -61,51 +65,101 @@ Tudo o resto assenta no hardware. Quem tem acesso físico a uma máquina tem mui
 Um exemplo clássico são as portas USB. Um dispositivo com aspeto de pen pode apresentar-se ao computador como um teclado e "escrever" comandos sozinho, em segundos. Por isso não se liga a um computador uma pen de origem desconhecida.
 """
 
+[guess]
+prompt = "O agente pergunta: desligo-o já, para o levar para o laboratório?"
+options = ["Sim, desliga já", "Não, primeiro copia-se a memória"]
+consequences = [
+  "Ao desligar, perde-se o que estava em memória: palavras-passe em uso, chaves e programas a correr.",
+  "Bom instinto: o que está em memória só existe enquanto o computador tem energia.",
+]
+teach = "A RAM é a memória de trabalho e é volátil: perde o conteúdo pouco depois de ficar sem energia. O disco é persistente: os ficheiros continuam lá."
+[guess.diagram]
+kind = "boxes"
+labels = ["RAM", "Disco"]
+notes = ["volátil", "persistente"]
+arrows = false
+
 [[exercises]]
 type = "choice"
-prompt = "Que componente perde o seu conteúdo quando o computador se desliga?"
+prompt = "O agente quer confirmar antes de mexer. Que componente do portátil perde o conteúdo quando fica sem energia?"
 options = ["SSD", "RAM", "Motherboard", "Placa de rede"]
 answer = 1
-explanation = "A RAM é volátil. O SSD guarda os dados de forma persistente."
-
-[[exercises]]
-type = "truefalse"
-prompt = "O firmware (BIOS/UEFI) só começa a correr depois de o sistema operativo arrancar."
-answer = false
-explanation = "É ao contrário: o firmware é o primeiro código a correr, e é ele que inicia o arranque do sistema operativo."
-
-[[exercises]]
-type = "short"
-prompt = "Como se chama o identificador de 48 bits de uma placa de rede? (duas palavras, em inglês)"
-answers = ["MAC address", "endereço MAC", "MAC"]
-explanation = "MAC address. É atribuído pelo fabricante, mas pode ser alterado por software (MAC spoofing)."
+explanation = "A RAM é volátil. O SSD guarda os dados de forma persistente. A CPU executa as instruções; a RAM guarda o que ela está a usar."
+teach = "Por isso, numa investigação, copia-se a memória antes de desligar: chaves e palavras-passe em uso podem estar só lá."
 
 [[exercises]]
 type = "choice"
-prompt = "Um investigador encontra ligado o computador de um suspeito. Porque é que copia a memória antes de o desligar?"
+prompt = "Outro cliente liga: um portátil da empresa foi roubado quando estava desligado. O que impede o ladrão de ler os ficheiros?"
 options = [
-  "Porque desligar apaga os ficheiros do disco",
-  "Porque o conteúdo da RAM se perde ao desligar",
-  "Porque o firmware se reinicia",
-  "Porque o MAC address muda a cada arranque",
+  "A palavra-passe de início de sessão",
+  "O disco estar cifrado",
+  "A RAM ser volátil",
+  "O firmware UEFI",
 ]
 answer = 1
-explanation = "A RAM pode conter chaves, palavras-passe e programas em execução, e tudo isso desaparece sem energia."
+explanation = "Sem cifra, basta tirar o disco e lê-lo noutro computador: a palavra-passe de início de sessão não protege os dados gravados."
+teach = "O que está no disco pode ser lido por quem o levar. Por isso cifra-se o disco."
 
 [[exercises]]
 type = "order"
-prompt = "Põe por ordem os passos do arranque de um computador."
+prompt = "Um cliente pergunta porque deve instalar uma atualização de firmware. Para lhe explicares, põe por ordem os passos do arranque de um computador."
 items = [
   "Carregas no botão de ligar",
   "O firmware (UEFI) arranca e testa o hardware",
   "O bootloader carrega o sistema operativo",
   "Aparece o ecrã de início de sessão",
 ]
-explanation = "O firmware corre primeiro, e só depois o sistema operativo."
+explanation = "O firmware corre primeiro e testa o hardware. Só depois o bootloader carrega o sistema operativo."
+teach = "Quem controla o firmware controla tudo o que arranca depois dele. Por isso as atualizações de firmware também contam."
+[exercises.diagram]
+kind = "chain"
+labels = ["Botão de ligar", "Firmware (UEFI)", "Bootloader", "Sistema operativo"]
+
+[[exercises]]
+type = "truefalse"
+prompt = "O firmware (BIOS ou UEFI) só começa a correr depois de o sistema operativo arrancar."
+answer = false
+explanation = "É ao contrário: o firmware é o primeiro código a correr, e é ele que inicia o arranque do sistema operativo."
+teach = "Fica guardado num chip da motherboard, a placa que liga todos os componentes entre si."
+
+[[exercises]]
+type = "mission"
+prompt = """
+Agora no teu próprio computador. Abre um terminal e corre ip link (Linux), ipconfig /all (Windows) ou ifconfig (macOS). No WSL2, corre ipconfig.exe /all: o eth0 que o ip link mostra é uma placa virtual.
+
+Procura uma placa de rede real (não a loopback) e cola aqui a linha com o MAC address dela. O texto colado é verificado aqui, no teu computador, e não é guardado.
+"""
+target = "O teu próprio computador"
+patterns = ['(?:\bether|physical address|endere[cç]o f[ií]sico)[\s.:]*(?!(?:00[:-]){5}00)(?!(?:ff[:-]){5}ff)[0-9a-f]{2}(?P<sep>[:-])[0-9a-f]{2}(?:(?P=sep)[0-9a-f]{2}){4}(?![0-9a-f:-])']
+hints = [
+  "No Linux, a linha certa começa por link/ether; no Windows, por Physical Address ou Endereço Físico; no macOS, por ether.",
+  "Um MAC address tem seis pares de caracteres hexadecimais, separados por dois pontos ou por hífenes.",
+]
+explanation = "Esse é o MAC address da tua placa de rede: identifica-a na rede local."
+teach = "Pode ser alterado por software, técnica a que se chama MAC spoofing. Por isso o MAC address, sozinho, não prova a identidade de uma máquina."
+
+[[exercises]]
+type = "short"
+prompt = "Para o relatório do portátil, o agente pergunta como se chama o identificador de 48 bits da placa de rede, aquele que o router regista quando o portátil se liga. (duas palavras, em inglês)"
+answers = ["MAC address", "MAC-address", "endereço MAC", "MAC", "endereço físico", "physical address", "hardware address"]
+explanation = "MAC address, também chamado endereço físico. É atribuído pelo fabricante, um por cada placa de rede (NIC)."
 
 [[exercises]]
 type = "choice"
-prompt = "Encontras uma pen USB no parque de estacionamento do trabalho. Qual é o maior risco de a ligares ao teu computador?"
+prompt = "No registo do router de um cliente aparece um MAC address que ninguém conhece, de um telemóvel ligado ao WiFi. O que concluis?"
+options = [
+  "É um ataque: bloqueia-se já esse dispositivo",
+  "Não chega para concluir nada: os telemóveis usam por omissão um MAC address aleatório em cada rede",
+  "É impossível: o MAC address de uma placa nunca muda",
+  "O router está avariado",
+]
+answer = 1
+explanation = "Os telemóveis atuais usam por omissão um MAC address aleatório para cada rede WiFi, para dificultar o seguimento. Um MAC address desconhecido não é, só por si, sinal de ataque."
+teach = "Também não prova inocência: com MAC spoofing, um intruso pode copiar o de outro equipamento."
+
+[[exercises]]
+type = "choice"
+prompt = "Ao sair do cliente, encontras uma pen USB no parque de estacionamento. Qual é o maior risco de a ligares ao teu computador?"
 options = [
   "Pode gastar a bateria do portátil",
   "Pode apresentar-se como um teclado e executar comandos",
@@ -113,4 +167,5 @@ options = [
   "Pode apagar a RAM",
 ]
 answer = 1
-explanation = "Um dispositivo USB malicioso pode fazer-se passar por um teclado ou trazer malware. Entrega-se à equipa de segurança, sem a ligar."
+explanation = "Um dispositivo com aspeto de pen pode apresentar-se como um teclado e escrever comandos sozinho, em segundos, ou trazer malware."
+teach = "Não a ligues: entrega-a ao responsável de segurança. Quem tem acesso físico a uma máquina tem muitas formas de a comprometer."

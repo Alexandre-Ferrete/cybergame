@@ -50,6 +50,7 @@ LONG_PROMPT_LINES = 40                       # mais linhas do que cabem num term
 # Linha de 84 colunas de um `ip addr` real (v5: mais larga do que a caixa `#paste` a 80x24).
 WIDE_PASTE_LINE = "    inet 192.168.1.23/24 brd 192.168.1.255 scope global dynamic noprefixroute wlp2s0"
 THREE_LINE_PROMPT = "Corre o comando hostname.\nCopia a linha do resultado.\nCola-a na caixa de baixo."
+WRONG_SHELL_ANSWER = "zz-resposta-errada-zz"   # não é nenhuma resposta nem cumpre nenhum padrão sintético
 
 
 # --- ambiente e aplicação ---------------------------------------------------
@@ -63,13 +64,20 @@ def remove_editor_variables(test) -> None:
         os.environ.pop(name, None)
 
 
-def make_app(levels, state, path, now: datetime = FIXED_NOW, warning=None, seed: int = SEED):
-    """Aplicação com relógio fixo e um rng com semente (secção 9.1: os testes substituem-nos)."""
+def make_app(levels, state, path, now: datetime = FIXED_NOW, warning=None, seed: int = SEED,
+             animations: bool = False, survey: bool = False):
+    """Aplicação com relógio fixo e um rng com semente (secção 9.1: os testes substituem-nos).
+
+    V7.16: as ajudas constroem a aplicação sem animações e sem as perguntas finais,
+    salvo nos testes que tratam disso; o registo de eventos fica sempre ligado.
+    """
     from cyberjogo.ui.app import GameApp
 
     app = GameApp(levels, state, path, warning)
     app.clock = lambda: now
     app.rng = random.Random(seed)
+    app.animations = animations
+    app.survey_enabled = survey
     return app
 
 
@@ -186,7 +194,38 @@ async def open_level(pilot, app, level_id: str) -> None:
     await settle(pilot)
 
 
+def is_case_screen(screen) -> bool:
+    """O ecrã é um `CaseScreen` (V7.11); False enquanto `ui/case.py` não existir."""
+    try:
+        from cyberjogo.ui.case import CaseScreen
+    except ImportError:
+        return False
+    return isinstance(screen, CaseScreen)
+
+
+async def answer_guess(pilot, screen, option: int = 0) -> None:
+    """Escolhe a opção do palpite de abertura (base 0) com a tecla do seu número (V7.11)."""
+    assert screen.phase == "guess", screen.phase
+    await pilot.press(str(option + 1))
+    arrived = await wait_until(pilot, lambda: screen.phase == "feedback", seconds=5.0)
+    assert arrived, f"o palpite de {screen.level.id} não passou ao feedback: fase {screen.phase}"
+
+
+async def pass_guess(pilot, screen, option: int = 0) -> None:
+    """Responde ao palpite e passa à primeira pergunta com enter."""
+    await answer_guess(pilot, screen, option)
+    await pilot.press("enter")
+    arrived = await wait_until(pilot, lambda: screen.phase != "feedback", seconds=5.0)
+    assert arrived, f"o enter depois do palpite não avançou: fase {screen.phase}"
+
+
 async def skip_cards(pilot, screen) -> None:
+    """Chega à primeira pergunta: salta os cartões (formato antigo) ou responde ao palpite (V7.11)."""
+    if is_case_screen(screen):
+        if screen.phase == "guess":
+            await pass_guess(pilot, screen)
+        assert screen.phase != "guess", "o palpite não acabou"
+        return
     for _ in range(len(screen.level.cards) + 1):
         if screen.phase != "card":
             break
@@ -315,6 +354,11 @@ def option_position(screen, correctly: bool = True) -> int:
     return right if correctly else (right + 1) % len(shown)
 
 
+async def press_option(pilot, screen, position: int) -> None:
+    """Num `CaseScreen`, responde com a tecla do número da posição (base 0 aqui, base 1 na tecla)."""
+    await pilot.press(str(position + 1))
+
+
 async def choose_option(pilot, screen, position: int) -> None:
     """Realça a opção da posição dada e confirma com enter.
 
@@ -330,13 +374,24 @@ async def answer_current(pilot, screen, correctly: bool = True, solution=synthet
     """Responde ao exercício em curso; deixa o ecrã na fase de feedback.
 
     Nos tipos `code` e `mission` não existe resposta errada que conte como
-    falha: para falhar, o exercício é saltado com f8.
+    falha: para falhar, o exercício é saltado com f8. A solução destes dois tipos é
+    procurada pela posição do exercício no nível (`screen.queue[0]`), nunca por um
+    número fixo. Um `shell` responde-se com `answers[0]`, seja `expect` igual a
+    `"answer"` ou a `"command"` (V7.11: corrige-se sempre com `grading.grade`).
     """
+    case = is_case_screen(screen)
+    if case and screen.phase == "guess":
+        await pass_guess(pilot, screen)
     assert screen.phase == "question", screen.phase
     index = screen.queue[0]
     exercise = screen.level.exercises[index]
-    if exercise.type in ("choice", "truefalse"):
+    if exercise.type in ("choice", "truefalse") and case:
+        await press_option(pilot, screen, option_position(screen, correctly))
+    elif exercise.type in ("choice", "truefalse"):
         await choose_option(pilot, screen, option_position(screen, correctly))
+    elif exercise.type == "shell":
+        screen.query_one("#answer", Input).value = exercise.answers[0] if correctly else WRONG_SHELL_ANSWER
+        await pilot.press("enter")
     elif exercise.type == "short":
         screen.query_one("#answer", Input).value = exercise.answers[0] if correctly else "resposta errada"
         await pilot.press("enter")
@@ -361,10 +416,14 @@ async def answer_current(pilot, screen, correctly: bool = True, solution=synthet
 
 
 async def play(pilot, screen, wrong_first: int = 0, solution=synthetic_solution) -> None:
-    """Joga o nível até ao resultado, errando (ou saltando) as primeiras respostas."""
+    """Joga o nível até ao resultado, errando (ou saltando) as primeiras respostas.
+
+    Serve aos dois formatos: num `CaseScreen` responde primeiro ao palpite (V7.11).
+    Para no resultado ou, com as perguntas finais ligadas, na fase `survey` (V7.10).
+    """
     await skip_cards(pilot, screen)
     mistakes_left = wrong_first
-    while screen.phase != "done":
+    while screen.phase not in ("done", "survey"):
         await answer_current(pilot, screen, correctly=mistakes_left == 0, solution=solution)
         mistakes_left = max(0, mistakes_left - 1)
         await pilot.press("enter")
@@ -499,6 +558,191 @@ def synthetic_world() -> list:
     return levels
 
 
+# --- níveis sintéticos no formato `case` (V7.2, V7.3, V7.11, V7.12) ---------------------
+
+CASE_HOOK = ("GANCHO-DO-PEDIDO: um cliente liga cedo e diz que o portátil da receção "
+             "ficou ligado toda a noite, desbloqueado, com uma janela aberta que ninguém reconhece.")
+CASE_TEASER = "TEASER-DO-PEDIDO-SEGUINTE: alguém deixou uma caixa estranha ligada ao cabo de rede."
+GUESS_PROMPT = "PALPITE-PERGUNTA: desligas já o portátil?"
+GUESS_OPTIONS = ("PALPITE-OPCAO-A", "PALPITE-OPCAO-B", "PALPITE-OPCAO-C")
+GUESS_CONSEQUENCES = ("CONSEQUENCIA-A perdes a memória.", "CONSEQUENCIA-B guardas a memória.",
+                      "CONSEQUENCIA-C esperas sem decidir.")
+GUESS_TEACH = "ENSINO-DO-PALPITE: a RAM é volátil e o disco é persistente."
+CASE_CHOICE_OPTIONS = ("ESCOLHA-PRIMEIRA", "ESCOLHA-SEGUNDA", "ESCOLHA-TERCEIRA")
+EVIDENCE_TEXT = "EVIDENCIA-LINHA-1 router: novo dispositivo\nEVIDENCIA-LINHA-2 mac 08:00:27:4e:66:a1"
+SHELL_HOST = "estagiario@soc:~$"
+SHELL_INPUT = "nmcli -f SSID,SECURITY device wifi list"
+SHELL_OUTPUT = "SSID        SECURITY\nEscritorio  WPA2\nCafeLivre   --"
+SHELL_ANSWER = "CafeLivre"
+SHELL_RESULT = "RESULTADO-DO-SHELL: rede aberta encontrada"
+CASE_SHORT_ANSWER = "RESPOSTA-DO-CASO"
+EMBLEM = ("#..##..#", ".######.", "##.##.##", "########")
+CASE_FLAG = "FLAG{sintetica_5}"
+CASE_TOOL = "FERRAMENTA-DO-CASO"
+CARD_TITLE = "TITULO-DO-CARTAO-DE-REFERENCIA"
+CARD_TEXT = "TEXTO-DO-CARTAO-DE-REFERENCIA"
+
+
+def boxes_diagram():
+    from cyberjogo.model import Diagram
+
+    return Diagram("boxes", ("RAM", "Disco"), notes=("volátil", "persistente"), arrows=False)
+
+
+def chain_diagram(labels=("PASSO-UM", "PASSO-DOIS", "PASSO-TRES")):
+    from cyberjogo.model import Diagram
+
+    return Diagram("chain", tuple(labels))
+
+
+def bars_diagram():
+    from cyberjogo.model import Diagram
+
+    return Diagram("bars", ("NFC", "Bluetooth", "WiFi"), values=(1, 10, 50), caption="LEGENDA-DAS-BARRAS")
+
+
+def case_guess(diagram=True):
+    from cyberjogo.model import Guess
+
+    return Guess(GUESS_PROMPT, GUESS_OPTIONS, GUESS_CONSEQUENCES, GUESS_TEACH,
+                 diagram=boxes_diagram() if diagram else None)
+
+
+def case_choice(number: int = 1, answer: int = 1, evidence: str = EVIDENCE_TEXT, diagram=True) -> Exercise:
+    from dataclasses import replace
+
+    base = Exercise("choice", f"ENUNCIADO-ESCOLHA-{number}: qual é a certa?", f"EXPLICACAO-ESCOLHA-{number}",
+                    options=CASE_CHOICE_OPTIONS, answer=answer)
+    return replace(base, teach=f"ENSINO-ESCOLHA-{number}", evidence=evidence,
+                   diagram=chain_diagram() if diagram else None)
+
+
+def case_truefalse(number: int = 1, answer: bool = True) -> Exercise:
+    from dataclasses import replace
+
+    base = Exercise("truefalse", f"ENUNCIADO-VF-{number}", f"EXPLICACAO-VF-{number}", answer=answer)
+    return replace(base, teach=f"ENSINO-VF-{number}")
+
+
+def case_short() -> Exercise:
+    from dataclasses import replace
+
+    base = Exercise("short", "ENUNCIADO-CURTA: escreve a resposta.", "EXPLICACAO-CURTA",
+                    answers=(CASE_SHORT_ANSWER,))
+    return replace(base, teach="ENSINO-CURTA", diagram=bars_diagram())
+
+
+def case_order(items=("PASSO-UM", "PASSO-DOIS", "PASSO-TRES")) -> Exercise:
+    from dataclasses import replace
+
+    base = Exercise("order", "ENUNCIADO-ORDEM: põe por ordem.", "EXPLICACAO-ORDEM", items=tuple(items))
+    return replace(base, teach="ENSINO-ORDEM", diagram=chain_diagram(items))
+
+
+def case_shell(expect: str = "answer", answers=(SHELL_ANSWER,), patterns=(), result: str = SHELL_RESULT,
+               host: str = SHELL_HOST, commands=None) -> Exercise:
+    from cyberjogo.model import Command
+
+    commands = commands if commands is not None else (Command(SHELL_INPUT, SHELL_OUTPUT),)
+    return Exercise("shell", "ENUNCIADO-SHELL: que rede não tem cifra?", "EXPLICACAO-SHELL",
+                    answers=tuple(answers), patterns=tuple(patterns), teach="ENSINO-SHELL",
+                    host=host, commands=tuple(commands), expect=expect, result=result)
+
+
+def case_code(timeout: float = 5.0) -> Exercise:
+    from dataclasses import replace
+
+    return replace(code(timeout), teach="ENSINO-CODIGO")
+
+
+def case_mission() -> Exercise:
+    from dataclasses import replace
+
+    return replace(mission_patterns(), teach="ENSINO-MISSAO")
+
+
+def case_lesson(number: int = 1, exercises=None, ticket=None, teaser: str = "", minutes: int = 8,
+                cards=None, reference=None, links=None, guess=None, world: int = 1) -> Level:
+    """Lição sintética no formato `case` (V7.3), com palpite, gancho e cartões de referência."""
+    exercises = tuple(exercises) if exercises is not None else (case_truefalse(1), case_truefalse(2, False))
+    return Level(
+        f"s{world:02d}-n{number:03d}", world, number, f"Pedido sintético {number}", "lesson", "tópico",
+        cards=tuple(cards) if cards is not None else (Card(CARD_TITLE, CARD_TEXT),),
+        exercises=exercises,
+        links=tuple(links) if links is not None else (Link(LINK_LABEL, LINK_URL),),
+        reference=reference if reference is not None else f"CONSULTA-{number}",
+        format="case", ticket=ticket if ticket is not None else number, hook=CASE_HOOK,
+        minutes=minutes, teaser=teaser, guess=guess if guess is not None else case_guess(),
+    )
+
+
+def case_boss_exercises(size: int = 10) -> tuple:
+    """`size` perguntas verdadeiro/falso e, no fim, o exercício `code` (V7.3: o último)."""
+    return tuple(case_truefalse(n, n % 2 == 1) for n in range(1, size + 1)) + (case_code(),)
+
+
+def case_zone_boss(number: int = 5, exercises=None, ticket=None, minutes: int = 30, flag: str = CASE_FLAG,
+                   teaser: str = "") -> Level:
+    """Boss de zona sintético no formato `case` (V7.12): emblema, palpite e `code` no fim."""
+    from cyberjogo.model import Boss
+
+    return Level(
+        f"s01-n{number:03d}", 1, number, f"Auditoria sintética {number}", "zone_boss", "tópico",
+        exercises=tuple(exercises) if exercises is not None else case_boss_exercises(),
+        boss=Boss(tool=CASE_TOOL, flag=flag, emblem=EMBLEM),
+        format="case", ticket=ticket if ticket is not None else number, hook=CASE_HOOK,
+        minutes=minutes, teaser=teaser, guess=case_guess(diagram=False),
+    )
+
+
+def case_world() -> list:
+    """Mundo sintético com os dois formatos: lição 1 e boss 5 `case`, o resto `classic`.
+
+    O nível 2 (`classic`) tem duração estimada de 7 minutos; os outros `classic` não têm.
+    """
+    from dataclasses import replace
+
+    levels = synthetic_world()
+    levels[0] = case_lesson(1, teaser=CASE_TEASER)
+    levels[1] = replace(levels[1], minutes=7)
+    levels[4] = case_zone_boss(5)
+    return levels
+
+
+# --- respostas num CaseScreen (V7.11) ---------------------------------------------------
+
+def choices_text(screen) -> str:
+    return widget_text(screen, "#choices")
+
+
+def choice_line(screen, text: str) -> str:
+    """A linha de `#choices` do ecrã que contém o texto da opção."""
+    return choice_line_from(choices_text(screen), text)
+
+
+def choice_line_from(choices: str, text: str) -> str:
+    """A única linha do texto de `#choices` que contém o texto da opção."""
+    lines = [line for line in choices.splitlines() if text in line]
+    assert len(lines) == 1, f"{text!r} em {len(lines)} linhas de #choices: {choices!r}"
+    return lines[0]
+
+
+def shown_option_texts(screen) -> list:
+    """Texto das opções da pergunta em curso pela ordem do ecrã (choice: `shown_options`)."""
+    exercise = current_exercise(screen)
+    if exercise.type == "truefalse":
+        return ["Verdadeiro", "Falso"]
+    return [exercise.options[index] for index in screen.shown_options]
+
+
+async def type_answer(pilot, screen, text: str) -> None:
+    """Escreve em `#answer` (short, order e shell) e responde com enter."""
+    screen.query_one("#answer", Input).value = text
+    await pilot.pause()
+    await pilot.press("enter")
+    await pilot.pause()
+
+
 def pass_lessons(state: dict, levels, now: datetime = FIXED_NOW) -> None:
     """Dá as lições indicadas como concluídas com 2 estrelas (20 XP cada)."""
     from cyberjogo import rewards
@@ -550,9 +794,10 @@ class UICase(unittest.IsolatedAsyncioTestCase):
         # O modo de depuração do asyncio torna o piloto muito mais lento e enche a saída de avisos.
         asyncio.get_running_loop().set_debug(False)
 
-    def build(self, levels, now: datetime = FIXED_NOW, warning=None, seed: int = SEED):
+    def build(self, levels, now: datetime = FIXED_NOW, warning=None, seed: int = SEED,
+              animations: bool = False, survey: bool = False):
         self.levels = levels
-        self.app = make_app(levels, self.state, self.path, now, warning, seed)
+        self.app = make_app(levels, self.state, self.path, now, warning, seed, animations, survey)
         return self.app
 
     def fresh(self, levels, seed: int = SEED):

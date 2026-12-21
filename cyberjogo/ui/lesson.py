@@ -1,6 +1,7 @@
 """Ecrã de lição e de boss de zona: cartões, exercícios e resultado."""
 
 import os
+import shlex
 import random
 import subprocess
 import threading
@@ -16,7 +17,7 @@ from textual.widgets import Footer, Header, Input, OptionList, Static, TextArea
 from textual.widgets.option_list import Option
 from textual.worker import Worker, WorkerState
 
-from .. import grading, progress, rewards, runner, weekly, workspace
+from .. import events, grading, progress, rewards, runner, weekly, workspace
 from ..model import Exercise, Level
 
 MAX_STARS = 3
@@ -42,8 +43,10 @@ def open_in_editor(app, path: Path) -> str:
     if not command:
         return (
             f"Não há editor configurado. {by_hand}\n"
+            f"Por exemplo, noutro separador do terminal: nano {shlex.quote(str(path))}\n"
+            "Depois de guardares, volta aqui e carrega em F5.\n"
             "Para o jogo abrir o editor, define uma variável de ambiente antes de o arrancar, por exemplo:\n"
-            'CYBERJOGO_EDITOR="code -w"'
+            'CYBERJOGO_EDITOR="nano" ou CYBERJOGO_EDITOR="code -w"'
         )
     launched = True
     try:
@@ -212,6 +215,9 @@ class LessonScreen(Screen):
     # -tight, posta em _fit_paste) quando o enunciado da missão não coubesse de outro modo.
     VERTICAL_BREAKPOINTS = [(0, "-short"), (30, "-tall")]
 
+    # Fases em que sair com escape abandona o nível a meio (evento level_leave, V7.6).
+    LEAVE_PHASES = ("card", "question", "feedback")
+
     AUTO_FOCUS = ""  # o foco é sempre escolhido pelo ecrã, conforme o tipo de exercício
 
     BINDINGS = [
@@ -249,6 +255,8 @@ class LessonScreen(Screen):
         self._hint = ""                                 # texto do #hint, sem a nota de texto que não cabe
         self._hint_shown = ""                           # texto que está no #hint
         self._follow = ""                               # o que manter à vista: "message", "end" ou nada
+        self.survey_index = 0                           # pergunta final mostrada (fase "survey")
+        self.survey_answers: dict[str, int] = {}        # respostas às perguntas finais, por pergunta
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -269,6 +277,11 @@ class LessonScreen(Screen):
         # As medidas do texto só estão certas depois de cada layout: é aí que o ecrã se acerta.
         self.screen_layout_refresh_signal.subscribe(self, self._settle)
         session = progress.get_session(self.app.state, self.level)
+        self.app.record_event("level_start", self.level.id, format=self.level.format, resumed=session is not None)
+        self.start(session)
+
+    def start(self, session: dict | None) -> None:
+        """Primeiro ecrã do nível: retoma a sessão a meio, ou começa pelos cartões."""
         if session is not None:
             # Retoma a tentativa interrompida: sem cartões, com a fila guardada.
             self.queue = list(session["queue"])
@@ -387,6 +400,7 @@ class LessonScreen(Screen):
             card.text.strip(),
             "Enter para continuar" + (" · ← cartão anterior" if self.card_index else ""),
         )
+        self._record_screen("card", self.card_index)
 
     def show_question(self) -> None:
         index = self.queue[0]
@@ -410,6 +424,12 @@ class LessonScreen(Screen):
             self._show_mission(exercise, where)
         else:
             self._show_written(exercise, where)
+        self._record_screen("question", index)
+
+    def _record_screen(self, name: str, index: int | None = None) -> None:
+        """Regista no registo de eventos o ecrã que acabou de ser mostrado (V7.6)."""
+        fields = {} if index is None else {"index": index}
+        self.app.record_event("screen", self.level.id, name=name, **fields)
 
     def _show_options(self, exercise: Exercise, where: str) -> None:
         self._set(where, exercise.prompt, "", "Setas para escolher · Enter para responder")
@@ -542,6 +562,12 @@ class LessonScreen(Screen):
         return True
 
     def on_key(self, event) -> None:
+        if self.phase == "survey":
+            self._survey_key(event)
+        else:
+            self._phase_key(event)
+
+    def _phase_key(self, event) -> None:
         """Enter numa pergunta de opções sem nenhuma realçada: nada é respondido, só se explica."""
         if event.key != "enter" or self.phase != "question":
             return
@@ -689,6 +715,10 @@ class LessonScreen(Screen):
         self._forget_checks()  # um salto a meio de uma execução deita fora o resultado dela
         index = self.queue.pop(0)
         exercise = self.level.exercises[index]
+        self.app.record_event(
+            "decision", self.level.id, index=index, type=exercise.type, scored=True,
+            correct=correct, skipped=skipped,
+        )
         message = Text()
         if correct:
             message.append("Certo.", style="bold green")
@@ -698,7 +728,7 @@ class LessonScreen(Screen):
             message.append("Fica como falhado e não volta a aparecer nesta tentativa.")
         else:
             self.missed.add(index)
-            self.queue.append(index)  # volta a aparecer no fim
+            self._requeue(index, exercise)
             if skipped:
                 message.append("Exercício saltado. ", style="bold yellow")
                 message.append(
@@ -713,6 +743,7 @@ class LessonScreen(Screen):
         # Nem a explicação nem a solução são mostradas a quem salta.
         if exercise.explanation and not skipped:
             message.append(f"\n{exercise.explanation.strip()}")
+        message.append_text(self._extra_feedback(exercise, skipped))
 
         self._enter_phase("feedback")
         self._hide_inputs()
@@ -724,6 +755,15 @@ class LessonScreen(Screen):
         # Se a gravação falhar, a aplicação avisa e a resposta conta em memória.
         progress.save_session(self.app.state, self.level.id, self.queue, sorted(self.missed), self.app.clock())
         self.app.save_state()
+        self._record_screen("feedback", index)
+
+    def _requeue(self, index: int, exercise: Exercise) -> None:
+        """Põe de volta na fila um exercício falhado ou saltado: no formato antigo, no fim."""
+        self.queue.append(index)
+
+    def _extra_feedback(self, exercise: Exercise, skipped: bool) -> Text:
+        """Texto a acrescentar ao feedback depois da explicação (nada no formato antigo)."""
+        return Text()
 
     # --- progressão -------------------------------------------------------
 
@@ -739,6 +779,8 @@ class LessonScreen(Screen):
                 self.show_question()
             else:
                 self.finish()
+        elif self.phase == "survey":
+            self._next_survey_question()  # enter salta a pergunta, sem registar nada
         elif self.phase == "done":
             self.dismiss()
 
@@ -748,6 +790,8 @@ class LessonScreen(Screen):
             self.show_card()
 
     def action_leave(self) -> None:
+        if self.phase in self.LEAVE_PHASES:
+            self.app.record_event("level_leave", self.level.id)
         self.dismiss()
 
     def on_unmount(self) -> None:
@@ -755,10 +799,20 @@ class LessonScreen(Screen):
         self._forget_checks()
 
     def finish(self) -> None:
+        """Fim da tentativa: regista e grava o resultado, faz as perguntas finais e mostra-o."""
+        self._record_result()
+        if self.app.survey_enabled:
+            self.survey_index = 0
+            self.survey_answers = {}
+            self.show_survey()
+        else:
+            self.show_result()
+
+    def _record_result(self) -> None:
         state = self.app.state
         is_boss = self.level.kind == "zone_boss"
         total = len(self.level.exercises)
-        score = grading.ratio(total - len(self.missed), total)
+        score = self.final_score()
         now = self.app.clock()
         if is_boss:
             self.outcome = rewards.record_zone_boss(state, self.level.id, score, score >= grading.PASS_RATIO, now)
@@ -767,16 +821,61 @@ class LessonScreen(Screen):
         self.app.sync_week()  # pausa automática quando já não há níveis por concluir
         progress.clear_session(state)
         self.app.save_state()
-
         self.code_path = None
+        self.app.record_event(
+            "level_end", self.level.id, passed=self.outcome["passed"], score=score,
+            first_try=total - len(self.missed), total=total,
+        )
+
+    def final_score(self) -> float:
+        total = len(self.level.exercises)
+        return grading.ratio(total - len(self.missed), total)
+
+    # --- perguntas finais (V7.10) -------------------------------------------
+
+    def show_survey(self) -> None:
+        _, question = events.SURVEY_QUESTIONS[self.survey_index]
+        count = len(events.SURVEY_QUESTIONS)
+        self._enter_phase("survey")
+        self._set(
+            f"Pergunta final {self.survey_index + 1}/{count}",
+            question,
+            "Responde com uma tecla de 1 a 5: 1 = nada, 5 = muito.\n"
+            "A resposta fica só neste computador e não muda nada no jogo.",
+            "1 a 5 responde · Enter salta · Esc volta ao mapa",
+        )
+        self._record_screen("survey", self.survey_index)
+
+    def _survey_key(self, event) -> None:
+        if event.key not in ("1", "2", "3", "4", "5"):
+            return
+        event.stop()
+        name, _ = events.SURVEY_QUESTIONS[self.survey_index]
+        value = int(event.key)
+        self.survey_answers[name] = value
+        self.app.record_event("survey", self.level.id, question=name, value=value)
+        self._next_survey_question()
+
+    def _next_survey_question(self) -> None:
+        self.survey_index += 1
+        if self.survey_index < len(events.SURVEY_QUESTIONS):
+            self.show_survey()
+        else:
+            self.show_result()
+
+    # --- resultado ----------------------------------------------------------
+
+    def show_result(self) -> None:
+        is_boss = self.level.kind == "zone_boss"
         self._enter_phase("done")
         self._set(
             "Resultado",
             "Fim do boss" if is_boss else "Fim da lição",
-            "\n".join(self._result_lines(score)),
+            "\n".join(self._result_lines(self.final_score())),
             "Enter para voltar ao mapa",
             hanging=True,
         )
+        self._record_screen("result")
 
     def _result_lines(self, score: float) -> list[str]:
         outcome = self.outcome

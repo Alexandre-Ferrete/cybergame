@@ -1389,7 +1389,9 @@ class TestWorldOne(UICase):
                     self.assertIsInstance(screen, LessonScreen)
                     await ui.play(pilot, screen, solution=ui.real_solution)
                     self.assertEqual(screen.missed, set(), level.id)
-                await pilot.press("enter")
+                # V7.11: no resultado de um nível `case` passado o enter abre o nível seguinte;
+                # aqui volta-se ao mapa com escape, para abrir cada nível da mesma maneira.
+                await pilot.press("escape" if ui.is_case_screen(screen) else "enter")
                 await ui.settle(pilot)
                 self.assertIsInstance(self.app.screen, MapScreen)
                 self.assertTrue(progress.is_passed(self.state, level.id), level.id)

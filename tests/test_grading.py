@@ -1,4 +1,4 @@
-"""Testes de cyberjogo.grading (especificação da fase 2, secção 3)."""
+"""Testes de cyberjogo.grading (especificação da fase 2, secção 3, e V7.4)."""
 
 import unittest
 
@@ -434,6 +434,101 @@ class TestParseOrderCompactV4(unittest.TestCase):
                 self.assertEqual(separated, ex.items)
                 self.assertEqual(compact, ex.items)
                 self.assertIs(grading.grade(ex, compact), True)
+
+
+def shell_exercise(answers=("CafeLivre",), patterns=()) -> Exercise:
+    return Exercise("shell", "?", answers=tuple(answers), patterns=tuple(patterns))
+
+
+class TestGradeShellV7(unittest.TestCase):
+    """V7.4: o tipo shell compara com answers (normalise) ou com todos os patterns."""
+
+    def test_v7_exact_answer_is_right(self):
+        self.assertIs(grading.grade(shell_exercise(), "CafeLivre"), True)
+
+    def test_v7_different_answer_is_wrong(self):
+        self.assertIs(grading.grade(shell_exercise(), "Escritorio"), False)
+
+    def test_v7_answer_is_normalised_like_short(self):
+        ex = shell_exercise(answers=("Endereço físico",))
+        for text in ("endereco fisico", "  ENDEREÇO   físico. ", "Endereço Físico!"):
+            with self.subTest(text=text):
+                self.assertIs(grading.grade(ex, text), True)
+
+    def test_v7_accepted_answer_written_with_final_punctuation_matches(self):
+        ex = shell_exercise(answers=("ip link.",))
+        self.assertIs(grading.grade(ex, "IP LINK"), True)
+
+    def test_v7_any_listed_answer_is_right(self):
+        ex = shell_exercise(answers=("ip link", "ip link show", "ip a"))
+        self.assertIs(grading.grade(ex, "ip link show"), True)
+        self.assertIs(grading.grade(ex, "ip a"), True)
+        self.assertIs(grading.grade(ex, "ip route"), False)
+
+    def test_v7_answer_must_match_whole_not_a_part(self):
+        ex = shell_exercise(answers=("ip link",))
+        self.assertIs(grading.grade(ex, "ip link set eth0 down"), False)
+        self.assertIs(grading.grade(ex, "ip"), False)
+
+    def test_v7_all_patterns_found_is_right_even_if_no_answer_matches(self):
+        ex = shell_exercise(answers=("ip link",), patterns=(r"\bip\b", r"\blink\b"))
+        self.assertIs(grading.grade(ex, "sudo ip -c link"), True)
+
+    def test_v7_one_pattern_missing_is_wrong(self):
+        ex = shell_exercise(answers=("ip link",), patterns=(r"\bip\b", r"\blink\b"))
+        self.assertIs(grading.grade(ex, "ip addr"), False)
+
+    def test_v7_patterns_ignore_case(self):
+        ex = shell_exercise(answers=("x",), patterns=(r"cafelivre",))
+        self.assertIs(grading.grade(ex, "CAFELIVRE"), True)
+
+    def test_v7_patterns_run_on_text_with_whitespace_collapsed(self):
+        # O texto é " ".join(answer.split()): tabulações, mudanças de linha e espaços
+        # repetidos passam a um espaço, e as pontas ficam sem espaços.
+        ex = shell_exercise(answers=("x",), patterns=(r"^ip link$",))
+        self.assertIs(grading.grade(ex, "  ip\t \n link \n"), True)
+
+    def test_v7_pattern_with_single_space_matches_across_lines(self):
+        ex = shell_exercise(answers=("x",), patterns=(r"nmcli device",))
+        self.assertIs(grading.grade(ex, "nmcli\n\ndevice"), True)
+
+    def test_v7_answers_still_count_when_patterns_fail(self):
+        ex = shell_exercise(answers=("CafeLivre",), patterns=(r"^nunca$",))
+        self.assertIs(grading.grade(ex, "cafelivre"), True)
+
+    def test_v7_without_patterns_only_answers_count(self):
+        ex = shell_exercise(answers=("CafeLivre",))
+        self.assertIs(grading.grade(ex, "Cafe"), False)
+
+    def test_v7_empty_text_is_wrong(self):
+        ex = shell_exercise(answers=("CafeLivre",), patterns=(r".*",))
+        self.assertIs(grading.grade(ex, ""), False)
+
+    def test_v7_blank_text_is_wrong(self):
+        ex = shell_exercise(answers=("CafeLivre",), patterns=(r".*",))
+        for text in (" ", "   ", "\t\n "):
+            with self.subTest(text=repr(text)):
+                self.assertIs(grading.grade(ex, text), False)
+
+    def test_v7_non_text_values_are_wrong(self):
+        ex = shell_exercise(answers=("1", "True", "None"), patterns=(r".*",))
+        for value in (None, 1, True, 0, 1.5, ["1"], ("True",), {"a": 1}):
+            with self.subTest(value=value):
+                self.assertIs(grading.grade(ex, value), False)
+
+
+class TestCorrectAnswerTextShellV7(unittest.TestCase):
+    def test_v7_shows_the_first_answer(self):
+        ex = shell_exercise(answers=("CafeLivre", "cafe livre"))
+        self.assertEqual(grading.correct_answer_text(ex), "CafeLivre")
+
+    def test_v7_first_answer_even_with_patterns(self):
+        ex = shell_exercise(answers=("ip link", "ip l"), patterns=(r"ip",))
+        self.assertEqual(grading.correct_answer_text(ex), "ip link")
+
+    def test_v7_shows_the_answer_exactly_as_written(self):
+        ex = shell_exercise(answers=("Endereço Físico",))
+        self.assertEqual(grading.correct_answer_text(ex), "Endereço Físico")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,8 @@
 """Interface em Textual: aplicação, mapa de níveis, inventário e objetivo semanal.
 
 Aqui não há regras do jogo: os ecrãs só leem o estado e chamam os módulos
-`progress`, `rewards`, `weekly` e `workspace`.
+`progress`, `rewards`, `weekly`, `workspace` e `events`. A casca (mapa e painéis)
+tem o aspeto de uma consola de SOC, com as cores de `theme`.
 """
 
 import random
@@ -17,8 +18,9 @@ from textual.strip import Strip
 from textual.widgets import Footer, Header, OptionList, Static
 from textual.widgets.option_list import Option
 
-from .. import progress, rewards, weekly, workspace
+from .. import events, progress, rewards, weekly, workspace
 from ..model import WORLD_NAMES, Level, zone_number
+from . import theme
 from .lesson import LessonScreen, stars_text
 from .worldboss import WorldBossScreen
 
@@ -38,7 +40,11 @@ HISTORY_SHOWN = 4
 MAP_LINE_WIDTH = 76  # colunas úteis da lista de níveis num terminal de 80
 IDLE_LINE = "Pausa automática: não há níveis por concluir.\n  Estas semanas não contam como não cumpridas."
 ALL_DONE_IDLE_LINE = "Concluíste todos os níveis. Pausa automática até haver níveis novos."
-MAP_LEGEND = "★ estrelas ganhas  ·  ✔ boss concluído  ·  ▶ disponível  ·  – bloqueado"
+MAP_LEGEND = "◉ ▶ disponível · ○ – bloqueado · ● ★ feito · ◇ boss · ◆ ✔ boss feito"
+ZONE_RULE = "─" * 40  # traço que separa as zonas no caminho de nós
+# Nós do caminho (V7.9): lição concluída, disponível e bloqueada; boss concluído e por concluir.
+LESSON_NODES = {"done": "●", "available": "◉", "locked": "○"}
+BOSS_NODES = {"done": "◆", "open": "◇"}
 
 
 def levels_word(count: int) -> str:
@@ -128,18 +134,73 @@ def level_status(levels: list[Level], state: dict, level: Level) -> str:
     return " – "
 
 
+def level_node(levels: list[Level], state: dict, level: Level) -> tuple[str, str]:
+    """Nó do nível no caminho do mapa e o estilo com que é desenhado."""
+    passed = progress.is_passed(state, level.id)
+    if level.kind != "lesson":  # boss de zona ou de mundo: nó em losango, sempre em destaque
+        if passed:
+            return BOSS_NODES["done"], theme.style("safe", bold=True)
+        return BOSS_NODES["open"], theme.style("threat", bold=True)
+    if passed:
+        return LESSON_NODES["done"], theme.style("safe")
+    if progress.is_unlocked(levels, state, level.id):
+        return LESSON_NODES["available"], theme.style("current", bold=True)
+    return LESSON_NODES["locked"], theme.style("frame")
+
+
 def fit(text: str, width: int) -> str:
     """O texto, cortado com reticências se não couber na largura dada."""
     return text if len(text) <= width else text[: max(width - 1, 0)].rstrip() + "…"
 
 
 def level_line(levels: list[Level], state: dict, level: Level) -> str:
-    """Linha do nível no mapa. Um título demasiado comprido é cortado para a linha não partir."""
-    start = f"{level.number:>3} {level_status(levels, state, level)} "
+    """Linha do nível no mapa, a começar pelo nó. Um título demasiado comprido é cortado para a linha não partir."""
+    node, _ = level_node(levels, state, level)
+    start = f"{node} {level.number:>2} {level_status(levels, state, level)} "
     end = f" ({KIND_LABEL.get(level.kind, level.kind)})"
     if progress.get_session(state, level) is not None:
         end += " · a meio"
     return start + fit(level.title, MAP_LINE_WIDTH - len(start) - len(end)) + end
+
+
+def level_text(levels: list[Level], state: dict, level: Level) -> Text:
+    """A linha do nível com o nó colorido; os bosses ficam a negrito."""
+    line = level_line(levels, state, level)
+    node, node_style = level_node(levels, state, level)
+    text = Text(line, style="bold" if level.kind != "lesson" else "")
+    text.stylize(node_style, 0, len(node))
+    return text
+
+
+def ticket_text(levels: list[Level], state: dict, level: Level) -> str:
+    """Painel do pedido do nível realçado: o que é, quanto tempo leva e se já se pode abrir."""
+    kind = KIND_LABEL.get(level.kind, level.kind)
+    duration = f" · cerca de {level.minutes} min" if level.minutes > 0 else ""
+    if level.format == "case":
+        lines = [f"PEDIDO #{level.ticket:03d} · {kind}{duration}", level.hook.strip()]
+    else:
+        lines = [f"Nível {level.number} · {kind}{duration}", level.title]
+    if not progress.is_unlocked(levels, state, level.id):
+        lines.append(locked_notice(levels, state))
+    elif progress.get_session(state, level) is not None:
+        lines.append("A meio: Enter retoma onde ficaste.")
+    elif progress.is_passed(state, level.id):
+        lines.append("Concluído. Enter para repetir.")
+    else:
+        lines.append("Enter para começar.")
+    return "\n".join(lines)
+
+
+def ticket_render(text: str) -> Text:
+    """O texto do pedido com as cores da paleta: cabeçalho em destaque, aviso de bloqueio como ameaça."""
+    lines = text.split("\n")
+    rendered = Text(lines[0], style=theme.style("current", bold=True))
+    for line in lines[1:-1]:
+        rendered.append("\n" + line, style=theme.style("text"))
+    last = lines[-1]
+    if len(lines) > 1:
+        rendered.append("\n" + last, style=theme.style("threat" if last.startswith("Bloqueado") else "safe"))
+    return rendered
 
 
 def next_level_index(level_indexes: list[int], current: int | None, step: int) -> int | None:
@@ -291,14 +352,22 @@ class MapScreen(Screen):
     def __init__(self) -> None:
         super().__init__()
         self.summary = ""
+        self.ticket = ""
         self.pending_level: str | None = None  # nível à espera de um segundo Enter (ver _opens_at_once)
         self.locked_warning = False  # houve um Enter num nível bloqueado e o realce ainda não mudou
 
     def compose(self) -> ComposeResult:
         yield Header()
-        yield Static(id="summary")
-        yield Static(MAP_LEGEND, id="legend", markup=False)
-        yield LevelList(id="levels")
+        summary = Static(id="summary")
+        summary.border_title = "Consola do analista"
+        yield summary
+        levels = LevelList(id="levels")
+        levels.border_title = "Rede do cliente"
+        levels.border_subtitle = MAP_LEGEND
+        yield levels
+        ticket = Static(id="ticket", markup=False)
+        ticket.border_title = "Pedido"
+        yield ticket
         yield Footer()
 
     def on_mount(self) -> None:
@@ -307,7 +376,8 @@ class MapScreen(Screen):
         self.refresh_map()
 
     def _highlight_moved(self) -> None:
-        """Mudar o realce tira o aviso de nível bloqueado e desiste do nível à espera do segundo Enter."""
+        """Mudar o realce atualiza o pedido, tira o aviso de nível bloqueado e desiste do segundo Enter."""
+        self.refresh_ticket()
         option = self.query_one("#levels", OptionList).highlighted_option
         left_pending = self.pending_level is not None and (option is None or option.id != self.pending_level)
         if left_pending:
@@ -347,15 +417,14 @@ class MapScreen(Screen):
         for level in app.levels:
             world_name = WORLD_NAMES.get(level.world, "")
             world_label = f"Mundo {level.world} · {world_name}" if world_name else f"Mundo {level.world}"
-            add_header(f"world-{level.world}", world_label, "bold")
+            add_header(f"world-{level.world}", f"▌ {world_label}", theme.style("current", bold=True))
             zone = zone_number(level.number)
-            add_header(f"zone-{zone}", f"Zona {zone}", "italic")
+            add_header(f"zone-{zone}", f"  Zona {zone} {ZONE_RULE}", theme.style("frame", bold=True))
 
             unlocked = progress.is_unlocked(app.levels, app.state, level.id)
             if target is None and unlocked and not progress.is_passed(app.state, level.id):
                 target = level.id
-            line = level_line(app.levels, app.state, level)
-            options.append(Option(Text(line), id=level.id, disabled=not unlocked))
+            options.append(Option(level_text(app.levels, app.state, level), id=level.id, disabled=not unlocked))
 
         levels = self.query_one("#levels", OptionList)
         levels.clear_options()
@@ -363,6 +432,21 @@ class MapScreen(Screen):
         if app.levels:
             levels.highlighted = levels.get_option_index(target or app.levels[0].id)
         levels.focus()
+        self.refresh_ticket()
+
+    def refresh_ticket(self) -> None:
+        """Redesenha o painel do pedido com o nível realçado."""
+        option = self.query_one("#levels", OptionList).highlighted_option
+        level = find_level(self.app.levels, option.id) if option is not None else None
+        ticket = self.query_one("#ticket", Static)
+        if level is None:
+            self.ticket = "Escolhe um nível com as setas."
+            ticket.border_title = "Pedido"
+            ticket.update(Text(self.ticket, style=theme.style("frame")))
+            return
+        self.ticket = ticket_text(self.app.levels, self.app.state, level)
+        ticket.border_title = "Pedido" if level.format == "case" else "Nível"
+        ticket.update(ticket_render(self.ticket))
 
     def refresh_summary(self) -> None:
         """Redesenha só o resumo; com um nível à espera de confirmação, junta o aviso."""
@@ -392,8 +476,7 @@ class MapScreen(Screen):
             self.refresh_summary()
             return
         self.pending_level = None
-        screen = WorldBossScreen(level) if level.kind == "world_boss" else LessonScreen(level)
-        self.app.push_screen(screen)
+        self.app.push_screen(self.app.screen_for(level))
 
     def action_open(self) -> None:
         """Abre o nível realçado. Está no ecrã, e não só na lista, para a tecla aparecer no rodapé."""
@@ -498,17 +581,31 @@ class WeeklyScreen(Screen):
         self.dismiss()
 
 
+FRAME = theme.PALETTE["frame"]
+
+
 class GameApp(App):
     TITLE = "Cyberjogo"
-    CSS = """
-    #summary { padding: 0 1; color: $text-muted; height: auto; }
-    /* Sem margem lateral: 80 colunas menos o espaçamento e a barra dão as 76 de MAP_LINE_WIDTH. */
-    #legend { padding: 0 1; color: $text-muted; height: 1; }
-    #levels { height: 1fr; border: none; }
+    # Painéis da casca: moldura arredondada na cor `frame`, título na cor `current`.
+    CSS = f"""
+    #summary {{
+        padding: 0 1; color: {theme.PALETTE["text"]}; height: auto;
+        border: round {FRAME}; border-title-color: {theme.PALETTE["current"]}; border-title-style: bold;
+    }}
+    /* A moldura toma o lugar do espaçamento: 80 colunas menos a moldura e a barra dão as 76 de MAP_LINE_WIDTH. */
+    #levels {{
+        height: 1fr; min-height: 7; padding: 0;
+        border: round {FRAME}; border-title-color: {theme.PALETTE["current"]}; border-title-style: bold;
+        border-subtitle-color: {FRAME};
+    }}
     /* Realce num nível bloqueado: mais apagado do que o de um nível disponível, mas visível. */
-    #levels > .level-list--locked-highlighted { background: $block-cursor-blurred-background; color: $text-muted; }
-    .heading { padding: 0 2; text-style: bold; }
-    #inventory-scroll, #weekly-scroll { padding: 1 2; height: 1fr; }
+    #levels > .level-list--locked-highlighted {{ background: $block-cursor-blurred-background; color: $text-muted; }}
+    #ticket {{
+        height: auto; max-height: 7; padding: 0 1;
+        border: round {FRAME}; border-title-color: {theme.PALETTE["current"]}; border-title-style: bold;
+    }}
+    .heading {{ padding: 0 2; text-style: bold; }}
+    #inventory-scroll, #weekly-scroll {{ padding: 1 2; height: 1fr; }}
     """
     ENABLE_COMMAND_PALETTE = False  # a paleta de comandos do Textual está em inglês
 
@@ -521,6 +618,9 @@ class GameApp(App):
         self.clock = datetime.now  # todos os ecrãs obtêm a hora por aqui
         self.rng = random.Random()  # baralha as opções das lições; sem semente fixa
         self.save_error: str | None = None  # frase para o jogador enquanto a última gravação tiver falhado
+        self.events_path = workspace.events_file(state_path)  # registo de eventos local (V7.6)
+        self.animations = True  # `--sem-animacao` desliga
+        self.survey_enabled = True  # as três perguntas de uma tecla no fim de cada nível
 
     def action_help_quit(self) -> None:
         """Ctrl+C não fecha o jogo: em vez do aviso em inglês do Textual, diz como sair."""
@@ -552,7 +652,39 @@ class GameApp(App):
         closed = weekly.set_idle(weekly_state, idle, self.clock().date())
         return bool(closed) or weekly_state["idle"] != was_idle
 
+    def record_event(self, kind: str, level_id: str | None = None, **fields) -> None:
+        """Acrescenta um evento ao registo. Um erro ao escrever é ignorado: o registo nunca estraga o jogo."""
+        try:
+            events.append(self.events_path, events.make_event(self.clock(), kind, level_id, **fields))
+        except OSError:
+            pass
+
+    def screen_for(self, level: Level) -> Screen:
+        """O ecrã que joga o nível: boss de mundo, formato novo (`case`) ou formato de sempre."""
+        from .case import CaseScreen  # importado aqui: o resto da interface não depende do formato novo
+
+        if level.kind == "world_boss":
+            return WorldBossScreen(level)
+        if level.format == "case":
+            return CaseScreen(level)
+        return LessonScreen(level)
+
+    def open_next(self, level: Level) -> bool:
+        """Troca o ecrã atual pelo nível seguinte, se existir e estiver desbloqueado."""
+        ids = [candidate.id for candidate in self.levels]
+        if level.id not in ids:
+            return False
+        position = ids.index(level.id) + 1
+        if position >= len(self.levels):
+            return False
+        following = self.levels[position]
+        if not progress.is_unlocked(self.levels, self.state, following.id):
+            return False
+        self.switch_screen(self.screen_for(following))
+        return True
+
     def on_mount(self) -> None:
+        self.record_event("app_start")
         if self.sync_week():
             self.save_state()
         self.push_screen(MapScreen())

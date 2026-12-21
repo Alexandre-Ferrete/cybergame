@@ -23,13 +23,16 @@ def grade(exercise: Exercise, answer) -> bool:
 
     choice: índice da opção; truefalse: bool; short: texto;
     order: sequência de itens pela ordem dada pelo jogador;
-    mission: o texto colado (com patterns) ou True (com confirm).
+    mission: o texto colado (com patterns) ou True (com confirm);
+    shell: o texto escrito.
     Os exercícios code são corrigidos por runner.run_checks.
     """
     if exercise.type == "code":
         raise ValueError("um exercício code corrige-se com runner.run_checks")
     if exercise.type == "mission":
         return _grade_mission(exercise, answer)
+    if exercise.type == "shell":
+        return _grade_shell(exercise, answer)
     if exercise.type == "choice":
         return answer == exercise.answer
     if exercise.type == "truefalse":
@@ -46,6 +49,18 @@ def _grade_mission(exercise: Exercise, answer) -> bool:
         return False
     flags = re.IGNORECASE | re.MULTILINE
     return all(re.search(pattern, answer, flags) for pattern in exercise.patterns)
+
+
+def _grade_shell(exercise: Exercise, answer) -> bool:
+    """Certo se igual a uma das respostas aceites ou se todos os patterns aparecem."""
+    if not isinstance(answer, str) or not answer.strip():
+        return False
+    if normalise(answer) in {normalise(a) for a in exercise.answers}:
+        return True
+    collapsed = " ".join(answer.split())
+    return bool(exercise.patterns) and all(
+        re.search(pattern, collapsed, re.IGNORECASE) for pattern in exercise.patterns
+    )
 
 
 def parse_order(text: str, shown: tuple[str, ...]) -> tuple[str, ...] | None:
@@ -75,7 +90,7 @@ def correct_answer_text(exercise: Exercise) -> str:
         return exercise.options[exercise.answer]
     if exercise.type == "truefalse":
         return "Verdadeiro" if exercise.answer else "Falso"
-    if exercise.type == "short":
+    if exercise.type in ("short", "shell"):
         return exercise.answers[0]
     return " → ".join(exercise.items)
 

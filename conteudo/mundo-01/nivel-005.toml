@@ -4,6 +4,11 @@ number = 5
 title = "Boss: auditoria ao escritório"
 kind = "zone_boss"
 roadmap = "Fundamental IT Skills"
+format = "case"
+ticket = 5
+minutes = 30
+hook = "Auditoria autorizada: o dono de um pequeno escritório de contabilidade assinou o pedido e quer saber por onde alguém poderia entrar nos seus equipamentos. Não há limite de tempo."
+teaser = "A tua primeira auditoria: um escritório de contabilidade, com autorização do dono, e o teu primeiro script."
 
 [[links]]
 label = "Cyber Security Roadmap (roadmap.sh)"
@@ -12,6 +17,16 @@ url = "https://roadmap.sh/cyber-security"
 [boss]
 tool = "Classificador de ligações"
 flag = "FLAG{cabos_portas_e_um_script}"
+emblem = [
+  "....####....",
+  "...#....#...",
+  "...#....#...",
+  "..########..",
+  "..###..###..",
+  "..###..###..",
+  "..########..",
+  "............",
+]
 
 [[cards]]
 title = "A tua primeira auditoria"
@@ -25,29 +40,43 @@ No fim escreves uma pequena ferramenta em Python que classifica as ligações do
 Não há limite de tempo. Podes sair e continuar mais tarde.
 """
 
-[[exercises]]
-type = "choice"
-prompt = "O portátil de um contabilista foi roubado quando estava desligado. O que impede o ladrão de ler os ficheiros dos clientes?"
+[guess]
+prompt = "Por onde começas?"
 options = [
-  "A palavra-passe de início de sessão do sistema operativo",
-  "O disco estar cifrado",
-  "A RAM ser volátil",
-  "O firmware UEFI",
+  "Pelo inventário dos equipamentos e das ligações",
+  "Por desligar o router para ver o que deixa de funcionar",
+  "Por instalar um antivírus novo em todos os computadores",
 ]
-answer = 1
-explanation = "Sem cifra, basta tirar o disco e lê-lo noutro computador: a palavra-passe de início de sessão não protege os dados gravados. A RAM ser volátil só protege o que estava em memória."
+consequences = [
+  "Bom começo: não se protege o que não se conhece.",
+  "Paras o trabalho do escritório e não ficas a saber por onde se entra.",
+  "Pode ajudar mais tarde, mas sem saber o que existe não sabes o que falta proteger.",
+]
+teach = "Cada ligação do inventário é uma entrada possível. No fim escreves uma ferramenta que as classifica: com fios exigem chegar ao equipamento, sem fios atacam-se à distância."
 
 [[exercises]]
-type = "choice"
-prompt = "O registo do router mostra um dispositivo ligado à rede com o MAC address do portátil do dono. Mas esse portátil está desligado, em casa dele. Qual é a explicação mais provável?"
-options = [
-  "Juice jacking",
-  "MAC spoofing",
-  "Um ataque por DMA",
-  "A RAM do router está avariada",
-]
-answer = 1
-explanation = "O MAC address pode ser alterado por software: alguém configurou o seu dispositivo para usar o endereço de um equipamento conhecido da rede. Por isso o MAC address, sozinho, não prova a identidade de uma máquina. O contrário também vale: os telemóveis atuais usam por omissão um MAC address aleatório para cada rede WiFi, e um MAC address desconhecido não é, só por si, sinal de ataque."
+type = "truefalse"
+prompt = "O dono diz que o portátil dele tem palavra-passe de início de sessão, mas o disco não está cifrado. Se o roubarem desligado, os ficheiros dos clientes estão protegidos."
+answer = false
+explanation = "Sem cifra, basta tirar o disco e lê-lo noutro computador: a palavra-passe de início de sessão não protege os dados gravados. A RAM ser volátil só protege o que estava em memória."
+teach = "Recomendação para o relatório: cifrar o disco."
+
+[[exercises]]
+type = "shell"
+prompt = "O portátil do dono, com o MAC address 3c:52:82:aa:10:2f, está desligado em casa dele. Num computador do escritório viste a tabela de vizinhos da rede. Que endereço IP está a usar esse MAC address?"
+host = "auditor@escritorio:~$"
+expect = "answer"
+answers = ["192.168.1.37"]
+explanation = "Um dispositivo está a usar o MAC address de um equipamento que está desligado: é muito provavelmente MAC spoofing: confirma com o dono antes de concluir. O MAC muda-se por software."
+teach = "Ao contrário, um MAC address desconhecido não é, só por si, sinal de ataque."
+[[exercises.commands]]
+input = "ip neigh"
+output = """
+192.168.1.1 dev eth0 lladdr 9c:53:22:0b:7e:41 REACHABLE
+192.168.1.20 dev eth0 lladdr 00:1e:0b:5d:c2:90 STALE
+192.168.1.37 dev eth0 lladdr 3c:52:82:aa:10:2f REACHABLE
+192.168.1.52 dev eth0 lladdr d8:3a:dd:41:07:6e STALE
+"""
 
 [[exercises]]
 type = "choice"
@@ -63,14 +92,33 @@ explanation = "O firmware corre antes do bootloader e do sistema operativo. Quem
 
 [[exercises]]
 type = "order"
-prompt = "Ordena estas ligações pela distância a que um atacante pode estar, da menor para a maior."
+prompt = "Ordena estas ligações pelo alcance típico (a que distância um atacante costuma ter de estar), da menor para a maior."
 items = [
   "Porta USB (tem de tocar no equipamento)",
   "NFC",
   "Bluetooth",
   "WiFi",
 ]
-explanation = "USB exige contacto físico, o NFC funciona a poucos centímetros, o Bluetooth a cerca de 10 metros e o WiFi a dezenas de metros. Quanto maior o alcance, mais longe pode estar o atacante. São alcances típicos: com uma antena adequada, um atacante consegue mais."
+explanation = "USB exige contacto físico, o NFC funciona a poucos centímetros, o Bluetooth a cerca de 10 metros e o WiFi a dezenas de metros."
+teach = "Quanto maior o alcance, mais longe pode estar o atacante. São alcances típicos: com uma antena adequada, um atacante consegue mais."
+
+[[exercises]]
+type = "shell"
+prompt = "Agora queres ver as redes WiFi que se apanham no escritório e a cifra de cada uma, como fizeste no café. Escreve o comando, com o nmcli."
+host = "auditor@escritorio:~$"
+expect = "command"
+answers = ["nmcli -f SSID,SECURITY device wifi list"]
+patterns = ['^(sudo )?nmcli (-\S+ (\S+ )?)*d(ev(ice)?)? wifi( list)?( -\S+( \S+)?)*$']
+explanation = "O nmcli lista as redes ao alcance. A do escritório usa WPA2 e WPA3; uma rede aberta, com -- na coluna SECURITY, seria um achado."
+teach = "Sem cifra, quem estiver ao alcance capta o tráfego."
+result = """
+SSID                 SECURITY
+Contabilidade_Silva  WPA2 WPA3
+Padaria_Central      WPA2
+"""
+[[exercises.commands]]
+input = "hostname"
+output = "escritorio"
 
 [[exercises]]
 type = "truefalse"
@@ -88,7 +136,8 @@ options = [
   "Reiniciar o telemóvel com o cabo ligado e aceitar depois",
 ]
 answer = 1
-explanation = "Um carregador simples só fornece energia e não faz o telemóvel perguntar nada. A pergunta mostra que há um computador do outro lado a pedir acesso aos dados: é o cenário de juice jacking, raro na prática. Recusa e desliga o cabo. Em telemóveis desatualizados já se demonstrou em laboratório que um carregador malicioso consegue aceitar a pergunta sozinho (ChoiceJacking, 2025): mantém o sistema atualizado e prefere a tomada elétrica."
+explanation = "Um carregador simples só fornece energia e não faz o telemóvel perguntar nada. A pergunta mostra que há um computador do outro lado a pedir acesso aos dados: é o juice jacking, raro na prática."
+teach = "Mantém o telemóvel atualizado e prefere a tomada elétrica."
 
 [[exercises]]
 type = "choice"
@@ -101,7 +150,8 @@ explanation = "O Thunderbolt pode dar aos dispositivos acesso direto à memória
 type = "truefalse"
 prompt = "O projetor da sala de reuniões liga-se por um cabo USB-C. Como o conector é USB-C, por esse cabo só pode passar vídeo."
 answer = false
-explanation = "USB-C é só a forma do conector. Pelo mesmo cabo podem passar dados USB, energia, vídeo ou Thunderbolt, conforme o equipamento. Não se avalia uma porta pelo aspeto."
+explanation = "USB-C é só a forma do conector. Pelo mesmo cabo podem passar dados USB, energia, vídeo ou Thunderbolt, conforme o equipamento."
+teach = "Não se avalia uma porta pelo aspeto."
 
 [[exercises]]
 type = "choice"
@@ -113,13 +163,15 @@ options = [
   "Arrancas a caixa e deita-la fora",
 ]
 answer = 1
-explanation = "Um aparelho intercalado no cabo de rede pode estar a copiar o tráfego. Quem decide o que fazer é o responsável: avisa-o sem mexer, para não destruir indícios nem pôr o teu próprio computador em risco."
+explanation = "Um aparelho intercalado no cabo de rede pode estar a copiar o tráfego. Quem decide o que fazer é o responsável."
+teach = "Avisa-o sem mexer, para não destruir indícios nem pôr o teu próprio computador em risco."
 
 [[exercises]]
 type = "truefalse"
 prompt = "Os computadores do escritório estão todos ligados por cabo. Por isso, só quem tiver acesso físico aos cabos ou às tomadas consegue escutar o tráfego da rede."
 answer = false
-explanation = "O acesso físico é um caminho, mas não o único. Um computador comprometido que já esteja dentro da rede também pode desviar o tráfego das outras máquinas (vês como no Mundo 3). Uma rede por cabo é mais difícil de escutar do que o WiFi, e não impossível."
+explanation = "O acesso físico é um caminho, mas não o único. Um computador comprometido que já esteja dentro da rede também pode desviar o tráfego das outras máquinas."
+teach = "Uma rede por cabo é mais difícil de escutar do que o WiFi, e não impossível."
 
 [[exercises]]
 type = "code"
@@ -148,7 +200,7 @@ hints = [
   "Depois de um if com return, podes escrever outro if para o grupo seguinte.",
   "Se nenhum dos dois if devolveu nada, o nome não está em nenhuma lista: o último return trata desse caso.",
 ]
-explanation = "Dois if com o operador in e um return final chegam. Classificar um inventário assim mostra depressa o que se ataca de longe e o que exige presença física. O caso \"desconhecida\" também conta: uma ferramenta de segurança deve dizer que não sabe, em vez de adivinhar."
+explanation = "Dois if com o operador in e um return final chegam. O caso \"desconhecida\" também conta: uma ferramenta de segurança deve dizer que não sabe, em vez de adivinhar."
 
 [[exercises.checks]]
 name = "WiFi"

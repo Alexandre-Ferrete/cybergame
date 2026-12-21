@@ -1,17 +1,26 @@
 """Carrega e valida os ficheiros de conteúdo (um TOML por nível)."""
 
+import dataclasses
 import keyword
 import re
 import tomllib
+import unicodedata
 from pathlib import Path
 
+from . import art
 from .model import (
+    DIAGRAM_KINDS,
     EXERCISE_TYPES,
+    LEVEL_FORMATS,
     LEVEL_KINDS,
+    SHELL_EXPECTS,
     Boss,
     Card,
     Check,
+    Command,
+    Diagram,
     Exercise,
+    Guess,
     Level,
     Link,
     is_boss_number,
@@ -20,6 +29,41 @@ from .model import (
 LEVEL_ID = re.compile(r"[a-z0-9][a-z0-9-]*")   # o id é usado em nomes de pastas
 FLAG = re.compile(r"FLAG\{[A-Za-z0-9_-]+\}")
 MAX_TIMEOUT = 60
+
+# Formato case (V7.3): limites de palavras.
+HOOK_MIN_WORDS = 20
+HOOK_MAX_WORDS = 30
+TEACH_MAX_WORDS = 45
+CASE_PROMPT_MAX_WORDS = 40
+TEASER_MAX_WORDS = 20
+GUESS_PROMPT_MAX_WORDS = 30
+HOOK_AND_GUESS_MAX_WORDS = 45
+CONSEQUENCE_MAX_WORDS = 25
+PROMPT_MAX_WORDS = {"mission": 90, "code": 150}   # os outros tipos: CASE_PROMPT_MAX_WORDS
+
+# Formato case: outros limites.
+MAX_MINUTES = 60
+GUESS_MAX_OPTIONS = 4
+CASE_CHOICE_MAX_OPTIONS = 4
+EVIDENCE_MAX_LINES = 12
+DIAGRAM_MIN_LABELS = 2
+DIAGRAM_MAX_LABELS = 6
+BOXES_MAX_LABELS = 4
+BAR_MAX_VALUE = 1000
+DIAGRAM_FIELDS = {
+    "boxes": {"kind", "labels", "notes", "arrows", "caption"},
+    "chain": {"kind", "labels", "caption"},
+    "bars": {"kind", "labels", "values", "notes", "caption"},
+}
+DEFAULT_HOST = "analista@soc:~$"
+HOST_MAX_CHARS = 24
+SHELL_MAX_COMMANDS = 4
+SHELL_MAX_LINES = 14
+RESULT_MAX_LINES = 8
+
+# Campos que só existem no formato case.
+CASE_LEVEL_FIELDS = ("ticket", "hook", "teaser", "guess")
+CASE_EXERCISE_FIELDS = ("teach", "diagram", "evidence")
 
 
 class ContentError(Exception):
@@ -70,6 +114,47 @@ def _tables(data: dict, key: str, where: str) -> list[dict]:
     if not isinstance(value, list) or not all(isinstance(item, dict) for item in value):
         raise ContentError(f"{where}: '{key}' tem de ser uma lista de tabelas")
     return value
+
+
+def word_count(text: str) -> int:
+    return len(text.split())
+
+
+def _check_words(text: str, key: str, where: str, minimum: int, maximum: int) -> None:
+    count = word_count(text)
+    if not minimum <= count <= maximum:
+        raise ContentError(
+            f"{where}: '{key}' tem {count} palavras e tem de ter entre {minimum} e {maximum}"
+        )
+
+
+def _check_total_words(texts, keys: str, where: str, maximum: int) -> None:
+    """Limite de palavras de vários campos juntos (keys já vem com os nomes entre plicas)."""
+    count = sum(word_count(text) for text in texts)
+    if count > maximum:
+        raise ContentError(f"{where}: {keys} juntos têm {count} palavras e o máximo é {maximum}")
+
+
+def _check_lines(text: str, key: str, where: str, max_lines: int) -> None:
+    """Texto monoespaçado: no máximo max_lines linhas de no máximo art.MAX_WIDTH caracteres."""
+    lines = text.splitlines()
+    if len(lines) > max_lines:
+        raise ContentError(f"{where}: '{key}' tem {len(lines)} linhas e o máximo é {max_lines}")
+    for line in lines:
+        if len(line) > art.MAX_WIDTH:
+            raise ContentError(
+                f"{where}: '{key}' tem uma linha com {len(line)} caracteres e o máximo é {art.MAX_WIDTH}"
+            )
+
+
+def _optional_str(data: dict, key: str, where: str) -> str:
+    return _require(data, key, str, where) if key in data else ""
+
+
+def _reject(data: dict, keys, where: str, reason: str) -> None:
+    for key in keys:
+        if key in data:
+            raise ContentError(f"{where}: o campo '{key}' não é permitido {reason}")
 
 
 def _parse_checks(data: dict, where: str) -> tuple[Check, ...]:
@@ -156,15 +241,182 @@ def _parse_mission(data: dict, where: str, prompt: str, explanation: str) -> Exe
     )
 
 
-def parse_exercise(data: dict, where: str) -> Exercise:
+def _single_line(text: str) -> bool:
+    return "\n" not in text and "\r" not in text
+
+
+def _parse_host(data: dict, where: str) -> str:
+    host = data.get("host", DEFAULT_HOST)
+    if not isinstance(host, str) or not 1 <= len(host) <= HOST_MAX_CHARS or not _single_line(host):
+        raise ContentError(
+            f"{where}: 'host' tem de ser uma linha de texto com 1 a {HOST_MAX_CHARS} caracteres"
+        )
+    return host
+
+
+def _parse_commands(data: dict, where: str, host: str) -> tuple[Command, ...]:
+    raw_commands = _require(data, "commands", list, where)
+    if not 1 <= len(raw_commands) <= SHELL_MAX_COMMANDS or not all(
+        isinstance(raw, dict) for raw in raw_commands
+    ):
+        raise ContentError(
+            f"{where}: 'commands' tem de ser uma lista de 1 a {SHELL_MAX_COMMANDS} tabelas"
+        )
+    commands, total_lines = [], 0
+    for number, raw in enumerate(raw_commands, start=1):
+        spot = f"{where}, comando {number} de 'commands'"
+        command_input = _text(raw, "input", spot)
+        if not _single_line(command_input):
+            raise ContentError(f"{spot}: 'input' tem de ser uma só linha")
+        shown = f"{host} {command_input}"
+        if len(shown) > art.MAX_WIDTH:
+            raise ContentError(
+                f"{spot}: 'host', espaço e 'input' têm {len(shown)} caracteres e o máximo é {art.MAX_WIDTH}"
+            )
+        output = _optional_str(raw, "output", spot)
+        _check_lines(output, "output", spot, SHELL_MAX_LINES)
+        total_lines += 1 + len(output.splitlines())
+        commands.append(Command(command_input, output))
+    if total_lines > SHELL_MAX_LINES:
+        raise ContentError(
+            f"{where}: 'commands' mostra {total_lines} linhas (comandos e 'output') e o máximo é {SHELL_MAX_LINES}"
+        )
+    return tuple(commands)
+
+
+def _parse_shell(data: dict, where: str, prompt: str, explanation: str) -> Exercise:
+    _reject(data, ("hints", "target", "confirm", "evidence"), where, "num exercício shell")
+    host = _parse_host(data, where)
+    commands = _parse_commands(data, where, host)
+    expect = _require(data, "expect", str, where)
+    if expect not in SHELL_EXPECTS:
+        raise ContentError(f"{where}: 'expect' tem de ser um de {', '.join(SHELL_EXPECTS)}")
+    result = _optional_str(data, "result", where)
+    _check_lines(result, "result", where, RESULT_MAX_LINES)
+    return Exercise(
+        "shell",
+        prompt,
+        explanation,
+        answers=_text_list(data, "answers", where, 1),
+        patterns=_parse_patterns(data, where),
+        host=host,
+        commands=commands,
+        expect=expect,
+        result=result,
+    )
+
+
+def _check_diagram_text(text: str, key: str, where: str) -> None:
+    """Cada carácter de um diagrama ocupa exatamente uma coluna."""
+    for char in text:
+        if (
+            unicodedata.category(char) == "Cc"
+            or unicodedata.east_asian_width(char) in ("W", "F")
+            or unicodedata.combining(char)
+        ):
+            raise ContentError(
+                f"{where}: '{key}' tem um carácter que não ocupa uma coluna ({char!r}): "
+                "sem mudanças de linha, tabulações, caracteres largos nem combinatórios"
+            )
+
+
+def _diagram_notes(raw: dict, where: str, labels: tuple[str, ...]) -> tuple[str, ...]:
+    if "notes" not in raw:
+        return ()
+    notes = _require(raw, "notes", list, where)
+    if len(notes) != len(labels) or not all(isinstance(note, str) for note in notes):
+        raise ContentError(f"{where}: 'notes' tem de ter um texto por cada label de 'labels'")
+    return tuple(notes)
+
+
+def _diagram_values(raw: dict, where: str, labels: tuple[str, ...]) -> tuple[int, ...]:
+    values = _require(raw, "values", list, where)
+    valid = all(
+        isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= BAR_MAX_VALUE for v in values
+    )
+    if len(values) != len(labels) or not valid:
+        raise ContentError(
+            f"{where}: 'values' tem de ter um inteiro de 1 a {BAR_MAX_VALUE} por cada label de 'labels'"
+        )
+    return tuple(values)
+
+
+def _parse_diagram(raw: dict, where: str) -> Diagram:
+    """Tabela de diagrama ([guess.diagram] ou [exercises.diagram])."""
+    kind = _require(raw, "kind", str, where)
+    if kind not in DIAGRAM_KINDS:
+        raise ContentError(f"{where}: 'kind' de diagrama desconhecido: '{kind}'")
+    extra = sorted(set(raw) - DIAGRAM_FIELDS[kind])
+    if extra:
+        raise ContentError(f"{where}: o campo '{extra[0]}' não pertence a um diagrama '{kind}'")
+    labels = _text_list(raw, "labels", where, DIAGRAM_MIN_LABELS)
+    maximum = BOXES_MAX_LABELS if kind == "boxes" else DIAGRAM_MAX_LABELS
+    if len(labels) > maximum:
+        raise ContentError(
+            f"{where}: 'labels' tem {len(labels)} textos e um diagrama '{kind}' aceita no máximo {maximum}"
+        )
+    notes = _diagram_notes(raw, where, labels)
+    values = _diagram_values(raw, where, labels) if kind == "bars" else ()
+    arrows = raw.get("arrows", True)
+    if not isinstance(arrows, bool):
+        raise ContentError(f"{where}: o campo 'arrows' tem de ser true ou false")
+    caption = _optional_str(raw, "caption", where)
+    for key, texts in (("labels", labels), ("notes", notes), ("caption", (caption,))):
+        for text in texts:
+            _check_diagram_text(text, key, where)
+    diagram = Diagram(kind, labels, notes, values, arrows, caption)
+    try:
+        art.diagram_lines(diagram)
+    except ValueError as exc:
+        raise ContentError(f"{where}: o diagrama não cabe no ecrã ({exc})") from exc
+    return diagram
+
+
+def _optional_diagram(data: dict, where: str) -> Diagram | None:
+    if "diagram" not in data:
+        return None
+    raw = _require(data, "diagram", dict, where)
+    return _parse_diagram(raw, f"{where}, tabela 'diagram'")
+
+
+def _case_fields(exercise: Exercise, data: dict, where: str) -> Exercise:
+    """Regras de um exercício num nível case e os campos teach, diagram e evidence."""
+    explanation = _text(data, "explanation", where)
+    maximum = PROMPT_MAX_WORDS.get(exercise.type, CASE_PROMPT_MAX_WORDS)
+    _check_words(exercise.prompt, "prompt", where, 0, maximum)
+    if exercise.type == "choice" and len(exercise.options) > CASE_CHOICE_MAX_OPTIONS:
+        raise ContentError(
+            f"{where}: 'options' tem {len(exercise.options)} opções e o máximo é {CASE_CHOICE_MAX_OPTIONS}"
+        )
+    teach = _optional_str(data, "teach", where)
+    _check_total_words((explanation, teach), "'explanation' e 'teach'", where, TEACH_MAX_WORDS)
+    evidence = _optional_str(data, "evidence", where)
+    _check_lines(evidence, "evidence", where, EVIDENCE_MAX_LINES)
+    return dataclasses.replace(
+        exercise, teach=teach, diagram=_optional_diagram(data, where), evidence=evidence
+    )
+
+
+def parse_exercise(data: dict, where: str, case: bool = False) -> Exercise:
     kind = _require(data, "type", str, where)
     if kind not in EXERCISE_TYPES:
         raise ContentError(f"{where}: 'type' de exercício desconhecido: '{kind}'")
+    if not case:
+        if kind == "shell":
+            raise ContentError(f"{where}: o 'type' shell só é permitido em níveis case")
+        _reject(data, CASE_EXERCISE_FIELDS, where, "num nível classic")
+    exercise = _parse_by_type(data, where, kind)
+    return _case_fields(exercise, data, where) if case else exercise
+
+
+def _parse_by_type(data: dict, where: str, kind: str) -> Exercise:
     prompt = _require(data, "prompt", str, where)
     explanation = data.get("explanation", "")
     if not isinstance(explanation, str):
         raise ContentError(f"{where}: o campo 'explanation' tem de ser texto")
 
+    if kind == "shell":
+        return _parse_shell(data, where, prompt, explanation)
     if kind == "choice":
         options = _text_list(data, "options", where, 2)
         answer = _require(data, "answer", int, where)
@@ -185,19 +437,31 @@ def parse_exercise(data: dict, where: str) -> Exercise:
     return Exercise(kind, prompt, explanation, items=items)
 
 
-def _parse_boss(data: dict, kind: str, where: str) -> Boss | None:
+def _parse_emblem(raw: dict, where: str) -> tuple[str, ...]:
+    rows = _require(raw, "emblem", list, where)
+    try:
+        art.emblem_lines(rows)
+    except ValueError as exc:
+        raise ContentError(f"{where}: 'emblem' inválido ({exc})") from exc
+    return tuple(rows)
+
+
+def _parse_boss(data: dict, kind: str, where: str, case: bool) -> Boss | None:
     if kind == "lesson":
         if "boss" in data:
             raise ContentError(f"{where}: uma lição não pode ter a tabela 'boss'")
         return None
     raw = _require(data, "boss", dict, where)
     spot = f"{where}, tabela 'boss'"
+    if not case:
+        _reject(raw, ("emblem",), spot, "num nível classic")
     if kind == "zone_boss":
         tool = _text(raw, "tool", spot)
         flag = _require(raw, "flag", str, spot)
         if not FLAG.fullmatch(flag):
             raise ContentError(f"{spot}: 'flag' tem de ter a forma FLAG{{letras, algarismos, _ ou -}}")
-        return Boss(tool=tool, flag=flag)
+        emblem = _parse_emblem(raw, spot) if case else ()
+        return Boss(tool=tool, flag=flag, emblem=emblem)
     return Boss(
         statement=_text(raw, "statement", spot),
         criteria=_text_list(raw, "criteria", spot, 1),
@@ -206,9 +470,9 @@ def _parse_boss(data: dict, kind: str, where: str) -> Boss | None:
     )
 
 
-def _parse_exercises(data: dict, kind: str, where: str) -> tuple[Exercise, ...]:
+def _parse_exercises(data: dict, kind: str, where: str, case: bool) -> tuple[Exercise, ...]:
     exercises = tuple(
-        parse_exercise(raw, f"{where}, exercício {i}")
+        parse_exercise(raw, f"{where}, exercício {i}", case=case)
         for i, raw in enumerate(_tables(data, "exercises", where), start=1)
     )
     if kind == "world_boss":
@@ -223,7 +487,67 @@ def _parse_exercises(data: dict, kind: str, where: str) -> tuple[Exercise, ...]:
             raise ContentError(
                 f"{where}: há mais de um exercício code com a 'function' {function!r}"
             )
+    if case and kind == "zone_boss":
+        codes = [i for i, ex in enumerate(exercises) if ex.type == "code"]
+        if codes != [len(exercises) - 1]:
+            raise ContentError(
+                f"{where}: um boss de zona case tem exatamente um exercício de 'type' code "
+                "e é o último de 'exercises'"
+            )
     return exercises
+
+
+def _parse_format(data: dict, kind: str, where: str) -> str:
+    level_format = data.get("format", "classic")
+    if not isinstance(level_format, str) or level_format not in LEVEL_FORMATS:
+        raise ContentError(f"{where}: 'format' tem de ser um de {', '.join(LEVEL_FORMATS)}")
+    if level_format == "case" and kind == "world_boss":
+        raise ContentError(f"{where}: um nível de 'kind' world_boss não pode ter 'format' case")
+    return level_format
+
+
+def _parse_minutes(data: dict, where: str, required: bool) -> int:
+    if "minutes" not in data and not required:
+        return 0
+    minutes = _require(data, "minutes", int, where)
+    if not 1 <= minutes <= MAX_MINUTES:
+        raise ContentError(f"{where}: 'minutes' tem de ser um inteiro de 1 a {MAX_MINUTES}")
+    return minutes
+
+
+def _parse_guess(data: dict, where: str, hook: str) -> Guess:
+    raw = _require(data, "guess", dict, where)
+    spot = f"{where}, tabela 'guess'"
+    prompt = _require(raw, "prompt", str, spot)
+    _check_words(prompt, "prompt", spot, 1, GUESS_PROMPT_MAX_WORDS)
+    _check_total_words((hook, prompt), "'hook' e 'prompt'", spot, HOOK_AND_GUESS_MAX_WORDS)
+    options = _text_list(raw, "options", spot, 2)
+    if len(options) > GUESS_MAX_OPTIONS:
+        raise ContentError(f"{spot}: 'options' tem {len(options)} opções e o máximo é {GUESS_MAX_OPTIONS}")
+    consequences = _require(raw, "consequences", list, spot)
+    if len(consequences) != len(options) or not all(isinstance(c, str) for c in consequences):
+        raise ContentError(f"{spot}: 'consequences' tem de ter um texto por cada opção de 'options'")
+    for consequence in consequences:
+        _check_words(consequence, "consequences", spot, 1, CONSEQUENCE_MAX_WORDS)
+    teach = _require(raw, "teach", str, spot)
+    _check_words(teach, "teach", spot, 1, TEACH_MAX_WORDS)
+    for consequence in consequences:
+        _check_total_words((consequence, teach), "'consequences' e 'teach'", spot, TEACH_MAX_WORDS)
+    return Guess(prompt, options, tuple(consequences), teach, _optional_diagram(raw, spot))
+
+
+def _parse_case_fields(data: dict, where: str) -> dict:
+    """Campos de topo de um nível case, prontos para passar a Level."""
+    hook = _require(data, "hook", str, where)
+    _check_words(hook, "hook", where, HOOK_MIN_WORDS, HOOK_MAX_WORDS)
+    teaser = _optional_str(data, "teaser", where)
+    _check_words(teaser, "teaser", where, 0, TEASER_MAX_WORDS)
+    return {
+        "ticket": _positive_int(data, "ticket", where),
+        "hook": hook,
+        "teaser": teaser,
+        "guess": _parse_guess(data, where, hook),
+    }
 
 
 def parse_level(data: dict, where: str) -> Level:
@@ -245,6 +569,14 @@ def parse_level(data: dict, where: str) -> Level:
         )
     roadmap = _require(data, "roadmap", str, where)
     reference = _text(data, "reference", where) if kind == "lesson" else ""
+    level_format = _parse_format(data, kind, where)
+    case = level_format == "case"
+    if case:
+        case_fields = _parse_case_fields(data, where)
+    else:
+        _reject(data, CASE_LEVEL_FIELDS, where, "num nível classic")
+        case_fields = {}
+    minutes = _parse_minutes(data, where, required=case)
 
     cards = []
     for i, raw in enumerate(_tables(data, "cards", where), start=1):
@@ -264,16 +596,25 @@ def parse_level(data: dict, where: str) -> Level:
         kind=kind,
         roadmap=roadmap,
         cards=tuple(cards),
-        exercises=_parse_exercises(data, kind, where),
+        exercises=_parse_exercises(data, kind, where, case),
         links=tuple(links),
         reference=reference,
-        boss=_parse_boss(data, kind, where),
+        boss=_parse_boss(data, kind, where, case),
+        format=level_format,
+        minutes=minutes,
+        **case_fields,
     )
 
 
 def _check_unique(loaded: list[tuple[Path, Level]]) -> None:
-    ids, numbers = {}, {}
+    ids, numbers, tickets = {}, {}, {}
     for path, level in loaded:
+        if level.format == "case":
+            if level.ticket in tickets:
+                raise ContentError(
+                    f"{path}: 'ticket' repetido: {level.ticket} (também em {tickets[level.ticket]})"
+                )
+            tickets[level.ticket] = path
         if level.id in ids:
             raise ContentError(f"{path}: 'id' de nível repetido: '{level.id}' (também em {ids[level.id]})")
         if level.number in numbers:

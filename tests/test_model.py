@@ -1,4 +1,4 @@
-"""Testes de cyberjogo.model (especificação da fase 2, secção 1)."""
+"""Testes de cyberjogo.model (especificação da fase 2, secção 1, e V7.2)."""
 
 import dataclasses
 import unittest
@@ -12,11 +12,20 @@ def field_names(cls) -> list[str]:
 
 
 class TestConstants(unittest.TestCase):
-    def test_exercise_types_include_code_and_mission(self):
+    def test_v7_exercise_types_include_shell(self):
         self.assertEqual(
             model.EXERCISE_TYPES,
-            ("choice", "truefalse", "short", "order", "code", "mission"),
+            ("choice", "truefalse", "short", "order", "code", "mission", "shell"),
         )
+
+    def test_v7_level_formats(self):
+        self.assertEqual(model.LEVEL_FORMATS, ("classic", "case"))
+
+    def test_v7_diagram_kinds(self):
+        self.assertEqual(model.DIAGRAM_KINDS, ("boxes", "chain", "bars"))
+
+    def test_v7_shell_expects(self):
+        self.assertEqual(model.SHELL_EXPECTS, ("command", "answer"))
 
     def test_level_kinds_are_kept(self):
         self.assertEqual(model.LEVEL_KINDS, ("lesson", "zone_boss", "world_boss"))
@@ -91,7 +100,7 @@ class TestBoss(unittest.TestCase):
     def test_field_order(self):
         self.assertEqual(
             field_names(model.Boss),
-            ["statement", "criteria", "lab_node", "title", "tool", "flag"],
+            ["statement", "criteria", "lab_node", "title", "tool", "flag", "emblem"],
         )
 
     def test_defaults(self):
@@ -102,6 +111,12 @@ class TestBoss(unittest.TestCase):
         self.assertEqual(boss.title, "")
         self.assertEqual(boss.tool, "")
         self.assertEqual(boss.flag, "")
+        self.assertEqual(boss.emblem, ())
+
+    def test_v7_emblem_positional_after_flag(self):
+        boss = model.Boss("", (), "", "", "ferramenta", "FLAG{x}", ("##", ".."))
+        self.assertEqual(boss.flag, "FLAG{x}")
+        self.assertEqual(boss.emblem, ("##", ".."))
 
     def test_positional_construction(self):
         boss = model.Boss("enunciado", ("c1", "c2"), "nó", "título", "ferramenta", "FLAG{x}")
@@ -125,7 +140,7 @@ class TestExercise(unittest.TestCase):
             [
                 "type", "prompt", "explanation", "options", "answer", "answers", "items",
                 "function", "starter", "checks", "hints", "timeout", "target", "patterns",
-                "confirm",
+                "confirm", "teach", "diagram", "evidence", "host", "commands", "expect", "result",
             ],
         )
 
@@ -181,6 +196,31 @@ class TestExercise(unittest.TestCase):
         self.assertIs(ex.confirm, True)
         self.assertEqual(ex.hints, ("a", "b"))
 
+    def test_v7_new_fields_defaults(self):
+        ex = Exercise("choice", "?")
+        self.assertEqual(ex.teach, "")
+        self.assertIsNone(ex.diagram)
+        self.assertEqual(ex.evidence, "")
+        self.assertEqual(ex.host, "")
+        self.assertEqual(ex.commands, ())
+        self.assertEqual(ex.expect, "")
+        self.assertEqual(ex.result, "")
+
+    def test_v7_new_fields_positional_order(self):
+        diagram = model.Diagram("chain", ("a", "b"))
+        command = model.Command("ls", "x")
+        ex = Exercise(
+            "shell", "?", "", (), None, ("x",), (), "", "", (), (), 5.0, "", (), False,
+            "ensina", diagram, "registo", "h$", (command,), "answer", "saída",
+        )
+        self.assertEqual(ex.teach, "ensina")
+        self.assertEqual(ex.diagram, diagram)
+        self.assertEqual(ex.evidence, "registo")
+        self.assertEqual(ex.host, "h$")
+        self.assertEqual(ex.commands, (command,))
+        self.assertEqual(ex.expect, "answer")
+        self.assertEqual(ex.result, "saída")
+
     def test_is_frozen(self):
         ex = Exercise("choice", "?")
         with self.assertRaises(dataclasses.FrozenInstanceError):
@@ -193,7 +233,8 @@ class TestLevel(unittest.TestCase):
             field_names(Level),
             [
                 "id", "world", "number", "title", "kind", "roadmap", "cards", "exercises",
-                "links", "reference", "boss",
+                "links", "reference", "boss", "format", "ticket", "hook", "minutes", "teaser",
+                "guess",
             ],
         )
 
@@ -229,10 +270,112 @@ class TestLevel(unittest.TestCase):
         self.assertEqual(level.reference, "consulta")
         self.assertEqual(level.boss, boss)
 
+    def test_v7_new_fields_defaults(self):
+        level = Level("a", 1, 1, "T", "lesson", "R")
+        self.assertEqual(level.format, "classic")
+        self.assertEqual(level.ticket, 0)
+        self.assertEqual(level.hook, "")
+        self.assertEqual(level.minutes, 0)
+        self.assertEqual(level.teaser, "")
+        self.assertIsNone(level.guess)
+
+    def test_v7_new_fields_positional_order(self):
+        guess = model.Guess("?", ("a", "b"), ("ca", "cb"), "ensina")
+        level = Level(
+            "a", 1, 1, "T", "lesson", "R", (), (), (), "consulta", None,
+            "case", 7, "gancho", 9, "a seguir", guess,
+        )
+        self.assertEqual(level.format, "case")
+        self.assertEqual(level.ticket, 7)
+        self.assertEqual(level.hook, "gancho")
+        self.assertEqual(level.minutes, 9)
+        self.assertEqual(level.teaser, "a seguir")
+        self.assertEqual(level.guess, guess)
+
     def test_is_frozen(self):
         level = Level("a", 1, 1, "T", "lesson", "R")
         with self.assertRaises(dataclasses.FrozenInstanceError):
             level.reference = "x"
+
+
+class TestDiagram(unittest.TestCase):
+    def test_v7_field_order(self):
+        self.assertEqual(
+            field_names(model.Diagram), ["kind", "labels", "notes", "values", "arrows", "caption"]
+        )
+
+    def test_v7_defaults(self):
+        diagram = model.Diagram("boxes", ("a", "b"))
+        self.assertEqual(diagram.kind, "boxes")
+        self.assertEqual(diagram.labels, ("a", "b"))
+        self.assertEqual(diagram.notes, ())
+        self.assertEqual(diagram.values, ())
+        self.assertIs(diagram.arrows, True)
+        self.assertEqual(diagram.caption, "")
+
+    def test_v7_kind_and_labels_are_required(self):
+        with self.assertRaises(TypeError):
+            model.Diagram("boxes")
+
+    def test_v7_positional_construction(self):
+        diagram = model.Diagram("bars", ("a", "b"), ("x", ""), (1, 2), False, "legenda")
+        self.assertEqual(diagram.notes, ("x", ""))
+        self.assertEqual(diagram.values, (1, 2))
+        self.assertIs(diagram.arrows, False)
+        self.assertEqual(diagram.caption, "legenda")
+
+    def test_v7_is_frozen(self):
+        diagram = model.Diagram("chain", ("a", "b"))
+        with self.assertRaises(dataclasses.FrozenInstanceError):
+            diagram.kind = "boxes"
+
+
+class TestCommand(unittest.TestCase):
+    def test_v7_field_order(self):
+        self.assertEqual(field_names(model.Command), ["input", "output"])
+
+    def test_v7_output_defaults_to_empty(self):
+        command = model.Command("ip link")
+        self.assertEqual(command.input, "ip link")
+        self.assertEqual(command.output, "")
+
+    def test_v7_input_is_required(self):
+        with self.assertRaises(TypeError):
+            model.Command()
+
+    def test_v7_is_frozen(self):
+        command = model.Command("ls", "a")
+        with self.assertRaises(dataclasses.FrozenInstanceError):
+            command.output = "b"
+
+
+class TestGuess(unittest.TestCase):
+    def test_v7_field_order(self):
+        self.assertEqual(
+            field_names(model.Guess), ["prompt", "options", "consequences", "teach", "diagram"]
+        )
+
+    def test_v7_diagram_defaults_to_none(self):
+        guess = model.Guess("?", ("a", "b"), ("ca", "cb"), "ensina")
+        self.assertEqual(guess.prompt, "?")
+        self.assertEqual(guess.options, ("a", "b"))
+        self.assertEqual(guess.consequences, ("ca", "cb"))
+        self.assertEqual(guess.teach, "ensina")
+        self.assertIsNone(guess.diagram)
+
+    def test_v7_first_four_fields_are_required(self):
+        with self.assertRaises(TypeError):
+            model.Guess("?", ("a", "b"), ("ca", "cb"))
+
+    def test_v7_diagram_positional(self):
+        diagram = model.Diagram("boxes", ("RAM", "Disco"))
+        guess = model.Guess("?", ("a", "b"), ("ca", "cb"), "ensina", diagram)
+        self.assertEqual(guess.diagram, diagram)
+
+    def test_v7_is_frozen(self):
+        guess = model.Guess("?", ("a", "b"), ("ca", "cb"), "ensina")
+        with self.assertRaises(dataclasses.FrozenInstanceError):
+            guess.teach = "x"
 
 
 if __name__ == "__main__":

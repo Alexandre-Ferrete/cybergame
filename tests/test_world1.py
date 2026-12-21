@@ -1,4 +1,8 @@
-"""Testes do conteúdo real do Mundo 1 (especificação da fase 2, versão 6, secções 10 e 2.4).
+"""Testes do conteúdo real do Mundo 1 (especificação da fase 2, versão 6, secções 10 e 2.4, e V7.16).
+
+[v7] Saíram as regras "os níveis 1 e 2 só usam tipos da fase 1" e "mantêm os
+exercícios da fase 1" (V7.16); as regras novas desses níveis estão em
+tests/test_world1_v7.py. Os textos que o jogador vê incluem agora os campos novos.
 
 Leem a pasta `conteudo` do repositório, sem lhe tocar: as soluções de referência
 são copiadas para uma pasta temporária antes de correrem.
@@ -21,7 +25,6 @@ REAL_CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
 WORLD_DIR = REAL_CONTENT / "mundo-01"
 SOLUTIONS = WORLD_DIR / "solucoes"
 EM_DASH = "—"
-PHASE1_TYPES = {"choice", "truefalse", "short", "order"}
 
 # [v2] Secção 10: expressões com que uma opção se refere à posição de outra.
 POSITION_WORDS = ("anteriores", "acima", "todas as", "nenhuma das")
@@ -125,27 +128,6 @@ EXPECTED = {
     15: ("world_boss", "Fundamental IT Skills"),
 }
 
-# Exercícios dos níveis 1 e 2 tal como ficaram na fase 1 ("não mudam", secção 10).
-PHASE1_EXERCISES = {
-    1: [
-        ("choice", "Que componente perde o seu conteúdo quando o computador se desliga?"),
-        ("truefalse", "O firmware (BIOS/UEFI) só começa a correr depois de o sistema operativo arrancar."),
-        ("short", "Como se chama o identificador de 48 bits de uma placa de rede? (duas palavras, em inglês)"),
-        ("choice", "Um investigador encontra ligado o computador de um suspeito. Porque é que copia a memória antes de o desligar?"),
-        ("order", "Põe por ordem os passos do arranque de um computador."),
-        ("choice", "Encontras uma pen USB no parque de estacionamento do trabalho. Qual é o maior risco de a ligares ao teu computador?"),
-    ],
-    2: [
-        ("choice", "Qual destas tecnologias tem o menor alcance?"),
-        ("truefalse", "Numa rede WiFi sem cifra, quem estiver ao alcance do sinal consegue capturar o tráfego."),
-        ("short", "Que tecnologia usa um cartão contactless para pagar? (sigla)"),
-        ("choice", "O que é que uma ligação por infravermelhos exige e as outras não?"),
-        ("order", "Ordena pelo alcance típico, do menor para o maior."),
-        ("choice", "Não estás a usar o Bluetooth do telemóvel. O que reduz mais a superfície de ataque?"),
-    ],
-}
-
-
 @functools.lru_cache(maxsize=None)
 def world1() -> tuple:
     """Níveis do Mundo 1, por número. Um erro de carregamento falha cada teste."""
@@ -181,6 +163,14 @@ def player_texts(lv) -> list:
         texts += [(f"cartão {i} title", card.title), (f"cartão {i} text", card.text)]
     for i, link in enumerate(lv.links, start=1):
         texts.append((f"ligação {i} label", link.label))
+    # [v7] Campos do formato case (getattr: um nível classic não os tem preenchidos).
+    texts += [("hook", getattr(lv, "hook", "")), ("teaser", getattr(lv, "teaser", ""))]
+    guess = getattr(lv, "guess", None)
+    if guess is not None:
+        texts += [("guess prompt", guess.prompt), ("guess teach", guess.teach)]
+        texts += [("guess option", option) for option in guess.options]
+        texts += [("guess consequence", text) for text in guess.consequences]
+        texts += diagram_texts("guess diagram", guess.diagram)
     for i, ex in enumerate(lv.exercises, start=1):
         spot = f"exercício {i}"
         texts += [(f"{spot} prompt", ex.prompt), (f"{spot} explanation", ex.explanation),
@@ -188,12 +178,25 @@ def player_texts(lv) -> list:
         for name in ("options", "answers", "items", "hints"):
             texts += [(f"{spot} {name}", value) for value in getattr(ex, name)]
         texts += [(f"{spot} check", check.name) for check in ex.checks]
+        texts += [(f"{spot} {name}", getattr(ex, name, "")) for name in ("teach", "evidence", "host", "result")]
+        for n, command in enumerate(getattr(ex, "commands", ()), start=1):
+            texts += [(f"{spot} comando {n} input", command.input), (f"{spot} comando {n} output", command.output)]
+        texts += diagram_texts(f"{spot} diagram", getattr(ex, "diagram", None))
     if lv.boss is not None:
         boss = lv.boss
         texts += [("boss statement", boss.statement), ("boss lab_node", boss.lab_node),
                   ("boss title", boss.title), ("boss tool", boss.tool), ("boss flag", boss.flag)]
         texts += [("boss criteria", criterion) for criterion in boss.criteria]
     return texts
+
+
+def diagram_texts(origin: str, diagram) -> list:
+    """[v7] Textos de um diagrama (labels, notes e caption), como (origem, texto)."""
+    if diagram is None:
+        return []
+    texts = [(f"{origin} label", label) for label in diagram.labels]
+    texts += [(f"{origin} note", note) for note in diagram.notes]
+    return texts + [(f"{origin} caption", diagram.caption)]
 
 
 def imported_modules(source: str) -> set:
@@ -212,8 +215,15 @@ def long_texts(lv) -> list:
     pistas, explicações e enunciado do boss."""
     texts = [("reference", lv.reference)]
     texts += [(f"cartão {i}", card.text) for i, card in enumerate(lv.cards, start=1)]
+    # [v7] gancho, linha do pedido seguinte, palpite e passos de teoria.
+    texts += [("hook", getattr(lv, "hook", "")), ("teaser", getattr(lv, "teaser", ""))]
+    guess = getattr(lv, "guess", None)
+    if guess is not None:
+        texts += [("guess prompt", guess.prompt), ("guess teach", guess.teach)]
+        texts += [("guess consequence", text) for text in guess.consequences]
     for i, ex in enumerate(lv.exercises, start=1):
         texts += [(f"exercício {i} prompt", ex.prompt), (f"exercício {i} explanation", ex.explanation)]
+        texts += [(f"exercício {i} teach", getattr(ex, "teach", ""))]
         texts += [(f"exercício {i} pista {n}", hint) for n, hint in enumerate(ex.hints, start=1)]
     if lv.boss is not None:
         texts.append(("boss statement", lv.boss.statement))
@@ -325,11 +335,17 @@ class TestWorld1SolutionsFolder(unittest.TestCase):
     def test_solution_name_rule_rejects_what_the_specification_forbids(self):
         # Controlo da própria regra, com o conteúdo real: nomes que nunca podem ser aceites.
         levels = world1()
-        lesson = level(1)   # o nível 1 só tem exercícios da fase 1
+        lesson = level(1)
+        # [v7] O nível 1 passou a ter uma missão: escolhem-se posições sem code e sem missão com patterns.
+        not_code = next(p for p, ex in enumerate(lesson.exercises, start=1) if ex.type != "code")
+        not_mission = next(
+            p for p, ex in enumerate(lesson.exercises, start=1) if not (ex.type == "mission" and ex.patterns)
+        )
         for name in (
             "notas.txt", "m01-n001.py", "m01-n001-ex1.py", "m01-n001-ex001.py", "M01-N001-ex01.py",
             "m01-n001-ex01.md", "m01-n001-ex01.py.bak", "m99-n999-ex01.py", "m01-n001-ex00.py",
-            f"{lesson.id}-ex{len(lesson.exercises) + 1:02d}.py", f"{lesson.id}-ex01.py", f"{lesson.id}-ex01.txt",
+            f"{lesson.id}-ex{len(lesson.exercises) + 1:02d}.py", f"{lesson.id}-ex{not_code:02d}.py",
+            f"{lesson.id}-ex{not_mission:02d}.txt",
         ):
             with self.subTest(name=name):
                 self.assertNotEqual(solution_problem(name, levels), "")
@@ -388,17 +404,6 @@ class TestWorld1Lessons(unittest.TestCase):
                 for link in lv.links:
                     self.assertTrue(link.label.strip())
                     self.assertTrue(link.url.strip())
-
-    def test_levels_one_and_two_only_use_phase1_exercise_types(self):
-        for number in (1, 2):
-            with self.subTest(number=number):
-                self.assertLessEqual({ex.type for ex in level(number).exercises}, PHASE1_TYPES)
-
-    def test_levels_one_and_two_keep_their_phase1_exercises(self):
-        for number, expected in PHASE1_EXERCISES.items():
-            with self.subTest(number=number):
-                found = [(ex.type, ex.prompt) for ex in level(number).exercises]
-                self.assertEqual(found, expected)
 
     def test_mis01_levels_nine_and_eleven_each_have_a_mission_with_patterns(self):
         for number in (9, 11):

@@ -1,4 +1,4 @@
-"""Testes de cyberjogo.cli (especificação da fase 2, secção 6.2 [v2] e [v3]).
+"""Testes de cyberjogo.cli (especificação da fase 2, secção 6.2 [v2] e [v3], e V7.7).
 
 `state_problem` diz se o ficheiro de estado pode ser usado; `run` chama-a antes
 de `progress.load` e, havendo problema, termina com o código 2 sem abrir o jogo.
@@ -12,7 +12,10 @@ função que a especificação manda usar para essa verificação.
 import contextlib
 import importlib
 import io
+import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -382,6 +385,298 @@ class TestRunStateCheck(CliCase):
         ui_run.assert_not_called()
         load.assert_not_called()
         self.assertEqual(snapshot(self.root), {"progresso.json": b"conte\xc3\xbado antigo"})
+
+
+# --------------------------------------------------------------------------
+# V7.7: argumentos novos
+# --------------------------------------------------------------------------
+
+REPO = Path(__file__).resolve().parent.parent
+
+CLASSIC_LEVEL_TOML = """
+id = "t1"
+world = 1
+number = 1
+title = "Nível de teste"
+kind = "lesson"
+roadmap = "Tópico"
+reference = "Cartão de consulta."
+
+[[cards]]
+title = "Cartão"
+text = "Texto"
+
+[[exercises]]
+type = "choice"
+prompt = "?"
+options = ["a", "b"]
+answer = 0
+"""
+
+CASE_LEVEL_TOML = """
+id = "t1"
+world = 1
+number = 1
+title = "Pedido de teste"
+kind = "lesson"
+roadmap = "Tópico"
+reference = "Cartão de consulta."
+format = "case"
+ticket = 1
+hook = "{hook}"
+minutes = 8
+
+[[cards]]
+title = "Cartão"
+text = "Texto"
+
+[guess]
+prompt = "Desligo o portátil?"
+options = ["Sim", "Não"]
+consequences = ["A memória perde-se.", "A memória fica."]
+teach = "A RAM é volátil."
+
+[[exercises]]
+type = "choice"
+prompt = "Que componente perde o conteúdo?"
+options = ["RAM", "Disco"]
+answer = 0
+explanation = "A RAM é volátil."
+"""
+
+
+def words(n: int) -> str:
+    return " ".join(["palavra"] * n)
+
+
+class V7CliCase(CliCase):
+    def setUp(self):
+        super().setUp()
+        self.content_dir = self.root / "conteudo"
+        self.content_dir.mkdir()
+        self.data_dir = self.root / "dados"
+        self.data_dir.mkdir()
+        self.state_path = self.data_dir / "progresso.json"
+
+    def write_level(self, text: str, name: str = "nivel-001.toml") -> Path:
+        path = self.content_dir / name
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def run_cli(self, *args: str) -> tuple:
+        """Corre cli.run com a interface substituída; devolve (código, stdout, stderr, run da UI, load)."""
+        from cyberjogo import progress
+        from cyberjogo.ui.app import GameApp
+
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with mock.patch.object(GameApp, "run", autospec=True, return_value=None) as ui_run, \
+                mock.patch.object(progress, "load", wraps=progress.load) as load, \
+                contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(stdout):
+            code = self.cli.run(list(args))
+        return code, stdout.getvalue(), stderr.getvalue(), ui_run, load
+
+
+class TestGlyphTestV7(V7CliCase):
+    def run_glyphs(self, *extra: str) -> tuple:
+        from cyberjogo import content, progress
+        from cyberjogo.ui import glyphs
+
+        with mock.patch.object(glyphs.GlyphApp, "run", autospec=True, return_value=None) as glyph_run, \
+                mock.patch.object(progress, "load", wraps=progress.load) as load, \
+                mock.patch.object(content, "load_levels", wraps=content.load_levels) as load_levels, \
+                contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+            code = self.cli.run(["--teste-glifos", *extra])
+        return code, glyph_run, load, load_levels
+
+    def test_v7_opens_the_glyph_app_and_returns_0(self):
+        code, glyph_run, _load, _load_levels = self.run_glyphs(
+            "--conteudo", str(REAL_CONTENT), "--estado", str(self.state_path)
+        )
+        self.assertEqual(code, 0)
+        glyph_run.assert_called_once()
+
+    def test_v7_works_with_a_broken_content_folder(self):
+        self.write_level("id = ")
+        code, glyph_run, load, load_levels = self.run_glyphs(
+            "--conteudo", str(self.content_dir), "--estado", str(self.state_path)
+        )
+        self.assertEqual(code, 0)
+        glyph_run.assert_called_once()
+        load.assert_not_called()
+        load_levels.assert_not_called()
+
+    def test_v7_does_not_read_or_create_the_state(self):
+        folder_as_state = self.data_dir / "estado"
+        folder_as_state.mkdir()
+        before = snapshot(self.root)
+        code, glyph_run, load, _load_levels = self.run_glyphs(
+            "--conteudo", str(self.content_dir), "--estado", str(folder_as_state)
+        )
+        self.assertEqual(code, 0)
+        glyph_run.assert_called_once()
+        load.assert_not_called()
+        self.assertEqual(snapshot(self.root), before)
+
+
+class TestEventSummaryV7(V7CliCase):
+    def write_events(self) -> None:
+        base = "2026-12-20T10:00:"
+        lines = [
+            {"ts": base + "00.000", "kind": "app_start", "level": None},
+            {"ts": base + "01.000", "kind": "level_start", "level": "t1", "format": "classic", "resumed": False},
+            {"ts": base + "05.000", "kind": "decision", "level": "t1", "index": 0, "type": "choice",
+             "scored": True, "correct": True, "skipped": False},
+            {"ts": base + "30.000", "kind": "level_end", "level": "t1", "passed": True, "score": 1.0,
+             "first_try": 1, "total": 1},
+        ]
+        text = "".join(json.dumps(line, ensure_ascii=False, sort_keys=True) + "\n" for line in lines)
+        (self.data_dir / "eventos.jsonl").write_text(text, encoding="utf-8")
+
+    def test_v7_prints_the_summary_and_returns_0(self):
+        self.write_level(CLASSIC_LEVEL_TOML)
+        self.write_events()
+        code, stdout, _stderr, ui_run, _load = self.run_cli(
+            "--resumo-registo", "--conteudo", str(self.content_dir), "--estado", str(self.state_path)
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("t1", stdout)
+        self.assertIn("Nível de teste", stdout)
+        self.assertNotIn("Ainda não há", stdout)
+        ui_run.assert_not_called()
+
+    def test_v7_creates_and_changes_no_file(self):
+        self.write_level(CLASSIC_LEVEL_TOML)
+        self.write_events()
+        before = snapshot(self.root)
+        self.run_cli("--resumo-registo", "--conteudo", str(self.content_dir), "--estado", str(self.state_path))
+        self.assertEqual(snapshot(self.root), before)
+
+    def test_v7_without_a_log_says_there_is_nothing_yet(self):
+        self.write_level(CLASSIC_LEVEL_TOML)
+        before = snapshot(self.root)
+        code, stdout, _stderr, ui_run, _load = self.run_cli(
+            "--resumo-registo", "--conteudo", str(self.content_dir), "--estado", str(self.state_path)
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("Ainda não há", stdout)
+        ui_run.assert_not_called()
+        self.assertEqual(snapshot(self.root), before)
+
+    def test_v7_content_error_returns_2(self):
+        self.write_level("id = ")
+        self.write_events()
+        code, _stdout, _stderr, ui_run, _load = self.run_cli(
+            "--resumo-registo", "--conteudo", str(self.content_dir), "--estado", str(self.state_path)
+        )
+        self.assertEqual(code, 2)
+        ui_run.assert_not_called()
+
+    def test_v7_does_not_import_textual(self):
+        self.write_level(CLASSIC_LEVEL_TOML)
+        self.write_events()
+        script = (
+            "import sys\n"
+            "from cyberjogo import cli\n"
+            f"code = cli.run(['--resumo-registo', '--conteudo', {str(self.content_dir)!r}, "
+            f"'--estado', {str(self.state_path)!r}])\n"
+            "print('CODE', code)\n"
+            "print('TEXTUAL', any(n == 'textual' or n.startswith('textual.') for n in sys.modules))\n"
+        )
+        done = subprocess.run(
+            [sys.executable, "-B", "-c", script], cwd=REPO, capture_output=True, text=True, timeout=60
+        )
+        self.assertIn("CODE 0", done.stdout, done.stderr)
+        self.assertIn("TEXTUAL False", done.stdout)
+
+
+class TestEventSummaryOfADamagedLogV717(V7CliCase):
+    """V7.17: `--resumo-registo` nunca rebenta com um registo editado à mão."""
+
+    GOOD = [
+        {"ts": "2026-12-20T10:00:00.000", "kind": "app_start", "level": None},
+        {"ts": "2026-12-20T10:00:01.000", "kind": "level_start", "level": "t1", "format": "classic",
+         "resumed": False},
+        {"ts": "2026-12-20T10:00:05.000", "kind": "decision", "level": "t1", "index": 0, "type": "choice",
+         "scored": True, "correct": True, "skipped": False},
+        {"ts": "2026-12-20T10:00:30.000", "kind": "level_end", "level": "t1", "passed": True, "score": 1.0,
+         "first_try": 1, "total": 1},
+    ]
+    BAD = [
+        "[" * 200_000,
+        json.dumps({"ts": "2026-12-20T10:00:03.000+00:00", "kind": "decision", "level": "t1", "index": 1,
+                    "type": "choice", "scored": True, "correct": False, "skipped": False}),
+    ]
+
+    def setUp(self):
+        super().setUp()
+        self.write_level(CLASSIC_LEVEL_TOML)
+        good = [json.dumps(line, ensure_ascii=False, sort_keys=True) for line in self.GOOD]
+        lines = good[:2] + [self.BAD[0]] + good[2:3] + [self.BAD[1]] + good[3:]
+        text = "".join(line + "\n" for line in lines)
+        (self.data_dir / "eventos.jsonl").write_text(text, encoding="utf-8")
+
+    def args(self) -> list:
+        return ["--resumo-registo", "--conteudo", str(self.content_dir), "--estado", str(self.state_path)]
+
+    def test_v7_17_returns_0_and_prints_the_summary_of_the_valid_lines(self):
+        from cyberjogo import events
+
+        code, stdout, stderr, ui_run, _load = self.run_cli(*self.args())
+        self.assertEqual(code, 0, stderr)
+        expected = events.format_summary(events.summarise(self.GOOD), {"t1": "Nível de teste"})
+        self.assertIn(expected.strip(), stdout)
+        self.assertNotIn("Ainda não há", stdout)
+        self.assertNotIn("Traceback", stdout + stderr)
+        ui_run.assert_not_called()
+
+    def test_v7_17_command_line_run_shows_no_traceback(self):
+        done = subprocess.run(
+            [sys.executable, "-B", "-m", "cyberjogo", *self.args()],
+            cwd=REPO, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL,
+        )
+        self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+        self.assertNotIn("Traceback", done.stdout + done.stderr)
+        self.assertIn("t1", done.stdout)
+        self.assertNotIn("Ainda não há", done.stdout)
+
+    def test_v7_17_damaged_log_is_not_changed(self):
+        before = snapshot(self.root)
+        self.run_cli(*self.args())
+        self.assertEqual(snapshot(self.root), before)
+
+
+class TestNoAnimationV7(V7CliCase):
+    def started_app(self, *extra: str):
+        code, _stdout, stderr, ui_run, _load = self.run_cli(
+            "--conteudo", str(REAL_CONTENT), "--estado", str(self.state_path), *extra
+        )
+        self.assertEqual(code, 0, stderr)
+        ui_run.assert_called_once()
+        return ui_run.call_args.args[0]
+
+    def test_v7_flag_turns_animations_off(self):
+        self.assertIs(self.started_app("--sem-animacao").animations, False)
+
+    def test_v7_animations_are_on_without_the_flag(self):
+        self.assertIs(self.started_app().animations, True)
+
+
+class TestValidateCaseLevelV7(V7CliCase):
+    def test_v7_hook_over_the_word_cap_returns_2_with_a_message(self):
+        path = self.write_level(CASE_LEVEL_TOML.format(hook=words(31)))
+        code, stdout, stderr, ui_run, _load = self.run_cli("--validar", "--conteudo", str(self.content_dir))
+        self.assertEqual(code, 2)
+        output = stdout + stderr
+        self.assertIn(path.name, output)
+        self.assertIn("'hook'", output)
+        self.assertNotIn("Conteúdo válido", output)
+        ui_run.assert_not_called()
+
+    def test_v7_valid_case_level_is_accepted(self):
+        self.write_level(CASE_LEVEL_TOML.format(hook=words(25)))
+        code, stdout, stderr, _ui_run, _load = self.run_cli("--validar", "--conteudo", str(self.content_dir))
+        self.assertEqual(code, 0, stderr)
+        self.assertIn("Conteúdo válido", stdout)
 
 
 if __name__ == "__main__":
