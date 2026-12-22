@@ -19,6 +19,7 @@ pre.diagram { white-space: pre; overflow-x: auto; color: var(--info); line-heigh
 a { color: var(--info); }
 code, .mono { font-family: var(--mono); }
 pre, code, input, textarea { font-variant-ligatures: none; }
+code { overflow-wrap: anywhere; }
 .muted { color: var(--muted); }
 .small { font-size: .85rem; }
 .row { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
@@ -106,8 +107,8 @@ main.desk { max-width: 780px; }
 .chip.warn { color: var(--warn); }
 .terminal { background: var(--deep); border: 1px solid var(--line); border-radius: 9px; padding: .8rem 1rem; }
 .terminal .ps { color: var(--safe); }
-.terminal form { display: flex; gap: .6rem; align-items: center; margin-top: .3rem; font: .875rem var(--mono); }
-.terminal input { border: 0; padding: .1rem 0; background: transparent; border-bottom: 1px solid var(--line); border-radius: 0; }
+.terminal form { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-top: .3rem; font: .875rem var(--mono); }
+.terminal input { flex: 1 1 11rem; width: auto; min-width: 0; border: 0; padding: .1rem 0; background: transparent; border-bottom: 1px solid var(--line); border-radius: 0; }
 .options { display: grid; gap: .55rem; }
 .option { text-align: left; display: flex; gap: .8rem; align-items: baseline; padding: .75rem 1rem; background: var(--bg); }
 .option.used { opacity: .55; }
