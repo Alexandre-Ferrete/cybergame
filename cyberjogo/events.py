@@ -19,6 +19,9 @@ SURVEY_QUESTIONS = (("continuar", "Queria continuar?"), ("esforco", "Esforço?")
 # Eventos do raid (V8.7): o campo level leva o id do cenário.
 RAID_KINDS = ("raid_start", "raid_draft", "raid_action", "raid_turn", "raid_end", "raid_leave")
 RAID_FIELDS = ("profile", "control", "action", "turn", "ap", "attacker", "outcome", "damage", "debt")
+# Eventos da revisão de turno: report é o id do relatório, sure se o jogador tinha a certeza.
+REVIEW_KINDS = ("review_start", "review_decision", "review_end", "review_leave")
+REVIEW_FIELDS = ("report", "sure")
 IDLE_CAP_SECONDS = 300
 CONTINUE_SECONDS = 30
 
@@ -34,10 +37,10 @@ def _allowed_value(value) -> bool:
 
 def make_event(now: datetime, kind: str, level_id: str | None = None, **fields) -> dict:
     """Constrói um evento; ValueError se o tipo, um campo ou um valor não forem aceites."""
-    if kind not in KINDS + RAID_KINDS:
+    if kind not in KINDS + RAID_KINDS + REVIEW_KINDS:
         raise ValueError(f"tipo de evento desconhecido: {kind!r}")
     for name, value in fields.items():
-        if name not in FIELDS + RAID_FIELDS:
+        if name not in FIELDS + RAID_FIELDS + REVIEW_FIELDS:
             raise ValueError(f"campo de evento desconhecido: {name!r}")
         if not _allowed_value(value):
             raise ValueError(f"valor não aceite no campo {name!r}")
@@ -199,8 +202,8 @@ def _summarise_level(events: list[dict], level_id, attempts: list[list[dict]]) -
 
 def summarise(events: list[dict]) -> list[dict]:
     """Uma linha por nível com pelo menos um level_start, pela ordem do primeiro.
-    Os eventos do raid não contam: o resultado é o mesmo com ou sem eles."""
-    events = [event for event in events if event["kind"] not in RAID_KINDS]
+    Os eventos do raid e da revisão não contam: o resultado é o mesmo com ou sem eles."""
+    events = [event for event in events if event["kind"] not in RAID_KINDS + REVIEW_KINDS]
     by_level: dict = {}
     for attempt in _attempts(events):
         by_level.setdefault(attempt[0].get("level"), []).append(attempt)
@@ -211,7 +214,7 @@ def summarise(events: list[dict]) -> list[dict]:
 # Resumo do raid (V8.7)
 # --------------------------------------------------------------------------
 
-_ATTEMPT_BREAKS = ("raid_start", "level_start", "app_start")
+_ATTEMPT_BREAKS = ("raid_start", "level_start", "app_start", "review_start")
 
 
 def _raid_attempts(events: list[dict]) -> list[list[dict]]:

@@ -6,7 +6,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from . import content, events, progress, raid, raid_content, workspace
+from . import content, events, progress, raid, raid_content, review_content, workspace
 
 DEFAULT_CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
 DEFAULT_STATE = Path.home() / ".cyberjogo" / "progresso.json"
@@ -21,13 +21,13 @@ def port_number(text: str) -> int:
     return int(text)
 
 
-def run_web(levels, raids, state, state_path: Path, warning: str | None, port: int) -> int:
+def run_web(levels, raids, reviews, state, state_path: Path, warning: str | None, port: int) -> int:
     try:
         from .web import game, server  # só aqui: o resto do jogo não precisa do FastAPI
     except ModuleNotFoundError as exc:
         print(f"Erro: falta a biblioteca {exc.name}. Corre: pip install -r requirements.txt", file=sys.stderr)
         return 2
-    problem = server.serve(game.WebGame(levels, raids, state, state_path, warning), port)
+    problem = server.serve(game.WebGame(levels, raids, state, state_path, warning, reviews=reviews), port)
     if problem is not None:
         print(f"Erro: {problem}", file=sys.stderr)
         return 2
@@ -119,6 +119,7 @@ def run(argv: list[str] | None = None) -> int:
     try:
         levels = content.load_levels(args.conteudo)
         raids = raid_content.load_raids(args.conteudo)
+        reviews = review_content.load_reviews(args.conteudo, levels)
     except content.ContentError as exc:
         print(f"Erro no conteúdo: {exc}", file=sys.stderr)
         return 2
@@ -131,6 +132,8 @@ def run(argv: list[str] | None = None) -> int:
         print(f"Conteúdo válido: {len(levels)} níveis.")
         if raids:
             print(f"Raids válidos: {len(raids)}.")
+        if reviews:
+            print(f"Relatórios de revisão válidos: {len(reviews)}.")
         return 0
     if args.resumo_registo:
         print_event_summary(levels, args.estado)
@@ -150,7 +153,7 @@ def run(argv: list[str] | None = None) -> int:
     state, warning = progress.load(args.estado, datetime.now())
 
     if args.web is not None:
-        return run_web(levels, raids, state, args.estado, warning, args.web)
+        return run_web(levels, raids, reviews, state, args.estado, warning, args.web)
 
     from .ui.app import GameApp  # só aqui, para --validar não precisar do Textual
 

@@ -15,6 +15,7 @@ class Narrative:
         self.characters: dict = data["personagens"]
         self.general: dict = data["geral"]
         self.levels: dict = data["niveis"]
+        self.review: dict = data["revisao"]
         self.fallback = next(iter(self.characters))
 
     def say(self, who: str, line: str) -> dict:
@@ -27,6 +28,11 @@ class Narrative:
         if entry is None:
             return self.say(self.fallback, self.general["hub_meio"])
         return self.say(entry["quem"], entry["fala"])
+
+    def review_line(self, moment: str, index: int) -> dict:
+        """Fala da revisão de turno: inicio, fim ou o desfecho de uma decisão."""
+        entry = self.review[moment]
+        return self.say(entry["quem"], entry["falas"][index % len(entry["falas"])])
 
     def sender(self, level_id: str, index: int) -> str:
         cast = self.levels.get(level_id, {}).get("elenco") or [self.fallback]

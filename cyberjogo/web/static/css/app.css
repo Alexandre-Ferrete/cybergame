@@ -18,6 +18,7 @@ pre { margin: 0; font: .875rem/1.5 var(--mono); white-space: pre-wrap; overflow-
 pre.diagram { white-space: pre; overflow-x: auto; color: var(--info); line-height: 1.25; }
 a { color: var(--info); }
 code, .mono { font-family: var(--mono); }
+pre, code, input, textarea { font-variant-ligatures: none; }
 .muted { color: var(--muted); }
 .small { font-size: .85rem; }
 .row { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
@@ -148,6 +149,14 @@ body.alert::after {
 .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; font-size: .92rem; }
 .checks .ok { color: var(--safe); }
 .checks .no { color: #fca5a5; }
+
+/* --- revisão de turno --- */
+.terminal.wide { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+.option[aria-pressed="true"]:not(.used) { border-color: var(--info); box-shadow: 0 0 0 1px var(--info) inset; }
+.option.approve { border-style: dashed; }
+.report { margin: 0; padding-left: 1.4rem; display: grid; gap: .5rem; }
+.report .wrong s { color: #fca5a5; }
+.report .fix { color: var(--safe); }
 
 /* --- raid --- */
 .raid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1rem; align-items: start; }

@@ -69,6 +69,7 @@ Abre o endereço que aparece no terminal (`http://localhost:8765`). `--web 9000`
 - **Manual** (tecla `M`): a teoria do nível, para consultares quando quiseres. Nos bosses traz também os cartões das lições da zona.
 - **Bosses de zona**: a barra de integridade mostra quantas falhas à primeira ainda cabem nos 70%. Não há limite de tempo.
 - **Código**: escreves no browser e o jogo grava sozinho no ficheiro do exercício. F5 testa, F2 dá uma pista, F8 adia. Se editares o mesmo ficheiro noutro editor, o jogo pergunta antes de escrever por cima.
+- **Revisão de turno** (protótipo): o Tomás fechou tickets sozinho. Vês a evidência e o relatório dele, aprovas ou apontas a linha errada, e dizes se tens a certeza (+2 ou −2) ou se estás na dúvida (+1 ou 0). Cada ronda mistura 5 relatórios de níveis que já passaste e abre a partir de 5 disponíveis (níveis 1 e 2). O manual só abre depois de decidires. Não dá XP.
 - **Simulações Red Team**: o raid. Não dá XP nem mexe no progresso.
 
 Não uses as duas versões ao mesmo tempo: cada uma lê o progresso ao arrancar e grava por cima da outra.

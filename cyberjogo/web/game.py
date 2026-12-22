@@ -14,7 +14,9 @@ from pathlib import Path
 
 from .. import art, delivery, events, grading, progress, raid, rewards, runner, weekly, workspace
 from ..model import WORLD_NAMES, Exercise, Level, zone_number
+from .errors import GameError
 from .narrative import Narrative
+from .review_desk import SURVEY_REF, ReviewDesk
 
 FORMAT = "web"                    # campo format do registo: distingue esta interface da do terminal
 MAX_TEXT = 200_000                # caracteres de um ficheiro do jogador escrito no browser
@@ -31,14 +33,6 @@ BEST_PLAY_REASONS = {"blocked": "travou o atacante", "delayed": "atrasou o ataca
                      "resolved": "resolveu o que o atacante deixou"}
 CONFLICT = ("O ficheiro mudou fora do browser. Recarrega-o para veres essa versão, "
             "ou guarda por cima se a tua é a certa.")
-
-
-class GameError(Exception):
-    """Pedido que o jogo recusa. `status` é o código HTTP que o servidor devolve."""
-
-    def __init__(self, message: str, status: int = 409) -> None:
-        super().__init__(message)
-        self.status = status
 
 
 def misses_allowed(total: int) -> int:
@@ -77,7 +71,7 @@ class Attempt:
 class WebGame:
     def __init__(self, levels: list[Level], raids, state: dict, state_path: Path, warning: str | None = None,
                  clock: Callable[[], datetime] = datetime.now, rng: random.Random | None = None,
-                 narrative: Narrative | None = None) -> None:
+                 narrative: Narrative | None = None, reviews=()) -> None:
         self.levels = levels
         self.raids = list(raids)
         self.state = state
@@ -93,6 +87,7 @@ class WebGame:
         self.raid_notice = ""
         self.lock = threading.RLock()    # o servidor atende pedidos em várias threads
         self.events_path = workspace.events_file(state_path)
+        self.review = ReviewDesk(self, reviews)
         self.record_event("app_start")
         if self.sync_week():
             self.save()
@@ -164,6 +159,7 @@ class WebGame:
                 "next": following["id"] if following else None,
                 "session": session.id if session else None,
                 "raids": [{"id": item.id, "title": item.title, "briefing": item.briefing} for item in self.raids],
+                "review": self.review.card(),
             }
 
     def _session_level(self) -> Level | None:
@@ -455,7 +451,7 @@ class WebGame:
 
     def survey(self, ref: str, question: str, value: int) -> dict:
         with self.lock:
-            known = {level.id for level in self.levels} | {item.id for item in self.raids}
+            known = {level.id for level in self.levels} | {item.id for item in self.raids} | {SURVEY_REF}
             if ref not in known or question not in dict(events.SURVEY_QUESTIONS) or not 1 <= value <= 5:
                 raise GameError("Resposta inválida.", 400)
             self.record_event("survey", ref, question=question, value=value)
@@ -467,7 +463,7 @@ class WebGame:
     def _diagram(diagram) -> str | None:
         return None if diagram is None else "\n".join(art.diagram_lines(diagram))
 
-    def _wiki(self, level: Level) -> dict:
+    def wiki(self, level: Level) -> dict:
         """O manual: a teoria do nível e, num boss, os cartões de consulta das lições da zona."""
         entries = [{"title": card.title, "text": card.text.strip()} for card in level.cards]
         if level.reference.strip():
@@ -491,7 +487,7 @@ class WebGame:
             "view": "level", "header": self.header(), "attempt": attempt.id, "phase": attempt.phase,
             "level": {"id": level.id, "number": level.number, "title": level.title, "kind": level.kind},
             "total": total, "remaining": len(attempt.queue), "first_try_missed": missed,
-            "resumed": attempt.resumed, "wiki": self._wiki(level), "integrity": None,
+            "resumed": attempt.resumed, "wiki": self.wiki(level), "integrity": None,
         }
         if level.kind == "zone_boss":
             view["integrity"] = {"percent": round(100 * max(0, allowed + 1 - missed) / (allowed + 1)),
@@ -588,7 +584,7 @@ class WebGame:
         return {
             "view": "world_boss", "header": self.header(),
             "level": {"id": level.id, "number": level.number, "title": level.title, "kind": level.kind},
-            "speaker": self.narrative.opening(level.id), "wiki": self._wiki(level),
+            "speaker": self.narrative.opening(level.id), "wiki": self.wiki(level),
             "statement": level.boss.statement.strip(), "criteria": list(level.boss.criteria),
             "path": str(path), "text": text, "delivered": stored,
             "answered": text.strip() != delivery.delivery_text(level).strip(),
@@ -629,7 +625,7 @@ class WebGame:
             return {
                 "view": "inventory", "header": self.header(),
                 "cards": [{"title": f"Nível {level.number} · {level.title}", "text": level.reference.strip(),
-                           "links": self._wiki(level)["links"]} for level in pick("cards", "lesson")],
+                           "links": self.wiki(level)["links"]} for level in pick("cards", "lesson")],
                 "tools": [{"name": level.boss.tool, "path": str(workspace.tool_dir(self.state_path, level))}
                           for level in pick("tools", "zone_boss")],
                 "flags": [level.boss.flag for level in pick("flags", "zone_boss")],

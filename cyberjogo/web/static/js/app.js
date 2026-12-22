@@ -120,9 +120,9 @@ function render(data) {
   if (data.header) drawHud(data.header);
   const boss = data.view === "level" && data.level.kind === "zone_boss" && data.phase !== "done";
   document.body.classList.toggle("alert", boss);
-  main.className = data.view === "level" || data.view === "world_boss" ? "desk" : "";
+  main.className = ["level", "world_boss", "review"].includes(data.view) ? "desk" : "";
   const draw = { hub: drawHub, level: drawLevel, world_boss: drawWorldBoss, inventory: drawInventory,
-    raid_draft: drawRaidDraft, raid: drawRaid }[data.view];
+    raid_draft: drawRaidDraft, raid: drawRaid, review: drawReview }[data.view];
   main.replaceChildren(...[draw(data)].flat().filter(Boolean));
   window.scrollTo(0, 0);
   const first = main.querySelector("[data-focus]");
@@ -183,6 +183,7 @@ function drawHub(data) {
     parts.push(h("section", { class: "zone" }, h("h3", null, `Mundo ${world} · ${data.worlds[world]} · Zona ${zone}`),
       h("div", { class: "levels" }, levels.map(levelCard))));
   }
+  if (data.review) parts.push(reviewCard(data.review));
   if (data.raids.length) {
     parts.push(h("section", { class: "zone stack" }, h("h3", null, "Simulações Red Team (beta)"),
       data.raids.map((raid) => h("div", { class: "card stack" }, h("h2", null, "Auditoria surpresa: " + raid.title),
@@ -569,7 +570,7 @@ function splitFirst(text) {
 }
 
 function surveyBlock(questions, ref) {
-  return h("details", { class: "card" }, h("summary", null, "Três perguntas rápidas sobre este turno (opcional)"),
+  return h("details", { class: "card" }, h("summary", null, "Três perguntas rápidas (opcional)"),
     h("div", { class: "stack" }, h("p", { class: "muted small" }, "1 = nada, 5 = muito. Fica só neste computador."),
       questions.map((question) => {
         const buttons = [1, 2, 3, 4, 5].map((value) => h("button", { "aria-pressed": "false", onclick: async (event) => {
@@ -662,6 +663,102 @@ function drawInventory(data) {
   section("Ferramentas", data.tools.map((tool) => h("p", null, h("b", null, tool.name), h("br"), h("code", { class: "small muted" }, tool.path)))),
   section("Flags", data.flags.map((flag) => h("code", null, flag))),
   section("Laboratório e títulos", [...data.lab_nodes, ...data.titles].map((name) => h("p", null, name))));
+}
+
+// --- revisão de turno -----------------------------------------------------------------------------
+
+function reviewCard(review) {
+  return h("section", { class: "zone stack" }, h("h3", null, "Revisão de turno (protótipo)"),
+    h("div", { class: "card stack" }, h("h2", null, "Os relatórios do Tomás"),
+      h("p", null, "O Tomás fechou tickets sozinho. Aprova os que estão certos, devolve os outros e aponta a linha errada."),
+      h("p", { class: "muted small" }, review.unlocked
+        ? `Tens ${review.available} de ${review.total} relatórios, sobre os níveis que já passaste. Não dá XP nem mexe no teu progresso.`
+        : `Abre com ${review.needed} relatórios. Tens ${review.available}: passa mais níveis para receberes outros.`),
+      h("div", null, h("button", { disabled: !review.unlocked, onclick: () => go("review/open", {}) }, "Rever relatórios"))));
+}
+
+function drawReview(data) {
+  const leave = () => go("review/leave", { round: data.round });
+  if (data.phase === "done") return drawReviewEnd(data, leave);
+  const feedback = data.phase === "feedback";
+  if (feedback) keys.m = toggleWiki;
+  return h("div", { class: "stack" },
+    h("div", { class: "row" }, h("b", null, "Revisão de turno"),
+      h("div", { class: "dots", role: "img", "aria-label": `${data.decided} de ${data.total} relatórios revistos` },
+        Array.from({ length: data.total }, (_, i) => h("i", { class: i < data.decided ? "on" : "" }))),
+      feedback && h("button", { id: "wiki-button", onclick: toggleWiki }, "Manual ", h("kbd", null, "M")),
+      h("button", { class: "quiet", onclick: leave }, "Sair")),
+    speech(data.speaker), feedback ? drawReviewFeedback(data) : drawReport(data));
+}
+
+const reportHead = (report) => h("div", { class: "head" }, avatar(report.from.id, true),
+  h("div", null, h("b", null, report.title), h("div", { class: "muted small" }, "Relatório do " + report.from.name)));
+
+function drawReport(data) {
+  const { report } = data;
+  let picked = null;
+  const decide = (sure) => {
+    if (picked === null) { toast("Escolhe primeiro: uma linha errada, ou aprovar."); return; }
+    go("review/decide", { round: data.round, line: picked, sure });
+  };
+  const choices = [...report.lines, "Aprovar: está tudo certo"].map((text, i) => {
+    const line = i < report.lines.length ? i + 1 : 0, key = line ? String(line) : "A";
+    const button = h("button", { class: "option" + (line ? "" : " approve"), "aria-pressed": "false", onclick: () => {
+      picked = line;
+      toastBox.classList.remove("show");
+      choices.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+      confidence.forEach((other) => { other.disabled = false; });
+    } }, h("span", { class: "n" }, key), h("span", null, text));
+    keys[key.toLowerCase()] = () => button.click();
+    return button;
+  });
+  keys.c = () => decide(true);
+  keys.d = () => decide(false);
+  const confidence = [
+    h("button", { disabled: true, onclick: keys.c }, "Tenho a certeza ", h("kbd", null, "C")),
+    h("button", { disabled: true, onclick: keys.d }, "Estou na dúvida ", h("kbd", null, "D"))];
+  return h("article", { class: "card ticket enter" }, reportHead(report), h("div", { class: "body stack" },
+    h("h3", null, "Evidência"), h("pre", { class: "terminal wide" }, report.evidence),
+    h("h3", null, "O que o Tomás escreveu"),
+    h("p", { class: "muted small" }, "Escolhe a linha errada, ou aprova. Há no máximo uma."),
+    h("div", { class: "options" }, choices),
+    h("div", { class: "row" }, confidence),
+    h("p", { class: "muted small" }, "Com certeza: +2 se acertares, −2 se falhares. Na dúvida: +1 ou 0.")));
+}
+
+function drawReviewFeedback(data) {
+  const { report, feedback: f } = data;
+  const next = () => go("review/next", { round: data.round });
+  keys.Enter = next;
+  const points = `${f.points > 0 ? "+" : f.points < 0 ? "−" : ""}${plural(Math.abs(f.points), "ponto", "pontos")}`;
+  const did = f.line ? `Devolveste pela linha ${f.line}` : "Aprovaste";
+  return h("article", { class: "card ticket stamped" + (f.correct ? " enter" : " shake") }, reportHead(report),
+    h("div", { class: "stamp" + (f.correct ? "" : " bad") }, f.stamp),
+    h("div", { class: "body stack" },
+      h("p", null, `${did}, ${f.sure ? "com certeza" : "na dúvida"}: `, h("b", null, points), "."),
+      h("pre", { class: "terminal wide" }, report.evidence),
+      h("ol", { class: "report" }, report.lines.map((text, i) => h("li", { class: i + 1 === f.wrong ? "wrong" : "" },
+        i + 1 === f.wrong ? [h("s", null, text), h("p", { class: "fix" }, f.correction)] : text))),
+      h("div", { class: "ruled" }, h("h3", null, f.wrong ? "Porquê" : "Porque estava certo"), h("p", null, f.why)),
+      f.consequence && h("div", { class: "ruled bad" }, h("h3", null, "Se tivesse seguido"), h("p", null, f.consequence)),
+      h("div", { class: "ruled gold" }, h("h3", null, "Regra de ouro"), h("p", null, f.rule)),
+      h("div", null, h("button", { class: "primary", "data-focus": "", onclick: next },
+        f.last ? "Fechar revisão" : "Próximo relatório", " ", h("kbd", null, "Enter")))));
+}
+
+function drawReviewEnd(data, leave) {
+  const r = data.result;
+  const list = (title, items, style) => items.length > 0 && h("div", { class: "ruled " + style }, h("h3", null, title),
+    items.map((item) => h("p", { class: "small" }, h("b", null, item.title), ` (${item.level}). ${item.rule}`)));
+  return h("div", { class: "stack" }, speech(data.speaker), h("div", { class: "card stack enter" }, h("h1", null, "Revisão fechada"),
+    h("p", null, h("b", null, `${r.points} de ${r.max_points} pontos. `), `Decidiste bem ${r.correct} de ${r.total}.`),
+    h("p", null, r.sure === 0 ? "Nunca disseste ter a certeza."
+      : `Tiveste a certeza ${plural(r.sure, "vez", "vezes")} e acertaste ${r.sure_correct}.`),
+    list("Tinhas a certeza e falhaste: começa por aqui", r.overconfident, "bad"),
+    list("Tinhas dúvidas, e com razão", r.unsure, "gold"),
+    h("div", { class: "row" }, h("button", { class: "primary", "data-focus": "", onclick: () => go("review/open", {}) }, "Nova revisão"),
+      h("button", { onclick: leave }, "Voltar ao hub"))),
+  surveyBlock(r.survey, "revisao"));
 }
 
 // --- raid ---------------------------------------------------------------------------------------------

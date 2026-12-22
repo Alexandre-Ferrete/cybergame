@@ -32,6 +32,35 @@ hub_meio = "A fila não se resolve sozinha. Já experimentámos."
 hub_fim = "Fila limpa. Aproveita, que nunca dura."
 raid = "Auditoria surpresa. Escolhe bem o equipamento, que não há segunda ida ao armazém."
 
+# Revisão de turno: antes de decidir (inicio), por desfecho da decisão e no fim da ronda.
+[revisao.inicio]
+quem = "marta"
+falas = [
+  "O Tomás andou a fechar tickets sozinho. Vê o que dá para enviar ao cliente.",
+  "Este vem com um sorriso desenhado na margem. Lê-o na mesma.",
+  "Ele diz que este foi fácil. É o que me preocupa.",
+  "O teu nome vai por baixo do dele. Pensa nisso.",
+  "Último da pilha. Não baixes a guarda agora.",
+]
+[revisao.caught]
+quem = "tomas"
+falas = ["Ah. Pois. Faz mais sentido assim.", "Boa. Nesse ponto eu estava a improvisar.", "Vou corrigir. E apagar o sorriso da margem."]
+[revisao.approved]
+quem = "tomas"
+falas = ["Aprovado? Posso emoldurar?", "Eu sabia! Quer dizer, tinha esperança.", "Vou contar à minha mãe."]
+[revisao.missed]
+quem = "marta"
+falas = ["Isto ia sair com o teu nome. Ainda bem que eu também leio.", "O relatório era bonito. Bonito não chega.", "Apanhei-o à porta. Lê a linha outra vez."]
+[revisao.unfair]
+quem = "tomas"
+falas = ["Mas... esse estava bem. Eu até confirmei duas vezes!", "Posso guardar este momento para a minha avaliação?", "Afinal acertei? Deixa-me sentar."]
+[revisao.wrong_line]
+quem = "marta"
+falas = ["Fizeste bem em desconfiar, mas o problema estava noutra linha.", "O instinto está lá. Falta a pontaria.", "Quase. O Tomás corrigiu a linha que estava boa."]
+[revisao.fim]
+quem = "marta"
+falas = ["Pilha despachada. O Tomás já está a escrever mais."]
+
 # Um bloco por nível: quem abre o turno, o que diz e quem envia os tickets.
 [niveis.m01-n001]
 quem = "marta"

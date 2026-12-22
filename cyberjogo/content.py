@@ -647,9 +647,10 @@ def _check_world_bosses(loaded: list[tuple[Path, Level]]) -> None:
 
 def load_levels(root: Path) -> list[Level]:
     """Lê todos os níveis de uma pasta, ordenados pelo número do nível."""
-    # Os cenários de raid (V8.4) vivem em root / "raids" e são lidos por raid_content.
-    raids = root / "raids"
-    files = sorted(path for path in root.glob("**/*.toml") if not path.is_relative_to(raids))
+    # Os cenários de raid (V8.4) e as revisões têm pasta e leitor próprios.
+    others = (root / "raids", root / "revisoes")
+    files = sorted(path for path in root.glob("**/*.toml")
+                   if not any(path.is_relative_to(folder) for folder in others))
     if not files:
         raise ContentError(f"{root}: não há ficheiros de conteúdo (.toml)")
 

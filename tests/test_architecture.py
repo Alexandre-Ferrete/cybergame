@@ -27,6 +27,8 @@ ALLOWED = {
     "progress": {"model", "weekly", "rewards"},
     "raid": set(),                      # V8.12
     "raid_content": {"raid", "content"},
+    "review": set(),
+    "review_content": {"review", "content", "model"},
 }
 LOGIC_MODULES = tuple(ALLOWED)
 FREE_MODULES = ("cli", "__main__")          # podem importar tudo

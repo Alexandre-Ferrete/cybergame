@@ -111,6 +111,15 @@ class ActionBody(Body):
     action: Short
 
 
+class RoundBody(Body):
+    round: Short
+
+
+class DecideBody(RoundBody):
+    line: int
+    sure: bool
+
+
 def refusal(request: Request, hosts: set[str], token: str) -> tuple[int, str] | None:
     """Porque é que o pedido é recusado, ou None se puder passar."""
     host = request.headers.get("host", "")
@@ -259,6 +268,22 @@ def create_app(game: WebGame, port: int, token: str | None = None) -> FastAPI:
     @app.post("/api/raid/leave")
     def raid_leave() -> dict:
         return game.raid_leave()
+
+    @app.post("/api/review/open")
+    def review_open() -> dict:
+        return game.review.open()
+
+    @app.post("/api/review/decide")
+    def review_decide(body: DecideBody) -> dict:
+        return game.review.decide(body.round, body.line, body.sure)
+
+    @app.post("/api/review/next")
+    def review_next(body: RoundBody) -> dict:
+        return game.review.advance(body.round)
+
+    @app.post("/api/review/leave")
+    def review_leave(body: RoundBody) -> dict:
+        return game.review.leave(body.round)
 
     return app
 

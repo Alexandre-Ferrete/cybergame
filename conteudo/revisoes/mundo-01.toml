@@ -1,0 +1,276 @@
+# Relatórios fechados pelo Tomás, para a revisão de turno.
+# Cada um tem no máximo uma linha errada (wrong; 0 se estiver tudo certo) e só usa
+# o que o nível indicado, ou um anterior, já ensinou.
+
+# --- Nível 1 -----------------------------------------------------------------
+
+[[reports]]
+id = "n01_arranque"
+level = "m01-n001"
+title = "Portátil que não arranca"
+evidence = """
+09:02  botão de ligar premido
+09:02  logótipo do fabricante no ecrã
+09:03  Memory test: OK
+09:03  No bootable device found
+"""
+lines = [
+  "O firmware correu: o logótipo e o teste de memória aparecem antes do sistema operativo.",
+  "O teste não encontrou problemas na RAM.",
+  "A última mensagem é do Windows, que arrancou mas não encontrou os ficheiros.",
+  "A seguir, vou ver se o disco está bem ligado.",
+]
+wrong = 3
+correction = "A mensagem é do firmware. Não encontrou um disco com bootloader, por isso o Windows nem chegou a arrancar."
+why = "A ordem é firmware, bootloader, sistema operativo. Se o firmware não encontra de onde arrancar, o processo para aí."
+consequence = "O Rui reinstalava o Windows, com o cabo do disco solto."
+rule = "Antes de culpar uma peça, vê até que passo do arranque a máquina chegou."
+
+[[reports]]
+id = "n01_lento"
+level = "m01-n001"
+title = "Computador lento na receção"
+evidence = """
+Componente   Capacidade   Em uso
+CPU          4 núcleos    12%
+RAM          8 GB         7,8 GB
+SSD          512 GB       90 GB
+"""
+lines = [
+  "A RAM está quase cheia, mas o SSD tem espaço de sobra.",
+  "A CPU está quase parada (12%), por isso não parece ser ela a causa da lentidão.",
+  "Proponho fechar programas ou instalar mais RAM.",
+  "Com mais RAM, o trabalho por guardar também sobrevive a uma falha de energia.",
+]
+wrong = 4
+correction = "Mais RAM não guarda nada sem energia. Para sobreviver, o trabalho tem de ser gravado no SSD."
+why = "A RAM é volátil, tenha 8 ou 64 GB. A quantidade muda quanto cabe, não quanto tempo dura."
+consequence = "Na falha de luz seguinte, a receção perdia uma manhã de faturas por guardar."
+rule = "A RAM trabalha, o disco guarda."
+
+[[reports]]
+id = "n01_sem_nome"
+level = "m01-n001"
+title = "Aparelho sem nome no WiFi"
+evidence = """
+Hora    MAC address         Nome         Na nossa lista
+08:55   00:00:5e:00:53:20   PC-Rui       sim
+09:10   00:00:5e:00:53:40   IMP-02       sim
+09:31   da:3f:5e:0b:77:c1   (sem nome)   não
+"""
+lines = [
+  "Às 09:31 ligou-se um aparelho cujo MAC address não está na nossa lista.",
+  "Só com isto não posso dizer que é um ataque: pode ser um telemóvel com MAC address aleatório.",
+  "Também não posso garantir que o PC-Rui é mesmo o do Rui, só pelo MAC address.",
+  "Vou perguntar no escritório quem se ligou a essa hora.",
+]
+wrong = 0
+why = "Um MAC address pode ser aleatório ou alterado por software. Não prova um ataque, nem prova a identidade de quem está na lista."
+rule = "O MAC address dá uma pista, não uma identidade."
+
+# --- Nível 2 -----------------------------------------------------------------
+
+[[reports]]
+id = "n02_redes"
+level = "m01-n002"
+title = "Redes WiFi do escritório"
+evidence = """
+SSID               SECURITY
+Contab-Silva       WPA2
+Contab-Visitas     --
+Vizinho_5G         WPA2 WPA3
+"""
+lines = [
+  "A rede Contab-Silva usa cifra WPA2.",
+  "A Contab-Visitas também: os dois traços são a palavra-passe escondida.",
+  "Vemos a rede do vizinho porque o sinal de WiFi atravessa paredes.",
+  "Pela mesma razão, alguém na rua pode estar ao alcance das nossas.",
+]
+wrong = 2
+correction = "Os dois traços querem dizer que a Contab-Visitas é uma rede aberta, sem cifra."
+why = "A coluna SECURITY mostra o tipo de cifra de cada rede, nunca a palavra-passe. Sem nada para mostrar, aparece --."
+consequence = "O Rui dizia aos clientes que a rede era segura, e qualquer pessoa ao alcance podia captar o tráfego sem cifra."
+rule = "Dois traços em SECURITY: rede aberta."
+
+[[reports]]
+id = "n02_inventario"
+level = "m01-n002"
+title = "Ligações sem fios do escritório"
+evidence = """
+Equipamento          Ligação         Em uso
+Leitor da porta      NFC             sim
+Teclado da receção   Bluetooth       sim
+Coluna da sala       Bluetooth       não
+Comando do projetor  infravermelhos  sim
+"""
+lines = [
+  "Desliguei o Bluetooth da coluna: ninguém a usa e assim há menos superfície de ataque.",
+  "O leitor da porta funciona com o cartão a poucos centímetros.",
+  "O teclado pode ser alcançado de mais longe: o Bluetooth chega tipicamente a cerca de 10 metros.",
+  "O maior risco é o comando do projetor: os infravermelhos atravessam a parede.",
+]
+wrong = 4
+correction = "Os infravermelhos exigem linha de vista e não atravessam a parede. Dos três em uso, o Bluetooth do teclado é o de maior alcance."
+why = "Quem atravessa paredes são as ondas de rádio, como as do WiFi. A luz infravermelha para no primeiro obstáculo."
+consequence = "Guardava-se o comando no cofre e ninguém olhava para o teclado."
+rule = "Pergunta sempre de onde é que um atacante consegue chegar à ligação."
+
+[[reports]]
+id = "n02_telemovel"
+level = "m01-n002"
+title = "Telemóvel das encomendas"
+evidence = """
+Definições > Ligações
+WiFi        ligado      Contab-Silva
+Bluetooth   desligado
+NFC         ligado      pagamentos
+"""
+lines = [
+  "Desliguei o Bluetooth nas definições, e não só no atalho rápido.",
+  "Em alguns telemóveis, o atalho desliga os acessórios mas deixa o rádio ligado.",
+  "Deixei o NFC ligado, porque é usado nos pagamentos.",
+  "Das ligações que ficaram ligadas, o WiFi é a de maior alcance.",
+]
+wrong = 0
+why = "Desligou o que não era usado, no sítio certo, e manteve o que faz falta. O WiFi chega a dezenas de metros e o NFC a poucos centímetros."
+rule = "Desliga o que não usas, e confirma nas definições."
+
+# --- Nível 3 -----------------------------------------------------------------
+
+[[reports]]
+id = "n03_tomadas"
+level = "m01-n003"
+title = "Vistoria às tomadas de rede"
+evidence = """
+Tomada   Local              Estado        Ligado a
+R-01     receção            ativa         PC-Rececao
+R-02     sala de reuniões   ativa         (nada)
+R-03     sala de reuniões   desativada    (nada)
+R-04     armazém            ativa         aparelho sem etiqueta
+"""
+lines = [
+  "Ninguém reconhece o aparelho da R-04. Desliguei-o e levei-o comigo.",
+  "A R-02 está ativa e livre: um visitante podia ligar-se à rede interna. Pedi para a desativarem.",
+  "A R-03 já está desativada, por isso não dá acesso à rede.",
+  "Escrevi tudo no relatório, com o número de cada tomada.",
+]
+wrong = 1
+correction = "Não lhe devia ter mexido. O certo era deixá-lo como estava e avisar logo o responsável."
+why = "Um aparelho desconhecido pode ser uma escuta, ou um equipamento legítimo sem etiqueta. Quem decide o que fazer é o responsável, e mexer-lhe pode estragar provas."
+consequence = "Perdia-se o rasto de quem o pôs lá, ou parava-se um equipamento que fazia falta."
+rule = "Aparelho que ninguém conhece: não mexas, avisa."
+
+[[reports]]
+id = "n03_portas"
+level = "m01-n003"
+title = "Portas do portátil novo"
+evidence = """
+Porta   Conector   Suporta (manual do fabricante)
+1       USB-C      dados USB, energia
+2       USB-C      dados USB, energia, vídeo, Thunderbolt
+3       HDMI       vídeo, áudio
+"""
+lines = [
+  "As portas 1 e 2 têm o mesmo conector.",
+  "Por isso, um dispositivo consegue o mesmo acesso nas duas.",
+  "A porta 3 serve para ligar um ecrã.",
+  "Seja qual for a porta, não se ligam dispositivos de origem desconhecida.",
+]
+wrong = 2
+correction = "Só a porta 2 suporta Thunderbolt, que pode dar a um dispositivo acesso direto à memória (DMA)."
+why = "USB-C é a forma do conector. O que passa por ele depende do equipamento, e aqui o manual mostra duas portas diferentes."
+consequence = "A empresa protegia a porta 1 e esquecia a porta com acesso à memória."
+rule = "Não avalies uma porta pelo aspeto."
+
+[[reports]]
+id = "n03_aeroporto"
+level = "m01-n003"
+title = "Bateria a 4% no aeroporto"
+evidence = """
+Porta B12   posto público de carregamento USB
+Porta B14   tomada elétrica
+Mochila     carregador e cabo USB normal
+"""
+lines = [
+  "Carreguei na tomada elétrica da B14, com o meu carregador.",
+  "Evitei o posto USB: o cabo que leva energia também pode levar dados.",
+  "Se só houvesse o posto, um data blocker ajudava, porque só deixa passar a energia.",
+  "Este ataque é raro na prática, mas evitá-lo não me custou nada.",
+]
+wrong = 0
+why = "Usou a alternativa mais segura e não exagerou o risco: o juice jacking está demonstrado, mas é raro na prática."
+rule = "Em sítios públicos, carrega numa tomada elétrica."
+
+# --- Nível 4 -----------------------------------------------------------------
+
+[[reports]]
+id = "n04_print"
+level = "m01-n004"
+title = "Script que conta portas livres"
+evidence = """
+def free_ports(total, used):
+    print(total - used)
+
+>>> x = free_ports(8, 3)
+5
+>>> print(x)
+None
+"""
+lines = [
+  "Apareceu 5 no ecrã, por isso a função devolve 5.",
+  "A conta está certa: 8 menos 3 são 5.",
+  "O segundo print mostra o que ficou guardado em x.",
+  "Nos exercícios do jogo, só conta o que a função devolve.",
+]
+wrong = 1
+correction = "A função escreve 5 no ecrã, mas devolve None. Falta trocar o print por return."
+why = "O print() só escreve no ecrã. Sem return, a função devolve None, e é isso que fica em x."
+consequence = "O script seguinte fazia contas com None e parava com um erro."
+rule = "Ver um valor no ecrã não prova que a função o devolve."
+
+[[reports]]
+id = "n04_forum"
+level = "m01-n004"
+title = "Script para acelerar o PC"
+evidence = """
+import os
+
+for name in os.listdir("relatorios"):
+    os.remove("relatorios/" + name)
+print("PC otimizado!")
+"""
+lines = [
+  "Encontrei-o num fórum e li-o antes de o correr.",
+  "O ciclo apaga os ficheiros da pasta relatorios, um a um.",
+  "Com a minha conta normal não havia perigo: só um administrador apaga ficheiros.",
+  "A mensagem final é só texto que o script escreve: não prova que o PC ficou mais rápido.",
+]
+wrong = 3
+correction = "Com a conta normal, o script apagava todos os ficheiros que essa conta pode apagar, incluindo os relatórios dele."
+why = "Um script faz tudo o que a tua conta pode fazer. Não precisa de ser administrador para apagar o que é teu."
+consequence = "O Tomás corria-o com confiança e ficava sem relatórios, mas com um PC muito otimizado."
+rule = "Lê o script todo antes de o correr, seja qual for a conta."
+
+[[reports]]
+id = "n04_none"
+level = "m01-n004"
+title = "Função que responde None"
+evidence = """
+def is_open(state):
+    if state == "aberta":
+        return True
+
+>>> print(is_open("aberta"))
+True
+>>> print(is_open("fechada"))
+None
+"""
+lines = [
+  "Com \"aberta\", a função devolve True.",
+  "Com \"fechada\", chega ao fim sem passar por nenhum return.",
+  "Por isso devolve None, que não é o mesmo que False.",
+  "Um return False no fim da função resolve o problema.",
+]
+wrong = 0
+why = "Só há return dentro do if. Quando a condição falha, a função acaba sem devolver nada, e o Python entrega None."
+rule = "Confirma que todos os caminhos da função passam por um return."
