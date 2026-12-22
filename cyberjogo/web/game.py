@@ -1,0 +1,772 @@
+"""Adaptador entre a lógica do jogo e a interface web.
+
+Não conhece HTTP nem FastAPI: recebe valores simples e devolve dicionários prontos para
+JSON. As regras (correção, desbloqueio, XP, semana, raid) vêm todas dos módulos de lógica.
+As respostas certas nunca saem daqui antes de o jogador responder.
+"""
+
+import random
+import secrets
+import threading
+from collections.abc import Callable
+from datetime import datetime
+from pathlib import Path
+
+from .. import art, delivery, events, grading, progress, raid, rewards, runner, weekly, workspace
+from ..model import WORLD_NAMES, Exercise, Level, zone_number
+from .narrative import Narrative
+
+FORMAT = "web"                    # campo format do registo: distingue esta interface da do terminal
+MAX_TEXT = 200_000                # caracteres de um ficheiro do jogador escrito no browser
+TRUEFALSE_LABELS = ("Verdadeiro", "Falso")
+PRACTICAL_TYPES = ("code", "mission")
+CHANNELS = {
+    "choice": "Alerta", "truefalse": "Alegação a verificar", "short": "Pedido de informação",
+    "order": "Procedimento", "code": "Pedido de ferramenta", "mission": "Trabalho de campo",
+    "shell": "Terminal",
+}
+OUTCOME_LABELS = {"contido": "CONTIDO", "contido_com_perdas": "CONTIDO COM PERDAS",
+                  "comprometido": "COMPROMETIDO"}
+BEST_PLAY_REASONS = {"blocked": "travou o atacante", "delayed": "atrasou o atacante",
+                     "resolved": "resolveu o que o atacante deixou"}
+CONFLICT = ("O ficheiro mudou fora do browser. Recarrega-o para veres essa versão, "
+            "ou guarda por cima se a tua é a certa.")
+
+
+class GameError(Exception):
+    """Pedido que o jogo recusa. `status` é o código HTTP que o servidor devolve."""
+
+    def __init__(self, message: str, status: int = 409) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+def misses_allowed(total: int) -> int:
+    """Quantos exercícios se podem falhar à primeira e ainda passar."""
+    return max((n for n in range(total + 1) if grading.ratio(total - n, total) >= grading.PASS_RATIO), default=0)
+
+
+def read_player_file(path: Path) -> str:
+    try:
+        return path.read_bytes().decode("utf-8").replace("\r\n", "\n")
+    except UnicodeDecodeError:
+        raise GameError(f"O ficheiro {path} não está em UTF-8. Abre-o no teu editor e grava-o em UTF-8.") from None
+    except OSError as exc:
+        raise GameError(f"Não foi possível ler {path} ({type(exc).__name__}).") from None
+
+
+class Attempt:
+    """Um nível aberto no browser. Vive só em memória; a sessão guardada está no estado."""
+
+    def __init__(self, level: Level, session: dict | None) -> None:
+        self.id = secrets.token_hex(8)
+        self.level = level
+        self.queue = list(session["queue"]) if session else list(range(len(level.exercises)))
+        self.missed: set[int] = set(session["missed"]) if session else set()
+        self.resumed = session is not None
+        self.phase = "ticket"             # intro, guess, ticket, feedback ou done
+        self.options: tuple[int, ...] = ()
+        self.items: tuple[str, ...] = ()
+        self.hints = 0
+        self.feedback: dict | None = None
+        self.outcome: dict | None = None
+        self.file_text: str | None = None  # último conteúdo do ficheiro que o browser recebeu
+        self.cancel: threading.Event | None = None
+
+
+class WebGame:
+    def __init__(self, levels: list[Level], raids, state: dict, state_path: Path, warning: str | None = None,
+                 clock: Callable[[], datetime] = datetime.now, rng: random.Random | None = None,
+                 narrative: Narrative | None = None) -> None:
+        self.levels = levels
+        self.raids = list(raids)
+        self.state = state
+        self.state_path = state_path
+        self.warning = warning
+        self.clock = clock
+        self.rng = rng or random.Random()
+        self.narrative = narrative or Narrative()
+        self.save_error: str | None = None
+        self.attempt: Attempt | None = None
+        self.raid_state: raid.RaidState | None = None
+        self.raid_round = 0
+        self.raid_notice = ""
+        self.lock = threading.RLock()    # o servidor atende pedidos em várias threads
+        self.events_path = workspace.events_file(state_path)
+        self.record_event("app_start")
+        if self.sync_week():
+            self.save()
+
+    # --- estado, registo e semana -------------------------------------------------
+
+    def save(self) -> None:
+        try:
+            progress.save(self.state_path, self.state)
+            self.save_error = None
+        except OSError:
+            self.save_error = (f"Não foi possível gravar o progresso em {self.state_path}. "
+                               "O jogo continua, mas o que fizeres pode perder-se.")
+
+    def record_event(self, kind: str, level_id: str | None = None, **fields) -> None:
+        try:
+            events.append(self.events_path, events.make_event(self.clock(), kind, level_id, **fields))
+        except OSError:
+            pass  # o registo nunca estraga o jogo
+
+    def sync_week(self) -> bool:
+        week = self.state["weekly"]
+        was_idle = week["idle"]
+        closed = weekly.set_idle(week, progress.all_done(self.levels, self.state), self.clock().date())
+        return bool(closed) or week["idle"] != was_idle
+
+    def level(self, level_id: str) -> Level:
+        for level in self.levels:
+            if level.id == level_id:
+                return level
+        raise GameError("Esse nível não existe.", 404)
+
+    # --- cabeçalho e hub ------------------------------------------------------------
+
+    def header(self) -> dict:
+        xp = self.state["xp"]
+        floor = max(threshold for threshold, _ in rewards.RANKS if threshold <= xp)
+        following = rewards.next_rank(xp)
+        week = weekly.status(self.state["weekly"])
+        return {
+            "rank": rewards.rank(xp),
+            "xp": xp,
+            "xp_floor": floor,
+            "xp_next": following[1] if following else None,
+            "rank_next": following[0] if following else None,
+            "levels_done": sum(progress.is_passed(self.state, level.id) for level in self.levels),
+            "levels_total": len(self.levels),
+            "week": week,
+            "goal_range": [weekly.MIN_GOAL, weekly.MAX_GOAL],
+            "warning": self.warning,
+            "save_error": self.save_error,
+        }
+
+    def hub(self) -> dict:
+        with self.lock:
+            if self.sync_week():
+                self.save()
+            session = self._session_level()
+            cards = [self._level_card(level) for level in self.levels]
+            following = next((card for card in cards if card["status"] == "open"), None)
+            done = sum(card["status"] == "done" for card in cards)
+            key = "hub_inicio" if done == 0 else "hub_meio" if following else "hub_fim"
+            return {
+                "view": "hub",
+                "header": self.header(),
+                "speaker": self.narrative.say(self.narrative.fallback, self.narrative.general[key]),
+                "levels": cards,
+                "worlds": {str(level.world): WORLD_NAMES.get(level.world, "") for level in self.levels},
+                "next": following["id"] if following else None,
+                "session": session.id if session else None,
+                "raids": [{"id": item.id, "title": item.title, "briefing": item.briefing} for item in self.raids],
+            }
+
+    def _session_level(self) -> Level | None:
+        return next((level for level in self.levels if progress.get_session(self.state, level)), None)
+
+    def _level_card(self, level: Level) -> dict:
+        passed = progress.is_passed(self.state, level.id)
+        unlocked = progress.is_unlocked(self.levels, self.state, level.id)
+        return {
+            "id": level.id, "number": level.number, "world": level.world, "zone": zone_number(level.number),
+            "title": level.title, "kind": level.kind, "minutes": level.minutes,
+            "status": "done" if passed else "open" if unlocked else "locked",
+            "stars": progress.best_stars(self.state, level.id),
+        }
+
+    # --- níveis -----------------------------------------------------------------------
+
+    def open_level(self, level_id: str) -> dict:
+        with self.lock:
+            level = self.level(level_id)
+            if not progress.is_unlocked(self.levels, self.state, level.id):
+                raise GameError("Esse ticket ainda está bloqueado: resolve primeiro o anterior.", 403)
+            self._cancel_checks()
+            if level.kind == "world_boss":
+                self.attempt = None
+                return self._world_boss_view(level)
+            session = progress.get_session(self.state, level)
+            attempt = self.attempt = Attempt(level, session)
+            self.record_event("level_start", level.id, format=FORMAT, resumed=session is not None)
+            if not attempt.queue:         # sessão guardada depois do último ticket
+                self._finish(attempt)
+            elif session is not None:
+                self._show_ticket(attempt)
+            else:
+                attempt.phase = "intro"
+                self.record_event("screen", level.id, name="intro")
+            return self.level_view()
+
+    def _current(self, attempt_id: str, *phases: str) -> Attempt:
+        attempt = self.attempt
+        if attempt is None or attempt.id != attempt_id:
+            raise GameError("Este turno já não está aberto. Volta ao hub e abre o ticket outra vez.")
+        if phases and attempt.phase not in phases:
+            raise GameError("Esse passo já foi dado.")
+        return attempt
+
+    def _practical(self, attempt_id: str, *types: str) -> tuple[Attempt, int, Exercise]:
+        attempt = self._current(attempt_id, "ticket")
+        index = attempt.queue[0]
+        exercise = attempt.level.exercises[index]
+        if exercise.type not in (types or PRACTICAL_TYPES):
+            raise GameError("Esse passo não se aplica a este ticket.")
+        return attempt, index, exercise
+
+    def _show_ticket(self, attempt: Attempt) -> None:
+        index = attempt.queue[0]
+        exercise = attempt.level.exercises[index]
+        attempt.phase, attempt.feedback, attempt.hints = "ticket", None, 0
+        attempt.options, attempt.items, attempt.file_text = (), (), None
+        if exercise.type == "choice":
+            attempt.options = tuple(self.rng.sample(range(len(exercise.options)), len(exercise.options)))
+        elif exercise.type == "order":
+            shown = list(exercise.items)
+            while tuple(shown) == exercise.items:
+                self.rng.shuffle(shown)
+            attempt.items = tuple(shown)
+        self.record_event("screen", attempt.level.id, name="question", index=index)
+
+    def advance(self, attempt_id: str) -> dict:
+        """Passa da introdução, do palpite ou do feedback ao ticket seguinte, ou ao resultado."""
+        with self.lock:
+            attempt = self._current(attempt_id, "intro", "guess", "feedback")
+            if attempt.phase == "intro" and attempt.level.guess is not None:
+                attempt.phase = "guess"
+                self.record_event("screen", attempt.level.id, name="guess")
+            elif attempt.queue:
+                self._show_ticket(attempt)
+            else:
+                self._finish(attempt)
+            return self.level_view()
+
+    def guess(self, attempt_id: str, option: int) -> dict:
+        with self.lock:
+            attempt = self._current(attempt_id, "guess")
+            guess = attempt.level.guess
+            if attempt.feedback is not None or not 0 <= option < len(guess.options):
+                raise GameError("Esse palpite não é válido.", 400)
+            self.record_event("decision", attempt.level.id, type="guess", option=option, scored=False)
+            attempt.feedback = {"chosen": option, "consequence": guess.consequences[option], "teach": guess.teach,
+                                "diagram": self._diagram(guess.diagram)}
+            return self.level_view()
+
+    def answer(self, attempt_id: str, choice: int | None = None, value: bool | None = None,
+               text: str | None = None, order: list[int] | None = None) -> dict:
+        with self.lock:
+            attempt = self._current(attempt_id, "ticket")
+            exercise = attempt.level.exercises[attempt.queue[0]]
+            invalid = GameError("Resposta incompleta ou inválida.", 400)
+            if exercise.type == "choice":
+                if choice is None or not 0 <= choice < len(attempt.options):
+                    raise invalid
+                given = attempt.options[choice]
+                shown = exercise.options[given]
+            elif exercise.type == "truefalse":
+                if value is None:
+                    raise invalid
+                given, shown = value, TRUEFALSE_LABELS[0 if value else 1]
+            elif exercise.type in ("short", "shell"):
+                if text is None or not text.strip():
+                    raise invalid
+                given, shown = text, text.strip()
+            elif exercise.type == "order":
+                if order is None or sorted(order) != list(range(len(attempt.items))):
+                    raise invalid
+                given = tuple(attempt.items[position] for position in order)
+                shown = " → ".join(given)
+            else:
+                raise GameError("Esse passo não se aplica a este ticket.")
+            self._resolve(attempt, grading.grade(exercise, given), given=shown)
+            return self.level_view()
+
+    def mission(self, attempt_id: str, text: str | None) -> dict:
+        """Valida uma missão. O texto colado é verificado aqui e não é guardado em lado nenhum."""
+        with self.lock:
+            attempt, _index, exercise = self._practical(attempt_id, "mission")
+            if grading.grade(exercise, True if exercise.confirm else text or ""):
+                self._resolve(attempt, True)
+                return self.level_view()
+            return {**self.level_view(), "notice": "Ainda não é isto. Confirma o comando e cola o resultado completo."}
+
+    def hint(self, attempt_id: str) -> dict:
+        with self.lock:
+            attempt, _index, exercise = self._practical(attempt_id)
+            attempt.hints = min(attempt.hints + 1, len(exercise.hints))
+            return {"hints": list(exercise.hints[: attempt.hints]), "hints_total": len(exercise.hints)}
+
+    def skip(self, attempt_id: str) -> dict:
+        with self.lock:
+            attempt, _index, _exercise = self._practical(attempt_id)
+            self._cancel_checks()
+            self._resolve(attempt, False, skipped=True)
+            return self.level_view()
+
+    # --- código -------------------------------------------------------------------------
+
+    def _code_path(self, attempt: Attempt, index: int, exercise: Exercise) -> Path:
+        path = workspace.code_file(self.state_path, attempt.level, index)
+        try:
+            runner.ensure_file(path, exercise)
+        except OSError as exc:
+            raise GameError(f"Não foi possível criar {path} ({type(exc).__name__}).") from None
+        return path
+
+    def _write_file(self, path: Path, text: str, known: str | None, force: bool) -> None:
+        """Grava o texto do browser, sem apagar o que tiver sido escrito noutro editor."""
+        if len(text) > MAX_TEXT:
+            raise GameError("O texto é demasiado grande.", 413)
+        text = text.replace("\r\n", "\n")
+        if path.exists() and not force:
+            on_disk = read_player_file(path)
+            if on_disk not in (known, text):
+                raise GameError(CONFLICT, 412)
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(text.encode("utf-8"))
+        except (OSError, UnicodeEncodeError) as exc:
+            raise GameError(f"Não foi possível gravar {path} ({type(exc).__name__}).") from None
+
+    def reload_code(self, attempt_id: str) -> dict:
+        with self.lock:
+            attempt, index, exercise = self._practical(attempt_id, "code")
+            attempt.file_text = read_player_file(self._code_path(attempt, index, exercise))
+            return {"text": attempt.file_text}
+
+    def save_code(self, attempt_id: str, text: str, force: bool = False) -> dict:
+        with self.lock:
+            attempt, index, exercise = self._practical(attempt_id, "code")
+            self._write_file(self._code_path(attempt, index, exercise), text, attempt.file_text, force)
+            attempt.file_text = text.replace("\r\n", "\n")
+            return {"ok": True}
+
+    def check_code(self, attempt_id: str) -> dict:
+        """Corre os testes sobre o ficheiro em disco, sem prender os outros pedidos."""
+        with self.lock:
+            attempt, index, exercise = self._practical(attempt_id, "code")
+            if attempt.cancel is not None:
+                raise GameError("Já há testes a correr.")
+            path = self._code_path(attempt, index, exercise)
+            cancel = attempt.cancel = threading.Event()
+        try:
+            report = runner.run_checks(path, exercise, cancel=cancel)
+        finally:
+            with self.lock:
+                if attempt.cancel is cancel:
+                    attempt.cancel = None
+        with self.lock:
+            if cancel.is_set() or self.attempt is not attempt or attempt.phase != "ticket":
+                raise GameError("Este turno já não está aberto. Volta ao hub e abre o ticket outra vez.")
+            if report.passed:
+                self._resolve(attempt, True)
+            view = self.level_view()
+            view["report"] = {
+                "status": report.status, "message": report.message,
+                "results": [{"name": r.name, "passed": r.passed, "detail": r.detail, "call": r.call}
+                            for r in report.results],
+            }
+            return view
+
+    def _cancel_checks(self) -> None:
+        if self.attempt is not None and self.attempt.cancel is not None:
+            self.attempt.cancel.set()
+
+    def close(self) -> None:
+        """Fim do servidor: termina uma execução de testes que ainda esteja a correr."""
+        with self.lock:
+            self._cancel_checks()
+
+    # --- resolução e resultado ------------------------------------------------------------
+
+    def _resolve(self, attempt: Attempt, correct: bool, skipped: bool = False, given: str = "") -> None:
+        level = attempt.level
+        index = attempt.queue.pop(0)
+        exercise = level.exercises[index]
+        self.record_event("decision", level.id, index=index, type=exercise.type, scored=True,
+                          correct=correct, skipped=skipped)
+        dropped = skipped and index in attempt.missed  # segundo salto: sai da fila de vez
+        if not correct and not dropped:
+            attempt.missed.add(index)
+            self._requeue(attempt, index, exercise)
+        is_boss = level.kind == "zone_boss"
+        result = "correct" if correct else "dropped" if dropped else "skipped" if skipped else "wrong"
+        stamps = {"correct": "BLOQUEADO" if is_boss else "MITIGADO", "wrong": "FALHA DE SEGURANÇA",
+                  "skipped": "ADIADO", "dropped": "ARQUIVADO"}
+        notes = {"correct": "", "wrong": "O ticket volta à fila.",
+                 "skipped": "Conta como falhado à primeira e volta no fim. Se o adiares outra vez, fica falhado de vez.",
+                 "dropped": "Fica como falhado e não volta a aparecer neste turno."}
+        attempt.phase = "feedback"
+        attempt.feedback = {
+            "result": result, "stamp": stamps[result], "note": notes[result], "given": given,
+            # Quem salta não vê nem a solução nem a explicação; code e mission nunca mostram a solução.
+            "correct_text": grading.correct_answer_text(exercise) if result == "wrong" else "",
+            "why": "" if skipped else exercise.explanation.strip(),
+            "rule": "" if skipped else exercise.teach.strip(),
+            "diagram": None if skipped else self._diagram(exercise.diagram),
+            "shell_result": exercise.result.strip("\n") if correct else "",
+            "speaker": self.narrative.reaction(level.id, index, correct),
+            "index": index,
+        }
+        progress.save_session(self.state, level.id, attempt.queue, sorted(attempt.missed), self.clock())
+        self.save()
+        self.record_event("screen", level.id, name="feedback", index=index)
+
+    @staticmethod
+    def _requeue(attempt: Attempt, index: int, exercise: Exercise) -> None:
+        """Como no terminal: num boss de caso, o erro volta logo antes do código, que fica para o fim."""
+        level = attempt.level
+        if level.format == "case" and level.kind == "zone_boss" and exercise.type != "code":
+            for position, queued in enumerate(attempt.queue):
+                if level.exercises[queued].type == "code":
+                    attempt.queue.insert(position, index)
+                    return
+        attempt.queue.append(index)
+
+    def _finish(self, attempt: Attempt) -> None:
+        level, state, now = attempt.level, self.state, self.clock()
+        total = len(level.exercises)
+        first_try = total - len(attempt.missed)
+        score = grading.ratio(first_try, total)
+        if level.kind == "zone_boss":
+            outcome = rewards.record_zone_boss(state, level.id, score, score >= grading.PASS_RATIO, now)
+        else:
+            outcome = rewards.record_lesson(state, level.id, score, grading.stars(score), now)
+        attempt.outcome, attempt.phase = outcome, "done"
+        self.sync_week()
+        progress.clear_session(state)
+        self.save()
+        self.record_event("level_end", level.id, passed=outcome["passed"], score=score,
+                          first_try=first_try, total=total)
+        self.record_event("screen", level.id, name="result")
+
+    def leave(self, attempt_id: str) -> dict:
+        with self.lock:
+            if self.attempt is not None and self.attempt.id == attempt_id:
+                self._cancel_checks()
+                if self.attempt.phase != "done":
+                    self.record_event("level_leave", self.attempt.level.id)
+                self.attempt = None
+            return self.hub()
+
+    def survey(self, ref: str, question: str, value: int) -> dict:
+        with self.lock:
+            known = {level.id for level in self.levels} | {item.id for item in self.raids}
+            if ref not in known or question not in dict(events.SURVEY_QUESTIONS) or not 1 <= value <= 5:
+                raise GameError("Resposta inválida.", 400)
+            self.record_event("survey", ref, question=question, value=value)
+            return {"ok": True}
+
+    # --- o que o browser vê -----------------------------------------------------------------
+
+    @staticmethod
+    def _diagram(diagram) -> str | None:
+        return None if diagram is None else "\n".join(art.diagram_lines(diagram))
+
+    def _wiki(self, level: Level) -> dict:
+        """O manual: a teoria do nível e, num boss, os cartões de consulta das lições da zona."""
+        entries = [{"title": card.title, "text": card.text.strip()} for card in level.cards]
+        if level.reference.strip():
+            entries.append({"title": "Resumo", "text": level.reference.strip()})
+        if level.kind != "lesson":
+            entries += [
+                {"title": f"Nível {other.number} · {other.title}", "text": other.reference.strip()}
+                for other in self.levels
+                if other.kind == "lesson" and other.world == level.world and other.reference.strip()
+                and (level.kind == "world_boss" or zone_number(other.number) == zone_number(level.number))
+            ]
+        return {"entries": entries, "links": [{"label": link.label, "url": link.url} for link in level.links]}
+
+    def level_view(self) -> dict:
+        attempt = self.attempt
+        level = attempt.level
+        total = len(level.exercises)
+        allowed = misses_allowed(total)
+        missed = len(attempt.missed)
+        view = {
+            "view": "level", "header": self.header(), "attempt": attempt.id, "phase": attempt.phase,
+            "level": {"id": level.id, "number": level.number, "title": level.title, "kind": level.kind},
+            "total": total, "remaining": len(attempt.queue), "first_try_missed": missed,
+            "resumed": attempt.resumed, "wiki": self._wiki(level), "integrity": None,
+        }
+        if level.kind == "zone_boss":
+            view["integrity"] = {"percent": round(100 * max(0, allowed + 1 - missed) / (allowed + 1)),
+                                 "missed": missed, "allowed": allowed}
+        if attempt.phase == "intro":
+            view["speaker"] = self.narrative.opening(level.id)
+            view["intro"] = {"hook": level.hook, "minutes": level.minutes, "tickets": total, "allowed": allowed}
+        elif attempt.phase == "guess":
+            view["guess"] = {"prompt": level.guess.prompt, "options": list(level.guess.options),
+                             "feedback": attempt.feedback}
+        elif attempt.phase == "ticket":
+            view["ticket"] = self._ticket(attempt)
+        elif attempt.phase == "feedback":
+            view["feedback"] = {**attempt.feedback, "last": not attempt.queue}
+            view["prompt"] = level.exercises[attempt.feedback["index"]].prompt.strip()
+        else:
+            view["result"] = self._result(attempt)
+        return view
+
+    def _ticket(self, attempt: Attempt) -> dict:
+        """O ticket em curso. Nada aqui diz qual é a resposta certa."""
+        level, index = attempt.level, attempt.queue[0]
+        exercise = level.exercises[index]
+        sender = self.narrative.characters[self.narrative.sender(level.id, index)]
+        ticket = {
+            "code": f"#{level.number:03d}-{index + 1:02d}", "channel": CHANNELS[exercise.type],
+            "type": exercise.type, "prompt": exercise.prompt.strip(), "retry": index in attempt.missed,
+            "from": {"id": self.narrative.sender(level.id, index), "name": sender["nome"], "role": sender["papel"]},
+            "evidence": exercise.evidence.strip("\n"),
+            "hints": list(exercise.hints[: attempt.hints]), "hints_total": len(exercise.hints),
+        }
+        if exercise.type == "choice":
+            ticket["options"] = [exercise.options[position] for position in attempt.options]
+        elif exercise.type == "order":
+            ticket["items"] = list(attempt.items)
+        elif exercise.type == "shell":
+            ticket["shell"] = {"host": exercise.host, "expect": exercise.expect,
+                               "commands": [{"input": c.input, "output": c.output.strip("\n")}
+                                            for c in exercise.commands]}
+        elif exercise.type == "mission":
+            ticket["mission"] = {"target": exercise.target, "paste": bool(exercise.patterns)}
+        elif exercise.type == "code":
+            path = self._code_path(attempt, index, exercise)
+            if attempt.file_text is None:
+                attempt.file_text = read_player_file(path)
+            ticket["code_file"] = {"path": str(path), "text": attempt.file_text, "function": exercise.function}
+        return ticket
+
+    def _result(self, attempt: Attempt) -> dict:
+        level, outcome = attempt.level, attempt.outcome
+        failed = [level.exercises[index].prompt.strip().splitlines()[0] for index in sorted(attempt.missed)]
+        position = self.levels.index(level) + 1
+        following = self.levels[position] if position < len(self.levels) else None
+        if following is not None and not progress.is_unlocked(self.levels, self.state, following.id):
+            following = None
+        return {
+            "passed": outcome["passed"], "stars": outcome["stars"], "xp": outcome["xp"],
+            "first_try": len(level.exercises) - len(failed), "total": len(level.exercises), "failed": failed,
+            "loot": self._loot(level, outcome["loot"]),
+            "rank_up": outcome["rank_after"] if outcome["rank_after"] != outcome["rank_before"] else None,
+            "week_counted": outcome["week_counted"],
+            "next": None if following is None else
+            {"id": following.id, "number": following.number, "title": following.title, "teaser": following.teaser},
+            "survey": [{"id": name, "text": text} for name, text in events.SURVEY_QUESTIONS],
+        }
+
+    @staticmethod
+    def _loot(level: Level, loot: list[dict]) -> list[dict]:
+        names = {"card": ("Cartão de consulta", level.title)}
+        if level.boss is not None:
+            names |= {"tool": ("Ferramenta", level.boss.tool), "flag": ("Flag", level.boss.flag),
+                      "lab_node": ("Nó do laboratório", level.boss.lab_node), "title": ("Título", level.boss.title)}
+        return [{"kind": names[item["kind"]][0], "name": names[item["kind"]][1]} for item in loot]
+
+    # --- boss de mundo ----------------------------------------------------------------------
+
+    def _world_boss(self, level_id: str) -> tuple[Level, Path]:
+        level = self.level(level_id)
+        if level.kind != "world_boss":
+            raise GameError("Esse nível não é um boss de mundo.", 400)
+        if not progress.is_unlocked(self.levels, self.state, level.id):
+            raise GameError("Esse ticket ainda está bloqueado: resolve primeiro o anterior.", 403)
+        path = workspace.delivery_file(self.state_path, level)
+        try:
+            delivery.write_delivery(path, level)
+        except OSError as exc:
+            raise GameError(f"Não foi possível criar {path} ({type(exc).__name__}).") from None
+        return level, path
+
+    def _world_boss_view(self, level: Level) -> dict:
+        _level, path = self._world_boss(level.id)
+        text = read_player_file(path)
+        stored = self.state["world_bosses"].get(level.id)
+        return {
+            "view": "world_boss", "header": self.header(),
+            "level": {"id": level.id, "number": level.number, "title": level.title, "kind": level.kind},
+            "speaker": self.narrative.opening(level.id), "wiki": self._wiki(level),
+            "statement": level.boss.statement.strip(), "criteria": list(level.boss.criteria),
+            "path": str(path), "text": text, "delivered": stored,
+            "answered": text.strip() != delivery.delivery_text(level).strip(),
+        }
+
+    def save_delivery(self, level_id: str, text: str, known: str, force: bool = False) -> dict:
+        with self.lock:
+            level, path = self._world_boss(level_id)
+            self._write_file(path, text, known.replace("\r\n", "\n"), force)
+            return self._world_boss_view(level)
+
+    def deliver(self, level_id: str, grade: str = "", note: str = "", confirm: bool = False) -> dict:
+        """Marca a entrega, ou atualiza a nota do tutor num boss já entregue."""
+        with self.lock:
+            level, path = self._world_boss(level_id)
+            view = self._world_boss_view(level)
+            if not view["answered"] and view["delivered"] is None and not confirm:
+                raise GameError("O ficheiro de entrega ainda não tem resposta.", 412)
+            outcome = rewards.record_world_boss(self.state, level.id, self.clock(), grade=grade.strip(),
+                                                note=note.strip(), path=str(path))
+            self.sync_week()
+            self.save()
+            view = self._world_boss_view(level)
+            view["outcome"] = {"first_time": outcome["first_time"], "xp": outcome["xp"],
+                               "loot": self._loot(level, outcome["loot"])}
+            return view
+
+    # --- inventário e semana ------------------------------------------------------------------
+
+    def inventory(self) -> dict:
+        with self.lock:
+            owned = self.state["inventory"]
+            by_id = {level.id: level for level in self.levels}
+
+            def pick(key: str, kind: str) -> list[Level]:
+                return [by_id[i] for i in owned[key] if i in by_id and by_id[i].kind == kind]
+
+            return {
+                "view": "inventory", "header": self.header(),
+                "cards": [{"title": f"Nível {level.number} · {level.title}", "text": level.reference.strip(),
+                           "links": self._wiki(level)["links"]} for level in pick("cards", "lesson")],
+                "tools": [{"name": level.boss.tool, "path": str(workspace.tool_dir(self.state_path, level))}
+                          for level in pick("tools", "zone_boss")],
+                "flags": [level.boss.flag for level in pick("flags", "zone_boss")],
+                "lab_nodes": [level.boss.lab_node for level in pick("lab_nodes", "world_boss")],
+                "titles": [level.boss.title for level in pick("titles", "world_boss")],
+            }
+
+    def set_week(self, goal: int | None = None, paused: bool | None = None) -> dict:
+        with self.lock:
+            week = self.state["weekly"]
+            if goal is not None:
+                try:
+                    weekly.set_goal(week, goal)
+                except ValueError as exc:
+                    raise GameError(str(exc), 400) from None
+            if paused is not None:
+                weekly.set_paused(week, paused, self.clock().date())
+            self.save()
+            return self.header()
+
+    # --- raid ---------------------------------------------------------------------------------
+
+    def raid_draft(self) -> dict:
+        with self.lock:
+            if not self.raids:
+                raise GameError("Não há simulações no conteúdo.", 404)
+            scenario = self.raids[0]
+            profile = raid.profile_for_round(scenario, self.raid_round)
+            self.raid_state, self.raid_notice = None, ""
+            self.record_event("raid_start", scenario.id, profile=profile.id)
+            return {
+                "view": "raid_draft", "header": self.header(), "title": scenario.title,
+                "briefing": scenario.briefing, "pick": raid.DRAFT_SIZE,
+                "speaker": self.narrative.say(self.narrative.fallback, self.narrative.general["raid"]),
+                # O id do perfil não vai para o browser: diria ao jogador que variante está a enfrentar.
+                "profile": {"name": profile.name, "tactics": list(profile.tactics)},
+                "controls": [{"id": c.id, "name": c.name, "text": c.text} for c in scenario.controls],
+            }
+
+    def raid_begin(self, draft: list[str]) -> dict:
+        with self.lock:
+            if not self.raids:
+                raise GameError("Não há simulações no conteúdo.", 404)
+            scenario = self.raids[0]
+            profile = raid.profile_for_round(scenario, self.raid_round)
+            try:
+                self.raid_state = raid.new_raid(scenario, profile.id, draft)
+            except ValueError as exc:
+                raise GameError(f"Escolha inválida: {exc}.", 400) from None
+            for index, control_id in enumerate(self.raid_state.draft):
+                self.record_event("raid_draft", scenario.id, control=control_id, index=index)
+            return self.raid_view()
+
+    def _raid(self) -> raid.RaidState:
+        if self.raid_state is None or self.raid_state.finished:
+            raise GameError("Não há nenhuma simulação a decorrer.")
+        return self.raid_state
+
+    def raid_act(self, action_id: str) -> dict:
+        with self.lock:
+            state = self._raid()
+            actions = {action.id: action for action in raid.raid_actions(state.scenario, state.draft)}
+            if action_id not in actions or raid.action_status(state, action_id) != "available":
+                raise GameError("Essa ação não está disponível agora.")
+            self.raid_state = state = raid.act(state, action_id)
+            self.record_event("raid_action", state.scenario.id, turn=state.turn, action=action_id,
+                              type=actions[action_id].kind, ap=state.ap)
+            return self.raid_view()
+
+    def raid_end_turn(self) -> dict:
+        with self.lock:
+            before = self._raid()
+            self.raid_state = state = raid.end_turn(before)
+            self.record_event("raid_turn", state.scenario.id, turn=before.turn,
+                              attacker=state.history[-1].move, ap=before.ap)
+            if state.finished:
+                summary = raid.summary(state)
+                self.record_event("raid_end", state.scenario.id, profile=state.profile, outcome=summary.outcome,
+                                  damage=summary.damage, debt=len(summary.debt))
+                self.raid_round += 1
+            return self.raid_view()
+
+    def raid_leave(self) -> dict:
+        with self.lock:
+            if self.raids and not (self.raid_state is not None and self.raid_state.finished):
+                self.record_event("raid_leave", self.raids[0].id)
+            self.raid_state = None
+            return self.hub()
+
+    def raid_view(self) -> dict:
+        state = self.raid_state
+        scenario = state.scenario
+        profile = next(p for p in scenario.profiles if p.id == state.profile)
+        shown = raid.device_states(state) if state.finished else raid.visible_states(state)
+        actions = []
+        for action in raid.raid_actions(scenario, state.draft):
+            status = raid.action_status(state, action.id)
+            if status != "locked":
+                actions.append({"id": action.id, "label": action.label, "kind": action.kind,
+                                "cost": action.cost, "status": status})
+        findings = []
+        for finding in state.findings:
+            label, evidence, intel = raid.finding_text(scenario, finding)
+            findings.append({"turn": finding.turn, "label": label, "evidence": evidence.strip("\n"), "intel": intel})
+        view = {
+            "view": "raid", "header": self.header(), "id": scenario.id, "title": scenario.title,
+            "briefing": scenario.briefing, "profile": profile.name, "turn": state.turn, "turns": scenario.turns,
+            "ap": state.ap, "ap_max": scenario.action_points,
+            "devices": [{"id": d.id, "name": d.name, "state": shown[d.id]} for d in scenario.devices],
+            "actions": actions, "findings": findings,
+            "log": [{"turn": e.turn, "source": e.source, "text": e.text} for e in state.log],
+            "finished": state.finished,
+        }
+        if state.finished:
+            view["summary"] = self._raid_summary(state, scenario, profile)
+        return view
+
+    @staticmethod
+    def _raid_summary(state, scenario, profile) -> dict:
+        summary = raid.summary(state)
+        actions = {action.id: action for action in scenario.actions}
+        kind, item, reason = summary.best_play
+        if kind == "none":
+            best = "Nenhuma jogada travou, atrasou ou resolveu um passo do atacante."
+        else:
+            name = (actions[item].label if kind == "action"
+                    else next(c.name for c in scenario.controls if c.id == item))
+            best = f"{name}, que {BEST_PLAY_REASONS[reason]}."
+        kind, item = summary.weakness
+        weakness = {"step": lambda: next(s.weakness for s in profile.steps if s.id == item),
+                    "action": lambda: actions[item].loss}.get(
+                        kind, lambda: "Nenhuma. O atacante não avançou e nada se perdeu.")()
+        return {
+            "outcome": summary.outcome, "label": OUTCOME_LABELS[summary.outcome], "damage": summary.damage,
+            "losses": list(summary.losses), "debt": list(summary.debt), "best_play": best, "weakness": weakness,
+            "exposed": summary.weakness[0] != "none",
+            "timeline": [{"turn": r.turn, "move": r.move, "step": r.step_text, "seen": list(r.seen)}
+                         for r in summary.timeline],
+            "survey": [{"id": name, "text": text} for name, text in events.SURVEY_QUESTIONS],
+        }

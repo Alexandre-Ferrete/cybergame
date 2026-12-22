@@ -1,0 +1,95 @@
+# Narrativa da interface web: personagens e falas curtas.
+# O humor fica aqui. Factos, logs e comandos vêm sempre dos ficheiros de conteudo/.
+# Nenhuma fala pode dar uma resposta nem afirmar nada técnico.
+
+[personagens.marta]
+nome = "Marta"
+papel = "Chefe de turno"
+certo = ["Arrumado. Próximo.", "Bom trabalho. Não te habitues ao elogio.", "Isto sim, escreve-se no relatório."]
+errado = ["Acontece. Lê o porquê e volta a este no fim.", "Respira. O ticket volta à fila.", "Ainda bem que foi hoje e não numa sexta às 18h."]
+
+[personagens.rui]
+nome = "Rui"
+papel = "Dono da Contabilidade Silva"
+certo = ["Não percebi tudo, mas gostei do tom.", "Posso voltar a trabalhar? Ótimo.", "Vou contar isto ao meu cunhado, que também percebe de computadores."]
+errado = ["Isso é mau? Pela tua cara, é mau.", "Eu também teria dito isso. Agora estou preocupado.", "Vou fingir que não ouvi."]
+
+[personagens.tomas]
+nome = "Tomás"
+papel = "Estagiário de marketing"
+certo = ["Incrível. Eu tinha clicado.", "Vou pôr isto numa apresentação.", "Então não era para carregar em Permitir. Registado."]
+errado = ["Ufa, afinal não sou só eu.", "Eu ia dizer o mesmo, com mais confiança.", "Isto ainda dá para anular com Ctrl+Z?"]
+
+[personagens.imp02]
+nome = "IMP-02"
+papel = "Impressora do 2.º andar"
+certo = ["BANDEJA 2 IMPRESSIONADA.", "A IMPRIMIR CERTIFICADO DE MÉRITO. FALTA CIANO.", "PC LOAD RESPEITO."]
+errado = ["ENCRAVAMENTO DE RACIOCÍNIO NA BANDEJA 1.", "ERRO DESCONHECIDO. JULGO-TE NA MESMA.", "A IMPRIMIR 400 PÁGINAS EM BRANCO, EM SOLIDARIEDADE."]
+
+[geral]
+hub_inicio = "Bem-vindo ao turno. O café é mau, os tickets são reais e o manual está sempre à direita."
+hub_meio = "A fila não se resolve sozinha. Já experimentámos."
+hub_fim = "Fila limpa. Aproveita, que nunca dura."
+raid = "Auditoria surpresa. Escolhe bem o equipamento, que não há segunda ida ao armazém."
+
+# Um bloco por nível: quem abre o turno, o que diz e quem envia os tickets.
+[niveis.m01-n001]
+quem = "marta"
+fala = "Primeiro dia? Senta-te aí. Essa cadeira range, mas é a que não cai."
+elenco = ["marta", "rui"]
+[niveis.m01-n002]
+quem = "tomas"
+fala = "Estou a trabalhar do café. O WiFi é grátis e não pede nada! Que sorte, não é?"
+elenco = ["marta", "tomas"]
+[niveis.m01-n003]
+quem = "imp02"
+fala = "ALGUÉM MEXEU NOS MEUS CABOS. NÃO VOU DIZER QUEM. FOI O TOMÁS."
+elenco = ["imp02", "marta", "rui"]
+[niveis.m01-n004]
+quem = "marta"
+fala = "Hoje aprendes a pôr o computador a fazer o trabalho chato. É o segredo mais mal guardado da profissão."
+elenco = ["marta", "tomas"]
+[niveis.m01-n005]
+quem = "rui"
+fala = "Assinei a autorização. Só um aviso: a minha palavra-passe é ótima, uso-a em todo o lado."
+elenco = ["rui", "marta", "imp02"]
+[niveis.m01-n006]
+quem = "tomas"
+fala = "Comprei um disco e falta-lhe espaço. Fui enganado ou é daquelas coisas de informática?"
+elenco = ["tomas", "marta"]
+[niveis.m01-n007]
+quem = "imp02"
+fala = "O MEU ECRÃ MOSTRA LETRAS NO MEIO DOS NÚMEROS. DESTA VEZ NÃO É DEFEITO."
+elenco = ["imp02", "marta"]
+[niveis.m01-n008]
+quem = "rui"
+fala = "Não funciona. O quê? Tudo. Desde quando? Desde que deixou de funcionar."
+elenco = ["rui", "marta", "tomas"]
+[niveis.m01-n009]
+quem = "marta"
+fala = "Antes de mexer numa máquina, apresenta-te a ela. Pergunta-lhe o nome, no mínimo."
+elenco = ["marta", "rui"]
+[niveis.m01-n010]
+quem = "rui"
+fala = "O computador da receção está estranho. A receção diz que está possuído. Eu disse que era a impressora."
+elenco = ["rui", "imp02", "marta"]
+[niveis.m01-n011]
+quem = "imp02"
+fala = "EU REGISTO TUDO. TUDO. SÓ NINGUÉM LÊ."
+elenco = ["imp02", "marta"]
+[niveis.m01-n012]
+quem = "tomas"
+fala = "Partilhei a pasta com toda a gente, para ser mais prático. Toda a gente mesmo."
+elenco = ["tomas", "marta", "rui"]
+[niveis.m01-n013]
+quem = "rui"
+fala = "O meu cunhado diz que tem o mesmo endereço IP que eu. Um de nós anda a copiar."
+elenco = ["rui", "marta"]
+[niveis.m01-n014]
+quem = "tomas"
+fala = "A internet morreu. Bem, metade. Os sites da outra metade estão ótimos."
+elenco = ["tomas", "marta", "imp02"]
+[niveis.m01-n015]
+quem = "marta"
+fala = "Este é a sério: o teu computador, o teu relatório. Quem o vai ler é o teu tutor, não eu."
+elenco = ["marta"]

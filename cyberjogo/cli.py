@@ -12,6 +12,28 @@ DEFAULT_CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
 DEFAULT_STATE = Path.home() / ".cyberjogo" / "progresso.json"
 
 
+DEFAULT_WEB_PORT = 8765
+
+
+def port_number(text: str) -> int:
+    if not (text.isascii() and text.isdigit() and 1024 <= int(text) <= 65535):
+        raise argparse.ArgumentTypeError("a porta tem de ser um número entre 1024 e 65535")
+    return int(text)
+
+
+def run_web(levels, raids, state, state_path: Path, warning: str | None, port: int) -> int:
+    try:
+        from .web import game, server  # só aqui: o resto do jogo não precisa do FastAPI
+    except ModuleNotFoundError as exc:
+        print(f"Erro: falta a biblioteca {exc.name}. Corre: pip install -r requirements.txt", file=sys.stderr)
+        return 2
+    problem = server.serve(game.WebGame(levels, raids, state, state_path, warning), port)
+    if problem is not None:
+        print(f"Erro: {problem}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="cyberjogo", description="Jogo local para aprender cibersegurança."
@@ -31,6 +53,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--raid", nargs="?", const="", default=None, metavar="PERFIL",
         help="arranca o jogo e abre logo o draft do raid; PERFIL escolhe o perfil do atacante",
+    )
+    parser.add_argument(
+        "--web", nargs="?", type=port_number, const=DEFAULT_WEB_PORT, default=None, metavar="PORTA",
+        help=f"abre o jogo no browser, só nesta máquina (porta por omissão: {DEFAULT_WEB_PORT})",
     )
     return parser
 
@@ -122,6 +148,9 @@ def run(argv: list[str] | None = None) -> int:
         print(f"Erro no estado: {problem}", file=sys.stderr)
         return 2
     state, warning = progress.load(args.estado, datetime.now())
+
+    if args.web is not None:
+        return run_web(levels, raids, state, args.estado, warning, args.web)
 
     from .ui.app import GameApp  # só aqui, para --validar não precisar do Textual
 

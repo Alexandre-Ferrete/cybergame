@@ -56,7 +56,28 @@ python3 -m venv ~/.venvs/cyberjogo
 
 Nesse caso, nos comandos deste ficheiro, troca `.venv/bin/` por `~/.venvs/cyberjogo/bin/`.
 
-## Jogar
+## Jogar no browser
+
+```bash
+.venv/bin/python -m cyberjogo --web
+```
+
+Abre o endereço que aparece no terminal (`http://localhost:8765`). `--web 9000` usa outra porta; Ctrl+C no terminal fecha o jogo. No WSL2, abre o mesmo endereço no browser do Windows.
+
+É o mesmo jogo, com as mesmas regras, conteúdo e progresso da versão de terminal, apresentado como um turno num SOC:
+
+- **Manual** (tecla `M`): a teoria do nível, para consultares quando quiseres. Nos bosses traz também os cartões das lições da zona.
+- **Bosses de zona**: a barra de integridade mostra quantas falhas à primeira ainda cabem nos 70%. Não há limite de tempo.
+- **Código**: escreves no browser e o jogo grava sozinho no ficheiro do exercício. F5 testa, F2 dá uma pista, F8 adia. Se editares o mesmo ficheiro noutro editor, o jogo pergunta antes de escrever por cima.
+- **Simulações Red Team**: o raid. Não dá XP nem mexe no progresso.
+
+Não uses as duas versões ao mesmo tempo: cada uma lê o progresso ao arrancar e grava por cima da outra.
+
+**Segurança.** O jogo corre o código Python que escreves, por isso o servidor escuta só em `127.0.0.1`, recusa outros `Host`, exige um token novo em cada arranque e só aceita pedidos vindos da própria página. Nada é carregado da internet. Outros programas ou utilizadores da mesma máquina conseguem abrir a página: não o uses num computador partilhado.
+
+Os ficheiros estão em `cyberjogo/web/`: `game.py` (adaptador sobre a lógica), `server.py` (FastAPI e segurança), `narrativa.toml` (personagens e falas), `templates/` e `static/`.
+
+## Jogar no terminal
 
 ```bash
 .venv/bin/python -m cyberjogo
