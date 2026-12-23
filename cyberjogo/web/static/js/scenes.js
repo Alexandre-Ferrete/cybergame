@@ -1,0 +1,41 @@
+"use strict";
+/* Peças partilhadas pelo jogo e pelo programa central: criar elementos, barras e as cenas em imagens.
+   Todo o texto entra com textContent (nunca innerHTML). */
+
+function h(tag, props, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props || {})) {
+    if (value === null || value === undefined || value === false) continue;
+    if (key === "class") node.className = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else if (key in node && typeof value !== "string") node[key] = value;
+    else node.setAttribute(key, value === true ? "" : value);
+  }
+  node.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));
+  return node;
+}
+
+function bar(value) {
+  const fill = h("i");
+  fill.style.setProperty("--v", Math.max(0, Math.min(1, value)));
+  return h("div", { class: "bar" }, fill);
+}
+
+function drawScene(scene) {
+  return h("section", { class: "stack" }, h("div", null, h("h2", null, scene.title), h("p", null, scene.text)),
+    SCENES[scene.kind](scene));
+}
+
+const sceneNote = (item) => item.note && h("span", { class: "note" }, item.note);
+const tiles = (tag, kind) => (scene) => h(tag, { class: "scene " + kind }, scene.items.map((item) =>
+  h(tag === "ol" ? "li" : "div", { class: "tile " + item.tone }, h("b", null, item.label), sceneNote(item))));
+const SCENES = {
+  terminal: (scene) => h("div", { class: "scene terminal" }, scene.items.map((item) => h("div", null,
+    h("pre", null, h("span", { class: "ps" }, scene.prompt + " "), item.label),
+    item.output && h("pre", { class: "output" }, item.output), sceneNote(item)))),
+  file: (scene) => h("div", { class: "scene terminal file" }, scene.items.map((item) =>
+    h("div", { class: "line " + item.tone }, h("pre", null, item.label || " "), sceneNote(item)))),
+  flow: tiles("ol", "flow"),
+  parts: tiles("div", "parts"),
+  compare: tiles("div", "compare"),
+};

@@ -719,6 +719,8 @@ class LessonScreen(Screen):
             "decision", self.level.id, index=index, type=exercise.type, scored=True,
             correct=correct, skipped=skipped,
         )
+        if index not in self.missed:  # numa repetição a solução já foi vista: não conta
+            self.app.results.add(self.level.id, index, correct, self.app.clock(), self.hints_shown)
         message = Text()
         if correct:
             message.append("Certo.", style="bold green")

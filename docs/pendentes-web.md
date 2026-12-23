@@ -17,6 +17,9 @@ Estado do MVP (`--web`). Decisões tomadas e o que falta.
 - O XP só sobe no fim do nível, como nas regras atuais.
 - A terceira estrela aparece mas ainda não se pode ganhar (depende da revisão espaçada).
 - Uma simulação perde-se ao recarregar a página.
+- As missões aceitam o texto que colares sem confirmar que é verdadeiro. Na ficha aparecem como "dito por ti".
+- O projeto final conta como nível concluído por ser marcado como entregue.
+- As etiquetas dos exercícios são o juízo de uma só leitura (docs/ficha.md).
 - Usar a versão web e a de terminal ao mesmo tempo faz uma gravar por cima da outra.
 
 ## Não verificado

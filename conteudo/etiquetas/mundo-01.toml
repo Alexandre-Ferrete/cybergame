@@ -1,0 +1,184 @@
+# Etiquetas dos exercícios (docs/ficha.md): o que cada um pede, os temas e as ferramentas.
+# Pela ordem dos exercícios de cada nível. Um exercício que mude de lugar leva a etiqueta com ele.
+
+[[levels]]
+id = "m01-n001"
+exercises = [
+  { id = "m01-n001-e01", type = "choice", skill = "recordar", topics = ["RAM volátil"] },
+  { id = "m01-n001-e02", type = "choice", skill = "compreender", topics = ["cifra do disco"] },
+  { id = "m01-n001-e03", type = "order", skill = "recordar", topics = ["firmware e arranque"] },
+  { id = "m01-n001-e04", type = "truefalse", skill = "recordar", topics = ["firmware e arranque"] },
+  { id = "m01-n001-e05", type = "mission", skill = "aplicar", topics = ["MAC address"], tools = ["ip:usar"] },
+  { id = "m01-n001-e06", type = "short", skill = "recordar", topics = ["MAC address"] },
+  { id = "m01-n001-e07", type = "choice", skill = "compreender", topics = ["MAC aleatório/spoofing"] },
+  { id = "m01-n001-e08", type = "choice", skill = "recordar", topics = ["USB malicioso"] },
+]
+
+[[levels]]
+id = "m01-n002"
+exercises = [
+  { id = "m01-n002-e01", type = "shell", skill = "compreender", topics = ["WiFi: alcance e cifra"], tools = ["nmcli:ler"] },
+  { id = "m01-n002-e02", type = "shell", skill = "recordar", topics = ["WiFi: alcance e cifra"], tools = ["nmcli:escrever"] },
+  { id = "m01-n002-e03", type = "truefalse", skill = "recordar", topics = ["WiFi: alcance e cifra"] },
+  { id = "m01-n002-e04", type = "short", skill = "recordar", topics = ["NFC"] },
+  { id = "m01-n002-e05", type = "order", skill = "recordar", topics = ["alcance comparado"] },
+  { id = "m01-n002-e06", type = "choice", skill = "compreender", topics = ["infravermelhos"] },
+  { id = "m01-n002-e07", type = "truefalse", skill = "compreender", topics = ["Bluetooth"] },
+  { id = "m01-n002-e08", type = "choice", skill = "aplicar", topics = ["superfície de ataque"] },
+]
+
+[[levels]]
+id = "m01-n003"
+exercises = [
+  { id = "m01-n003-e01", type = "choice", skill = "recordar", topics = ["Ethernet conector"] },
+  { id = "m01-n003-e02", type = "truefalse", skill = "recordar", topics = ["escuta em cabo/tomadas"] },
+  { id = "m01-n003-e03", type = "choice", skill = "aplicar", topics = ["escuta em cabo/tomadas"] },
+  { id = "m01-n003-e04", type = "choice", skill = "aplicar", topics = ["USB público"] },
+  { id = "m01-n003-e05", type = "truefalse", skill = "recordar", topics = ["USB público"] },
+  { id = "m01-n003-e06", type = "choice", skill = "recordar", topics = ["HDMI/DP"] },
+  { id = "m01-n003-e07", type = "short", skill = "recordar", topics = ["Thunderbolt/DMA"] },
+  { id = "m01-n003-e08", type = "truefalse", skill = "recordar", topics = ["USB-C"] },
+]
+
+[[levels]]
+id = "m01-n004"
+exercises = [
+  { id = "m01-n004-e01", type = "choice", skill = "recordar", topics = ["funções/return"] },
+  { id = "m01-n004-e02", type = "truefalse", skill = "recordar", topics = [] },
+  { id = "m01-n004-e03", type = "order", skill = "recordar", topics = [] },
+  { id = "m01-n004-e04", type = "code", skill = "aplicar", topics = ["funções/return"], tools = ["python:usar"] },
+  { id = "m01-n004-e05", type = "code", skill = "aplicar", topics = ["if/in"], tools = ["python:usar"] },
+  { id = "m01-n004-e06", type = "truefalse", skill = "recordar", topics = ["funções/return"] },
+  { id = "m01-n004-e07", type = "choice", skill = "aplicar", topics = ["scripts desconhecidos"] },
+]
+
+[[levels]]
+id = "m01-n005"
+exercises = [
+  { id = "m01-n005-e01", type = "truefalse", skill = "compreender", topics = ["cifra do disco"] },
+  { id = "m01-n005-e02", type = "shell", skill = "compreender", topics = ["MAC address"], tools = ["ip:ler"] },
+  { id = "m01-n005-e03", type = "choice", skill = "compreender", topics = ["firmware e arranque"] },
+  { id = "m01-n005-e04", type = "order", skill = "recordar", topics = ["alcance comparado"] },
+  { id = "m01-n005-e05", type = "shell", skill = "aplicar", topics = ["WiFi: alcance e cifra"], tools = ["nmcli:escrever"] },
+  { id = "m01-n005-e06", type = "truefalse", skill = "compreender", topics = ["superfície de ataque"] },
+  { id = "m01-n005-e07", type = "choice", skill = "aplicar", topics = ["USB público"] },
+  { id = "m01-n005-e08", type = "choice", skill = "recordar", topics = ["Thunderbolt/DMA"] },
+  { id = "m01-n005-e09", type = "truefalse", skill = "recordar", topics = ["USB-C"] },
+  { id = "m01-n005-e10", type = "choice", skill = "aplicar", topics = ["aparelho desconhecido"] },
+  { id = "m01-n005-e11", type = "truefalse", skill = "compreender", topics = ["escuta em cabo/tomadas"] },
+  { id = "m01-n005-e12", type = "code", skill = "aplicar", topics = ["if/in"], tools = ["python:usar"] },
+]
+
+[[levels]]
+id = "m01-n006"
+exercises = [
+  { id = "m01-n006-e01", type = "choice", skill = "recordar", topics = ["bits/bytes"] },
+  { id = "m01-n006-e02", type = "choice", skill = "compreender", topics = ["tamanho de chave"] },
+  { id = "m01-n006-e03", type = "truefalse", skill = "recordar", topics = ["unidades GB/GiB"] },
+  { id = "m01-n006-e04", type = "short", skill = "recordar", topics = ["unidades GB/GiB"] },
+  { id = "m01-n006-e05", type = "order", skill = "compreender", topics = ["unidades GB/GiB"] },
+  { id = "m01-n006-e06", type = "truefalse", skill = "compreender", topics = ["unidades GB/GiB"] },
+  { id = "m01-n006-e07", type = "choice", skill = "aplicar", topics = ["bits por segundo"] },
+  { id = "m01-n006-e08", type = "code", skill = "aplicar", topics = ["ciclo for"], tools = ["python:usar"] },
+]
+
+[[levels]]
+id = "m01-n007"
+exercises = [
+  { id = "m01-n007-e01", type = "truefalse", skill = "compreender", topics = ["binário/hex"] },
+  { id = "m01-n007-e02", type = "short", skill = "aplicar", topics = ["binário/hex"] },
+  { id = "m01-n007-e03", type = "short", skill = "aplicar", topics = ["binário/hex"] },
+  { id = "m01-n007-e04", type = "truefalse", skill = "compreender", topics = ["binário/hex"] },
+  { id = "m01-n007-e05", type = "choice", skill = "aplicar", topics = ["hash: comprimento"] },
+  { id = "m01-n007-e06", type = "code", skill = "aplicar", topics = ["ciclo for"], tools = ["python:usar"] },
+]
+
+[[levels]]
+id = "m01-n008"
+exercises = [
+  { id = "m01-n008-e01", type = "order", skill = "recordar", topics = ["método 6 passos"] },
+  { id = "m01-n008-e02", type = "choice", skill = "aplicar", topics = ["primeiro o simples"] },
+  { id = "m01-n008-e03", type = "truefalse", skill = "recordar", topics = ["uma mudança de cada vez"] },
+  { id = "m01-n008-e04", type = "choice", skill = "aplicar", topics = ["primeiro o simples"] },
+  { id = "m01-n008-e05", type = "choice", skill = "recordar", topics = ["método 6 passos"] },
+  { id = "m01-n008-e06", type = "truefalse", skill = "recordar", topics = ["método 6 passos"] },
+  { id = "m01-n008-e07", type = "choice", skill = "aplicar", topics = ["não reiniciar em incidente"] },
+  { id = "m01-n008-e08", type = "choice", skill = "compreender", topics = ["documentar"] },
+]
+
+[[levels]]
+id = "m01-n009"
+exercises = [
+  { id = "m01-n009-e01", type = "short", skill = "recordar", topics = ["identificar máquina"] },
+  { id = "m01-n009-e02", type = "choice", skill = "recordar", topics = ["identificar máquina"] },
+  { id = "m01-n009-e03", type = "truefalse", skill = "compreender", topics = ["WSL vs anfitrião"] },
+  { id = "m01-n009-e04", type = "mission", skill = "aplicar", topics = ["identificar máquina"], tools = ["terminal:usar"] },
+  { id = "m01-n009-e05", type = "choice", skill = "compreender", topics = ["uptime/atualizações"] },
+  { id = "m01-n009-e06", type = "truefalse", skill = "recordar", topics = ["processos"] },
+  { id = "m01-n009-e07", type = "code", skill = "aplicar", topics = ["binário/hex"], tools = ["python:usar"] },
+]
+
+[[levels]]
+id = "m01-n010"
+exercises = [
+  { id = "m01-n010-e01", type = "short", skill = "aplicar", topics = ["MAC address", "bits/bytes"] },
+  { id = "m01-n010-e02", type = "truefalse", skill = "aplicar", topics = ["unidades GB/GiB"] },
+  { id = "m01-n010-e03", type = "short", skill = "aplicar", topics = ["binário/hex"] },
+  { id = "m01-n010-e04", type = "choice", skill = "aplicar", topics = ["hash: comprimento"] },
+  { id = "m01-n010-e05", type = "order", skill = "aplicar", topics = ["método 6 passos"] },
+  { id = "m01-n010-e06", type = "choice", skill = "aplicar", topics = ["uma mudança de cada vez"] },
+  { id = "m01-n010-e07", type = "truefalse", skill = "aplicar", topics = ["não reiniciar em incidente"] },
+  { id = "m01-n010-e08", type = "choice", skill = "recordar", topics = ["identificar máquina"] },
+  { id = "m01-n010-e09", type = "choice", skill = "aplicar", topics = ["documentar", "processos"] },
+  { id = "m01-n010-e10", type = "truefalse", skill = "compreender", topics = ["WSL vs anfitrião"] },
+  { id = "m01-n010-e11", type = "code", skill = "aplicar", topics = ["ciclo for"], tools = ["python:usar"] },
+]
+
+[[levels]]
+id = "m01-n011"
+exercises = [
+  { id = "m01-n011-e01", type = "choice", skill = "compreender", topics = ["logs"] },
+  { id = "m01-n011-e02", type = "short", skill = "recordar", topics = ["logs"] },
+  { id = "m01-n011-e03", type = "truefalse", skill = "compreender", topics = ["disco cheio"] },
+  { id = "m01-n011-e04", type = "truefalse", skill = "recordar", topics = ["proteger logs"] },
+  { id = "m01-n011-e05", type = "choice", skill = "compreender", topics = ["unidades GB/GiB", "df/espaço"] },
+  { id = "m01-n011-e06", type = "choice", skill = "aplicar", topics = ["primeiro o simples"] },
+  { id = "m01-n011-e07", type = "mission", skill = "aplicar", topics = ["df/espaço"], tools = ["terminal:usar"] },
+]
+
+[[levels]]
+id = "m01-n012"
+exercises = [
+  { id = "m01-n012-e01", type = "choice", skill = "recordar", topics = ["suites"] },
+  { id = "m01-n012-e02", type = "choice", skill = "compreender", topics = ["conta como chave"] },
+  { id = "m01-n012-e03", type = "short", skill = "recordar", topics = ["MFA"] },
+  { id = "m01-n012-e04", type = "truefalse", skill = "recordar", topics = ["partilha"] },
+  { id = "m01-n012-e05", type = "order", skill = "compreender", topics = ["partilha"] },
+  { id = "m01-n012-e06", type = "choice", skill = "compreender", topics = ["reutilizar palavra-passe"] },
+  { id = "m01-n012-e07", type = "choice", skill = "aplicar", topics = ["partilha"] },
+  { id = "m01-n012-e08", type = "choice", skill = "compreender", topics = ["MFA"] },
+]
+
+[[levels]]
+id = "m01-n013"
+exercises = [
+  { id = "m01-n013-e01", type = "choice", skill = "aplicar", topics = ["gamas privadas"] },
+  { id = "m01-n013-e02", type = "truefalse", skill = "compreender", topics = ["gamas privadas"] },
+  { id = "m01-n013-e03", type = "choice", skill = "recordar", topics = ["gateway"] },
+  { id = "m01-n013-e04", type = "short", skill = "recordar", topics = ["NAT"] },
+  { id = "m01-n013-e05", type = "truefalse", skill = "compreender", topics = ["IPv4 formato"] },
+  { id = "m01-n013-e06", type = "code", skill = "aplicar", topics = ["ciclo for", "IPv4 formato"], tools = ["python:usar"] },
+]
+
+[[levels]]
+id = "m01-n014"
+exercises = [
+  { id = "m01-n014-e01", type = "truefalse", skill = "compreender", topics = ["DNS"] },
+  { id = "m01-n014-e02", type = "order", skill = "recordar", topics = ["DNS"] },
+  { id = "m01-n014-e03", type = "choice", skill = "compreender", topics = ["DNS falso"] },
+  { id = "m01-n014-e04", type = "short", skill = "recordar", topics = ["DNS"] },
+  { id = "m01-n014-e05", type = "choice", skill = "compreender", topics = ["ping/nslookup diagnóstico"] },
+  { id = "m01-n014-e06", type = "choice", skill = "analisar", topics = ["ping/nslookup diagnóstico"] },
+  { id = "m01-n014-e07", type = "choice", skill = "analisar", topics = ["ping/nslookup diagnóstico"] },
+  { id = "m01-n014-e08", type = "mission", skill = "aplicar", topics = ["config. de rede"], tools = ["ip:usar"] },
+]

@@ -30,6 +30,9 @@ ALLOWED = {
     "review": set(),
     "review_content": {"review", "content", "model"},
     "intro_content": {"content", "model"},
+    "tag_content": {"content", "model"},
+    "results": set(),
+    "sheet": {"model", "progress", "rewards", "tag_content"},
 }
 LOGIC_MODULES = tuple(ALLOWED)
 FREE_MODULES = ("cli", "__main__")          # podem importar tudo

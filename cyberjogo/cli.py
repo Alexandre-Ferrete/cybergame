@@ -1,12 +1,14 @@
 """Argumentos da linha de comandos e arranque do jogo."""
 
 import argparse
+import json
 import os
 import sys
 from datetime import datetime
 from pathlib import Path
 
-from . import content, events, intro_content, progress, raid, raid_content, review_content, workspace
+from . import (content, events, intro_content, progress, raid, raid_content, results, review_content, sheet,
+               tag_content, workspace)
 
 DEFAULT_CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
 DEFAULT_STATE = Path.home() / ".cyberjogo" / "progresso.json"
@@ -21,13 +23,15 @@ def port_number(text: str) -> int:
     return int(text)
 
 
-def run_web(levels, raids, reviews, intros, state, state_path: Path, warning: str | None, port: int) -> int:
+def run_web(levels, raids, reviews, intros, tags, state, state_path: Path, warning: str | None, port: int,
+            central: int | None = None) -> int:
     try:
         from .web import game, server  # só aqui: o resto do jogo não precisa do FastAPI
     except ModuleNotFoundError as exc:
         print(f"Erro: falta a biblioteca {exc.name}. Corre: pip install -r requirements.txt", file=sys.stderr)
         return 2
-    web_game = game.WebGame(levels, raids, state, state_path, warning, reviews=reviews, intros=intros)
+    web_game = game.WebGame(levels, raids, state, state_path, warning, reviews=reviews, intros=intros,
+                            tags=tags, central=f"http://localhost:{central}/#personagem" if central else None)
     problem = server.serve(web_game, port)
     if problem is not None:
         print(f"Erro: {problem}", file=sys.stderr)
@@ -58,6 +62,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--web", nargs="?", type=port_number, const=DEFAULT_WEB_PORT, default=None, metavar="PORTA",
         help=f"abre o jogo no browser, só nesta máquina (porta por omissão: {DEFAULT_WEB_PORT})",
+    )
+    parser.add_argument(
+        "--ficha", action="store_true",
+        help="escreve em JSON a ficha desta área (progresso, atributos e livro) e termina, sem alterar nada",
+    )
+    parser.add_argument(
+        "--central", type=port_number, default=None, metavar="PORTA",
+        help="com --web, mostra a ligação para o programa central que está nessa porta",
     )
     return parser
 
@@ -110,6 +122,18 @@ def requested_round(raids, args) -> tuple[int, str | None]:
     return ids.index(args.raid), None
 
 
+def print_sheet(levels, state_path: Path, tags, intros) -> int:
+    """A ficha da área em JSON (ASCII, para não depender da codificação do terminal)."""
+    now = datetime.now()
+    state = progress.peek(state_path, now)
+    if state is None:
+        print(f"Erro no estado: não foi possível ler {state_path}.", file=sys.stderr)
+        return 2
+    found = results.read(results.results_file(state_path)) or {}
+    print(json.dumps(sheet.build(levels, state, found, tags, intros)))
+    return 0
+
+
 def run(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.teste_glifos:
@@ -122,6 +146,7 @@ def run(argv: list[str] | None = None) -> int:
         raids = raid_content.load_raids(args.conteudo)
         reviews = review_content.load_reviews(args.conteudo, levels)
         intros = intro_content.load_intros(args.conteudo, levels)
+        tags = tag_content.load_tags(args.conteudo, levels)
     except content.ContentError as exc:
         print(f"Erro no conteúdo: {exc}", file=sys.stderr)
         return 2
@@ -138,7 +163,11 @@ def run(argv: list[str] | None = None) -> int:
             print(f"Relatórios de revisão válidos: {len(reviews)}.")
         if intros:
             print(f"Intros válidas: {len(intros)}.")
+        if tags:
+            print(f"Exercícios com etiqueta: {sum(len(found) for found in tags.values())}.")
         return 0
+    if args.ficha:
+        return print_sheet(levels, args.estado, tags, intros)
     if args.resumo_registo:
         print_event_summary(levels, args.estado)
         return 0
@@ -157,11 +186,11 @@ def run(argv: list[str] | None = None) -> int:
     state, warning = progress.load(args.estado, datetime.now())
 
     if args.web is not None:
-        return run_web(levels, raids, reviews, intros, state, args.estado, warning, args.web)
+        return run_web(levels, raids, reviews, intros, tags, state, args.estado, warning, args.web, args.central)
 
     from .ui.app import GameApp  # só aqui, para --validar não precisar do Textual
 
-    app = GameApp(levels, state, args.estado, warning)
+    app = GameApp(levels, state, args.estado, warning, tags)
     if args.sem_animacao:
         app.animations = False
     app.raids = raids

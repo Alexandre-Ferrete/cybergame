@@ -35,6 +35,8 @@ button {
 button:hover:not(:disabled) { border-color: var(--info); }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { opacity: .5; cursor: default; }
+a.button { color: var(--text); text-decoration: none; background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: .55rem 1rem; }
+a.button:hover { border-color: var(--info); }
 button.primary { background: var(--info); border-color: var(--info); color: #082f49; font-weight: 650; }
 button.primary:hover:not(:disabled) { background: #7dd3fc; }
 button.quiet { background: transparent; border-color: transparent; color: var(--muted); }
@@ -218,8 +220,10 @@ body.alert::after {
 
 /* --- manual, diálogo, avisos --- */
 #wiki {
-  position: fixed; inset: 0 0 0 auto; z-index: 20; width: min(440px, 100vw); padding: 1.25rem; overflow-y: auto;
-  background: var(--deep); border-left: 1px solid var(--line); box-shadow: -20px 0 40px #0008; animation: slide .22s ease-out;
+  position: fixed; inset: 0 0 0 auto; z-index: 20; width: min(440px, 100vw); padding: 1.25rem 1.25rem 1.25rem 2.4rem; overflow-y: auto;
+  /* A lombada e a margem da folha: o manual é a página aberta do livro. */
+  background: linear-gradient(90deg, #020617 0, #0b1220 14px, #1e293b 30px, #17233a 100%);
+  border-left: 5px solid #7c4a21; border-radius: 10px 0 0 10px; box-shadow: -20px 0 40px #0008; animation: slide .22s ease-out;
 }
 @keyframes slide { from { transform: translateX(100%); } }
 #wiki details { border-top: 1px solid var(--line); padding: .7rem 0; }

@@ -436,7 +436,7 @@ class TestServer(unittest.TestCase):
 
 class TestSource(unittest.TestCase):
     def test_script_never_builds_html_from_text(self):
-        script = (WEB / "static" / "js" / "app.js").read_text(encoding="utf-8")
+        script = "".join(path.read_text(encoding="utf-8") for path in (WEB / "static" / "js").glob("*.js"))
         code = re.sub(r"/\*.*?\*/", "", script, flags=re.DOTALL)
         for name in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
             self.assertNotIn(name, code)

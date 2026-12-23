@@ -18,7 +18,7 @@ from textual.strip import Strip
 from textual.widgets import Footer, Header, OptionList, Static
 from textual.widgets.option_list import Option
 
-from .. import events, progress, rewards, weekly, workspace
+from .. import events, progress, results, rewards, weekly, workspace
 from ..model import WORLD_NAMES, Level, zone_number
 from . import theme
 from .lesson import LessonScreen, stars_text
@@ -613,7 +613,8 @@ class GameApp(App):
     """
     ENABLE_COMMAND_PALETTE = False  # a paleta de comandos do Textual está em inglês
 
-    def __init__(self, levels: list[Level], state: dict, state_path: Path, warning: str | None = None) -> None:
+    def __init__(self, levels: list[Level], state: dict, state_path: Path, warning: str | None = None,
+                 tags: dict | None = None) -> None:
         super().__init__()
         self.levels = levels
         self.state = state
@@ -622,6 +623,7 @@ class GameApp(App):
         self.clock = datetime.now  # todos os ecrãs obtêm a hora por aqui
         self.rng = random.Random()  # baralha as opções das lições; sem semente fixa
         self.save_error: str | None = None  # frase para o jogador enquanto a última gravação tiver falhado
+        self.results = results.Recorder(state_path, tags or {}, self.clock())  # para a ficha do personagem
         self.events_path = workspace.events_file(state_path)  # registo de eventos local (V7.6)
         self.animations = True  # `--sem-animacao` desliga
         self.survey_enabled = True  # as três perguntas de uma tecla no fim de cada nível

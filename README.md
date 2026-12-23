@@ -56,6 +56,14 @@ python3 -m venv ~/.venvs/cyberjogo
 
 Nesse caso, nos comandos deste ficheiro, troca `.venv/bin/` por `~/.venvs/cyberjogo/bin/`.
 
+## Menu central
+
+```bash
+.venv/bin/python -m central
+```
+
+Abre `http://localhost:8764`: um menu com Iniciar e Sair, o teu personagem com os atributos em Cibersegurança e DevOps, e um livro que ganha uma página por cada nível que abres. Abre daí o jogo de cada área, sem outros terminais. Precisa do repositório `devopsjogo` ao lado deste ou em `~/devopsjogo`; noutro sítio, `--pasta devops=CAMINHO`. Ver [docs/central.md](docs/central.md) e [docs/ficha.md](docs/ficha.md).
+
 ## Jogar no browser
 
 ```bash

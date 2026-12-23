@@ -13,7 +13,7 @@ from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
-from .. import art, delivery, events, grading, progress, raid, rewards, runner, weekly, workspace
+from .. import art, delivery, events, grading, progress, raid, results, rewards, runner, weekly, workspace
 from ..model import WORLD_NAMES, Exercise, Level, zone_number
 from .errors import GameError
 from .narrative import Narrative
@@ -72,7 +72,8 @@ class Attempt:
 class WebGame:
     def __init__(self, levels: list[Level], raids, state: dict, state_path: Path, warning: str | None = None,
                  clock: Callable[[], datetime] = datetime.now, rng: random.Random | None = None,
-                 narrative: Narrative | None = None, reviews=(), intros=None) -> None:
+                 narrative: Narrative | None = None, reviews=(), intros=None, tags=None,
+                 central: str | None = None) -> None:
         self.levels = levels
         self.raids = list(raids)
         self.state = state
@@ -90,6 +91,8 @@ class WebGame:
         self.events_path = workspace.events_file(state_path)
         self.review = ReviewDesk(self, reviews)
         self.intros = intros or {}       # id do nível -> cenas (intro_content)
+        self.results = results.Recorder(state_path, tags or {}, clock())
+        self.central = central           # endereço do personagem, se foi o programa central a abrir o jogo
         self.record_event("app_start")
         if self.sync_week():
             self.save()
@@ -162,6 +165,7 @@ class WebGame:
                 "session": session.id if session else None,
                 "raids": [{"id": item.id, "title": item.title, "briefing": item.briefing} for item in self.raids],
                 "review": self.review.card(),
+                "central": self.central,
             }
 
     def _session_level(self) -> Level | None:
@@ -387,6 +391,8 @@ class WebGame:
         exercise = level.exercises[index]
         self.record_event("decision", level.id, index=index, type=exercise.type, scored=True,
                           correct=correct, skipped=skipped)
+        if index not in attempt.missed:  # numa repetição a solução já foi vista: não conta
+            self.results.add(level.id, index, correct, self.clock(), attempt.hints)
         dropped = skipped and index in attempt.missed  # segundo salto: sai da fila de vez
         if not correct and not dropped:
             attempt.missed.add(index)

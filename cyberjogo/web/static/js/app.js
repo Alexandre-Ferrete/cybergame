@@ -17,19 +17,6 @@ let unsaved = null;       // { dirty, saved } enquanto houver texto do jogador n
 
 // --- utilitários ---------------------------------------------------------------
 
-function h(tag, props, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props || {})) {
-    if (value === null || value === undefined || value === false) continue;
-    if (key === "class") node.className = value;
-    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
-    else if (key in node && typeof value !== "string") node[key] = value;
-    else node.setAttribute(key, value === true ? "" : value);
-  }
-  node.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));
-  return node;
-}
-
 function avatar(id, mini) {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg"), use = document.createElementNS(ns, "use");
@@ -38,12 +25,6 @@ function avatar(id, mini) {
   use.setAttribute("href", "#av-" + id);
   svg.append(use);
   return svg;
-}
-
-function bar(value) {
-  const fill = h("i");
-  fill.style.setProperty("--v", Math.max(0, Math.min(1, value)));
-  return h("div", { class: "bar" }, fill);
 }
 
 const speech = (who) => h("div", { class: "speech" }, avatar(who.id),
@@ -172,7 +153,8 @@ function drawHub(data) {
       next && h("button", { class: "primary", "data-focus": "", onclick: () => openLevel(next.id) },
         `${data.session ? "Retomar" : "Abrir"} ${KINDS[next.kind].toLowerCase()} ${next.number}: ${next.title}`),
       h("button", { onclick: () => go("inventory") }, "Inventário"),
-      h("button", { onclick: () => weekDialog(data.header) }, "Objetivo semanal")))];
+      h("button", { onclick: () => weekDialog(data.header) }, "Objetivo semanal"),
+      data.central && h("a", { class: "button", href: data.central }, "← Personagem")))];
   const zones = new Map();
   for (const level of data.levels) {
     const key = `${level.world}-${level.zone}`;
@@ -240,7 +222,7 @@ function toggleWiki() {
   if (!wiki.hidden) return closeWiki();
   const { scenes, entries, links } = view.wiki;
   const close = h("button", { class: "quiet", onclick: closeWiki }, "Fechar ", h("kbd", null, "Esc"));
-  wiki.replaceChildren(h("div", { class: "row spread" }, h("h2", null, "Manual de procedimentos"), close),
+  wiki.replaceChildren(h("div", { class: "row spread" }, h("div", null, h("h3", null, "Livro"), h("h2", null, view.level ? `Página do nível ${view.level.number}` : "Manual de procedimentos")), close),
     scenes.length ? h("details", { open: true }, h("summary", null, "Em imagens"), h("div", { class: "stack" }, scenes.map(drawScene))) : "",
     ...entries.map((entry, i) => h("details", { open: i === 0 && !scenes.length }, h("summary", null, entry.title), h("p", null, entry.text))),
     links.length ? h("details", null, h("summary", null, "Para aprofundar"),
@@ -330,25 +312,6 @@ function introPlayer(data, startLabel, finish, cover) {
   show(0);
   return box;
 }
-
-function drawScene(scene) {
-  return h("section", { class: "stack" }, h("div", null, h("h2", null, scene.title), h("p", null, scene.text)),
-    SCENES[scene.kind](scene));
-}
-
-const sceneNote = (item) => item.note && h("span", { class: "note" }, item.note);
-const tiles = (tag, kind) => (scene) => h(tag, { class: "scene " + kind }, scene.items.map((item) =>
-  h(tag === "ol" ? "li" : "div", { class: "tile " + item.tone }, h("b", null, item.label), sceneNote(item))));
-const SCENES = {
-  terminal: (scene) => h("div", { class: "scene terminal" }, scene.items.map((item) => h("div", null,
-    h("pre", null, h("span", { class: "ps" }, scene.prompt + " "), item.label),
-    item.output && h("pre", { class: "output" }, item.output), sceneNote(item)))),
-  file: (scene) => h("div", { class: "scene terminal file" }, scene.items.map((item) =>
-    h("div", { class: "line " + item.tone }, h("pre", null, item.label || " "), sceneNote(item)))),
-  flow: tiles("ol", "flow"),
-  parts: tiles("div", "parts"),
-  compare: tiles("div", "compare"),
-};
 
 function drawGuess(data) {
   const { prompt, options, feedback } = data.guess;

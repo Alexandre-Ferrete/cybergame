@@ -647,8 +647,8 @@ def _check_world_bosses(loaded: list[tuple[Path, Level]]) -> None:
 
 def load_levels(root: Path) -> list[Level]:
     """Lê todos os níveis de uma pasta, ordenados pelo número do nível."""
-    # Os cenários de raid (V8.4), as revisões e as intros têm pasta e leitor próprios.
-    others = (root / "raids", root / "revisoes", root / "intros")
+    # Os cenários de raid (V8.4), as revisões, as intros e as etiquetas têm pasta e leitor próprios.
+    others = (root / "raids", root / "revisoes", root / "intros", root / "etiquetas")
     files = sorted(path for path in root.glob("**/*.toml")
                    if not any(path.is_relative_to(folder) for folder in others))
     if not files:
