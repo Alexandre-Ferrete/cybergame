@@ -9,6 +9,7 @@ import random
 import secrets
 import threading
 from collections.abc import Callable
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
@@ -71,7 +72,7 @@ class Attempt:
 class WebGame:
     def __init__(self, levels: list[Level], raids, state: dict, state_path: Path, warning: str | None = None,
                  clock: Callable[[], datetime] = datetime.now, rng: random.Random | None = None,
-                 narrative: Narrative | None = None, reviews=()) -> None:
+                 narrative: Narrative | None = None, reviews=(), intros=None) -> None:
         self.levels = levels
         self.raids = list(raids)
         self.state = state
@@ -88,6 +89,7 @@ class WebGame:
         self.lock = threading.RLock()    # o servidor atende pedidos em várias threads
         self.events_path = workspace.events_file(state_path)
         self.review = ReviewDesk(self, reviews)
+        self.intros = intros or {}       # id do nível -> cenas (intro_content)
         self.record_event("app_start")
         if self.sync_week():
             self.save()
@@ -464,7 +466,7 @@ class WebGame:
         return None if diagram is None else "\n".join(art.diagram_lines(diagram))
 
     def wiki(self, level: Level) -> dict:
-        """O manual: a teoria do nível e, num boss, os cartões de consulta das lições da zona."""
+        """O manual: as cenas da intro, a teoria do nível e, num boss, os cartões das lições da zona."""
         entries = [{"title": card.title, "text": card.text.strip()} for card in level.cards]
         if level.reference.strip():
             entries.append({"title": "Resumo", "text": level.reference.strip()})
@@ -475,7 +477,8 @@ class WebGame:
                 if other.kind == "lesson" and other.world == level.world and other.reference.strip()
                 and (level.kind == "world_boss" or zone_number(other.number) == zone_number(level.number))
             ]
-        return {"entries": entries, "links": [{"label": link.label, "url": link.url} for link in level.links]}
+        return {"scenes": [asdict(scene) for scene in self.intros.get(level.id, ())], "entries": entries,
+                "links": [{"label": link.label, "url": link.url} for link in level.links]}
 
     def level_view(self) -> dict:
         attempt = self.attempt

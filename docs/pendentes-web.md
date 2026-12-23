@@ -13,6 +13,7 @@ Estado do MVP (`--web`). Decisões tomadas e o que falta.
 
 - As falas das personagens são genéricas por personagem; só a abertura é própria de cada nível.
 - O ciclo dos níveis continua a ser ticket, resposta, correção. O raid é o único modo com decisões e consequências.
+- As intros não aparecem na versão de terminal.
 - O XP só sobe no fim do nível, como nas regras atuais.
 - A terceira estrela aparece mas ainda não se pode ganhar (depende da revisão espaçada).
 - Uma simulação perde-se ao recarregar a página.

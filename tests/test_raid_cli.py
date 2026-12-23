@@ -364,7 +364,7 @@ class TestValidateRaidsV88(RaidCliCase):
         code, stdout, stderr, ui_run = self.run_cli("--validar", "--conteudo", str(REAL_CONTENT))
         self.assertEqual(code, 0, stderr)
         self.assertEqual(stdout.strip().splitlines(), ["Conteúdo válido: 15 níveis.", "Raids válidos: 1.",
-                          "Relatórios de revisão válidos: 12."])
+                          "Relatórios de revisão válidos: 12.", "Intros válidas: 15."])
         ui_run.assert_not_called()
 
     def test_v8_unbalanced_scenario_returns_2(self):

@@ -12,6 +12,7 @@ let keys = {};            // teclas do ecrã atual: tecla -> função
 let raidTab = null;       // evidência aberta no raid
 let toastTimer = 0;
 let dialogReturn = null;
+let bossIntroSeen = false; // a intro do boss final só aparece uma vez por visita
 let unsaved = null;       // { dirty, saved } enquanto houver texto do jogador no ecrã
 
 // --- utilitários ---------------------------------------------------------------
@@ -237,10 +238,11 @@ function weekDialog(header) {
 function toggleWiki() {
   if (!view || !view.wiki) return;
   if (!wiki.hidden) return closeWiki();
-  const { entries, links } = view.wiki;
+  const { scenes, entries, links } = view.wiki;
   const close = h("button", { class: "quiet", onclick: closeWiki }, "Fechar ", h("kbd", null, "Esc"));
   wiki.replaceChildren(h("div", { class: "row spread" }, h("h2", null, "Manual de procedimentos"), close),
-    ...entries.map((entry, i) => h("details", { open: i === 0 }, h("summary", null, entry.title), h("p", null, entry.text))),
+    scenes.length ? h("details", { open: true }, h("summary", null, "Em imagens"), h("div", { class: "stack" }, scenes.map(drawScene))) : "",
+    ...entries.map((entry, i) => h("details", { open: i === 0 && !scenes.length }, h("summary", null, entry.title), h("p", null, entry.text))),
     links.length ? h("details", null, h("summary", null, "Para aprofundar"),
       h("p", null, links.map((link) => [h("a", { href: link.url, target: "_blank", rel: "noopener noreferrer" }, link.label), "\n"]))) : "");
   wiki.hidden = false;
@@ -284,17 +286,69 @@ function drawLevel(data) {
   return h("div", { class: "stack" }, deskHeader(data), body);
 }
 
+// --- intro do nível --------------------------------------------------------------------
+// Uma ideia por ecrã, com um visual. Só o fim (ou saltar) fala com o servidor.
+
 function drawIntro(data) {
   const { hook, minutes, tickets, allowed } = data.intro;
   const boss = data.level.kind === "zone_boss";
-  keys.Enter = nextStep;
-  return [speech(data.speaker), h("div", { class: "card stack enter" },
+  return introPlayer(data, boss ? "Responder ao incidente" : "Abrir tickets", nextStep, [
     h("h1", null, boss ? "Incidente crítico" : `Turno ${data.level.number}`),
-    hook && h("p", null, hook),
+    hook && h("p", { class: "prompt" }, hook),
     h("p", { class: "muted" }, plural(tickets, "ticket", "tickets") + " na fila" + (minutes ? `, cerca de ${minutes} minutos` : "") + ". "
-      + (boss ? `O sistema aguenta ${plural(allowed, "falha", "falhas")}.` : "O manual fica aberto a qualquer momento (tecla M).")),
-    h("div", null, h("button", { class: "primary", "data-focus": "", onclick: nextStep }, boss ? "Responder ao incidente" : "Começar turno")))];
+      + (boss ? `O sistema aguenta ${plural(allowed, "falha", "falhas")}.` : ""))]);
 }
+
+/** Capa e cenas, uma de cada vez. `finish` corre no fim ou ao saltar. */
+function introPlayer(data, startLabel, finish, cover) {
+  const { scenes } = data.wiki;
+  const box = h("div", { class: "stack" });
+  const show = (step) => {
+    const last = step === scenes.length;
+    const next = last ? finish : () => show(step + 1);
+    const back = step > 0 ? () => show(step - 1) : null;
+    keys.Enter = keys.ArrowRight = next;
+    keys.ArrowLeft = back;
+    keys.s = finish;
+    const forward = h("button", { class: "primary", onclick: next },
+      last ? startLabel : step ? "Continuar" : "Ver a intro", " ", h("kbd", null, "Enter"));
+    box.replaceChildren(...[
+      step === 0 && speech(data.speaker),
+      h("div", { class: "card stack enter scene-card" },
+        step === 0 ? cover : [
+          h("div", { class: "row" }, avatar(data.speaker.id, true),
+            h("div", { class: "dots scene-dots", role: "img", "aria-label": `Imagem ${step} de ${scenes.length}` },
+              scenes.map((_, i) => h("i", { class: i < step ? "on" : "" })))),
+          drawScene(scenes[step - 1])],
+        h("div", { class: "row spread" },
+          h("div", { class: "row" }, back && h("button", { onclick: back }, "Voltar"), forward),
+          !last && h("button", { class: "quiet", onclick: finish }, "Saltar intro ", h("kbd", null, "S"))))].filter(Boolean));
+    // A primeira vez é o render que foca, depois de pôr isto na página.
+    if (box.isConnected) forward.focus({ preventScroll: true });
+    else forward.setAttribute("data-focus", "");
+  };
+  show(0);
+  return box;
+}
+
+function drawScene(scene) {
+  return h("section", { class: "stack" }, h("div", null, h("h2", null, scene.title), h("p", null, scene.text)),
+    SCENES[scene.kind](scene));
+}
+
+const sceneNote = (item) => item.note && h("span", { class: "note" }, item.note);
+const tiles = (tag, kind) => (scene) => h(tag, { class: "scene " + kind }, scene.items.map((item) =>
+  h(tag === "ol" ? "li" : "div", { class: "tile " + item.tone }, h("b", null, item.label), sceneNote(item))));
+const SCENES = {
+  terminal: (scene) => h("div", { class: "scene terminal" }, scene.items.map((item) => h("div", null,
+    h("pre", null, h("span", { class: "ps" }, scene.prompt + " "), item.label),
+    item.output && h("pre", { class: "output" }, item.output), sceneNote(item)))),
+  file: (scene) => h("div", { class: "scene terminal file" }, scene.items.map((item) =>
+    h("div", { class: "line " + item.tone }, h("pre", null, item.label || " "), sceneNote(item)))),
+  flow: tiles("ol", "flow"),
+  parts: tiles("div", "parts"),
+  compare: tiles("div", "compare"),
+};
 
 function drawGuess(data) {
   const { prompt, options, feedback } = data.guess;
@@ -611,6 +665,10 @@ function drawResult(data) {
 // --- boss de mundo ------------------------------------------------------------------------------
 
 function drawWorldBoss(data) {
+  if (data.wiki.scenes.length && !bossIntroSeen && !data.answered && !data.delivered) {
+    return introPlayer(data, "Ver o enunciado", () => { bossIntroSeen = true; render(data); }, [h("h1", null, data.level.title),
+      h("p", { class: "muted" }, "Projeto final do mundo. Sem perguntas e sem limite de tempo.")]);
+  }
   keys.m = toggleWiki;
   const area = h("textarea", { class: "code", "aria-label": "O teu relatório", spellcheck: "false" });
   area.value = data.text;

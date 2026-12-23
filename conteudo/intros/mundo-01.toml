@@ -1,0 +1,560 @@
+# Intros dos níveis: poucas cenas, uma ideia em cada uma (docs/intros.md).
+# Ensinam com exemplos diferentes dos tickets.
+
+# --- m01-n001 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n001"
+
+[[intros.scenes]]
+kind = "parts"
+title = "Três peças, três trabalhos"
+text = "Quase tudo o que um computador faz passa por estas três."
+items = [
+  { label = "CPU", note = "executa as instruções dos programas" },
+  { label = "RAM", note = "guarda o que está a ser usado agora" },
+  { label = "Disco", note = "guarda os ficheiros, mesmo desligado" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Onde está o segredo?"
+text = "O sítio onde os dados estão decide como se perdem e como se protegem."
+items = [
+  { label = "Na RAM", note = "Palavras-passe e chaves em uso. Desaparecem pouco depois de desligar." },
+  { label = "No disco", note = "Os ficheiros ficam. Quem levar o disco lê-os, a não ser que esteja cifrado." },
+]
+
+[[intros.scenes]]
+kind = "flow"
+title = "Quem manda primeiro"
+text = "O firmware corre antes de tudo o resto. Quem o controla, controla o que arranca a seguir."
+items = [
+  { label = "Firmware", note = "testa o hardware (BIOS ou UEFI)" },
+  { label = "Bootloader", note = "carrega o sistema operativo" },
+  { label = "Sistema operativo", note = "só agora aparece o teu ecrã" },
+]
+
+[[intros.scenes]]
+kind = "parts"
+title = "O nome da placa de rede"
+text = "Cada placa tem um MAC address, de 48 bits. Pode mudar-se por software: sozinho, não prova quem é a máquina."
+items = [
+  { label = "00:1a:2b", note = "quem fabricou a placa" },
+  { label = "3c:4d:5e", note = "o número dado a esta placa" },
+]
+
+# --- m01-n002 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n002"
+
+[[intros.scenes]]
+kind = "parts"
+title = "Até onde chega o sinal?"
+text = "Quanto mais longe chega, mais longe pode estar quem o tenta captar."
+items = [
+  { label = "WiFi", note = "dezenas de metros, e atravessa paredes" },
+  { label = "NFC", note = "poucos centímetros: pagamentos e cartões de acesso" },
+  { label = "Infravermelhos", note = "só em linha de vista: comandos de televisão" },
+  { label = "Bluetooth", note = "cerca de 10 metros: auscultadores, teclados" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Captar não é o mesmo que ler"
+text = "O sinal WiFi chega a quem estiver perto. A cifra decide se essa pessoa percebe alguma coisa."
+items = [
+  { label = "Rede aberta", note = "Sem cifra: quem captar o sinal pode ler o que não vá protegido.", tone = "bad" },
+  { label = "WPA2 ou WPA3", note = "O sinal capta-se na mesma, mas vai cifrado.", tone = "good" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Menos portas, menos problemas"
+text = "A superfície de ataque é o conjunto de pontos por onde um sistema pode ser atacado."
+items = [
+  { label = "Ligado sem ninguém usar", note = "Mais um ponto de entrada, sem ganhar nada.", tone = "bad" },
+  { label = "Desligado nas definições", note = "Um rádio desligado não pode ser atacado.", tone = "good" },
+]
+
+# --- m01-n003 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n003"
+
+[[intros.scenes]]
+kind = "compare"
+title = "Pelo ar ou pelo cabo"
+text = "O cabo não torna a rede segura. Muda é o sítio onde o atacante tem de estar."
+items = [
+  { label = "WiFi", note = "Basta estar ao alcance do sinal." },
+  { label = "Ethernet", note = "De fora, é preciso chegar ao cabo, a uma tomada ou ao router." },
+]
+
+[[intros.scenes]]
+kind = "parts"
+title = "Uma porta USB faz duas coisas"
+text = "Numa porta pública, não sabes o que está do outro lado."
+items = [
+  { label = "Energia", note = "carrega a bateria: era o que querias" },
+  { label = "Dados", note = "pode tentar ler o telemóvel: isso já não" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "A forma não diz o que passa"
+text = "O USB-C é só o formato do conector. Duas portas iguais podem dar acessos muito diferentes."
+items = [
+  { label = "USB-C de um carregador", note = "Só energia." },
+  { label = "USB-C com Thunderbolt", note = "Dados, vídeo e, sem proteções, acesso direto à memória." },
+]
+
+[[intros.scenes]]
+kind = "flow"
+title = "Um aparelho que ninguém conhece"
+text = "Pode ser inofensivo, ou pode estar a copiar o tráfego. Não és tu a descobrir à força."
+items = [
+  { label = "Não lhe mexes", note = "pode ser uma prova" },
+  { label = "Anotas", note = "onde está e a que horas o viste" },
+  { label = "Avisas", note = "o responsável decide o que se faz" },
+]
+
+# --- m01-n004 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n004"
+
+[[intros.scenes]]
+kind = "file"
+title = "Uma função por dentro"
+text = "Uma função tem um nome, recebe valores e entrega um resultado."
+items = [
+  { label = "def double(n):", note = "o nome, e o valor que recebe" },
+  { label = "    return n * 2", note = "o que devolve a quem a chamou", tone = "good" },
+]
+
+[[intros.scenes]]
+kind = "file"
+title = "Decidir com if"
+text = "O Python lê de cima para baixo. O primeiro return a que chega acaba a função."
+items = [
+  { label = "def is_full(percent):" },
+  { label = "    if percent >= 95:", note = "se for verdade..." },
+  { label = "        return True", note = "...devolve isto e acaba aqui" },
+  { label = "    return False", note = "senão, chega a esta linha" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Mostrar não é devolver"
+text = "Os testes do jogo só olham para o que a função devolve."
+items = [
+  { label = "print(8)", note = "Escreve no ecrã. Quem chamou a função não recebe nada.", tone = "bad" },
+  { label = "return 8", note = "Entrega o valor a quem chamou.", tone = "good" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Um script tem os teus poderes"
+text = "Faz tudo o que a tua conta pode fazer: ler, alterar e apagar."
+items = [
+  { label = "Copiar, colar, correr", note = "Estás a confiar em quem não conheces.", tone = "bad" },
+  { label = "Ler, perceber, correr", note = "Sabes o que vai acontecer antes de acontecer.", tone = "good" },
+]
+
+# --- m01-n005 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n005"
+
+[[intros.scenes]]
+kind = "flow"
+title = "Como se faz uma auditoria"
+text = "Sem autorização não há auditoria: há intrusão."
+items = [
+  { label = "Autorização", note = "por escrito, com o que podes ver" },
+  { label = "Inventário", note = "o que existe e como se liga" },
+  { label = "Risco", note = "quem lá chega, e de onde?" },
+  { label = "Relatório", note = "o que corrigir primeiro" },
+]
+
+[[intros.scenes]]
+kind = "parts"
+title = "O que já tens na mochila"
+text = "Tudo o que precisas veio dos níveis 1 a 4. O manual está sempre à mão."
+items = [
+  { label = "Hardware", note = "RAM, disco, firmware" },
+  { label = "Sem fios", note = "alcance e cifra" },
+  { label = "Cabos e portas", note = "Ethernet, USB, Thunderbolt" },
+  { label = "Python", note = "def, if, return" },
+]
+
+# --- m01-n006 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n006"
+
+[[intros.scenes]]
+kind = "compare"
+title = "Cada bit duplica"
+text = "Um bit vale 0 ou 1. Um byte são 8 bits. Cada bit a mais duplica os valores possíveis."
+items = [
+  { label = "1 bit", note = "2 valores" },
+  { label = "2 bits", note = "4 valores" },
+  { label = "3 bits", note = "8 valores" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Duas réguas para o mesmo disco"
+text = "Quem vende conta de uma maneira, o Windows conta de outra. Não falta nada no disco."
+items = [
+  { label = "kB, MB, GB", note = "Cada degrau vale 1000 vezes o anterior." },
+  { label = "KiB, MiB, GiB", note = "Cada degrau vale 1024 vezes o anterior." },
+]
+
+[[intros.scenes]]
+kind = "flow"
+title = "Ficheiros em bytes, redes em bits"
+text = "Trocar um pelo outro dá um erro de 8 vezes."
+items = [
+  { label = "50 Mbit/s", note = "a velocidade que te vendem" },
+  { label = "a dividir por 8", note = "porque 1 byte são 8 bits" },
+  { label = "6,25 MB/s", note = "o máximo que descarregas num segundo" },
+]
+
+# --- m01-n007 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n007"
+
+[[intros.scenes]]
+kind = "parts"
+title = "Ler quatro bits"
+text = "Cada posição vale o dobro da que está à direita. Somas só as que têm um 1: 1101 é 13."
+items = [
+  { label = "1", note = "vale 8: conta" },
+  { label = "1", note = "vale 4: conta" },
+  { label = "0", note = "vale 2: não conta" },
+  { label = "1", note = "vale 1: conta" },
+]
+
+[[intros.scenes]]
+kind = "flow"
+title = "Quatro bits, um dígito"
+text = "O hexadecimal vai de 0 a 9 e segue com a, b, c, d, e, f, que valem 10 a 15."
+items = [
+  { label = "1101 0010", note = "um byte: dois grupos de 4" },
+  { label = "13 e 2", note = "o valor de cada grupo" },
+  { label = "d2", note = "13 é o dígito d" },
+]
+
+[[intros.scenes]]
+kind = "parts"
+title = "E ao contrário?"
+text = "0xd2 é 208 + 2 = 210. O prefixo 0x só avisa que é hexadecimal."
+items = [
+  { label = "d", note = "13 x 16 = 208" },
+  { label = "2", note = "2 x 1 = 2" },
+]
+
+[[intros.scenes]]
+kind = "terminal"
+title = "Onde o vais encontrar"
+text = "Um hexdump mostra os bytes que lá estão, diga o nome do ficheiro o que disser."
+items = [
+  { label = "od -A d -t x1 foto.txt", note = "50 4e 47 são as letras PNG: é o início de uma imagem", output = "0000000 89 50 4e 47 0d 0a\n0000006" },
+]
+
+# --- m01-n008 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n008"
+
+[[intros.scenes]]
+kind = "flow"
+title = "Um método, não um palpite"
+text = "Se o teste falhar, voltas à teoria. Não avanças a adivinhar."
+items = [
+  { label = "Identificar", note = "sintomas, desde quando, o que mudou" },
+  { label = "Teoria", note = "a causa mais provável" },
+  { label = "Testar", note = "confirma-se?" },
+  { label = "Corrigir", note = "planeias e aplicas" },
+  { label = "Verificar", note = "tudo funciona? Documenta" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Uma coisa de cada vez"
+text = "Começa pelo que é simples e rápido de testar."
+items = [
+  { label = "Três mudanças juntas", note = "Ficou bom? Não sabes porquê. Ficou pior? Também não.", tone = "bad" },
+  { label = "Uma mudança, um teste", note = "Se não resolveu, desfaz e tenta a próxima.", tone = "good" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Avaria ou incidente?"
+text = "Se desconfias de um ataque, as regras mudam: o que está em memória é prova."
+items = [
+  { label = "Reiniciar logo", note = "Apaga pistas que não voltam.", tone = "bad" },
+  { label = "Avisar e anotar", note = "O que viste e a que horas. Quem investiga agradece.", tone = "good" },
+]
+
+# --- m01-n009 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n009"
+
+[[intros.scenes]]
+kind = "parts"
+title = "Que máquina é esta?"
+text = "Antes de mexer, confirma onde estás. O sistema e a versão dizem que falhas conhecidas lhe tocam."
+items = [
+  { label = "hostname", note = "o nome da máquina, em qualquer sistema" },
+  { label = "systeminfo", note = "Windows: relatório completo" },
+  { label = "uname -a", note = "Linux: o kernel" },
+  { label = "sw_vers", note = "macOS: a versão" },
+]
+
+[[intros.scenes]]
+kind = "parts"
+title = "Ler uma linha do ps aux"
+text = "Um processo é um programa em execução. A lista só mostra os que correm agora."
+items = [
+  { label = "ana", note = "quem o lançou" },
+  { label = "2210", note = "PID: o número do processo" },
+  { label = "3.1", note = "% de CPU" },
+  { label = "firefox", note = "o programa" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "O que é normal aqui?"
+text = "Ao estado normal de uma máquina chama-se baseline."
+items = [
+  { label = "Sem baseline", note = "Tudo parece suspeito, ou nada parece.", tone = "bad" },
+  { label = "Com baseline", note = "O que é estranho salta à vista.", tone = "good" },
+]
+
+[[intros.scenes]]
+kind = "terminal"
+title = "Separar os dígitos de um byte"
+text = "Em hexadecimal, o dígito da esquerda vale 16 vezes mais. Duas contas separam-nos."
+prompt = ">>>"
+items = [
+  { label = "200 // 16", note = "quantas vezes cabe o 16: 12 é o dígito c", output = "12" },
+  { label = "200 % 16", note = "o que sobra: por isso 200 é c8", output = "8" },
+]
+
+# --- m01-n010 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n010"
+
+[[intros.scenes]]
+kind = "compare"
+title = "Avaria ou incidente?"
+text = "Os sintomas podem ser iguais. Por isso as tuas notas contam desde o primeiro minuto."
+items = [
+  { label = "Avaria", note = "Algo se estragou sozinho." },
+  { label = "Incidente", note = "Alguém pode estar por trás." },
+]
+
+[[intros.scenes]]
+kind = "parts"
+title = "O que já tens na mochila"
+text = "Tudo o que precisas veio dos níveis 6 a 9, mais o Python que já escreveste."
+items = [
+  { label = "Unidades", note = "bits, bytes, GB e GiB" },
+  { label = "Hexadecimal", note = "MAC, hashes, hexdump" },
+  { label = "Método", note = "uma coisa de cada vez" },
+  { label = "A máquina", note = "versão e processos" },
+]
+
+# --- m01-n011 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n011"
+
+[[intros.scenes]]
+kind = "parts"
+title = "Ler uma linha de log"
+text = "Os logs são as notas que a máquina toma sozinha. Começa sempre pela hora do problema."
+items = [
+  { label = "May 03 21:14:07", note = "quando" },
+  { label = "srv-ficheiros", note = "em que máquina" },
+  { label = "sshd[4410]:", note = "que programa, e o PID" },
+  { label = "Accepted password for ana", note = "o que aconteceu: a ana entrou" },
+]
+
+[[intros.scenes]]
+kind = "parts"
+title = "Onde estão os logs"
+text = "Mudam de sítio conforme o sistema. A ideia é a mesma."
+items = [
+  { label = "Windows", note = "Visualizador de Eventos" },
+  { label = "Linux", note = "journalctl e /var/log" },
+  { label = "macOS", note = "a aplicação Consola" },
+]
+
+[[intros.scenes]]
+kind = "parts"
+title = "Ler uma linha do df -h"
+text = "Um disco cheio dá avarias estranhas: programas que fecham, atualizações que falham, logs que param."
+items = [
+  { label = "50G", note = "tamanho" },
+  { label = "47G", note = "usado" },
+  { label = "1.1G", note = "livre" },
+  { label = "98%", note = "ocupação: é aqui que olhas primeiro" },
+  { label = "/", note = "onde está montado" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Quem ataca apaga o rasto"
+text = "Os logs mostram quem entrou e quando."
+items = [
+  { label = "Só nesta máquina", note = "Quem a controlar pode apagá-los.", tone = "bad" },
+  { label = "Com cópia noutra", note = "A história continua contada.", tone = "good" },
+]
+
+# --- m01-n012 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n012"
+
+[[intros.scenes]]
+kind = "flow"
+title = "A conta que abre as outras"
+text = "Quase todos os serviços repõem a palavra-passe por email."
+items = [
+  { label = "O teu email", note = "alguém entrou" },
+  { label = "\"Esqueci-me da palavra-passe\"", note = "pedido feito noutro serviço" },
+  { label = "Link de reposição", note = "chega ao email que já não é só teu" },
+  { label = "Outra conta perdida", note = "e a seguinte", tone = "bad" },
+]
+
+[[intros.scenes]]
+kind = "parts"
+title = "Provar quem és"
+text = "Com dois fatores de tipos diferentes, uma palavra-passe roubada não chega para entrar."
+items = [
+  { label = "Algo que sabes", note = "uma palavra-passe" },
+  { label = "Algo que tens", note = "um código numa app do telemóvel" },
+  { label = "Algo que és", note = "a impressão digital" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Quem pode abrir o ficheiro?"
+text = "Partilhar é dar uma permissão. Dá a menor que servir, e revê as antigas."
+items = [
+  { label = "Qualquer pessoa com o link", note = "Ninguém pergunta quem és. Um reencaminhamento chega.", tone = "bad" },
+  { label = "Pessoas escolhidas", note = "Têm de iniciar sessão.", tone = "good" },
+]
+
+[[intros.scenes]]
+kind = "flow"
+title = "Uma palavra-passe para tudo"
+text = "Chama-se credential stuffing, e é feito por máquinas, aos milhares."
+items = [
+  { label = "Um site é atacado", note = "as palavras-passe ficam à solta" },
+  { label = "Tentam-nas noutros", note = "o mesmo email, a mesma palavra-passe" },
+  { label = "Repetiste-a?", note = "entram", tone = "bad" },
+]
+
+# --- m01-n013 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n013"
+
+[[intros.scenes]]
+kind = "parts"
+title = "Um endereço IPv4"
+text = "Quatro números de 0 a 255, separados por pontos: 192.168.1.10."
+items = [
+  { label = "192", note = "de 0 a 255" },
+  { label = "168", note = "de 0 a 255" },
+  { label = "1", note = "de 0 a 255" },
+  { label = "10", note = "de 0 a 255" },
+]
+
+[[intros.scenes]]
+kind = "parts"
+title = "Endereços que não saem de casa"
+text = "Três gamas privadas. Num log, é por aqui que vês se um endereço é interno."
+items = [
+  { label = "10.x.x.x", note = "todos" },
+  { label = "172.16.x.x", note = "até 172.31.x.x" },
+  { label = "192.168.x.x", note = "todos" },
+]
+
+[[intros.scenes]]
+kind = "flow"
+title = "A viagem até à internet"
+text = "O router troca o endereço privado pelo que o operador lhe deu. Todo o tráfego passa por ele."
+items = [
+  { label = "192.168.1.10", note = "o teu computador" },
+  { label = "192.168.1.1", note = "o router: o teu default gateway" },
+  { label = "203.0.113.7", note = "o endereço que o mundo vê" },
+]
+
+# --- m01-n014 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n014"
+
+[[intros.scenes]]
+kind = "flow"
+title = "Primeiro o nome, depois a visita"
+text = "O DNS é a lista de contactos da internet: traduz nomes em endereços."
+items = [
+  { label = "exemplo.pt", note = "o que tu escreves" },
+  { label = "Servidor de DNS", note = "responde com um IP" },
+  { label = "O site", note = "a ligação faz-se a esse IP" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "E se a resposta for falsa?"
+text = "A isto chama-se DNS spoofing."
+items = [
+  { label = "O nome no browser", note = "Continua certo. Não te avisa de nada." },
+  { label = "O IP por trás", note = "É o do atacante.", tone = "bad" },
+]
+
+[[intros.scenes]]
+kind = "flow"
+title = "Três testes, por ordem"
+text = "Cada um vai um passo mais longe. O primeiro que falhar diz-te onde procurar."
+items = [
+  { label = "ping ao gateway", note = "chego ao meu router?" },
+  { label = "ping 1.1.1.1", note = "chego à internet, sem usar nomes?" },
+  { label = "nslookup example.com", note = "o DNS traduz nomes?" },
+]
+
+# --- m01-n015 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n015"
+
+[[intros.scenes]]
+kind = "flow"
+title = "Agora é o teu computador"
+text = "Não se protege o que não se conhece. Podes dividir o trabalho por várias semanas."
+items = [
+  { label = "Inventário", note = "o que tens e como se liga" },
+  { label = "Riscos", note = "por onde podia correr mal" },
+  { label = "Plano", note = "o que testar quando algo falhar" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Um relatório que serve a alguém"
+text = "O teu tutor não está a ver o teu ecrã."
+items = [
+  { label = "\"Está tudo bem.\"", note = "Como sabes? O que viste?", tone = "bad" },
+  { label = "\"Corri isto e vi isto.\"", note = "Dá para confirmar, e para repetir daqui a um ano.", tone = "good" },
+]
