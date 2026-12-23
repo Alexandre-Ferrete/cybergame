@@ -1,8 +1,8 @@
 "use strict";
-/* Menu, personagem e livro. Usa h, bar e drawScene do jogo (/static/js/scenes.js).
+/* Menu, personagem e livro. Usa h, bar e drawScene de scenes.js.
    Todo o texto entra com textContent (nunca innerHTML). */
 
-const TOKEN = document.querySelector('meta[name="central-token"]').content;
+const TOKEN = document.querySelector('meta[name="jogo-token"]').content;
 const $ = (id) => document.getElementById(id);
 const main = $("main"), dialog = $("dialog"), toastBox = $("toast");
 const SKILLS = { recordar: "Recordar", compreender: "Compreender", aplicar: "Aplicar", analisar: "Analisar" };
@@ -30,7 +30,7 @@ async function call(path, body) {
   }
   let response;
   try { response = await fetch("/api/" + path, options); }
-  catch { throw new Error("O menu não responde. Confirma no terminal que o programa ainda está a correr."); }
+  catch { throw new Error("O jogo não responde. Confirma no terminal que o programa ainda está a correr."); }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Algo correu mal. Recarrega a página.");
   return data;
@@ -59,7 +59,7 @@ function figure(list) {
   for (const gear of svg.querySelectorAll("[data-gear]")) {
     const area = (list || []).find((item) => item.id === gear.dataset.gear);
     const path = area && area.sheet && area.sheet.path;
-    gear.setAttribute("class", area && area.status === "soon" ? "soon"
+    gear.setAttribute("class", area && area.soon ? "soon"
       : !path || path.done === 0 ? "" : path.done < path.total ? "lit" : "lit full");
   }
   return svg;
@@ -81,7 +81,7 @@ function askQuit() {
   const cancel = h("button", { onclick: close }, "Ficar");
   dialog.replaceChildren(h("div", { class: "card stack", "aria-label": "Sair do jogo" },
     h("h2", null, "Sair do jogo?"),
-    h("p", null, "Fecha o menu e os jogos que abriste a partir daqui. O progresso já está guardado."),
+    h("p", null, "O progresso já está guardado."),
     h("div", { class: "row" }, h("button", { class: "primary", onclick: () => run(quit) }, "Sair"), cancel)));
   dialog.hidden = false;
   cancel.focus();
@@ -117,18 +117,14 @@ function details(sheet) {
 }
 
 function areaCard(area, first) {
-  if (area.status === "soon") {
+  if (area.soon) {
     return h("section", { class: "card stack soon" }, h("h2", null, area.name), h("p", { class: "muted" }, "Em breve"));
-  }
-  if (area.status === "problem") {
-    return h("section", { class: "card stack" }, h("h2", null, area.name), h("p", { class: "notice" }, area.problem),
-      h("div", null, h("button", { onclick: () => run(loadSheet) }, "Tentar outra vez")));
   }
   const s = area.sheet;
   const solid = s.knowledge.solid ? ` · ${s.knowledge.solid} consolidados` : "";
   const right = s.reasoning.reduce((sum, row) => sum + row.right, 0);
   const answered = s.reasoning.reduce((sum, row) => sum + row.answered, 0);
-  const play = h("button", { class: "primary", onclick: () => run(() => openGame(area, play)) },
+  const play = h("a", { class: "button primary", href: "/jogo/" + area.id },
     !s.next ? "Abrir" : `${s.next.resume ? "Retomar" : "Jogar"} nível ${s.next.number}`);
   if (first) play.setAttribute("data-focus", "");
   return h("section", { class: "card stack area" },
@@ -145,17 +141,9 @@ function areaCard(area, first) {
     h("div", { class: "row" }, play, h("button", { onclick: () => goto("livro/" + area.id) }, "Livro")));
 }
 
-async function openGame(area, button) {
-  const label = button.textContent;
-  button.textContent = "A abrir…";
-  button.disabled = true;
-  try { location.assign((await call("open", { area: area.id })).url); }
-  catch (error) { button.textContent = label; button.disabled = false; throw error; }
-}
-
 function drawCharacter() {
   keys = { Escape: () => goto("") };
-  const first = areas.find((area) => area.status === "ready");
+  const first = areas.find((area) => !area.soon);
   show("character", h("div", { class: "row spread" }, h("h1", null, "O teu personagem"),
     h("button", { class: "quiet", onclick: keys.Escape }, "Menu ", h("kbd", null, "Esc"))),
     h("div", { class: "sheet enter" },

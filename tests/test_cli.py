@@ -21,7 +21,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-REAL_CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
+REAL_CONTENT = Path(__file__).resolve().parent.parent / "conteudo" / "cyber"
 
 
 def load_cli():

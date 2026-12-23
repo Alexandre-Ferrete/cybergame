@@ -1,0 +1,203 @@
+id = "m01-n012"
+world = 1
+number = 12
+title = "Na minha máquina funciona"
+kind = "lesson"
+roadmap = "Containers"
+format = "case"
+ticket = 12
+minutes = 14
+hook = "O Baltasar disse a frase. A Isaura propôs, a sério, enviar o computador dele para produção. Alguém lembrou que já inventaram uma coisa parecida e mais leve: containers."
+teaser = "Na minha máquina funciona, diz o Baltasar. A máquina dele não está em produção."
+reference = """
+Imagem: pacote só de leitura com a app e tudo o que ela precisa. Container: um processo criado a partir de uma imagem, isolado.
+docker run -d --name pedidos -p 8080:8000 IMAGEM: porta 8080 do servidor liga à 8000 do container.
+docker ps: containers a correr. docker ps -a: também os que pararam. docker logs NOME: o que a app escreveu.
+O que se escreve dentro do container perde-se quando ele é apagado. Dados ficam num volume (-v dados:/dados).
+Dockerfile: a receita da imagem. Cada linha é uma camada em cache; o que muda mais vai para o fim.
+Etiqueta com versão (pedidos:2.4.0), e não latest: saber o que corre e poder voltar atrás.
+"""
+
+[[links]]
+label = "Docker: Get started"
+url = "https://docs.docker.com/get-started/"
+
+[[links]]
+label = "Dockerfile reference"
+url = "https://docs.docker.com/reference/dockerfile/"
+
+[[cards]]
+title = "Imagem e container"
+text = """
+Uma imagem é um pacote só de leitura: a app, as bibliotecas e a versão certa do Python. Um container é um processo criado a partir dela, isolado do resto.
+
+Da mesma imagem podes criar vários containers, no teu computador ou em produção.
+
+Não é uma máquina virtual: num servidor Linux, usa o kernel do próprio servidor. Por isso arranca num instante.
+"""
+
+[[cards]]
+title = "Correr e observar"
+text = """
+docker run -d --name pedidos -p 8080:8000 pedidos:2.4.0
+
+-d corre em segundo plano. -p 8080:8000 liga a porta 8080 do servidor à 8000 do container: primeiro fora, depois dentro.
+
+docker ps mostra os que correm, docker ps -a também os que pararam, e docker logs NOME mostra o que a app escreveu.
+"""
+
+[[cards]]
+title = "Dados e receitas"
+text = """
+Apagar um container (docker rm) apaga o que ele escreveu lá dentro. Os dados que interessam ficam num volume, com -v dados:/dados.
+
+O Dockerfile é a receita da imagem. Cada linha dá uma camada, guardada em cache. Se uma linha muda, essa e as seguintes são refeitas. Por isso, primeiro as dependências, que mudam pouco, e só depois o código.
+"""
+
+[guess]
+prompt = "O que é que falta em produção?"
+options = ["Um computador igual ao dele", "O que a app precisa para correr"]
+consequences = ["Funcionava, mas ele ficava sem computador.", "É isso: as mesmas versões, em todo o lado."]
+teach = "Uma imagem é um pacote com a app, as bibliotecas e a versão certa de tudo. Um container é um processo criado a partir dessa imagem."
+[guess.diagram]
+kind = "boxes"
+labels = ["Dockerfile", "imagem", "container"]
+notes = ["a receita", "o pacote", "a correr"]
+
+[[exercises]]
+type = "choice"
+prompt = "No computador do Baltasar corre, em produção não. O que resolve isto da próxima vez?"
+evidence = """
+baltasar$ python3 --version
+Python 3.12.3
+
+ops@merenda:~$ python3 --version
+Python 3.8.10
+"""
+options = [
+  "Correr nos dois sítios a mesma imagem, com o Python lá dentro",
+  "Copiar o código dele para produção mais uma vez, com cuidado",
+  "Pedir a toda a gente que instale à mão a versão que ele tem",
+  "Desenvolver diretamente no servidor de produção",
+]
+answer = 0
+explanation = "A imagem leva a versão certa do Python. O que se testou é o que corre."
+teach = "docker ps lista os containers a correr. docker ps -a mostra também os que já pararam."
+
+[[exercises]]
+type = "shell"
+prompt = "Lançaste dois containers e o menu não responde. docker ps só mostra um. Pede a lista completa, com os que pararam."
+expect = "command"
+host = "ops@merenda:~$"
+answers = ["docker ps -a"]
+patterns = ['^(sudo )?docker (container )?(ps|ls|list) (-a|--all)$']
+result = """
+STATUS                     PORTS                    NAMES
+Exited (1) 2 minutes ago                            menu
+Up 2 minutes               0.0.0.0:8080->8000/tcp   pedidos
+"""
+explanation = "O menu arrancou e saiu com o código 1: a app falhou. (Aqui faltam colunas, para caber no ecrã.)"
+teach = "Um container vive enquanto o seu processo principal viver. docker logs NOME mostra o que ele escreveu, mesmo depois de parar."
+[[exercises.commands]]
+input = "docker ps --format 'table {{.Names}}\\t{{.Status}}'"
+output = """
+NAMES     STATUS
+pedidos   Up 2 minutes
+"""
+
+[[exercises]]
+type = "shell"
+prompt = "Porque é que o menu saiu com erro? Mostra o que a app escreveu."
+expect = "command"
+host = "ops@merenda:~$"
+answers = ["docker logs menu"]
+patterns = ['^(sudo )?docker (container )?logs ((-t|--timestamps|(-n|--tail) ?\d+) )*menu$']
+result = """
+  File "/app/app.py", line 2, in <module>
+KeyError: 'DB_HOST'
+"""
+explanation = "Já conheces este: falta uma variável de ambiente. Num container passa-se com docker run -e DB_HOST=db1."
+teach = "-p 8080:8000 liga a porta 8080 do servidor à 8000 do container. Primeiro fora, depois dentro."
+[[exercises.commands]]
+input = "docker ps -a --format '{{.Names}}: {{.Status}}'"
+output = """
+menu: Exited (1) 4 minutes ago
+pedidos: Up 4 minutes
+"""
+
+[[exercises]]
+type = "shell"
+prompt = "Em que porta do servidor (e não do container) respondem os pedidos? Só o número."
+expect = "answer"
+host = "ops@merenda:~$"
+answers = ["8080", "porta 8080"]
+explanation = "À esquerda da seta está o servidor, à direita o container. De fora usa-se a 8080."
+teach = "0.0.0.0 é todos os endereços do servidor. Para aceitar só ligações locais: -p 127.0.0.1:8080:8000."
+[[exercises.commands]]
+input = "docker ps --format '{{.Names}} {{.Ports}}'"
+output = "pedidos 0.0.0.0:8080->8000/tcp"
+
+[[exercises]]
+type = "choice"
+prompt = "Atualizaste a app: docker rm -f pedidos e um docker run novo. Os pedidos da manhã desapareceram. Porquê?"
+evidence = """
+$ docker exec pedidos cat /dados/pedidos.txt
+cat: /dados/pedidos.txt: No such file or directory
+
+$ history | grep 'docker run'
+docker run -d --name pedidos -p 8080:8000 pedidos:2.4.1
+"""
+options = [
+  "Os dados estavam dentro do container antigo, que foi apagado",
+  "A versão nova limpou a pasta /dados ao arrancar pela primeira vez",
+  "O docker rm apaga também a imagem, e os dados iam nela",
+  "O ficheiro mudou de nome entre a 2.4.0 e a 2.4.1",
+]
+answer = 0
+explanation = "Não há nenhum -v no comando: a pasta /dados vivia dentro do container, e foi-se com ele."
+teach = "Com -v dados:/dados, os dados ficam num volume e sobrevivem à troca de container."
+
+[[exercises]]
+type = "order"
+prompt = "Mudas o código dez vezes por dia, e as dependências uma vez por mês. Ordena o Dockerfile para não reinstalar tudo a cada mudança."
+items = [
+  "FROM python:3.13-slim",
+  "WORKDIR /app",
+  "COPY requirements.txt .",
+  "RUN pip install -r requirements.txt",
+  "COPY . .",
+  'CMD ["python", "app.py"]',
+]
+explanation = "Quando uma linha muda, essa e as seguintes são refeitas. Com o código no fim, o pip install fica em cache."
+
+[[exercises]]
+type = "choice"
+prompt = "A versão nova tem um erro e queres voltar à anterior. O servidor corre pedidos:latest. Qual é o problema?"
+options = [
+  "latest não pode ser usado em produção: o Docker recusa",
+  "latest é sempre a versão mais estável, por isso não há para onde voltar",
+  "O docker run não aceita versões antigas",
+  "latest é só um nome que muda de imagem: não diz qual era a anterior",
+]
+answer = 3
+explanation = "latest é uma etiqueta como outra qualquer. Com pedidos:2.4.0 sabes o que está a correr e para onde voltar."
+teach = "Etiqueta cada imagem com a versão ou com o hash do commit."
+
+[[exercises]]
+type = "mission"
+prompt = """
+Não precisas do Docker para ver de que é feito o isolamento. No Linux, cada processo pertence a uns grupos chamados namespaces. No terminal do WSL2:
+
+readlink /proc/self/ns/pid
+readlink /proc/self/ns/net
+
+Cola aqui as duas linhas.
+"""
+target = "O teu próprio computador; são dois comandos só de leitura"
+patterns = ['^pid:\[\d+\]\s*$', '^net:\[\d+\]\s*$']
+hints = [
+  "Corre no Linux do WSL2: o Windows não tem a pasta /proc.",
+  "O resultado tem a forma nome:[número], uma linha por comando.",
+]
+explanation = "Dentro de um container, estes números seriam outros: por isso ele não vê os teus processos nem as tuas portas."
+teach = "Um container é isto: um processo normal, com namespaces próprios e limites de recursos."

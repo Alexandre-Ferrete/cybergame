@@ -1,0 +1,263 @@
+id = "m01-n005"
+world = 1
+number = 5
+title = "Incidente: 12h31, site em baixo"
+kind = "zone_boss"
+roadmap = "Operating System"
+format = "case"
+ticket = 5
+minutes = 25
+hook = "Sexta-feira, 12h31. O site dá erro a toda a gente e a Nádia tem catorze chamadas em espera. És tu quem está de serviço. Não há limite de tempo."
+teaser = "Sexta-feira, hora de almoço. Quem está de serviço és tu."
+
+[[links]]
+label = "DevOps Roadmap (roadmap.sh)"
+url = "https://roadmap.sh/devops"
+
+[boss]
+tool = "Classificador de incidentes"
+flag = "FLAG{primeiro_ler_depois_mexer}"
+emblem = [
+  "..########..",
+  ".#........#.",
+  ".#.######.#.",
+  ".#........#.",
+  ".#.####.#.#.",
+  ".#........#.",
+  "..########..",
+  "....####....",
+]
+
+[[cards]]
+title = "O teu primeiro incidente"
+text = """
+Vais usar tudo dos níveis 1 a 4: discos e logs, permissões, serviços e scripts.
+
+A ordem de sempre: observar, perceber, mexer numa coisa de cada vez, confirmar.
+
+No fim escreves a ferramenta que classifica o próximo incidente por ti.
+
+Não há limite de tempo. Podes sair e continuar mais tarde.
+"""
+
+[guess]
+prompt = "Primeira coisa?"
+options = ["Reiniciar o servidor", "Ver o estado do serviço", "Dar chmod 777 a tudo"]
+consequences = [
+  "Demora, corta quem ainda estava a trabalhar e apaga pistas.",
+  "Uma linha, e já sabes se é a app.",
+  "Não se corrige o que ainda não se percebeu.",
+]
+teach = "Num incidente, cada minuto a adivinhar custa mais do que um minuto a ler. Estado, log, disco: três perguntas baratas antes de mexer."
+
+[[exercises]]
+type = "shell"
+prompt = "O serviço merenda aparece como failed. Pede as últimas 20 linhas de log desse serviço."
+expect = "command"
+host = "ops@merenda:~$"
+answers = ["journalctl -u merenda -n 20"]
+patterns = ['^(sudo )?journalctl(?=.* (-u ?|--unit[= ])merenda(\.service)?( |$))(?=.* (-n ?20|--lines[= ]20)( |$))( ((-u ?|--unit[= ])merenda(\.service)?|-n ?20|--lines[= ]20|--no-pager))+$']
+result = """
+12:29:41 python3[3107]:     f.write(pedido)
+12:29:41 python3[3107]: OSError: [Errno 28] No space left on device
+12:29:41 systemd[1]: merenda.service: Failed with result 'exit-code'.
+"""
+explanation = "No space left on device: a app tentou gravar um pedido e o disco não tinha espaço."
+[[exercises.commands]]
+input = "systemctl is-active merenda"
+output = "failed"
+
+[[exercises]]
+type = "shell"
+prompt = "Que disco encheu desta vez? Responde com o caminho em que está montado."
+expect = "answer"
+host = "ops@merenda:~$"
+answers = ["/var/lib/merenda", "/var/lib/merenda/", "var/lib/merenda"]
+explanation = "/var/lib/merenda é um disco só para os dados da app, e está a 100%. O /var, à parte, está bem."
+[[exercises.commands]]
+input = "df -h / /var /var/lib/merenda"
+output = """
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        40G   11G   27G  29% /
+/dev/sdb1        41G  2.1G   37G   6% /var
+/dev/sdc1        20G   20G     0 100% /var/lib/merenda
+"""
+
+[[exercises]]
+type = "shell"
+prompt = "Mostra o tamanho de cada coisa dentro de /var/lib/merenda."
+expect = "command"
+host = "ops@merenda:~$"
+answers = ["du -sh /var/lib/merenda/*"]
+patterns = ['^(sudo )?(cd /var/lib/merenda/? ?(&&|;) ?(sudo )?du -(sh|hs) \*|du (-sh|-hs|-s -h|-h -s) /var/lib/merenda/\*|du (-h (-d ?1|--max-depth=1)|-hd ?1|(-d ?1|--max-depth=1) -h) /var/lib/merenda/?)( ?\| ?sort -(h|rh|hr))?$']
+result = """
+19G     /var/lib/merenda/copias
+212M    /var/lib/merenda/pedidos
+"""
+explanation = "Os pedidos ocupam 212 MB. As cópias de segurança, no mesmo disco, ocupam 19 GB."
+teach = "Cópias no mesmo disco dos dados: enchem-no, e se ele avariar perdem-se as duas coisas."
+[[exercises.commands]]
+input = "ls /var/lib/merenda"
+output = "copias  pedidos"
+
+[[exercises]]
+type = "choice"
+prompt = "Há um script que apaga as cópias com mais de 7 dias, todas as noites. Deixou de o fazer. Porquê?"
+evidence = """
+$ ls -l limpa-copias.sh
+-rw-r--r-- 1 ops ops 214 Dec  2 18:20 limpa-copias.sh
+
+$ tail -n 1 limpeza.log
+/bin/sh: 1: ./limpa-copias.sh: Permission denied
+"""
+options = [
+  "O disco cheio impede o script de correr até ao fim",
+  "O script pertence ao utilizador errado para correr sozinho",
+  "O script perdeu a permissão de execução",
+  "As cópias ainda não têm 7 dias, por isso não há nada a apagar",
+]
+answer = 2
+explanation = "Falta o x: alguém editou o ficheiro a 2 de dezembro e ele voltou sem permissão de execução. Falha todas as noites desde então."
+
+[[exercises]]
+type = "choice"
+prompt = "Antes de o pôr a correr, lês o script. A variável COPIAS já não é definida em lado nenhum. O que fazes?"
+evidence = """
+#!/usr/bin/env bash
+cd "$COPIAS"
+find . -name '*.csv' -mtime +7 -delete
+echo "Limpeza feita"
+"""
+options = [
+  "Corro: se a variável faltar, o script para sozinho",
+  "Corro com sudo, para não haver erros de permissões",
+  "Defino COPIAS e acrescento set -euo pipefail antes de correr",
+  "Tiro o echo, que é o que está a mais",
+]
+answer = 2
+explanation = 'Com COPIAS vazia, cd "" não muda de pasta: o find apagava os .csv antigos da pasta onde estivesses.'
+teach = "Lê sempre um script que apaga antes de o correr."
+
+[[exercises]]
+type = "shell"
+prompt = "Script corrigido. Dá ao dono permissão para o executar."
+expect = "command"
+host = "ops@merenda:~$"
+answers = ["chmod u+x limpa-copias.sh"]
+patterns = ['^(sudo )?chmod (u?\+x|0?7(00|44|50|55)|u=rwx) (\./)?limpa-copias\.sh$']
+result = "-rwxr--r-- 1 ops ops 251 Dec 18 12:41 limpa-copias.sh"
+explanation = "Com o x, a limpeza volta a correr, hoje e nas próximas noites."
+[[exercises.commands]]
+input = "ls -l limpa-copias.sh"
+output = "-rw-r--r-- 1 ops ops 251 Dec 18 12:40 limpa-copias.sh"
+
+[[exercises]]
+type = "choice"
+prompt = "A limpeza correu, mas as cópias novas falham. A app corre como merenda. Qual é a correção certa?"
+evidence = """
+$ ls -ld /var/lib/merenda/copias
+drwxr-xr-x 2 root root 4096 Dec 18 12:44 /var/lib/merenda/copias
+"""
+options = [
+  "sudo chmod 777 /var/lib/merenda/copias",
+  "sudo chown merenda:merenda /var/lib/merenda/copias",
+  "Pôr a app a correr como root",
+  "sudo chmod 644 /var/lib/merenda/copias",
+]
+answer = 1
+explanation = "Só o dono tem w, e o dono é o root. Com a pasta em nome de merenda, a app escreve e os outros continuam sem poder."
+teach = "Privilégio mínimo também vale às 12h45 de sexta-feira."
+
+[[exercises]]
+type = "shell"
+prompt = "Voltas a arrancar o serviço e ele falha com Address already in use, na porta 8080. Que PID tens de terminar?"
+expect = "answer"
+host = "ops@merenda:~$"
+answers = ["2977", "PID 2977"]
+explanation = "O 2977 é uma cópia da app lançada à mão, que ficou com a porta. O nginx não tem nada a ver com a 8080."
+teach = "sudo kill 2977, sem -9: deixa-a acabar os pedidos que tem em mãos."
+[[exercises.commands]]
+input = "ps -o pid,user,etime,args -C nginx,python3"
+output = """
+  PID USER         ELAPSED COMMAND
+  702 www-data 13-04:07:52 nginx: worker process
+ 2977 baltasar       22:15 python3 /srv/merenda/app.py
+ 3190 nadia          03:40 python3 relatorio.py --mes 12
+"""
+
+[[exercises]]
+type = "order"
+prompt = "Fecha o incidente pela ordem certa."
+items = [
+  "Confirmar com df -h que o disco tem espaço",
+  "sudo systemctl start merenda",
+  "Ver se o serviço está active (running)",
+  "Fazer um pedido de teste no site",
+  "Avisar a Nádia de que está resolvido",
+]
+explanation = "Sem espaço, o serviço voltava a cair. E só se avisa depois de um pedido a sério ter funcionado."
+
+[[exercises]]
+type = "truefalse"
+prompt = "O serviço está active (running). Isso chega para garantir que os pedidos estão a ser gravados."
+answer = false
+explanation = "Só diz que o processo existe. Um disco cheio, por exemplo, deixa o processo vivo até à próxima gravação."
+teach = "A prova é o caminho que o cliente usa: um pedido, do princípio ao fim."
+
+[[exercises]]
+type = "code"
+prompt = """
+Na próxima sexta queres que um script decida quem acordar. Implementa incident_level(disk_percent, service_state), que recebe a percentagem de disco usada (inteiro) e o estado do serviço (texto do systemctl is-active) e devolve:
+
+- "critico" se o estado não for "active", ou se o disco estiver a 95 ou mais;
+- "aviso" se o disco estiver de 80 a 94;
+- "ok" nos outros casos.
+
+Exemplos: incident_level(40, "failed") devolve "critico" e incident_level(85, "active") devolve "aviso".
+"""
+function = "incident_level"
+starter = """
+def incident_level(disk_percent, service_state):
+    # disk_percent: inteiro de 0 a 100; service_state: "active", "failed", "inactive"...
+    # devolve "ok", "aviso" ou "critico"
+    pass
+"""
+hints = [
+  "Começa pelo pior caso, como no nível 4.",
+  'Diferente escreve-se !=. Podes juntar duas condições com or: if a != "x" or b >= 95.',
+  "Depois do return do caso crítico, sobra comparar com 80.",
+]
+explanation = "O estado conta mesmo com o disco folgado: um serviço parado é crítico com 5% de disco."
+teach = "Fica na tua caixa de ferramentas."
+[[exercises.checks]]
+name = "Tudo bem"
+args = [40, "active"]
+expected = "ok"
+[[exercises.checks]]
+name = "Serviço caído com disco folgado"
+args = [40, "failed"]
+expected = "critico"
+[[exercises.checks]]
+name = "Serviço parado"
+args = [5, "inactive"]
+expected = "critico"
+[[exercises.checks]]
+name = "Limite do aviso"
+args = [80, "active"]
+expected = "aviso"
+[[exercises.checks]]
+name = "Logo abaixo do aviso"
+args = [79, "active"]
+expected = "ok"
+[[exercises.checks]]
+name = "Ainda aviso"
+args = [94, "active"]
+expected = "aviso"
+[[exercises.checks]]
+name = "Limite do crítico"
+args = [95, "active"]
+expected = "critico"
+[[exercises.checks]]
+name = "Aviso de disco com serviço caído"
+args = [85, "failed"]
+expected = "critico"

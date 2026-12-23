@@ -9,7 +9,7 @@ from pathlib import Path
 from cyberjogo import content, intro_content, progress
 from cyberjogo.web import game as web_game
 
-CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
+CONTENT = Path(__file__).resolve().parent.parent / "conteudo" / "cyber"
 LEVELS = content.load_levels(CONTENT)
 INTROS = intro_content.load_intros(CONTENT, LEVELS)
 NOW = datetime(2026, 3, 4, 10, 0)

@@ -1,8 +1,8 @@
 # Cyberjogo
 
-Jogo local, em Python, para aprender cibersegurança por níveis, seguindo o roadmap de Cyber Security do roadmap.sh. Um só jogador, sem ligação à internet.
+Jogo local, em Python, para aprender por níveis, seguindo os roadmaps do roadmap.sh. É um só jogo com várias áreas: Cibersegurança e DevOps, e lugar guardado para Back end. Um só jogador, sem ligação à internet.
 
-Estado: fase 2. O Mundo 1 (Fundamentos de TI) está completo, com 15 níveis em 3 zonas: 12 lições, 2 bosses de zona e 1 boss de mundo. Concluído por inteiro, com todas as estrelas disponíveis, dá 800 XP. Está a decorrer uma experiência com um formato novo em três níveis (ver [A experiência](#a-experiência)).
+Estado: cada área tem o Mundo 1 completo, com 15 níveis em 3 zonas (12 lições, 2 bosses de zona e 1 boss de mundo), um raid e a revisão de turno.
 
 ## Instalar
 
@@ -23,10 +23,10 @@ Precisa de Python 3.11 ou mais recente. Os comandos correm na pasta do repositó
 3. Arranca o jogo com o Python do ambiente:
 
    ```bash
-   .venv/bin/python -m cyberjogo
+   .venv/bin/python -m cyberjogo --web
    ```
 
-No Windows (PowerShell), os comandos 2 e 3 são `.venv\Scripts\pip install -r requirements.txt` e `.venv\Scripts\python -m cyberjogo`.
+No Windows (PowerShell), os comandos 2 e 3 são `.venv\Scripts\pip install -r requirements.txt` e `.venv\Scripts\python -m cyberjogo --web`.
 
 ### Quando falta o ensurepip (Debian e Ubuntu)
 
@@ -51,18 +51,10 @@ No WSL2, um ambiente virtual criado no sistema de ficheiros do Linux (por exempl
 ```bash
 python3 -m venv ~/.venvs/cyberjogo
 ~/.venvs/cyberjogo/bin/pip install -r requirements.txt
-~/.venvs/cyberjogo/bin/python -m cyberjogo
+~/.venvs/cyberjogo/bin/python -m cyberjogo --web
 ```
 
 Nesse caso, nos comandos deste ficheiro, troca `.venv/bin/` por `~/.venvs/cyberjogo/bin/`.
-
-## Menu central
-
-```bash
-.venv/bin/python -m central
-```
-
-Abre `http://localhost:8764`: um menu com Iniciar e Sair, o teu personagem com os atributos em Cibersegurança e DevOps, e um livro que ganha uma página por cada nível que abres. Abre daí o jogo de cada área, sem outros terminais. Precisa do repositório `devopsjogo` ao lado deste ou em `~/devopsjogo`; noutro sítio, `--pasta devops=CAMINHO`. Ver [docs/central.md](docs/central.md) e [docs/ficha.md](docs/ficha.md).
 
 ## Jogar no browser
 
@@ -70,28 +62,32 @@ Abre `http://localhost:8764`: um menu com Iniciar e Sair, o teu personagem com o
 .venv/bin/python -m cyberjogo --web
 ```
 
-Abre o endereço que aparece no terminal (`http://localhost:8765`). `--web 9000` usa outra porta; Ctrl+C no terminal fecha o jogo. No WSL2, abre o mesmo endereço no browser do Windows.
+Abre o endereço que aparece no terminal (`http://localhost:8765`). `--web 9000` usa outra porta. No WSL2, abre o mesmo endereço no browser do Windows.
 
-É o mesmo jogo, com as mesmas regras, conteúdo e progresso da versão de terminal, apresentado como um turno num SOC:
+O menu tem **Iniciar** e **Sair**. Iniciar mostra o teu personagem, com os atributos de cada área ([docs/ficha.md](docs/ficha.md)) e um livro que ganha uma página por cada nível que abres. "Jogar" entra na área; "← Personagem" volta. Sair fecha o jogo todo, como Ctrl+C no terminal.
+
+Dentro de cada área, o jogo é um turno de trabalho: num SOC em Cibersegurança, numa equipa de operações em DevOps.
 
 - **Manual** (tecla `M`): a teoria do nível, para consultares quando quiseres. Nos bosses traz também os cartões das lições da zona.
 - **Intro de cada nível**: 2 a 4 imagens curtas, uma ideia em cada uma. Enter ou → avança, ← volta e `S` salta tudo. Ficam no manual, em "Em imagens". Se tens um nível a meio, voltas direto ao ticket.
 - **Bosses de zona**: a barra de integridade mostra quantas falhas à primeira ainda cabem nos 70%. Não há limite de tempo.
 - **Código**: escreves no browser e o jogo grava sozinho no ficheiro do exercício. F5 testa, F2 dá uma pista, F8 adia. Se editares o mesmo ficheiro noutro editor, o jogo pergunta antes de escrever por cima.
-- **Revisão de turno** (protótipo): o Tomás fechou tickets sozinho. Vês a evidência e o relatório dele, aprovas ou apontas a linha errada, e dizes se tens a certeza (+2 ou −2) ou se estás na dúvida (+1 ou 0). Cada ronda mistura 5 relatórios de níveis que já passaste e abre a partir de 5 disponíveis (níveis 1 e 2). O manual só abre depois de decidires. Não dá XP.
+- **Revisão de turno** (protótipo): um colega fechou tickets sozinho. Vês a evidência e o relatório dele, aprovas ou apontas a linha errada, e dizes se tens a certeza (+2 ou −2) ou se estás na dúvida (+1 ou 0). Cada ronda mistura 5 relatórios de níveis que já passaste e abre a partir de 5 disponíveis (níveis 1 e 2). O manual só abre depois de decidires. Não dá XP.
 - **Simulações Red Team**: o raid. Não dá XP nem mexe no progresso.
 
 Não uses as duas versões ao mesmo tempo: cada uma lê o progresso ao arrancar e grava por cima da outra.
 
 **Segurança.** O jogo corre o código Python que escreves, por isso o servidor escuta só em `127.0.0.1`, recusa outros `Host`, exige um token novo em cada arranque e só aceita pedidos vindos da própria página. Nada é carregado da internet. Outros programas ou utilizadores da mesma máquina conseguem abrir a página: não o uses num computador partilhado.
 
-Os ficheiros estão em `cyberjogo/web/`: `game.py` (adaptador sobre a lógica), `server.py` (FastAPI e segurança), `narrativa.toml` (personagens e falas), `templates/` e `static/`.
+Os ficheiros estão em `cyberjogo/web/`: `game.py` (adaptador sobre a lógica), `server.py` (FastAPI e segurança), `templates/` e `static/`. As personagens e falas de cada área estão em `conteudo/<área>/narrativa.toml`.
 
 ## Jogar no terminal
 
 ```bash
 .venv/bin/python -m cyberjogo
 ```
+
+Abre a Cibersegurança. Para DevOps, junta `--area devops`. O terminal joga uma área de cada vez e não tem menu, ficha nem livro. As descrições abaixo usam os nomes da Cibersegurança; DevOps tem os seus.
 
 Joga-se só com o teclado. As teclas disponíveis aparecem sempre no rodapé.
 
@@ -201,11 +197,12 @@ A semana vai de segunda-feira a domingo. O objetivo é de 6 níveis por semana e
 
 ### Onde ficam os ficheiros
 
-O progresso fica em `~/.cyberjogo/progresso.json`. Para usar outro ficheiro: `--estado caminho.json`. Ao lado do ficheiro de estado ficam:
+O progresso é separado por área: `~/.cyberjogo/` em Cibersegurança e `~/.devopsjogo/` em DevOps, as mesmas pastas de quando eram dois jogos. Para experimentar sem mexer no teu: `--web --estados PASTA` no browser, `--estado caminho.json` no terminal. Ao lado do ficheiro de estado ficam:
 
 ```text
 ~/.cyberjogo/
 ├── progresso.json
+├── exercicios.json                                 # resultados por exercício, para a ficha
 ├── eventos.jsonl                                   # registo de eventos da experiência
 ├── trabalho/<id do nível>/ex03_nome_da_funcao.py   # o teu código, um ficheiro por exercício
 └── entregas/<id do nível>.md                       # entregas dos bosses de mundo
@@ -331,7 +328,7 @@ O boss de mundo não escreve eventos, e um F5 que não passa, uma pista ou o edi
 .venv/bin/python -m cyberjogo --resumo-registo
 ```
 
-Mostra uma tabela com uma linha por nível jogado e termina, sem abrir o jogo e sem criar nem alterar nenhum ficheiro. Usa o mesmo `--estado` do jogo, se o tiveres mudado. As colunas:
+Mostra uma tabela com uma linha por nível jogado e termina, sem abrir o jogo e sem criar nem alterar nenhum ficheiro. Usa o mesmo `--area` e `--estado` do jogo, se os tiveres mudado. As colunas:
 
 | Coluna | O que é |
 | --- | --- |
@@ -369,11 +366,11 @@ Para o raid, compara com os níveis: mais ações por minuto, mais `sim` em "Rep
 .venv/bin/python -m unittest
 ```
 
-A suite completa (3022 testes) demora perto de 15 minutos, quase tudo nos testes da interface. Para correr só uma parte, por exemplo: `.venv/bin/python -m unittest tests.test_weekly`.
+A suite completa (3268 testes) demora perto de 15 minutos, quase tudo nos testes da interface. Para correr só uma parte, por exemplo: `.venv/bin/python -m unittest tests.test_weekly`.
 
 ## Conteúdo
 
-Cada nível é um ficheiro TOML em `conteudo/`. Acrescentar um nível não obriga a mexer no código. Os cenários de raid ficam à parte, em `conteudo/raids/`, um TOML por cenário. Para validar o conteúdo sem abrir o jogo:
+Cada área é uma pasta de `conteudo/` ([docs/areas.md](docs/areas.md)) e cada nível é um ficheiro TOML dentro dela. Acrescentar um nível ou uma área não obriga a mexer no código. Os cenários de raid ficam à parte, em `conteudo/<área>/raids/`, um TOML por cenário. Para validar o conteúdo sem abrir o jogo:
 
 ```bash
 .venv/bin/python -m cyberjogo --validar
@@ -409,13 +406,14 @@ target = "O teu próprio computador"
 patterns = ['\S+']
 ```
 
-O código do jogador corre num processo separado, com tempo limite. Isto não é uma sandbox: o código corre com as tuas permissões, por isso pode ler e alterar os teus ficheiros como qualquer outro programa que corras. As missões indicam sempre o alvo permitido e só pedem ações em sistemas do próprio jogador. O formato completo está em `docs/especificacao-fase2.md`, e os ficheiros em `conteudo/mundo-01/` servem de exemplo.
+O código do jogador corre num processo separado, com tempo limite. Isto não é uma sandbox: o código corre com as tuas permissões, por isso pode ler e alterar os teus ficheiros como qualquer outro programa que corras. As missões indicam sempre o alvo permitido e só pedem ações em sistemas do próprio jogador. O formato completo está em `docs/especificacao-fase2.md`, e os ficheiros em `conteudo/cyber/mundo-01/` servem de exemplo.
 
 ## Estrutura
 
 ```text
 cyberjogo/
 ├── cli.py          # argumentos e arranque
+├── areas.py        # as áreas: nome, progresso, mundos e textos próprios
 ├── model.py        # nível, cartão, exercício, boss
 ├── content.py      # carrega e valida os TOML
 ├── art.py          # diagramas, barras e emblemas gerados por código
@@ -428,6 +426,9 @@ cyberjogo/
 ├── weekly.py       # objetivo semanal, congelamentos e pausa
 ├── progress.py     # desbloqueio, sessão a meio, guardar e ler
 ├── raid.py         # motor do raid: turnos, atacante, desfecho e equilíbrio
+├── raid_balance.py # regras de equilíbrio extra, usadas no raid de DevOps
+├── sheet.py        # a ficha do personagem
+├── web/            # servidor e páginas
 ├── raid_content.py # carrega e valida os cenários de raid
 └── ui/
     ├── app.py        # aplicação, mapa, inventário e objetivo semanal
@@ -438,8 +439,9 @@ cyberjogo/
     ├── raid.py       # ecrãs do raid: draft, raid e fim
     └── worldboss.py  # bosses de mundo
 conteudo/
-├── mundo-01/       # um TOML por nível, e solucoes/ (usadas só pelos testes)
-└── raids/          # um TOML por cenário de raid
+├── cyber/          # area.toml, narrativa.toml, mundo-01/, raids/, revisoes/, intros/ e etiquetas/
+├── devops/         # o mesmo, para DevOps
+└── backend/        # só area.toml: ainda sem conteúdo
 docs/               # requisitos, especificação da fase 2, direção de design e design do raid
 tests/
 ```

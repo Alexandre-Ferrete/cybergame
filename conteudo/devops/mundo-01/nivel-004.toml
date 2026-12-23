@@ -1,0 +1,249 @@
+id = "m01-n004"
+world = 1
+number = 4
+title = "O script que mente"
+kind = "lesson"
+roadmap = "Learn a Programming Language"
+format = "case"
+ticket = 4
+minutes = 15
+hook = "Há três semanas que o script diz todas as noites que a cópia de segurança foi feita. Hoje foste buscar uma. A pasta das cópias está vazia desde novembro."
+teaser = "As cópias de segurança correm todas as noites. Hoje alguém precisou de uma."
+reference = """
+Código de saída: 0 correu bem, outro número é erro. echo $? mostra o do último comando.
+A && B: B só corre se A correu bem. A || B: B só corre se A falhou. A ; B: B corre sempre.
+#!/usr/bin/env bash na primeira linha diz que programa corre o script.
+set -e: parar no primeiro comando que falha. set -u: erro se usares uma variável que não existe.
+Aspas à volta das variáveis: "$DESTINO".
+Em Python: linha.split() parte um texto pelos espaços; int("90") dá o número 90; "90%".rstrip("%") dá "90".
+"""
+
+[[links]]
+label = "Bash Reference Manual: The Set Builtin"
+url = "https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html"
+
+[[links]]
+label = "Python: métodos de texto (str)"
+url = "https://docs.python.org/3/library/stdtypes.html#string-methods"
+
+[[cards]]
+title = "Códigos de saída"
+text = """
+Cada comando termina com um número: 0 quer dizer que correu bem, qualquer outro é erro. echo $? mostra o do comando anterior.
+
+A && B corre B só se A correu bem. A || B corre B só se A falhou. A ; B corre B em qualquer caso.
+
+É com este número que o systemd e o CI sabem se algo falhou.
+"""
+
+[[cards]]
+title = "Um script que para quando deve"
+text = """
+A primeira linha, #!/usr/bin/env bash, diz que programa corre o ficheiro.
+
+Por omissão, o bash continua depois de um erro. Na segunda linha põe-se:
+
+set -euo pipefail
+
+-e para no primeiro comando que falha. -u dá erro se uma variável não existir. pipefail faz contar as falhas a meio de um | (pipe).
+"""
+
+[[cards]]
+title = "Python para operações"
+text = """
+Uma função que lê uma linha e decide é meio alarme.
+
+partes = "sdb1 41G 100% /var".split()
+partes[2]                      # "100%"
+int(partes[2].rstrip("%"))     # 100
+
+split() corta pelos espaços, por muitos que sejam. As posições começam em 0. partes[-1] é a última.
+
+Com if e >= escolhes o que devolver. A ordem conta: testa primeiro o caso mais grave.
+"""
+
+[guess]
+prompt = "Como é que o script disse que correu bem?"
+options = ["Alguém apagou as cópias", "Ele nunca verificou"]
+consequences = ["Possível, mas ainda não há sinais disso.", "É a suspeita certa para começar."]
+teach = "Cada comando termina com um código de saída: 0 correu bem, outro número é erro. Um script pode ignorá-lo e seguir como se nada fosse."
+
+[[exercises]]
+type = "choice"
+prompt = "Corres o script à mão. Porque é que ele anuncia sucesso?"
+evidence = """
+$ cat copia.sh
+#!/usr/bin/env bash
+cp /srv/dados/pedidos.csv /mnt/copias/
+echo "Cópia feita"
+
+$ ./copia.sh
+cp: cannot create regular file '/mnt/copias/': Not a directory
+Cópia feita
+"""
+options = [
+  "O cp fez a cópia, mas noutra pasta que o script não indica",
+  "O echo confirma que o cp anterior correu bem",
+  "Falta permissão de execução, e por isso só corre o echo",
+  "O bash segue para a linha seguinte mesmo com erros",
+]
+answer = 3
+explanation = "Por omissão, o bash não para nos erros. O echo é só uma frase: não sabe nada sobre o cp."
+teach = "echo $? mostra o código de saída do comando anterior: 0 correu bem, outro número é erro."
+
+[[exercises]]
+type = "shell"
+prompt = "O script acabou de correr. Pergunta com que código de saída terminou."
+expect = "command"
+host = "ops@merenda:~$"
+answers = ['echo "$?"']
+patterns = ['^echo "?\$(\?|\{\?\})"?$']
+result = "0"
+explanation = "Zero: conta o último comando, que foi o echo. Quem vigia o script acredita que correu bem."
+teach = "set -e, logo na segunda linha, faz o script parar no primeiro comando que falha e sair com esse erro."
+[[exercises.commands]]
+input = "./copia.sh"
+output = """
+cp: cannot create regular file '/mnt/copias/': Not a directory
+Cópia feita
+"""
+
+[[exercises]]
+type = "order"
+prompt = "Reescreve o script para deixar de mentir. Põe as linhas por ordem."
+items = [
+  "#!/usr/bin/env bash",
+  "set -euo pipefail",
+  "cp /srv/dados/pedidos.csv /mnt/copias/",
+  'echo "Cópia feita"',
+]
+explanation = "Se o cp falhar, o script para ali, não chega ao echo e sai com 1."
+teach = "O set só vale para as linhas a seguir, por isso vai no início."
+
+[[exercises]]
+type = "choice"
+prompt = "Outro script antigo. Corre como root e ninguém definiu a variável DESTINO. Para onde vai a cópia?"
+evidence = """
+#!/usr/bin/env bash
+cp /srv/dados/pedidos.csv "$DESTINO/"
+echo "Cópia guardada em $DESTINO"
+"""
+options = [
+  "Para lado nenhum: o cp recusa uma variável vazia",
+  "Para a pasta atual",
+  "Para a raiz do servidor, em /",
+  "Para a pasta pessoal de quem correu o script",
+]
+answer = 2
+explanation = 'Sem valor, "$DESTINO/" fica só /. O script espalha ficheiros na raiz e ainda diz que os guardou.'
+teach = "Com set -u, parava logo com DESTINO: unbound variable. Com um comando que apaga, a diferença é um desastre."
+
+[[exercises]]
+type = "shell"
+prompt = "Última linha do script de deploy. Os testes falham. Que palavra aparece depois da mensagem dos testes?"
+expect = "answer"
+host = "ops@merenda:~$"
+answers = ["parado"]
+explanation = "Com &&, o segundo comando só corre se o primeiro saiu com 0. Com ||, só corre se houve falha."
+teach = "É assim que se trava um deploy: testes && publicar."
+[[exercises.commands]]
+input = "./testes.sh"
+output = "1 teste falhou"
+[[exercises.commands]]
+input = "echo $?"
+output = "1"
+[[exercises.commands]]
+input = './testes.sh && echo "publicado" || echo "parado"'
+
+[[exercises]]
+type = "code"
+prompt = """
+Queres um alarme de disco que avise antes de encher. Implementa disk_status(percent), que recebe a percentagem usada (um inteiro) e devolve:
+
+- "critico" se for 90 ou mais;
+- "aviso" se for de 80 a 89;
+- "ok" nos outros casos.
+
+Exemplo: disk_status(85) devolve "aviso".
+"""
+function = "disk_status"
+starter = """
+def disk_status(percent):
+    # percent é um inteiro de 0 a 100, por exemplo 85
+    # devolve "ok", "aviso" ou "critico"
+    pass
+"""
+hints = [
+  "Testa primeiro o caso mais grave: if percent >= 90.",
+  "Depois do primeiro return, o if seguinte já só apanha valores abaixo de 90.",
+]
+explanation = "Os limites são onde os alarmes falham: 80 e 90 já contam."
+teach = "Avisar aos 80% dá tempo para agir. Um alarme que só toca aos 100% é uma notícia."
+[[exercises.checks]]
+name = "Disco folgado"
+args = [29]
+expected = "ok"
+[[exercises.checks]]
+name = "Logo abaixo do aviso"
+args = [79]
+expected = "ok"
+[[exercises.checks]]
+name = "Limite do aviso"
+args = [80]
+expected = "aviso"
+[[exercises.checks]]
+name = "Ainda aviso"
+args = [89]
+expected = "aviso"
+[[exercises.checks]]
+name = "Limite do crítico"
+args = [90]
+expected = "critico"
+[[exercises.checks]]
+name = "Disco cheio"
+args = [100]
+expected = "critico"
+[[exercises.checks]]
+name = "Disco vazio"
+args = [0]
+expected = "ok"
+
+[[exercises]]
+type = "code"
+prompt = """
+O alarme precisa do número que está na saída do df. Cada linha tem seis campos, separados por um ou mais espaços:
+
+/dev/sdb1        41G   41G     0 100% /var
+
+Implementa used_percent(line), que recebe uma linha destas e devolve a percentagem usada como inteiro. Para o exemplo, devolve 100.
+"""
+function = "used_percent"
+starter = """
+def used_percent(line):
+    # line é uma linha do df -h, sem o cabeçalho
+    # devolve a percentagem usada como inteiro, por exemplo 100
+    pass
+"""
+hints = [
+  "line.split() dá uma lista com os seis campos. As posições começam em 0.",
+  'O campo certo vem com o sinal: "100%". rstrip("%") tira-o.',
+  "Falta passar de texto a número: int(...).",
+]
+explanation = "Partir pelos espaços e escolher o campo pela posição resolve a maioria das saídas em colunas."
+teach = "Junta as duas funções e tens um alarme: disk_status(used_percent(linha))."
+[[exercises.checks]]
+name = "Disco cheio"
+args = ["/dev/sdb1        41G   41G     0 100% /var"]
+expected = 100
+[[exercises.checks]]
+name = "Disco da raiz"
+args = ["/dev/sda1        40G   11G   27G  29% /"]
+expected = 29
+[[exercises.checks]]
+name = "Um só algarismo"
+args = ["tmpfs           7.9G  4.0K  7.9G   1% /run"]
+expected = 1
+[[exercises.checks]]
+name = "Só um espaço entre campos"
+args = ["/dev/sda2 20G 3.1G 16G 17% /home"]
+expected = 17

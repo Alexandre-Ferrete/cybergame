@@ -13,6 +13,7 @@ from textual.containers import VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Footer, Input, OptionList, Static, TextArea
 
+from ..areas import say
 from .. import art, grading, progress, rewards
 from ..model import Exercise, Level
 from . import theme
@@ -40,7 +41,7 @@ def masked_flag(flag: str) -> str:
 
 def terminal_lines(exercise: Exercise) -> list[str]:
     """O terminal simulado de um exercício shell: o guião já corrido e o prompt à espera."""
-    host = exercise.host or DEFAULT_HOST
+    host = exercise.host or say(DEFAULT_HOST)
     lines = []
     for command in exercise.commands:
         lines.append(f"{host} {command.input}")
@@ -272,7 +273,7 @@ class CaseScreen(LessonScreen):
         misses, allowed = len(self.missed), self.misses_allowed
         findings = Text(f"Achados {self.findings}/{total} ")
         findings.append(art.progress_bar(self.findings, total, FINDINGS_BAR_WIDTH), style=theme.style("safe"))
-        track = Text("Intruso ")
+        track = Text(say("Intruso "))
         track.append(art.track_line(misses, allowed), style=theme.style("threat"))
         track.append(f"   Erros {misses}/{allowed}")
         flag = Text("Flag ")
@@ -559,7 +560,7 @@ class CaseScreen(LessonScreen):
         opens_next = passed and following is not None and progress.is_unlocked(
             self.app.levels, self.app.state, following.id)
         if self._is_boss():
-            title = "Auditoria concluída" if passed else "Auditoria por concluir"
+            title = say("Auditoria concluída" if passed else "Auditoria por concluir")
         else:
             title = "Pedido resolvido" if passed else "Pedido por resolver"
         hint = "Enter abre o pedido seguinte · Esc volta ao mapa" if opens_next else "Enter volta ao mapa"
@@ -583,7 +584,7 @@ class CaseScreen(LessonScreen):
             lines += self._failed_lines(first_try, total)
         lines.append(week_line(self.app.state, outcome))
         if outcome["rank_after"] != outcome["rank_before"]:
-            lines.append(f"Subiste de patente: {outcome['rank_before']} → {outcome['rank_after']}")
+            lines.append(f"Subiste de patente: {say(outcome['rank_before'])} → {say(outcome['rank_after'])}")
         loot = self._loot_names()
         if loot:
             lines.append(f"Novo no inventário (tecla i no mapa): {', '.join(loot)}")
@@ -595,7 +596,7 @@ class CaseScreen(LessonScreen):
         xp = self.outcome["xp"]
         if self._is_boss():
             base, bonus = rewards.ZONE_BOSS_XP, rewards.ZONE_BOSS_FIRST_TRY_BONUS
-            line = f"Auditoria passada.   +{xp} XP"
+            line = f"{say('Auditoria passada.')}   +{xp} XP"
             if xp == base + bonus:
                 line += f" ({base} + {bonus} por passares à primeira tentativa)"
         else:

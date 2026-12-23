@@ -1,4 +1,4 @@
-"""A ficha da área: o que o programa central mostra no personagem e no livro (docs/ficha.md).
+"""A ficha da área: o que a página inicial mostra no personagem e no livro (docs/ficha.md).
 
 Função pura sobre o estado e os resultados. Regras: nada de número único por área, nada baixa com o
 tempo, uma missão conta como declarada pelo jogador e, com poucas respostas, não há barra.
@@ -11,7 +11,6 @@ from . import progress, rewards
 from .model import Level, zone_number
 from .tag_content import MODES, SKILLS
 
-VERSION = 1
 MIN_ANSWERS = 5                     # abaixo disto não há dados que cheguem para uma barra
 SOLID_AFTER = timedelta(days=7)     # um tema fica consolidado se voltares a acertar passado este tempo
 
@@ -101,7 +100,6 @@ def build(levels: list[Level], state: dict, results: dict, tags: dict, intros: d
     following = rewards.next_rank(xp)
     answered = sum(tag.id in results for tag in _graded(tags))
     return {
-        "version": VERSION,
         "rank": rewards.rank(xp), "xp": xp,
         "xp_floor": max(threshold for threshold, _ in rewards.RANKS if threshold <= xp),
         "xp_next": following[1] if following else None,

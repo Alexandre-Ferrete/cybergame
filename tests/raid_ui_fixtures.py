@@ -10,7 +10,7 @@ sejam exatas. Nenhum texto usa palavras proibidas de V8.1, e só há caracteres 
 
 from pathlib import Path
 
-REAL_CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
+REAL_CONTENT = Path(__file__).resolve().parent.parent / "conteudo" / "cyber"
 
 ALLOWED_GLYPHS = "┌─┐│└┘╭╮╰╯█▓▒░▀▄▌▐▶▼●◉○◆◇▲×·★☆"   # V8.1
 FORBIDDEN_WORDS = ("certo", "certa", "errado", "errada", "correto", "correta", "incorreto",

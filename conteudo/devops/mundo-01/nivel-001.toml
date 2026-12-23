@@ -1,0 +1,204 @@
+id = "m01-n001"
+world = 1
+number = 1
+title = "O disco encheu"
+kind = "lesson"
+roadmap = "Terminal Knowledge"
+format = "case"
+ticket = 1
+minutes = 12
+hook = "São 11h40 na Merenda Expresso, que entrega almoços a escritórios. Os pedidos deixaram de gravar. Tens um terminal aberto no servidor e vinte minutos até à hora de ponta."
+reference = """
+pwd: em que pasta estou. ls -lh: o que há aqui, com tamanhos. cd PASTA: mudar de pasta.
+Caminho absoluto começa em / e vale em qualquer lado. Caminho relativo parte da pasta atual.
+df -h: ocupação de cada disco. du -sh PASTA/*: tamanho de cada coisa dentro da pasta.
+tail -n 20 FICHEIRO: só as últimas 20 linhas. Não abras um log enorme inteiro.
+Apagar com rm um log que um programa mantém aberto não liberta o espaço até o programa o fechar.
+"""
+
+[[links]]
+label = "Linux man pages: df"
+url = "https://man7.org/linux/man-pages/man1/df.1.html"
+
+[[links]]
+label = "The Linux command line for beginners (Ubuntu)"
+url = "https://ubuntu.com/tutorials/command-line-for-beginners"
+
+[[cards]]
+title = "Onde estou e o que há aqui"
+text = """
+pwd mostra a pasta atual. ls -lh lista o conteúdo com tamanhos legíveis (K, M, G). cd PASTA muda de pasta.
+
+/var/log/merenda é um caminho absoluto: começa em / e aponta sempre para o mesmo sítio.
+
+log/merenda é relativo: parte da pasta onde estás. O mesmo texto pode funcionar numa pasta e falhar noutra.
+"""
+
+[[cards]]
+title = "Quem está a ocupar o disco"
+text = """
+Dois comandos, por esta ordem:
+
+1. df -h mostra cada disco e a percentagem usada. Diz-te ONDE falta espaço.
+2. du -sh PASTA/* soma o tamanho de cada coisa dentro da pasta. Diz-te O QUÊ o ocupa.
+
+Repete o du dentro da pasta maior até chegares ao culpado.
+"""
+
+[[cards]]
+title = "Ler logs sem os abrir"
+text = """
+Um log pode ter dezenas de GB. tail -n 20 FICHEIRO mostra só as últimas 20 linhas, que são as mais recentes.
+
+Um programa em execução mantém o seu log aberto. Se apagares o ficheiro com rm, o nome desaparece, mas o espaço só volta quando o programa o fechar ou reiniciar.
+"""
+
+[guess]
+prompt = "O que fazes primeiro?"
+options = ["Reinicio o servidor", "Vejo o estado do disco"]
+consequences = [
+  "Arrisca-se a voltar igual, e sem pistas.",
+  "Bom instinto: olhar não estraga nada.",
+]
+teach = "Observar não muda nada, por isso vem primeiro. pwd diz em que pasta estás, ls o que lá há, e df -h quanto espaço resta em cada disco."
+[guess.diagram]
+kind = "boxes"
+labels = ["pwd", "ls", "df -h"]
+notes = ["onde estou", "o que há aqui", "quanto cabe"]
+arrows = false
+
+[[exercises]]
+type = "shell"
+prompt = "Entraste no servidor e o terminal não diz em que pasta estás. Pergunta-lhe."
+expect = "command"
+host = "ops@merenda:~$"
+answers = ["pwd"]
+result = "/home/ops"
+explanation = "Estás em /home/ops, a tua pasta pessoal."
+teach = "/home/ops é um caminho absoluto: começa em / e vale em qualquer lado. Um caminho sem / no início é relativo: parte da pasta onde estás."
+[[exercises.commands]]
+input = "whoami"
+output = "ops"
+
+[[exercises]]
+type = "shell"
+prompt = "Os pedidos não gravam. Lê a ocupação dos discos: em que pasta (Mounted on) está montado o disco sem espaço?"
+expect = "answer"
+host = "ops@merenda:~$"
+answers = ["/var", "var", "/var/"]
+explanation = "O /var está a 100%: a app não consegue escrever lá nem mais um byte."
+teach = "Já sabes onde. Para saberes o quê, du -sh PASTA/* soma o tamanho de cada coisa dentro da pasta. Exemplo: du -sh /home/*"
+[[exercises.commands]]
+input = "df -h / /var /home"
+output = """
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        40G   11G   27G  29% /
+/dev/sdb1        41G   41G     0 100% /var
+/dev/sda2        20G  3.1G   16G  17% /home
+"""
+
+[[exercises]]
+type = "shell"
+prompt = "Suspeitas dos logs. Mostra o tamanho de cada coisa que está dentro de /var/log."
+expect = "command"
+host = "ops@merenda:~$"
+answers = ["du -sh /var/log/*"]
+patterns = ['^(sudo )?(cd /var/log/? ?(&&|;) ?(sudo )?du -(sh|hs) \*|du (-sh|-hs|-s -h|-h -s) /var/log/\*|du (-h (-d ?1|--max-depth=1)|-hd ?1|(-d ?1|--max-depth=1) -h) /var/log/?)( ?\| ?sort -(h|rh|hr))?$']
+result = """
+1.1M    /var/log/apt
+39G     /var/log/merenda
+181M    /var/log/nginx
+"""
+explanation = "A pasta da nossa app tem 39 GB de logs, num disco de 41 GB."
+teach = "Um log deste tamanho não se abre inteiro. tail -n 20 FICHEIRO mostra só as últimas 20 linhas, as mais recentes."
+[[exercises.commands]]
+input = "du -sh /home/*"
+output = "3.1G    /home/ops"
+
+[[exercises]]
+type = "choice"
+prompt = "O Baltasar mandou-te um comando para ver o log. Estás em /home/ops e ele falha. Porquê?"
+evidence = """
+ops@merenda:~$ pwd
+/home/ops
+ops@merenda:~$ tail -n 5 log/merenda/app.log
+tail: cannot open 'log/merenda/app.log' for reading:
+No such file or directory
+"""
+options = [
+  "O caminho é relativo: procurou em /home/ops/log",
+  "O log foi apagado e já não existe em lado nenhum do servidor",
+  "Falta o sudo, que é preciso para ler qualquer log",
+  "O tail não lê ficheiros com mais de 1 GB",
+]
+answer = 0
+explanation = "log/merenda/app.log não começa em /, por isso parte da pasta atual. Ao Baltasar funciona porque ele costuma estar em /var."
+teach = "Em notas para outras pessoas, escreve caminhos absolutos."
+
+[[exercises]]
+type = "shell"
+prompt = "Agora com o caminho completo. Mostra só as últimas 5 linhas de /var/log/merenda/app.log."
+expect = "command"
+host = "ops@merenda:~$"
+answers = ["tail -n 5 /var/log/merenda/app.log"]
+patterns = ['^(sudo )?tail (-n ?5|-5|--lines[= ]5) /var/log/merenda/app\.log$']
+result = """
+2026-12-17 11:39:54 DEBUG menu recalculado para 1 cliente
+2026-12-17 11:39:55 DEBUG menu recalculado para 1 cliente
+2026-12-17 11:39:56 DEBUG menu recalculado para 1 cliente
+2026-12-17 11:39:57 DEBUG menu recalculado para 1 cliente
+2026-12-17 11:39:58 DEBUG menu recalculado para 1 cliente
+"""
+explanation = "Uma linha de DEBUG por segundo e por cliente: alguém deixou o modo de depuração ligado."
+teach = "A app mantém este ficheiro aberto. Se o apagares com rm, o espaço só volta quando ela o fechar."
+[[exercises.commands]]
+input = "pwd"
+output = "/home/ops"
+
+[[exercises]]
+type = "choice"
+prompt = "O Baltasar já tinha apagado o app.log com rm, com a app a correr. O ficheiro desapareceu, mas o disco continua cheio. Porquê?"
+evidence = """
+ops@merenda:~$ ls /var/log/merenda
+ops@merenda:~$ df -h /var
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdb1        41G   41G     0 100% /var
+"""
+options = [
+  "O df só atualiza os números uma vez por dia",
+  "O ficheiro foi para o lixo e ainda conta",
+  "A app ainda tem o ficheiro aberto",
+  "O rm só apaga ficheiros pequenos",
+]
+answer = 2
+explanation = "O nome saiu da pasta, mas a app continua a escrever no ficheiro aberto. O espaço volta quando ela o fechar, por exemplo ao reiniciar."
+teach = "Alternativa sem reiniciar: esvaziar o log (truncate -s 0 FICHEIRO), depois de guardar o que interessa."
+
+[[exercises]]
+type = "order"
+prompt = "Escreve a nota para o próximo turno: disco cheio, do primeiro olhar até à causa."
+items = [
+  "df -h: que disco está cheio",
+  "du -sh PASTA/*: que pasta ocupa mais",
+  "tail -n 20: o que se está a escrever no ficheiro maior",
+  "Decidir o que limpar e travar a causa",
+]
+explanation = "Do geral para o particular, e só no fim se muda alguma coisa. Se limpares sem travar a causa, amanhã enche outra vez."
+
+[[exercises]]
+type = "mission"
+prompt = """
+Agora no teu computador. Abre o terminal do WSL2 (ou de um Linux) e cria a pasta de ensaio que vais usar neste mundo:
+
+mkdir -p ~/devops-lab && cd ~/devops-lab && pwd && df -h .
+
+Cola aqui o resultado completo. É verificado neste computador e não é guardado.
+"""
+target = "O teu próprio computador, numa pasta nova só para ensaios"
+patterns = ['^/\S*/devops-lab\s*$', '\b\d{1,3}%\s+/']
+hints = [
+  "Copia a linha inteira: && corre o comando seguinte só se o anterior correu bem.",
+  "O resultado tem o caminho da pasta e, por baixo, duas linhas do df com a percentagem usada.",
+]
+explanation = "O ponto em df -h . quer dizer a pasta atual: mostra só o disco onde ela está."
+teach = "mkdir -p cria a pasta e não se queixa se já existir. Tudo o que fizeres neste mundo fica dentro de ~/devops-lab."

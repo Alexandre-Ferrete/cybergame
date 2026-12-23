@@ -1,28 +1,32 @@
-"""Servidor web local (FastAPI).
+"""Servidor web local (FastAPI): a página inicial e as áreas, num só endereço.
 
 Este servidor corre código Python do jogador, por isso só pode ser usado a partir da
 própria máquina e pela própria página:
 - escuta só em 127.0.0.1 (não há opção para mudar);
 - recusa pedidos com um Host que não seja o seu (DNS rebinding);
-- a API exige um token novo em cada arranque, que só a página inicial conhece;
+- tudo o que não seja uma página ou um ficheiro estático exige um token novo em cada arranque,
+  que só as próprias páginas conhecem;
 - os POST têm de trazer o Origin da própria página (CSRF);
 - não há cabeçalhos CORS: nenhum outro site pode ler as respostas.
 """
 
 import errno
 import secrets
+import signal
 import socket
+from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
 import uvicorn
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, BackgroundTasks, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..areas import Area
 from .game import MAX_TEXT, GameError, WebGame
 
 HOST = "127.0.0.1"
@@ -125,7 +129,7 @@ def refusal(request: Request, hosts: set[str], token: str) -> tuple[int, str] | 
     host = request.headers.get("host", "")
     if host not in hosts:
         return 421, "Host não aceite."
-    if not request.url.path.startswith("/api/"):
+    if request.url.path == "/" or request.url.path.startswith(("/jogo/", "/static/")):
         return None if request.method in ("GET", "HEAD") else (405, "Método não aceite.")
     given = request.headers.get(TOKEN_HEADER, "")
     if not secrets.compare_digest(given.encode(), token.encode()):
@@ -143,15 +147,131 @@ def refusal(request: Request, hosts: set[str], token: str) -> tuple[int, str] | 
     return None
 
 
-def create_app(game: WebGame, port: int, token: str | None = None) -> FastAPI:
+def game_routes(game: WebGame) -> APIRouter:
+    router = APIRouter()
+
+    # As rotas são funções normais (não async): correm em threads e a execução dos
+    # testes do jogador não prende o servidor.
+    @router.get("/hub")
+    def hub() -> dict:
+        return game.hub()
+
+    @router.get("/inventory")
+    def inventory() -> dict:
+        return game.inventory()
+
+    @router.post("/week")
+    def week(body: WeekBody) -> dict:
+        return game.set_week(body.goal, body.paused)
+
+    @router.post("/survey")
+    def survey(body: SurveyBody) -> dict:
+        return game.survey(body.ref, body.question, body.value)
+
+    @router.post("/level/open")
+    def level_open(body: LevelBody) -> dict:
+        return game.open_level(body.level)
+
+    @router.post("/level/next")
+    def level_next(body: AttemptBody) -> dict:
+        return game.advance(body.attempt)
+
+    @router.post("/level/guess")
+    def level_guess(body: GuessBody) -> dict:
+        return game.guess(body.attempt, body.option)
+
+    @router.post("/level/answer")
+    def level_answer(body: AnswerBody) -> dict:
+        return game.answer(body.attempt, body.choice, body.value, body.text, body.order)
+
+    @router.post("/level/mission")
+    def level_mission(body: MissionBody) -> dict:
+        return game.mission(body.attempt, body.text)
+
+    @router.post("/level/hint")
+    def level_hint(body: AttemptBody) -> dict:
+        return game.hint(body.attempt)
+
+    @router.post("/level/skip")
+    def level_skip(body: AttemptBody) -> dict:
+        return game.skip(body.attempt)
+
+    @router.post("/level/leave")
+    def level_leave(body: AttemptBody) -> dict:
+        return game.leave(body.attempt)
+
+    @router.post("/code/reload")
+    def code_reload(body: AttemptBody) -> dict:
+        return game.reload_code(body.attempt)
+
+    @router.post("/code/save")
+    def code_save(body: CodeBody) -> dict:
+        return game.save_code(body.attempt, body.text, body.force)
+
+    @router.post("/code/check")
+    def code_check(body: AttemptBody) -> dict:
+        return game.check_code(body.attempt)
+
+    @router.post("/delivery/save")
+    def delivery_save(body: DeliverySaveBody) -> dict:
+        return game.save_delivery(body.level, body.text, body.known, body.force)
+
+    @router.post("/delivery/deliver")
+    def delivery_deliver(body: DeliverBody) -> dict:
+        return game.deliver(body.level, body.grade, body.note, body.confirm)
+
+    @router.post("/raid/draft")
+    def raid_draft() -> dict:
+        return game.raid_draft()
+
+    @router.post("/raid/begin")
+    def raid_begin(body: DraftBody) -> dict:
+        return game.raid_begin(body.controls)
+
+    @router.post("/raid/act")
+    def raid_act(body: ActionBody) -> dict:
+        return game.raid_act(body.action)
+
+    @router.post("/raid/turn")
+    def raid_turn() -> dict:
+        return game.raid_end_turn()
+
+    @router.post("/raid/leave")
+    def raid_leave() -> dict:
+        return game.raid_leave()
+
+    @router.post("/review/open")
+    def review_open() -> dict:
+        return game.review.open()
+
+    @router.post("/review/decide")
+    def review_decide(body: DecideBody) -> dict:
+        return game.review.decide(body.round, body.line, body.sure)
+
+    @router.post("/review/next")
+    def review_next(body: RoundBody) -> dict:
+        return game.review.advance(body.round)
+
+    @router.post("/review/leave")
+    def review_leave(body: RoundBody) -> dict:
+        return game.review.leave(body.round)
+
+    return router
+
+
+def create_app(areas: list[Area], games: dict[str, WebGame], port: int, token: str | None = None,
+               stop: Callable[[], None] = lambda: None) -> FastAPI:
+    """As áreas, pela ordem da ficha, e o jogo de cada uma que já tenha conteúdo."""
     token = token or secrets.token_urlsafe(32)
     hosts = {f"{HOST}:{port}", f"localhost:{port}"}
-    page = (HERE / "templates" / "index.html").read_text(encoding="utf-8").replace("{{token}}", token)
+    menu, desk = ((HERE / "templates" / name).read_text(encoding="utf-8").replace("{{token}}", token)
+                  for name in ("menu.html", "game.html"))
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         yield
-        game.close()
+        for game in games.values():
+            game.close()
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
@@ -177,113 +297,26 @@ def create_app(game: WebGame, port: int, token: str | None = None) -> FastAPI:
 
     @app.get("/", response_class=HTMLResponse)
     def index() -> str:
-        return page
+        return menu
 
-    # As rotas são funções normais (não async): correm em threads e a execução dos
-    # testes do jogador não prende o servidor.
-    @app.get("/api/hub")
-    def hub() -> dict:
-        return game.hub()
+    @app.get("/api/areas")
+    def sheets() -> dict:
+        return {"areas": [{"id": area.id, "name": area.name, "soon": area.soon,
+                           "sheet": games[area.id].sheet() if area.id in games else None} for area in areas]}
 
-    @app.get("/api/inventory")
-    def inventory() -> dict:
-        return game.inventory()
+    @app.post("/api/quit")
+    def leave(tasks: BackgroundTasks) -> dict:
+        tasks.add_task(stop)          # só depois de a resposta seguir
+        return {"ok": True}
 
-    @app.post("/api/week")
-    def week(body: WeekBody) -> dict:
-        return game.set_week(body.goal, body.paused)
+    @app.get("/jogo/{area_id}", response_class=HTMLResponse)
+    def play(area_id: str) -> str:
+        if area_id not in games:
+            raise GameError("Essa área não existe.", 404)
+        return desk.replace("{{area}}", area_id)      # só ids conhecidos chegam ao HTML
 
-    @app.post("/api/survey")
-    def survey(body: SurveyBody) -> dict:
-        return game.survey(body.ref, body.question, body.value)
-
-    @app.post("/api/level/open")
-    def level_open(body: LevelBody) -> dict:
-        return game.open_level(body.level)
-
-    @app.post("/api/level/next")
-    def level_next(body: AttemptBody) -> dict:
-        return game.advance(body.attempt)
-
-    @app.post("/api/level/guess")
-    def level_guess(body: GuessBody) -> dict:
-        return game.guess(body.attempt, body.option)
-
-    @app.post("/api/level/answer")
-    def level_answer(body: AnswerBody) -> dict:
-        return game.answer(body.attempt, body.choice, body.value, body.text, body.order)
-
-    @app.post("/api/level/mission")
-    def level_mission(body: MissionBody) -> dict:
-        return game.mission(body.attempt, body.text)
-
-    @app.post("/api/level/hint")
-    def level_hint(body: AttemptBody) -> dict:
-        return game.hint(body.attempt)
-
-    @app.post("/api/level/skip")
-    def level_skip(body: AttemptBody) -> dict:
-        return game.skip(body.attempt)
-
-    @app.post("/api/level/leave")
-    def level_leave(body: AttemptBody) -> dict:
-        return game.leave(body.attempt)
-
-    @app.post("/api/code/reload")
-    def code_reload(body: AttemptBody) -> dict:
-        return game.reload_code(body.attempt)
-
-    @app.post("/api/code/save")
-    def code_save(body: CodeBody) -> dict:
-        return game.save_code(body.attempt, body.text, body.force)
-
-    @app.post("/api/code/check")
-    def code_check(body: AttemptBody) -> dict:
-        return game.check_code(body.attempt)
-
-    @app.post("/api/delivery/save")
-    def delivery_save(body: DeliverySaveBody) -> dict:
-        return game.save_delivery(body.level, body.text, body.known, body.force)
-
-    @app.post("/api/delivery/deliver")
-    def delivery_deliver(body: DeliverBody) -> dict:
-        return game.deliver(body.level, body.grade, body.note, body.confirm)
-
-    @app.post("/api/raid/draft")
-    def raid_draft() -> dict:
-        return game.raid_draft()
-
-    @app.post("/api/raid/begin")
-    def raid_begin(body: DraftBody) -> dict:
-        return game.raid_begin(body.controls)
-
-    @app.post("/api/raid/act")
-    def raid_act(body: ActionBody) -> dict:
-        return game.raid_act(body.action)
-
-    @app.post("/api/raid/turn")
-    def raid_turn() -> dict:
-        return game.raid_end_turn()
-
-    @app.post("/api/raid/leave")
-    def raid_leave() -> dict:
-        return game.raid_leave()
-
-    @app.post("/api/review/open")
-    def review_open() -> dict:
-        return game.review.open()
-
-    @app.post("/api/review/decide")
-    def review_decide(body: DecideBody) -> dict:
-        return game.review.decide(body.round, body.line, body.sure)
-
-    @app.post("/api/review/next")
-    def review_next(body: RoundBody) -> dict:
-        return game.review.advance(body.round)
-
-    @app.post("/api/review/leave")
-    def review_leave(body: RoundBody) -> dict:
-        return game.review.leave(body.round)
+    for area_id, game in games.items():
+        app.include_router(game_routes(game), prefix=f"/api/{area_id}")
 
     return app
 
@@ -300,8 +333,8 @@ def bind(port: int) -> socket.socket:
     return sock
 
 
-def serve(game: WebGame, port: int = DEFAULT_PORT) -> str | None:
-    """Corre o servidor até Ctrl+C. Devolve uma mensagem de erro se não puder arrancar."""
+def serve(areas: list[Area], games: dict[str, WebGame], port: int = DEFAULT_PORT) -> str | None:
+    """Corre o servidor até Sair ou Ctrl+C. Devolve uma mensagem de erro se não puder arrancar."""
     try:
         sock = bind(port)
     except OSError as exc:
@@ -309,14 +342,22 @@ def serve(game: WebGame, port: int = DEFAULT_PORT) -> str | None:
             return f"a porta {port} já está ocupada. O jogo já está aberto? Se não, usa outra: --web {port + 1}."
         return f"não foi possível usar a porta {port} ({exc.strerror})."
     port = sock.getsockname()[1]
-    print(f"Cyberjogo em http://localhost:{port}  (Ctrl+C para sair)", flush=True)
-    config = uvicorn.Config(create_app(game, port), log_level="warning", access_log=False,
-                            server_header=False, timeout_graceful_shutdown=2)
+    server: uvicorn.Server
+
+    def stop(*_args) -> None:
+        server.should_exit = True
+
+    server = uvicorn.Server(uvicorn.Config(create_app(areas, games, port, stop=stop), log_level="warning",
+                                           access_log=False, server_header=False, timeout_graceful_shutdown=2))
+    if hasattr(signal, "SIGHUP"):
+        signal.signal(signal.SIGHUP, stop)      # fechar a janela do terminal também fecha o jogo
+    print(f"Jogo em http://localhost:{port}  (Ctrl+C para sair)", flush=True)
     try:
-        uvicorn.Server(config).run(sockets=[sock])
+        server.run(sockets=[sock])
     except KeyboardInterrupt:
         pass
     finally:
-        game.close()
+        for game in games.values():
+            game.close()
         sock.close()
     return None

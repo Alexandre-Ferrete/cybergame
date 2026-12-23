@@ -1,0 +1,549 @@
+# Intros dos níveis: poucas cenas, uma ideia em cada uma (docs/formato.md).
+# Ensinam com exemplos diferentes dos tickets. Os outputs vêm de comandos corridos de facto;
+# só mudam utilizadores, datas e pastas.
+
+# --- m01-n001 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n001"
+
+[[intros.scenes]]
+kind = "parts"
+title = "Um caminho é uma morada"
+text = "Se começa em /, serve a partir de qualquer pasta. Sem a primeira /, conta a partir da pasta onde estás."
+items = [
+  { label = "/", note = "a raiz: o início de tudo" },
+  { label = "srv/", note = "uma pasta" },
+  { label = "menus/", note = "uma pasta dentro dela" },
+  { label = "hoje.txt", note = "o ficheiro" },
+]
+
+[[intros.scenes]]
+kind = "terminal"
+title = "Primeiro, situa-te"
+text = "Antes de mexer num servidor, pergunta onde estás e o que há à volta."
+items = [
+  { label = "cd /srv/menus", note = "muda de pasta; se correr bem, não diz nada" },
+  { label = "pwd", note = "em que pasta estou", output = "/srv/menus" },
+  { label = "ls -lh", note = "o que há aqui, com tamanhos legíveis", output = "total 8.0K\n-rw-r--r-- 1 ops ops 1.3K May  3 08:14 carta.pdf\n-rw-r--r-- 1 ops ops   16 May  3 08:14 hoje.txt" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Disco cheio: duas perguntas"
+text = "Primeiro descobres onde falta espaço. Só depois o que o está a ocupar."
+items = [
+  { label = "df -h", note = "Que disco está cheio?" },
+  { label = "du -sh PASTA/*", note = "O que o enche? Repete dentro da pasta maior." },
+]
+
+[[intros.scenes]]
+kind = "terminal"
+title = "Um log lê-se pelo fim"
+text = "O mais recente está em baixo. Não abras um ficheiro enorme inteiro."
+items = [
+  { label = "tail -n 2 cozinha.log", note = "só as últimas 2 linhas", output = "10:05 arroz pronto\n10:31 saladas prontas" },
+]
+
+# --- m01-n002 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n002"
+
+[[intros.scenes]]
+kind = "parts"
+title = "Dez letras, quatro pedaços"
+text = "É assim que o ls -l mostra as permissões: -rwxr-xr--. Um traço quer dizer que falta essa permissão."
+items = [
+  { label = "-", note = "tipo: um ficheiro (d seria uma pasta)" },
+  { label = "rwx", note = "dono: lê, altera e executa" },
+  { label = "r-x", note = "grupo: lê e executa" },
+  { label = "r--", note = "outros: só leem" },
+]
+
+[[intros.scenes]]
+kind = "parts"
+title = "As letras também são números"
+text = "r vale 4, w vale 2 e x vale 1. Soma cada grupo: -rwxr-xr-- é 754."
+items = [
+  { label = "rwx", note = "4 + 2 + 1 = 7" },
+  { label = "r-x", note = "4 + 1 = 5" },
+  { label = "r--", note = "4" },
+]
+
+[[intros.scenes]]
+kind = "terminal"
+title = "Muda só o que falta"
+text = "Diz a quem (u dono, g grupo, o outros) e o quê (r, w, x). O resto fica igual."
+items = [
+  { label = "ls -l hoje.txt", note = "o grupo não lê", output = "-rw------- 1 ops cozinha 16 May  3 08:14 hoje.txt" },
+  { label = "chmod g+r hoje.txt", note = "g+r: dá leitura ao grupo" },
+  { label = "ls -l hoje.txt", note = "agora lê", output = "-rw-r----- 1 ops cozinha 16 May  3 08:14 hoje.txt" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Permission denied: duas saídas"
+text = "O privilégio mínimo é dar só o acesso preciso, só a quem precisa."
+items = [
+  { label = "chmod 777", note = "Toda a gente lê, altera e executa. O erro sai e entra um pior.", tone = "bad" },
+  { label = "O dono e o grupo certos", note = "Quem precisa tem acesso. Mais ninguém.", tone = "good" },
+]
+
+# --- m01-n003 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n003"
+
+[[intros.scenes]]
+kind = "parts"
+title = "Ler uma linha do ps"
+text = "Um processo é um programa em execução. O ps mostra quem ele é e o que gasta."
+items = [
+  { label = "1874", note = "PID: o número do processo" },
+  { label = "ops", note = "quem o lançou" },
+  { label = "0.4", note = "% de um processador" },
+  { label = "01:12:30", note = "corre há 1 h 12 min 30 s" },
+  { label = "python3 menus.py", note = "o comando" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Pedir ou matar"
+text = "Começa sempre por pedir. À força, só em último recurso."
+items = [
+  { label = "kill PID", note = "SIGTERM: pede. O programa ainda pode gravar e fechar ficheiros.", tone = "good" },
+  { label = "kill -9 PID", note = "SIGKILL: acaba já. O que estava a meio fica a meio.", tone = "bad" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Agora ou no arranque"
+text = "Um serviço é um processo que o sistema arranca e vigia por ti. São duas decisões separadas."
+items = [
+  { label = "systemctl restart NOME", note = "Muda o estado agora." },
+  { label = "systemctl enable NOME", note = "Arranca sozinho quando o servidor liga." },
+]
+
+[[intros.scenes]]
+kind = "flow"
+title = "Falhou? Lê antes de reiniciar"
+text = "Reiniciar sem ler o log é repetir a mesma falha."
+items = [
+  { label = "systemctl status", note = "em que estado está" },
+  { label = "journalctl -u NOME", note = "porque falhou: lê do fim para cima" },
+  { label = "Corrigir", note = "uma coisa de cada vez" },
+  { label = "Um pedido a sério", note = "confirma que responde" },
+]
+
+# --- m01-n004 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n004"
+
+[[intros.scenes]]
+kind = "terminal"
+title = "Cada comando deixa uma nota"
+text = "0 quer dizer que correu bem. Qualquer outro número é erro. $? mostra a nota do último comando."
+items = [
+  { label = "ls /nao-existe", output = "ls: cannot access '/nao-existe': No such file or directory" },
+  { label = "echo $?", note = "não é 0: falhou", output = "2" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Encadear comandos"
+text = "O segundo comando olha para a nota do primeiro."
+items = [
+  { label = "A && B", note = "B só corre se A correu bem." },
+  { label = "A || B", note = "B só corre se A falhou." },
+  { label = "A ; B", note = "B corre sempre." },
+]
+
+[[intros.scenes]]
+kind = "file"
+title = "Um script que sabe parar"
+text = "Por omissão, o bash continua depois de um erro. A segunda linha muda isso."
+items = [
+  { label = "#!/usr/bin/env bash", note = "que programa corre isto" },
+  { label = "set -euo pipefail", note = "para ao primeiro erro", tone = "good" },
+  { label = "PASTA=\"/srv/menus\"" },
+  { label = "ls \"$PASTA\"", note = "aspas à volta da variável" },
+]
+
+[[intros.scenes]]
+kind = "terminal"
+title = "Python para ler outputs"
+text = "Parte a linha pelos espaços, escolhe o pedaço e converte-o em número."
+prompt = ">>>"
+items = [
+  { label = "p = \"sopa   12   80%\".split()", note = "os espaços a mais não contam" },
+  { label = "p[-1]", note = "o último pedaço", output = "'80%'" },
+  { label = "int(p[-1].rstrip(\"%\"))", note = "tira o % e fica um número", output = "80" },
+]
+
+# --- m01-n005 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n005"
+
+[[intros.scenes]]
+kind = "flow"
+title = "Num incidente, sempre a mesma ordem"
+text = "A pressa faz saltar passos. A ordem poupa tempo."
+items = [
+  { label = "Observar", note = "estado, log, disco" },
+  { label = "Perceber", note = "o que explica os sintomas todos?" },
+  { label = "Mudar uma coisa", note = "só uma, para saberes o que resultou" },
+  { label = "Confirmar", note = "com um pedido a sério" },
+]
+
+[[intros.scenes]]
+kind = "parts"
+title = "O que já tens na mochila"
+text = "Tudo o que precisas veio dos níveis 1 a 4. O manual está sempre à mão."
+items = [
+  { label = "Disco", note = "df, du, tail" },
+  { label = "Permissões", note = "ls -l, chmod, chown" },
+  { label = "Serviços", note = "ps, systemctl, journalctl" },
+  { label = "Scripts", note = "códigos de saída, set -e" },
+]
+
+# --- m01-n006 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n006"
+
+[[intros.scenes]]
+kind = "flow"
+title = "Um ficheiro passa por três sítios"
+text = "Assim escolhes o que entra em cada commit, em vez de gravar tudo de uma vez."
+items = [
+  { label = "A pasta", note = "onde editas" },
+  { label = "O staging", note = "git add: o que vai no próximo commit" },
+  { label = "O histórico", note = "git commit: fica gravado, com autor e data" },
+]
+
+[[intros.scenes]]
+kind = "file"
+title = "Ler o que mudou"
+text = "O git show e o git diff marcam as linhas: - é o que saiu, + é o que entrou."
+items = [
+  { label = "  sopa: 2.50", note = "não mudou" },
+  { label = "- arroz: 5.60", note = "saiu", tone = "bad" },
+  { label = "+ arroz: 5.40", note = "entrou", tone = "good" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Um branch é uma linha à parte"
+text = "Trabalhas num sem estragar o outro. git switch muda entre eles, e com -c cria um novo."
+items = [
+  { label = "main", note = "Pronto a publicar em qualquer momento." },
+  { label = "novo-arroz", note = "O teu trabalho a meio. Podes enganar-te à vontade." },
+]
+
+# --- m01-n007 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n007"
+
+[[intros.scenes]]
+kind = "compare"
+title = "Quando é que há conflito?"
+text = "git merge junta outro branch ao teu. Na maior parte das vezes não te pergunta nada."
+items = [
+  { label = "Mudaram sítios diferentes", note = "O Git junta tudo sozinho.", tone = "good" },
+  { label = "Mudaram as mesmas linhas", note = "O Git para e pede-te que escolhas.", tone = "bad" },
+]
+
+[[intros.scenes]]
+kind = "file"
+title = "Um conflito por dentro"
+text = "Deixas o ficheiro como deve ficar e apagas as três linhas de marcas."
+items = [
+  { label = "<<<<<<< HEAD", note = "daqui até ao meio: o branch onde estás" },
+  { label = "arroz: 5.40" },
+  { label = "=======", note = "o meio" },
+  { label = "arroz: 5.90" },
+  { label = ">>>>>>> novo-arroz", note = "do meio até aqui: o que estás a juntar" },
+  { label = "sopa: 2.50", note = "fora das marcas: sem conflito" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Desfazer sem estragar"
+text = "Num branch partilhado, os commits já não são só teus."
+items = [
+  { label = "git revert", note = "Cria um commit que faz o contrário. O histórico fica inteiro.", tone = "good" },
+  { label = "reset --hard e push --force", note = "Apaga commits que os outros já têm.", tone = "bad" },
+]
+
+# --- m01-n008 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n008"
+
+[[intros.scenes]]
+kind = "terminal"
+title = "JSON: chavetas, aspas, vírgulas"
+text = "O validador diz onde desistiu de ler. A falha pode estar logo antes."
+items = [
+  { label = "cat prato.json", output = "{\n  \"prato\": \"sopa\"\n  \"preco\": 2.5\n}" },
+  { label = "python3 -m json.tool prato.json", note = "falta a vírgula depois de \"sopa\"", output = "Expecting ',' delimiter: line 3 column 3 (char 22)" },
+]
+
+[[intros.scenes]]
+kind = "file"
+title = "YAML: o espaço é que manda"
+text = "A indentação diz quem está dentro de quem. São espaços, nunca tabulações."
+items = [
+  { label = "cozinha:" },
+  { label = "  fornos: 3", note = "dentro de cozinha" },
+  { label = "  aberta: true", note = "dentro de cozinha, alinhado com o irmão" },
+  { label = "sala: norte", note = "encostado à esquerda: já está fora" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Número ou texto?"
+text = "O YAML adivinha o tipo. Quando tem de ficar como escreveste, usa aspas."
+items = [
+  { label = "versao: 1.20", note = "É um número, e passa a 1.2.", tone = "bad" },
+  { label = "versao: \"1.20\"", note = "É um texto, e fica 1.20.", tone = "good" },
+]
+
+[[intros.scenes]]
+kind = "flow"
+title = "Um teste apanha isto antes de ti"
+text = "A configuração também se testa, tal como o código."
+items = [
+  { label = "Entrada conhecida", note = "um exemplo teu" },
+  { label = "Corre o código", note = "sem ninguém a ver" },
+  { label = "Compara", note = "deu o esperado?" },
+  { label = "Não deu", note = "sai com erro e pode travar o deploy", tone = "bad" },
+]
+
+# --- m01-n009 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n009"
+
+[[intros.scenes]]
+kind = "terminal"
+title = "Uma variável não viaja sozinha"
+text = "Sem export, fica só no terminal. Com export, vai para os programas que lançares a partir dele."
+items = [
+  { label = "PRATO=peixe; printenv PRATO", note = "nada: o printenv não a recebeu" },
+  { label = "export PRATO" },
+  { label = "printenv PRATO", note = "agora sim", output = "peixe" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "O mesmo código, dois sítios"
+text = "O que muda entre eles vem de fora, em variáveis de ambiente. O código fica igual."
+items = [
+  { label = "Ensaio", note = "MENU_URL aponta para o menu de teste." },
+  { label = "Produção", note = "MENU_URL aponta para o menu verdadeiro." },
+]
+
+[[intros.scenes]]
+kind = "flow"
+title = "Um segredo no Git não se apaga"
+text = "Os commits antigos guardam tudo. Por isso o segredo troca-se: chama-se rotação."
+items = [
+  { label = "Entra num commit", note = "fica no histórico", tone = "bad" },
+  { label = "Apagas o ficheiro", note = "os commits antigos ainda o têm", tone = "bad" },
+  { label = "Trocas o segredo", note = "o antigo deixa de abrir seja o que for", tone = "good" },
+]
+
+# --- m01-n010 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n010"
+
+[[intros.scenes]]
+kind = "flow"
+title = "A pergunta que quase sempre acerta"
+text = "O que mudou desde a última vez que funcionou?"
+items = [
+  { label = "Quando funcionava?", note = "fixa a hora" },
+  { label = "O que mudou?", note = "o histórico do Git responde" },
+  { label = "Há ligação?", note = "a mudança explica o erro do log?" },
+  { label = "Repor o serviço", note = "investiga o resto com calma" },
+]
+
+[[intros.scenes]]
+kind = "parts"
+title = "O que já tens na mochila"
+text = "Tudo o que precisas veio dos níveis 6 a 9, mais os serviços e scripts da Zona 1."
+items = [
+  { label = "Histórico", note = "git log, git show, git revert" },
+  { label = "Conflitos", note = "as três marcas" },
+  { label = "Configuração", note = "JSON, YAML e variáveis" },
+  { label = "Segredos", note = "rotação e .gitignore" },
+]
+
+# --- m01-n011 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n011"
+
+[[intros.scenes]]
+kind = "compare"
+title = "Quem consegue chegar à app?"
+text = "Um serviço escuta num endereço e numa porta. O endereço decide quem o ouve."
+items = [
+  { label = "127.0.0.1:5000", note = "Só programas da própria máquina." },
+  { label = "0.0.0.0:5000", note = "Qualquer endereço IPv4 da máquina, se a firewall deixar." },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Três maneiras de falhar"
+text = "Cada mensagem diz até onde o pedido chegou."
+items = [
+  { label = "Could not resolve host", note = "Parou no nome: o DNS não deu um IP." },
+  { label = "Connection refused", note = "Chegou à máquina, mas ninguém escuta nessa porta." },
+  { label = "Timed out", note = "Ninguém respondeu: firewall, endereço errado ou máquina em baixo." },
+]
+
+[[intros.scenes]]
+kind = "parts"
+title = "O primeiro algarismo do HTTP"
+text = "Se há código, houve resposta. O primeiro algarismo diz de que tipo."
+items = [
+  { label = "2xx", note = "correu bem" },
+  { label = "3xx", note = "está noutro sítio" },
+  { label = "4xx", note = "o pedido está mal" },
+  { label = "5xx", note = "falhou o servidor" },
+]
+
+# --- m01-n012 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n012"
+
+[[intros.scenes]]
+kind = "flow"
+title = "Da receita ao prato"
+text = "Da mesma imagem saem quantos containers quiseres, aqui ou em produção."
+items = [
+  { label = "Dockerfile", note = "a receita, em texto" },
+  { label = "Imagem", note = "o pacote pronto, só de leitura" },
+  { label = "Container", note = "um processo a correr a partir dela" },
+]
+
+[[intros.scenes]]
+kind = "parts"
+title = "Ler um docker run"
+text = "O comando inteiro: docker run -d -p 9000:5000 ementa:1.2"
+items = [
+  { label = "docker run", note = "cria e arranca um container" },
+  { label = "-d", note = "em segundo plano" },
+  { label = "-p 9000:5000", note = "porta de fora : porta de dentro" },
+  { label = "ementa:1.2", note = "imagem : versão" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Onde ficam os dados?"
+text = "Um container é descartável. Os dados que interessam, não."
+items = [
+  { label = "Escritos no container", note = "Desaparecem com docker rm.", tone = "bad" },
+  { label = "Escritos num volume", note = "Ficam, mesmo que apagues o container.", tone = "good" },
+]
+
+# --- m01-n013 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n013"
+
+[[intros.scenes]]
+kind = "flow"
+title = "A máquina que publica por ti"
+text = "Cada push arranca um pipeline numa máquina limpa. Um job que falha trava os que dependem dele."
+items = [
+  { label = "push", note = "chega código novo" },
+  { label = "testes", note = "saem com 0 ou param tudo" },
+  { label = "publicar", note = "só se os testes passaram", tone = "good" },
+]
+
+[[intros.scenes]]
+kind = "file"
+title = "Quem espera por quem"
+text = "Um excerto de GitHub Actions. Sem a linha needs, os dois jobs correriam ao mesmo tempo."
+items = [
+  { label = "jobs:" },
+  { label = "  lint:", note = "um job" },
+  { label = "    runs-on: ubuntu-latest", note = "a máquina onde corre" },
+  { label = "  enviar:", note = "outro job" },
+  { label = "    needs: lint", note = "espera pelo lint, e só corre se passar", tone = "good" },
+  { label = "    runs-on: ubuntu-latest" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Correu mal depois de publicar"
+text = "Primeiro serve os clientes. As perguntas vêm depois."
+items = [
+  { label = "Rollback", note = "Volta à versão anterior e investiga com calma.", tone = "good" },
+  { label = "Corrigir em produção", note = "Procuras o erro com o site em baixo.", tone = "bad" },
+]
+
+# --- m01-n014 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n014"
+
+[[intros.scenes]]
+kind = "terminal"
+title = "Contar em vez de ler"
+text = "Cada | passa a saída de um comando ao seguinte. O sort junta os iguais, para o uniq os contar."
+items = [
+  { label = "head -n 3 pedidos.txt", note = "número e prato", output = "1 sopa\n2 arroz\n3 sopa" },
+  { label = "cut -d' ' -f2 pedidos.txt | sort | uniq -c | sort -rn", note = "os mais pedidos primeiro", output = "      3 sopa\n      2 arroz\n      1 massa" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Dois relógios, a mesma hora"
+text = "Antes de ordenares acontecimentos, passa tudo para o mesmo fuso."
+items = [
+  { label = "09:30:00Z", note = "O Z quer dizer UTC." },
+  { label = "10:30:00+01:00", note = "Uma hora à frente: tira 1 e tens 09:30 UTC." },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Coincidência ou causa?"
+text = "No fim escreve-se um postmortem: linha de tempo, impacto, causa e o que vai mudar. Sem culpados."
+items = [
+  { label = "Aconteceram à mesma hora", note = "É uma pista. Ainda não é uma causa.", tone = "bad" },
+  { label = "Há uma prova que as liga", note = "Uma mensagem, um commit, um pedido que se repete.", tone = "good" },
+]
+
+# --- m01-n015 ------------------------------------------------------------
+
+[[intros]]
+level = "m01-n015"
+
+[[intros.scenes]]
+kind = "flow"
+title = "A casa é tua"
+text = "Sem perguntas nem respostas certas. Podes dividir o trabalho por várias semanas."
+items = [
+  { label = "Põe a funcionar", note = "um serviço pequeno, no teu computador" },
+  { label = "Parte-o de propósito", note = "e vê como se queixa" },
+  { label = "Escreve o guia", note = "para quem o tiver de levantar" },
+]
+
+[[intros.scenes]]
+kind = "compare"
+title = "Um guia para as três da manhã"
+text = "Quem o vai ler tem sono e nunca viu o teu serviço."
+items = [
+  { label = "Se der problemas, reinicia.", note = "Que problemas? Reiniciar o quê? E como sei que ficou bom?", tone = "bad" },
+  { label = "Se o status disser failed, corre isto.", note = "Diz o que ver, o que fazer e como confirmar.", tone = "good" },
+]

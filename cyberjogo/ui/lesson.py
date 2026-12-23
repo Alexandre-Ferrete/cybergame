@@ -17,6 +17,7 @@ from textual.widgets import Footer, Header, Input, OptionList, Static, TextArea
 from textual.widgets.option_list import Option
 from textual.worker import Worker, WorkerState
 
+from ..areas import say
 from .. import events, grading, progress, rewards, runner, weekly, workspace
 from ..model import Exercise, Level
 
@@ -80,7 +81,7 @@ def week_line(state: dict, outcome: dict) -> str:
 def rank_line(outcome: dict) -> str | None:
     if outcome["rank_after"] == outcome["rank_before"]:
         return None
-    return f"Subiste de patente: {outcome['rank_before']} → {outcome['rank_after']}"
+    return f"Subiste de patente: {say(outcome['rank_before'])} → {say(outcome['rank_after'])}"
 
 
 def link_lines(level: Level) -> list[str]:

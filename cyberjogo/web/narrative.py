@@ -6,11 +6,9 @@ A escolha da fala depende só da posição do ticket: sem aleatoriedade.
 import tomllib
 from pathlib import Path
 
-DEFAULT_FILE = Path(__file__).resolve().parent / "narrativa.toml"
-
 
 class Narrative:
-    def __init__(self, path: Path = DEFAULT_FILE) -> None:
+    def __init__(self, path: Path) -> None:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
         self.characters: dict = data["personagens"]
         self.general: dict = data["geral"]

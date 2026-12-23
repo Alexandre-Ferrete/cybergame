@@ -1,0 +1,188 @@
+id = "m01-n006"
+world = 1
+number = 6
+title = "Quem pôs a sopa a 25 euros?"
+kind = "lesson"
+roadmap = "Version Control Systems"
+format = "case"
+ticket = 6
+minutes = 13
+hook = "A sopa está a 25 euros no site e já houve quem pagasse. Ninguém se lembra de mexer no menu. Felizmente, o Git lembra-se de tudo e não tem amigos."
+teaser = "A sopa do dia está a 25 euros. Houve quem achasse normal."
+reference = """
+Um commit é uma fotografia do projeto, com autor, data, mensagem e um hash (a33a78e) que o identifica.
+git status --short: M alterado, ?? ainda não seguido pelo Git.
+git diff: o que mudaste e ainda não preparaste. git add FICHEIRO: preparar (staging). git commit -m "...": gravar.
+git log --oneline: lista de commits, o mais recente em cima. git show HASH: o que esse commit mudou.
+git switch -c NOME: criar um branch e mudar para ele. git switch main: voltar.
+Boa mensagem: diz o que muda e porquê, numa linha.
+"""
+
+[[links]]
+label = "Pro Git (em português do Brasil)"
+url = "https://git-scm.com/book/pt-br/v2"
+
+[[links]]
+label = "git status (manual)"
+url = "https://git-scm.com/docs/git-status"
+
+[[cards]]
+title = "Três sítios"
+text = """
+Um ficheiro alterado passa por três sítios:
+
+1. A pasta: onde editas.
+2. O staging: o que escolheste para o próximo commit, com git add.
+3. O histórico: os commits, com git commit -m "mensagem".
+
+git status --short diz onde está cada um. git diff mostra o que mudaste e ainda não preparaste.
+"""
+
+[[cards]]
+title = "Ler o histórico"
+text = """
+git log --oneline lista os commits, com o mais recente em cima. Cada um tem um hash curto, como a33a78e.
+
+git log --oneline -- menu.yaml mostra só os que mexeram nesse ficheiro.
+
+git show a33a78e mostra autor, data, mensagem e as linhas mudadas: - é o que saiu, + é o que entrou.
+"""
+
+[[cards]]
+title = "Branches"
+text = """
+Um branch é uma linha de trabalho à parte. O principal costuma chamar-se main.
+
+git switch -c corrige-sopa cria um branch e muda para ele. Os commits novos ficam lá até os juntares ao main.
+
+Assim o main fica sempre num estado que se pode publicar. Em tutoriais mais antigos vês git checkout -b, que faz o mesmo.
+"""
+
+[guess]
+prompt = "Como descobres quem foi?"
+options = ["Pergunto no chat da empresa", "Procuro no histórico"]
+consequences = ["Recebes onze vezes a resposta não fui eu.", "O histórico responde em segundos e sem ofender ninguém."]
+teach = "Um commit é uma fotografia do projeto com autor, data e mensagem. git log --oneline lista-os, com o mais recente em cima."
+[guess.diagram]
+kind = "boxes"
+labels = ["pasta", "staging", "histórico"]
+notes = ["editas", "git add", "git commit"]
+
+[[exercises]]
+type = "shell"
+prompt = "Estes são os commits que mexeram no menu. Um deles tem uma mensagem que não diz nada. Qual é o hash?"
+expect = "answer"
+host = "ops@merenda:~/loja$"
+answers = ["a33a78e"]
+explanation = "Atualiza coisas, às 17h55. Uma mensagem assim obriga quem vem depois a abrir o commit para perceber."
+teach = "git show HASH mostra o que esse commit mudou: linhas com - saíram, linhas com + entraram."
+[[exercises.commands]]
+input = "git log --oneline -- menu.yaml"
+output = """
+a33a78e Atualiza coisas
+1921021 Cria o menu da semana
+"""
+
+[[exercises]]
+type = "shell"
+prompt = "Vê o que mudou nesse commit, o a33a78e."
+expect = "command"
+host = "ops@merenda:~/loja$"
+answers = ["git show a33a78e"]
+patterns = ['^git (show|show --stat -p|log -1 -p|log -p -1) a33a78e$']
+result = """
+Author: Baltasar <baltasar@merenda.example>
+Date:   Wed Dec 16 17:55:00 2026 +0000
+
+-sopa: 2.50
++sopa: 25.0
+"""
+explanation = "Um ponto fora do sítio, no último commit do dia."
+teach = "Agora corrige. git status --short mostra o que está alterado na tua pasta: M é alterado, ?? é um ficheiro que o Git ainda não segue."
+[[exercises.commands]]
+input = "git log --oneline -- menu.yaml"
+output = """
+a33a78e Atualiza coisas
+1921021 Cria o menu da semana
+"""
+
+[[exercises]]
+type = "shell"
+prompt = "Antes de corrigir, crias um branch à parte chamado corrige-sopa. Um branch é uma linha de trabalho separada do main; git switch -c NOME cria-o e muda para lá."
+expect = "command"
+host = "ops@merenda:~/loja$"
+answers = ["git switch -c corrige-sopa", "git checkout -b corrige-sopa"]
+patterns = ['^git (switch (-c|--create)|checkout -b) corrige-sopa( main)?$']
+result = "Switched to a new branch 'corrige-sopa'"
+explanation = "O main fica como estava, e podes experimentar à vontade."
+[[exercises.commands]]
+input = "git branch"
+output = "* main"
+
+[[exercises]]
+type = "choice"
+prompt = "Já corrigiste o preço. Só a correção do menu deve entrar no commit. O que corres?"
+evidence = """
+$ git status --short
+ M menu.yaml
+?? notas.txt
+"""
+options = [
+  "git add .",
+  "git add menu.yaml",
+  "git add notas.txt",
+  "git commit -m \"sopa\", sem mais nada",
+]
+answer = 1
+explanation = "git add . levava também as tuas notas. E sem git add, o commit não tinha nada para gravar."
+teach = "git add escolhe o que vai na próxima fotografia. Um commit, uma mudança."
+
+[[exercises]]
+type = "choice"
+prompt = "Que mensagem deixas a quem ler isto daqui a seis meses?"
+evidence = """
+-sopa: 25.0
++sopa: 2.50
+"""
+options = [
+  "Correções várias pedidas pela Isaura e pelo apoio ao cliente",
+  "Altera menu.yaml",
+  "Corrige o erro do Baltasar de quarta-feira",
+  "Corrige o preço da sopa: 2.50 em vez de 25.0",
+]
+answer = 3
+explanation = "Diz o que mudou e porquê, sem obrigar a abrir o commit. O autor e o ficheiro, o Git já os regista."
+
+[[exercises]]
+type = "order"
+prompt = "O ciclo que vais repetir todos os dias: põe-no por ordem."
+items = [
+  "Editar o ficheiro",
+  "git diff, para rever o que mudou",
+  "git add, para escolher o que entra",
+  "git commit -m, para gravar",
+]
+explanation = "Rever antes do git add apanhava a sopa a 25 euros."
+teach = "Depois do git add, o git diff já não mostra nada: usa git diff --staged."
+
+[[exercises]]
+type = "mission"
+prompt = """
+Faz o teu primeiro repositório de ensaio. No terminal do WSL2, linha a linha:
+
+mkdir -p ~/devops-lab/menu && cd ~/devops-lab/menu
+git init
+echo "sopa: 2.50" > menu.yaml
+git add menu.yaml
+git -c user.name=Ensaio -c user.email=ensaio@example.com commit -m "Cria o menu"
+git log --oneline
+
+Cola aqui o resultado do último comando. Os -c valem só para este commit: a tua configuração do Git não muda.
+"""
+target = "O teu próprio computador, num repositório novo dentro de ~/devops-lab"
+patterns = ['^[0-9a-f]{7,40}\s+(\(.*\)\s+)?Cria o menu\s*$']
+hints = [
+  "Se o git não existir, instala-o com sudo apt install git.",
+  "O resultado é uma linha: um hash de 7 caracteres e a mensagem Cria o menu.",
+]
+explanation = "O teu hash é diferente do de toda a gente: depende do conteúdo, do autor, da data e da mensagem."

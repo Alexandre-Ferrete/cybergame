@@ -19,6 +19,7 @@ from textual.widgets import Footer, Header, OptionList, Static
 from textual.widgets.option_list import Option
 
 from .. import events, progress, results, rewards, weekly, workspace
+from ..areas import say, world_name as area_world
 from ..model import WORLD_NAMES, Level, zone_number
 from . import theme
 from .lesson import LessonScreen, stars_text
@@ -77,7 +78,7 @@ def summary_text(levels: list[Level], state: dict, warning: str | None,
     if following is None:
         missing = "patente máxima"
     else:
-        missing = f"faltam {following[1] - xp} XP para {following[0]}"
+        missing = f"faltam {following[1] - xp} XP para {say(following[0])}"
     done = sum(progress.is_passed(state, level.id) for level in levels)
     week = weekly.status(state["weekly"])
 
@@ -88,7 +89,7 @@ def summary_text(levels: list[Level], state: dict, warning: str | None,
     if week["paused"]:
         week_line += "  ·  Pausa"
     lines = [
-        f"{rewards.rank(xp)}  ·  XP: {xp} ({missing})  ·  Níveis: {done}/{len(levels)}",
+        f"{say(rewards.rank(xp))}  ·  XP: {xp} ({missing})  ·  Níveis: {done}/{len(levels)}",
         week_line,
     ]
     title_level = find_level(levels, state.get("active_title"))
@@ -360,10 +361,10 @@ class MapScreen(Screen):
     def compose(self) -> ComposeResult:
         yield Header()
         summary = Static(id="summary")
-        summary.border_title = "Consola do analista"
+        summary.border_title = say("Consola do analista")
         yield summary
         levels = LevelList(id="levels")
-        levels.border_title = "Rede do cliente"
+        levels.border_title = say("Rede do cliente")
         levels.border_subtitle = MAP_LEGEND
         yield levels
         ticket = Static(id="ticket", markup=False)
@@ -416,7 +417,7 @@ class MapScreen(Screen):
                 options.append(HeaderOption(Text(label, style=style), id=option_id, disabled=True))
 
         for level in app.levels:
-            world_name = WORLD_NAMES.get(level.world, "")
+            world_name = area_world(level.world, WORLD_NAMES.get(level.world, ""))
             world_label = f"Mundo {level.world} · {world_name}" if world_name else f"Mundo {level.world}"
             add_header(f"world-{level.world}", f"▌ {world_label}", theme.style("current", bold=True))
             zone = zone_number(level.number)

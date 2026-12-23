@@ -1,0 +1,87 @@
+"""As áreas do jogo: cada pasta de `conteudo/` com um `area.toml` (docs/areas.md).
+
+O motor é um só e os textos dele estão escritos para a Cibersegurança. Uma área diz em `[textos]`
+só os que mudam: `area.say(texto)` devolve a versão dela, ou o próprio texto se não houver outra.
+"""
+
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+AREA_FILE = "area.toml"
+STORY_FILE = "narrativa.toml"
+KEYS = {"nome", "ordem", "estado", "em_breve", "autor_revisao", "raid_por_evidencias", "mundos", "textos"}
+
+
+class AreaError(Exception):
+    """Um area.toml inválido."""
+
+
+@dataclass(frozen=True)
+class Area:
+    id: str
+    name: str
+    folder: Path
+    order: int = 0
+    soon: bool = False                    # ainda sem conteúdo: só guarda o lugar na ficha
+    state: str = ""                       # nome da pasta do progresso, na pasta do utilizador
+    reviewer: str = ""                    # quem escreve os relatórios da revisão de turno
+    evidence_rules: bool = False          # `--validar` aplica também as regras EQ9 a EQ13 do raid
+    worlds: dict = field(default_factory=dict)
+    texts: dict = field(default_factory=dict)
+
+    def say(self, text: str) -> str:
+        return self.texts.get(text, text)
+
+    @property
+    def story(self) -> Path:
+        return self.folder / STORY_FILE
+
+    @property
+    def state_path(self) -> Path:
+        return Path.home() / self.state / "progresso.json"
+
+
+def load_area(folder: Path) -> Area:
+    path = folder / AREA_FILE
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        unknown = sorted(set(data) - KEYS)
+        if unknown:
+            raise AreaError(f"{path}: campos desconhecidos: {', '.join(unknown)}")
+        soon = data.get("em_breve", False)
+        area = Area(folder.name, data["nome"], folder, data["ordem"], soon, "" if soon else data["estado"],
+                    data.get("autor_revisao", ""), data.get("raid_por_evidencias", False),
+                    {int(number): name for number, name in data.get("mundos", {}).items()}, data.get("textos", {}))
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError, KeyError, ValueError) as exc:
+        raise AreaError(f"{path}: não foi possível ler ({type(exc).__name__}: {exc})") from None
+    return area
+
+
+def load_areas(root: Path) -> list[Area]:
+    """Todas as áreas, pela ordem em que aparecem na ficha."""
+    found = sorted((load_area(path.parent) for path in root.glob(f"*/{AREA_FILE}")),
+                   key=lambda area: (area.order, area.id))
+    if not found:
+        raise AreaError(f"{root}: não há áreas (pastas com {AREA_FILE})")
+    states = [area.state for area in found if not area.soon]
+    if len(set(states)) != len(states):
+        raise AreaError(f"{root}: duas áreas com a mesma pasta de progresso")
+    return found
+
+
+# A versão de terminal joga uma área por execução: escolhe-a uma vez, ao arrancar.
+_terminal: Area | None = None
+
+
+def use(area: Area | None) -> None:
+    global _terminal
+    _terminal = area
+
+
+def say(text: str) -> str:
+    return _terminal.say(text) if _terminal else text
+
+
+def world_name(number: int, default: str = "") -> str:
+    return _terminal.worlds.get(number, default) if _terminal else default

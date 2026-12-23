@@ -14,6 +14,8 @@ UI_DIR = PACKAGE / "ui"
 
 # Secção 0, V7.1 e V8.1: módulos do jogo que cada módulo de lógica pode importar.
 ALLOWED = {
+    "areas": set(),
+    "raid_balance": {"raid"},
     "model": set(),
     "art": {"model"},
     "events": set(),

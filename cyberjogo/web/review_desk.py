@@ -106,7 +106,7 @@ class ReviewDesk:
         position = len(self.decisions) - feedback
         report = self.queue[position]
         view["report"] = {"title": report.title, "evidence": report.evidence, "lines": list(report.lines),
-                          "from": narrative.say("tomas", "")}
+                          "from": narrative.say(self.game.area.reviewer, "")}
         if feedback:
             decision = self.decisions[-1]
             view["feedback"] = {

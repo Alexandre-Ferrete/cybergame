@@ -1,6 +1,6 @@
 # Intros dos níveis
 
-Ficheiros em `conteudo/intros/*.toml`; `--validar` confirma o formato.
+Ficheiros em `conteudo/<área>/intros/*.toml`; `--validar` confirma o formato.
 
 Só aparecem no browser. Cada `[[intros]]` tem `level` e 2 a 4 `[[intros.scenes]]`, com `kind`, `title` (8 palavras), `text` (30 palavras) e `items`.
 

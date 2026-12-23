@@ -1,0 +1,203 @@
+id = "m01-n009"
+world = 1
+number = 9
+title = "A password chamada abacate"
+kind = "lesson"
+roadmap = "Secret Management"
+format = "case"
+ticket = 9
+minutes = 14
+hook = "A app nova só funciona no computador do Baltasar. Enquanto procuras o motivo, encontras a password da base de dados no repositório, à vista de toda a empresa. É abacate."
+teaser = "A password da base de dados está no Git. É um fruto."
+reference = """
+NOME=valor cria uma variável só neste terminal. export NOME=valor passa-a também aos programas que lançares.
+printenv NOME: o valor que os programas recebem.
+A mesma app corre em ensaio e em produção com o mesmo código: só mudam as variáveis.
+Segredos (passwords, tokens) nunca vão para o Git. O .gitignore diz ao Git que ficheiros não seguir.
+git rm --cached .env: deixar de seguir um ficheiro sem o apagar do disco. Os commits antigos continuam a tê-lo.
+Segredo exposto: muda-se primeiro (rotação). Só depois se arruma o repositório.
+Em Python: os.environ é como um dicionário; d.get("K", "omissão") devolve "omissão" se faltar K.
+"""
+
+[[links]]
+label = "The Twelve-Factor App: Config"
+url = "https://12factor.net/config"
+
+[[links]]
+label = "gitignore (manual)"
+url = "https://git-scm.com/docs/gitignore"
+
+[[cards]]
+title = "Variáveis de ambiente"
+text = """
+DB_HOST=db1 cria uma variável só neste terminal. export DB_HOST=db1 faz com que os programas lançados a partir dele também a recebam.
+
+printenv DB_HOST mostra o que um programa receberia. Se não aparecer nada, a variável não foi exportada.
+
+Em Python lê-se com os.environ["DB_HOST"] (erro KeyError se faltar) ou os.environ.get("DB_HOST", "localhost").
+"""
+
+[[cards]]
+title = "Configuração fora do código"
+text = """
+O mesmo código corre em ensaio e em produção. O que muda (endereços, portas, passwords) vem de fora, em variáveis de ambiente.
+
+Assim publica-se exatamente o que se testou, e a password não fica escrita no programa.
+
+Todas as variáveis chegam como texto. Um número precisa de int(...).
+"""
+
+[[cards]]
+title = "Segredos"
+text = """
+Um ficheiro .env com passwords fica fora do Git: escreve-se .env no .gitignore, antes do primeiro commit.
+
+Se já lá está, o .gitignore não chega. git rm --cached .env deixa de o seguir, sem o apagar do disco. Mas os commits antigos continuam a tê-lo.
+
+Por isso, um segredo exposto muda-se primeiro. A isso chama-se rotação.
+"""
+
+[guess]
+prompt = "O que é mais urgente?"
+options = ["Pôr a app a funcionar", "Tratar da password"]
+consequences = ["Pode esperar uma hora. A password exposta, não.", "Sim: já pode estar copiada."]
+teach = "O que muda entre computadores (endereços, passwords) não se escreve no código: chega por variáveis de ambiente, que o terminal passa aos programas."
+
+[[exercises]]
+type = "choice"
+prompt = "No teu terminal a variável existe, mas a app diz que não. Porquê?"
+evidence = """
+$ DB_HOST=db1
+$ echo "$DB_HOST"
+db1
+$ python3 app.py
+KeyError: 'DB_HOST'
+"""
+options = [
+  "O nome da variável devia estar em minúsculas para o Python",
+  "db1 devia estar entre aspas quando a variável é criada",
+  "O echo leu outra variável com o mesmo nome",
+  "A variável ficou só no terminal: não passou à app",
+]
+answer = 3
+explanation = "NOME=valor cria a variável só no próprio terminal. Os programas que lanças não a recebem."
+teach = "export NOME=valor passa-a também aos programas lançados a partir desse terminal."
+
+[[exercises]]
+type = "shell"
+prompt = "Define DB_HOST com o valor db1, de forma a que a app a receba."
+expect = "command"
+host = "ops@merenda:~/app$"
+answers = ["export DB_HOST=db1"]
+patterns = ['''^(export DB_HOST=(["']?)db1\2|DB_HOST=(["']?)db1\3 ?(;|&&) ?export DB_HOST)$''']
+explanation = "A app já arranca neste terminal. Num serviço, estas variáveis ficam na configuração do próprio serviço."
+teach = "Todas chegam ao programa como texto, mesmo as que parecem números."
+[[exercises.commands]]
+input = "printenv DB_HOST"
+
+[[exercises]]
+type = "choice"
+prompt = "A password de produção foi parar ao repositório há dois dias. Qual é a primeira coisa a fazer?"
+evidence = """
+$ git log --oneline -- .env
+ec4f96a Config da base de dados
+$ git show ec4f96a:.env
+DB_PASSWORD=abacate
+"""
+options = [
+  "Apagar o .env e fazer um commit novo",
+  "Pôr .env no .gitignore",
+  "Mudar a password na base de dados",
+  "Pedir a todos que não olhem para esse commit",
+]
+answer = 2
+explanation = "Quem tem uma cópia do repositório já tem a password. Só mudá-la a torna inútil."
+teach = "Chama-se rotação. Limpar o repositório vem depois."
+
+[[exercises]]
+type = "truefalse"
+prompt = "O Baltasar apagou o .env num commit novo. Quem tiver o repositório continua a conseguir ler a password antiga."
+answer = true
+explanation = "Os commits antigos continuam a ter o ficheiro: git show ec4f96a:.env mostra-o a quem tenha o repositório."
+teach = "Para o Git deixar de seguir um ficheiro sem o apagar do disco: git rm --cached FICHEIRO."
+
+[[exercises]]
+type = "shell"
+prompt = "Password mudada. O .env novo tem de ficar no disco, porque a app precisa dele, mas o Git tem de deixar de o seguir. O que corres?"
+expect = "command"
+host = "ops@merenda:~/app$"
+answers = ["git rm --cached .env"]
+patterns = ['^git rm (-q )?--cached (-- )?(\./)?\.env$']
+result = "rm '.env'"
+explanation = "Apesar do rm na mensagem, o ficheiro fica no disco: --cached mexe só no que o Git segue."
+teach = "Depois, .env no .gitignore, para não voltar a entrar com um git add . distraído."
+[[exercises.commands]]
+input = "git ls-files"
+output = """
+.env
+app.py
+"""
+
+[[exercises]]
+type = "code"
+prompt = """
+Dá à app valores por omissão sensatos. Implementa load_config(env), que recebe um dicionário com variáveis de ambiente (tudo texto) e devolve um dicionário com:
+
+- "host": o valor de DB_HOST, ou "localhost" se faltar;
+- "port": o valor de DB_PORT como inteiro, ou 5432 se faltar.
+
+Exemplo: load_config({"DB_HOST": "db1", "DB_PORT": "6000"}) devolve {"host": "db1", "port": 6000}.
+"""
+function = "load_config"
+starter = """
+def load_config(env):
+    # env é um dicionário de textos, por exemplo {"DB_HOST": "db1"}
+    # devolve {"host": ..., "port": ...}
+    pass
+"""
+hints = [
+  'env.get("DB_HOST", "localhost") devolve o segundo valor se a chave não existir.',
+  'Os valores são texto: int(env.get("DB_PORT", "5432")) trata dos dois casos.',
+]
+explanation = "Com valores por omissão, a app arranca no teu computador sem configurar nada."
+teach = "Uma password não deve ter valor por omissão: se faltar, a app deve recusar arrancar."
+[[exercises.checks]]
+name = "Tudo definido"
+args = [{ DB_HOST = "db1", DB_PORT = "6000" }]
+expected = { host = "db1", port = 6000 }
+[[exercises.checks]]
+name = "Nada definido"
+args = [{}]
+expected = { host = "localhost", port = 5432 }
+[[exercises.checks]]
+name = "Só o host"
+args = [{ DB_HOST = "db.interno" }]
+expected = { host = "db.interno", port = 5432 }
+[[exercises.checks]]
+name = "Só a porta"
+args = [{ DB_PORT = "5433" }]
+expected = { host = "localhost", port = 5433 }
+[[exercises.checks]]
+name = "Outras variáveis não contam"
+args = [{ HOME = "/home/ops", DB_HOST = "db2" }]
+expected = { host = "db2", port = 5432 }
+
+[[exercises]]
+type = "mission"
+prompt = """
+Confirma a diferença no teu terminal do WSL2, linha a linha:
+
+PRATO=sopa
+bash -c 'echo "sem export: [$PRATO]"'
+export PRATO
+bash -c 'echo "com export: [$PRATO]"'
+
+O bash -c lança outro programa, tal como quando arrancas uma app. Cola aqui as duas linhas de resultado.
+"""
+target = "O teu próprio computador; a variável desaparece quando fechares o terminal"
+patterns = ['^\s*sem export: \[\]\s*$', '^\s*com export: \[sopa\]\s*$']
+hints = [
+  "As plicas à volta do comando contam: com aspas, é o teu terminal a preencher o valor, e não o programa lançado.",
+  "Se a primeira linha já mostrar sopa, a variável já estava exportada: abre um terminal novo.",
+]
+explanation = "Na primeira, o programa lançado não conhece PRATO. Depois do export, já a recebe."

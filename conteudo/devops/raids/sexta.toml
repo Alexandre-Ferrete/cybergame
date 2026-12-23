@@ -1,0 +1,599 @@
+id = "sexta"
+title = "Sexta-feira, 17h"
+briefing = "São 17h00 e faltam duas horas para os jantares. Alguma coisa está mal no site e a Isaura está num comboio sem rede. Tens seis turnos e dois pontos de ação por turno. Lê as evidências antes de mexer."
+turns = 6
+action_points = 2
+contained_max_damage = 0
+
+# Quatro causas, duas famílias. O jogador vê o mesmo nome, os mesmos sintomas e os
+# mesmos alertas dentro de cada família; só as evidências as distinguem. As famílias
+# alternam no ficheiro. Os passos com alerta não têm device: o motor marcava-o como suspeito e
+# denunciava a causa sem o jogador investigar nada.
+# - site lento: causa_app (a versão das 16:40 enche a memória) e causa_bd (o relatório
+#   deixa uma transação aberta e prende os pedidos);
+# - erros que vão e vêm: causa_disco (log em DEBUG enche /var) e causa_quiosques (quiosques
+#   sem espera entre tentativas desde as 16:35).
+# O raid começa às 17:00: nenhuma evidência tem horas posteriores a 16:59.
+# Cada causa pede vista de olhos (1), investigação a fundo (2) e correção (2).
+# As regras de equilíbrio e o resultado da pesquisa estão em docs/design-raid.md.
+
+[[devices]]
+id = "proxy"
+name = "Proxy"
+
+[[devices]]
+id = "app"
+name = "App"
+
+[[devices]]
+id = "bd"
+name = "Base dados"
+
+[[devices]]
+id = "disco"
+name = "Disco"
+
+[[devices]]
+id = "quiosques"
+name = "Quiosques"
+
+[[controls]]
+id = "rollback"
+name = "Rollback num comando"
+text = "Volta à versão anterior da app ou de uma configuração."
+
+[[controls]]
+id = "instancia"
+name = "Segunda instância da app"
+text = "Outro servidor com a app, com memória e disco próprios."
+
+[[controls]]
+id = "replica"
+name = "Réplica da base de dados"
+text = "Cópia só de leitura, para consultas pesadas."
+
+[[controls]]
+id = "fila"
+name = "Fila de pedidos"
+text = "Guarda os pedidos até a base de dados os aceitar."
+
+[[controls]]
+id = "logs"
+name = "Logs centralizados"
+text = "Cada linha de log fica também guardada noutro servidor."
+
+[[controls]]
+id = "limites"
+name = "Limites no proxy"
+text = "O proxy recusa quem faz pedidos a mais por segundo."
+
+# ---------------------------------------------------------------- vista de olhos (1 PA)
+
+[[actions]]
+id = "ver_servidor"
+kind = "investigate"
+label = "Ver memória e disco"
+device = "app"
+cost = 1
+intel = "RSS é a memória ocupada pela app, em KiB: 148312 são cerca de 145 MB, o habitual. O servidor tem 4 GB. Em df, /var é onde ficam os logs: tudo o que esteja longe dos 100% dá folga."
+
+  [[actions.variants]]
+  when = ["profile:causa_app", "!done:fuga_rollback", "!done:fuga_instancia", "!done:fuga_reinicio"]
+  evidence = '''
+$ ps -C python3 -o rss,args
+  RSS COMMAND
+3187204 python3 /srv/merenda/app.py
+$ df --output=pcent,target /var
+Use% Mounted on
+ 41% /var'''
+  intel = "RSS é a memória ocupada, em KiB: 3187204 são cerca de 3 GB. O servidor tem 4 GB e a app costuma andar pelos 145 MB. O que mudou na app? O disco /var tem folga."
+  marks = { app = "suspect", disco = "clean" }
+
+  [[actions.variants]]
+  when = ["profile:causa_disco", "!done:disco_logs", "!done:disco_instancia", "!done:disco_apaga"]
+  evidence = '''
+$ ps -C python3 -o rss,args
+  RSS COMMAND
+148312 python3 /srv/merenda/app.py
+$ df --output=pcent,target /var
+Use% Mounted on
+100% /var'''
+  intel = "RSS é a memória ocupada, em KiB: 148312 são cerca de 145 MB, o habitual. Mas /var, onde ficam os logs, está a 100%: quem lá quiser escrever recebe um erro."
+  marks = { app = "clean", disco = "suspect" }
+
+  [[actions.variants]]
+  evidence = '''
+$ ps -C python3 -o rss,args
+  RSS COMMAND
+148312 python3 /srv/merenda/app.py
+$ df --output=pcent,target /var
+Use% Mounted on
+ 41% /var'''
+  marks = { app = "clean", disco = "clean" }
+
+[[actions]]
+id = "ver_bd"
+kind = "investigate"
+label = "Ver sessões da base de dados"
+device = "bd"
+cost = 1
+intel = "Cada linha junta as sessões iguais. idle é uma sessão parada, sem nada a meio. active está a trabalhar. Lock na terceira coluna quer dizer à espera de que outra sessão liberte alguma coisa."
+
+  [[actions.variants]]
+  when = ["profile:causa_bd", "!done:bloq_replica", "!done:bloq_fila", "!done:bloq_termina"]
+  evidence = '''
+  usename  |        state        | espera | count
+-----------+---------------------+--------+------
+ app       | active              | Lock   |    14
+ relatorio | idle in transaction | Client |     1'''
+  intel = "Lock: 14 sessões da app estão à espera de que outra liberte alguma coisa. idle in transaction: uma sessão abriu uma transação e está parada sem a fechar. Falta saber quem prende quem."
+  marks = { bd = "suspect" }
+
+  [[actions.variants]]
+  evidence = '''
+  usename  | state  | espera | count
+-----------+--------+--------+------
+ app       | active |        |     2
+ app       | idle   | Client |    12
+ relatorio | idle   | Client |     1'''
+  marks = { bd = "clean" }
+
+[[actions]]
+id = "ver_proxy"
+kind = "investigate"
+label = "Contar pedidos por origem"
+device = "proxy"
+cost = 1
+intel = "minuto.log tem os pedidos do último minuto e o primeiro campo é o endereço de origem. A rede 10.0.8.x é a dos quiosques de encomendas. Umas dezenas por minuto e por endereço é o habitual."
+
+  [[actions.variants]]
+  when = ["profile:causa_quiosques", "!done:rep_limites", "!done:rep_rollback", "!done:rep_desliga"]
+  evidence = '''
+$ cut -d' ' -f1 minuto.log | sort | uniq -c | sort -rn
+   4812 10.0.8.21
+   4790 10.0.8.22
+     31 203.0.113.40
+     18 198.51.100.7'''
+  intel = "minuto.log tem os pedidos do último minuto. A rede 10.0.8.x é a dos quiosques: dois deles fazem cerca de 80 pedidos por segundo cada um. O habitual são umas dezenas por minuto."
+  marks = { proxy = "suspect", quiosques = "suspect" }
+
+  [[actions.variants]]
+  evidence = '''
+$ cut -d' ' -f1 minuto.log | sort | uniq -c | sort -rn
+     34 10.0.8.21
+     31 203.0.113.40
+     29 10.0.8.22
+     18 198.51.100.7'''
+  marks = { proxy = "clean", quiosques = "clean" }
+
+# ---------------------------------------------------------------- a fundo (2 PA)
+
+[[actions]]
+id = "ver_versoes"
+kind = "investigate"
+label = "Ver o que mudou na app"
+device = "app"
+cost = 2
+requires = ["done:ver_servidor"]
+intel = "git log na pasta da app mostra a versão que está instalada. A última é de quarta-feira e correu dois dias sem queixas. Se o problema começou hoje, a causa deve estar noutro lado."
+
+  [[actions.variants]]
+  when = ["profile:causa_app", "!done:fuga_rollback"]
+  evidence = '''
+$ git log -2 --format='%h %ad %s' --date=format:%a-%R
+e41c7d0 Fri-16:40 Versao 2.6.0: menus em cache
+9b20f6a Wed-10:12 Versao 2.5.1
+$ git show e41c7d0 | grep '^+  '
++    CACHE.append(pagina)'''
+  intel = "A 2.6.0 entrou hoje às 16:40. Cada pedido junta uma página a CACHE e nenhuma linha a limpa: a memória só pode crescer. Chama-se fuga de memória, e reiniciar só a adia."
+  marks = { app = "suspect" }
+
+  [[actions.variants]]
+  evidence = '''
+$ git log -2 --format='%h %ad %s' --date=format:%a-%R
+9b20f6a Wed-10:12 Versao 2.5.1
+c07d1e8 Mon-15:30 Versao 2.5.0'''
+  marks = { app = "clean" }
+
+[[actions]]
+id = "ver_bloqueios"
+kind = "investigate"
+label = "Ver quem bloqueia a BD"
+device = "bd"
+cost = 2
+requires = ["done:ver_bd"]
+intel = "A consulta pergunta que sessões estão a prender outras. Nenhuma linha: ninguém está à espera de ninguém."
+
+  [[actions.variants]]
+  when = ["profile:causa_bd", "!done:bloq_replica", "!done:bloq_fila", "!done:bloq_termina"]
+  evidence = '''
+ pid  |  usename  | bloqueia | transacao_desde
+------+-----------+----------+-----------------
+ 2207 | relatorio |       14 | 16:38:52
+(1 row)'''
+  intel = "A sessão do relatório mexeu na tabela dos pedidos e ainda não fechou a transação. Até haver COMMIT ou ROLLBACK, ou a sessão acabar, tudo o que ela prendeu continua preso."
+  marks = { bd = "suspect" }
+
+  [[actions.variants]]
+  evidence = '''
+ pid | usename | bloqueia | transacao_desde
+-----+---------+----------+-----------------
+(0 rows)'''
+  marks = { bd = "clean" }
+
+[[actions]]
+id = "ver_logs"
+kind = "investigate"
+label = "Ver o log da app"
+device = "disco"
+cost = 2
+requires = ["done:ver_servidor"]
+intel = "O tamanho do log é o habitual e a última linha é um pedido servido sem problemas: 200 é o código de sucesso."
+
+  [[actions.variants]]
+  when = ["profile:causa_disco", "!done:disco_logs", "!done:disco_instancia", "!done:disco_apaga"]
+  evidence = '''
+$ du -sh /var/log/merenda/app.log
+38G     /var/log/merenda/app.log
+$ tail -n 2 /var/log/merenda/app.log
+16:31:07 DEBUG corpo do pedido 88213: prato=2 sopa=1
+16:31:07 DEBUG corpo do pedido 88214: prato=1 sopa=1'''
+  intel = "38 GB de log. DEBUG é o nível de quem está a programar: escreve tudo, até o corpo de cada pedido. As linhas param às 16:31, quando deixou de haver espaço para mais."
+  marks = { disco = "suspect" }
+
+  [[actions.variants]]
+  when = ["profile:causa_disco"]
+  evidence = '''
+$ du -sh /var/log/merenda/app.log
+8.0K    /var/log/merenda/app.log
+$ grep -c DEBUG /var/log/merenda/app.log
+0'''
+  intel = "O ficheiro recomeçou do zero, já sem linhas DEBUG. Vai crescer ao ritmo habitual: umas centenas de MB, e não 38 GB."
+  marks = { disco = "clean" }
+
+  [[actions.variants]]
+  when = ["profile:causa_bd"]
+  evidence = '''
+$ du -sh /var/log/merenda/app.log
+212M    /var/log/merenda/app.log
+$ tail -n 2 /var/log/merenda/app.log
+16:58:02 ERROR /pagar: base de dados: timeout de 5 s
+16:58:09 ERROR /pagar: base de dados: timeout de 5 s'''
+  intel = "O tamanho do log é o habitual. A app falou com a base de dados e ficou 5 segundos sem resposta. O log diz onde dói. O porquê está do lado da base de dados."
+  marks = { disco = "clean" }
+
+  [[actions.variants]]
+  evidence = '''
+$ du -sh /var/log/merenda/app.log
+212M    /var/log/merenda/app.log
+$ tail -n 2 /var/log/merenda/app.log
+16:58:02 INFO GET /menu 200
+16:58:09 INFO GET /menu 200'''
+  marks = { disco = "clean" }
+
+[[actions]]
+id = "ver_config"
+kind = "investigate"
+label = "Ver a config dos quiosques"
+device = "quiosques"
+cost = 2
+requires = ["done:ver_proxy"]
+intel = "retry_wait é o número de segundos que o quiosque espera antes de repetir um pedido falhado. Está em 30 desde terça-feira, sem queixas."
+
+  [[actions.variants]]
+  when = ["profile:causa_quiosques", "!done:rep_rollback"]
+  evidence = '''
+$ git log -1 --format='%h %ad %s' --date=format:%a-%R
+5c90ab2 Fri-16:35 Quiosques mais rapidos
+$ git show 5c90ab2 | grep '^[+-]retry'
+-retry_wait: 30
++retry_wait: 0'''
+  intel = "retry_wait é quanto o quiosque espera antes de repetir um pedido falhado. Passou de 30 segundos a zero às 16:35: cada falha gera outra tentativa imediata, que carrega mais o site e gera mais falhas."
+  marks = { quiosques = "suspect" }
+
+  [[actions.variants]]
+  evidence = '''
+$ git log -1 --format='%h %ad %s' --date=format:%a-%R
+1f3e8c4 Tue-09:20 Espera entre tentativas
+$ grep retry quiosque.yaml
+retry_wait: 30'''
+  marks = { quiosques = "clean" }
+
+# ---------------------------------------------------------------- correções (2 PA)
+# Três variantes por causa, mutuamente exclusivas: ferramenta 1, ferramenta 2, à mão.
+
+[[actions]]
+id = "fuga_rollback"
+kind = "contain"
+label = "Voltar à versão anterior"
+device = "app"
+cost = 2
+requires = ["control:rollback", "done:ver_versoes"]
+result = "A app volta à 2.5.1, instância a instância. A memória estabiliza."
+
+[[actions]]
+id = "fuga_instancia"
+kind = "contain"
+label = "Reiniciar à vez"
+device = "app"
+cost = 2
+requires = ["control:instancia", "!control:rollback", "done:ver_versoes"]
+result = "Uma instância atende enquanto a outra reinicia. A fuga continua no código, mas já não derruba o site."
+
+[[actions]]
+id = "fuga_reinicio"
+kind = "contain"
+label = "Reiniciar a app à mão"
+device = "app"
+cost = 2
+requires = ["!control:rollback", "!control:instancia", "done:ver_versoes"]
+result = "A memória desce. Vais repetir isto de hora a hora, até haver uma versão nova."
+damage = 1
+loss = "Pedidos a meio cortados em cada reinício da app."
+
+[[actions]]
+id = "bloq_replica"
+kind = "contain"
+label = "Passar relatório à réplica"
+device = "bd"
+cost = 2
+requires = ["control:replica", "done:ver_bloqueios"]
+result = "O relatório recomeça na réplica, com os mesmos dados. A sessão antiga fecha e os pedidos avançam."
+
+[[actions]]
+id = "bloq_fila"
+kind = "contain"
+label = "Pôr os pedidos na fila"
+device = "bd"
+cost = 2
+requires = ["control:fila", "!control:replica", "done:ver_bloqueios"]
+result = "Os pedidos esperam na fila. O relatório acaba, fecha a transação, e a fila esvazia sem perder nenhum."
+
+[[actions]]
+id = "bloq_termina"
+kind = "contain"
+label = "Terminar sessão do relatório"
+device = "bd"
+cost = 2
+requires = ["!control:replica", "!control:fila", "done:ver_bloqueios"]
+result = "A sessão fecha, a transação é desfeita e os pedidos avançam."
+damage = 1
+loss = "O relatório do trimestre perdeu-se a meio e tem de recomeçar."
+
+[[actions]]
+id = "disco_logs"
+kind = "contain"
+label = "Limpar o log local"
+device = "disco"
+cost = 2
+requires = ["control:logs", "done:ver_logs"]
+result = "O log passa a INFO e o ficheiro é esvaziado. As linhas antigas estão guardadas no outro servidor."
+
+[[actions]]
+id = "disco_instancia"
+kind = "contain"
+label = "Desviar para a 2.ª instância"
+device = "disco"
+cost = 2
+requires = ["control:instancia", "!control:logs", "done:ver_logs"]
+result = "A segunda instância, com disco próprio, atende os clientes enquanto comprimes o log e passas o nível a INFO."
+
+[[actions]]
+id = "disco_apaga"
+kind = "contain"
+label = "Apagar o log à mão"
+device = "disco"
+cost = 2
+requires = ["!control:logs", "!control:instancia", "done:ver_logs"]
+result = "O log passa a INFO e o ficheiro é esvaziado. O site volta a gravar pedidos."
+damage = 1
+loss = "As linhas de log de hoje perderam-se."
+
+[[actions]]
+id = "rep_limites"
+kind = "contain"
+label = "Limitar os quiosques"
+device = "proxy"
+cost = 2
+requires = ["control:limites", "done:ver_config"]
+result = "O proxy aceita um pedido por segundo de cada quiosque e recusa os restantes com 429. O site respira."
+
+[[actions]]
+id = "rep_rollback"
+kind = "contain"
+label = "Repor a config anterior"
+device = "quiosques"
+cost = 2
+requires = ["control:rollback", "!control:limites", "done:ver_config"]
+result = "retry_wait volta a 30 em todos os quiosques. As repetições param."
+
+[[actions]]
+id = "rep_desliga"
+kind = "contain"
+label = "Desligar os quiosques"
+device = "quiosques"
+cost = 2
+requires = ["!control:limites", "!control:rollback", "done:ver_config"]
+result = "Sem quiosques, o site volta a responder a toda a gente que encomenda pela internet."
+damage = 1
+loss = "Quiosques desligados à hora dos jantares."
+
+[[actions]]
+id = "confirmar_pedidos"
+kind = "contain"
+label = "Confirmar pedidos presos"
+device = "bd"
+cost = 2
+requires = ["done:ver_bd"]
+result = "Comparaste pagamentos com pedidos e confirmaste um a um os que tinham ficado a meio."
+resolves = ["causa_app_1", "causa_bd_1", "causa_disco_1", "causa_quiosques_1"]
+
+# ---------------------------------------------------------------- causas
+
+[[profiles]]
+id = "causa_app"
+name = "O site cada vez mais lento"
+tactics = [
+  "As páginas demoram cada vez mais a abrir",
+  "Alguns pagamentos ficam sem resposta",
+  "Começou esta tarde, sem aviso",
+]
+
+  [[profiles.steps]]
+  id = "causa_app_1"
+  text = "A memória da app cresce a cada pedido e os primeiros pagamentos ficam a meio."
+  weakness = "A versão das 16:40 guardava páginas em memória sem nunca as limpar, e nenhum alerta vigiava a memória."
+  debt = "Há pedidos pagos que ninguém confirmou."
+  alert = "Apoio ao cliente: há pagamentos sem resposta."
+
+  [[profiles.steps]]
+  id = "causa_app_2"
+  text = "O servidor começa a usar o disco como memória e tudo fica lento."
+  weakness = "A fuga de memória da versão nova continuava ativa e o servidor já não tinha RAM livre."
+  blocked_by = ["done:fuga_rollback", "done:fuga_instancia", "done:fuga_reinicio"]
+  alert = "Monitor: o tempo médio de resposta passou os 6 segundos."
+
+  [[profiles.steps]]
+  id = "causa_app_3"
+  text = "As respostas passam os 30 segundos e o proxy desiste de esperar."
+  weakness = "A versão com a fuga continuava instalada, quando a anterior funcionava."
+  damage = 1
+  loss = "Encomendas de jantar desistidas a meio."
+  blocked_by = ["done:fuga_rollback", "done:fuga_instancia", "done:fuga_reinicio"]
+  alert = "Apoio ao cliente: há empresas a desistir da encomenda."
+
+  [[profiles.steps]]
+  id = "causa_app_4"
+  text = "Sem memória livre, o kernel mata o processo da app."
+  weakness = "Ninguém ligou a hora do deploy ao início da lentidão a tempo de voltar atrás."
+  device = "app"
+  damage = 2
+  loss = "Site em baixo durante os jantares."
+  compromises = ["app"]
+  blocked_by = ["done:fuga_rollback", "done:fuga_instancia", "done:fuga_reinicio"]
+
+[[profiles]]
+id = "causa_disco"
+name = "Erros que vão e vêm"
+tactics = [
+  "Uns pedidos passam e outros dão erro",
+  "Repetir às vezes resolve",
+  "Começou esta tarde, sem aviso",
+]
+
+  [[profiles.steps]]
+  id = "causa_disco_1"
+  text = "O log em modo DEBUG enche /var e as primeiras gravações falham."
+  weakness = "Alguém deixou o log em DEBUG em produção, sem limite de tamanho nem alerta de disco."
+  debt = "Há pedidos pagos que ninguém confirmou."
+  alert = "Apoio ao cliente: há pagamentos que dão erro."
+
+  [[profiles.steps]]
+  id = "causa_disco_2"
+  text = "Tudo o que precisa de escrever em /var falha: uploads, sessões, recibos."
+  weakness = "O disco continuava cheio, e pedidos que só leem funcionavam, o que disfarçava a causa."
+  blocked_by = ["done:disco_logs", "done:disco_instancia", "done:disco_apaga"]
+  alert = "Monitor: um em cada cinco pedidos devolve erro."
+
+  [[profiles.steps]]
+  id = "causa_disco_3"
+  text = "Os recibos deixam de ser gravados e os pagamentos são anulados."
+  weakness = "O log de 38 GB continuava no mesmo disco de que a app precisa para trabalhar."
+  damage = 1
+  loss = "Encomendas de jantar desistidas a meio."
+  blocked_by = ["done:disco_logs", "done:disco_instancia", "done:disco_apaga"]
+  alert = "Apoio ao cliente: há empresas a desistir da encomenda."
+
+  [[profiles.steps]]
+  id = "causa_disco_4"
+  text = "A app reinicia, não consegue escrever o próprio log e recusa arrancar."
+  weakness = "Um disco a 100% só se resolve libertando espaço, e ninguém o fez a tempo."
+  device = "disco"
+  damage = 2
+  loss = "Site em baixo durante os jantares."
+  compromises = ["disco"]
+  blocked_by = ["done:disco_logs", "done:disco_instancia", "done:disco_apaga"]
+
+[[profiles]]
+id = "causa_bd"
+name = "O site cada vez mais lento"
+tactics = [
+  "As páginas demoram cada vez mais a abrir",
+  "Alguns pagamentos ficam sem resposta",
+  "Começou esta tarde, sem aviso",
+]
+
+  [[profiles.steps]]
+  id = "causa_bd_1"
+  text = "O relatório abre uma transação, mexe nos pedidos e fica parado. Os primeiros pagamentos esperam."
+  weakness = "Um relatório pesado corria na mesma base de dados dos pedidos e deixava a transação aberta."
+  debt = "Há pedidos pagos que ninguém confirmou."
+  alert = "Apoio ao cliente: há pagamentos sem resposta."
+
+  [[profiles.steps]]
+  id = "causa_bd_2"
+  text = "Cada pagamento novo junta-se à fila de sessões à espera do bloqueio."
+  weakness = "A transação do relatório continuava aberta e não havia limite de tempo para sessões paradas."
+  blocked_by = ["done:bloq_replica", "done:bloq_fila", "done:bloq_termina"]
+  alert = "Monitor: o tempo médio de resposta passou os 6 segundos."
+
+  [[profiles.steps]]
+  id = "causa_bd_3"
+  text = "Os pagamentos à espera passam o tempo limite e são cancelados."
+  weakness = "O bloqueio via-se nas sessões da base de dados, e ninguém libertou a tabela."
+  damage = 1
+  loss = "Encomendas de jantar desistidas a meio."
+  blocked_by = ["done:bloq_replica", "done:bloq_fila", "done:bloq_termina"]
+  alert = "Apoio ao cliente: há empresas a desistir da encomenda."
+
+  [[profiles.steps]]
+  id = "causa_bd_4"
+  text = "As sessões à espera ocupam todas as ligações e a base de dados recusa novas."
+  weakness = "As ligações são limitadas, e um só bloqueio esquecido chega para as gastar."
+  device = "bd"
+  damage = 2
+  loss = "Site em baixo durante os jantares."
+  compromises = ["bd"]
+  blocked_by = ["done:bloq_replica", "done:bloq_fila", "done:bloq_termina"]
+
+[[profiles]]
+id = "causa_quiosques"
+name = "Erros que vão e vêm"
+tactics = [
+  "Uns pedidos passam e outros dão erro",
+  "Repetir às vezes resolve",
+  "Começou esta tarde, sem aviso",
+]
+
+  [[profiles.steps]]
+  id = "causa_quiosques_1"
+  text = "Os quiosques repetem cada pedido falhado sem esperar e a carga começa a subir."
+  weakness = "A configuração das 16:35 tirou a espera entre tentativas, e foi para todos os quiosques de uma vez."
+  debt = "Há pedidos pagos que ninguém confirmou."
+  alert = "Apoio ao cliente: há pagamentos que dão erro."
+
+  [[profiles.steps]]
+  id = "causa_quiosques_2"
+  text = "A carga extra provoca mais falhas, e cada falha gera mais tentativas."
+  weakness = "Os quiosques continuavam sem espera: as repetições alimentavam-se a si próprias."
+  blocked_by = ["done:rep_limites", "done:rep_rollback", "done:rep_desliga"]
+  alert = "Monitor: um em cada cinco pedidos devolve erro."
+
+  [[profiles.steps]]
+  id = "causa_quiosques_3"
+  text = "Os pedidos dos clientes perdem lugar para as repetições dos quiosques."
+  weakness = "Nada distinguia clientes de repetições, e a origem estava à vista na contagem por endereço."
+  damage = 1
+  loss = "Encomendas de jantar desistidas a meio."
+  blocked_by = ["done:rep_limites", "done:rep_rollback", "done:rep_desliga"]
+  alert = "Apoio ao cliente: há empresas a desistir da encomenda."
+
+  [[profiles.steps]]
+  id = "causa_quiosques_4"
+  text = "O proxy esgota as ligações e deixa de atender toda a gente."
+  weakness = "Ninguém travou os quiosques nem repôs a espera a tempo."
+  device = "proxy"
+  damage = 2
+  loss = "Site em baixo durante os jantares."
+  compromises = ["proxy"]
+  blocked_by = ["done:rep_limites", "done:rep_rollback", "done:rep_desliga"]

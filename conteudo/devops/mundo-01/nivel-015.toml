@@ -1,0 +1,71 @@
+id = "m01-n015"
+world = 1
+number = 15
+title = "Põe um serviço no ar e mantém-no vivo"
+kind = "world_boss"
+roadmap = "CI / CD Tools"
+
+[[links]]
+label = "DevOps Roadmap (roadmap.sh)"
+url = "https://roadmap.sh/devops"
+
+[[links]]
+label = "Python: http.server"
+url = "https://docs.python.org/3/library/http.server.html"
+
+[[cards]]
+title = "O boss do Mundo 1"
+text = """
+Aqui não há perguntas. Vais pôr um serviço pequeno a funcionar, parti-lo de propósito e escrever o que alguém precisa de saber para o levantar às três da manhã.
+
+São 3 a 6 horas, só no teu computador, sem serviços pagos. Podes dividir por várias semanas.
+
+O jogo cria um ficheiro de entrega com o enunciado e os critérios. Escreves lá a resposta e envias o ficheiro ao tutor.
+"""
+
+[boss]
+statement = """
+Constrói e opera um serviço web mínimo, no WSL2, dentro de ~/devops-lab/servico. Conta com 3 a 6 horas.
+
+Parte 1: o serviço (níveis 4, 8, 9 e 11)
+- Um programa em Python, só com a biblioteca padrão, que responde em /saude com o código 200 e o texto ok, e com 404 no resto.
+- A porta vem da variável de ambiente PORT, com 8123 por omissão. Um valor inválido faz o programa recusar arrancar, com uma mensagem clara.
+- Escuta só em 127.0.0.1.
+- Escreve uma linha de log por pedido, com hora, endereço pedido e código.
+
+Parte 2: o repositório (níveis 6, 7 e 9)
+- Pelo menos 5 commits pequenos, com mensagens que se percebam sem abrir o commit.
+- Pelo menos uma mudança feita num branch e junta ao principal.
+- Um .gitignore que deixe de fora o .env, os logs e o __pycache__.
+
+Parte 3: testes e deploy (níveis 4, 8 e 13)
+- Pelo menos 3 testes com unittest. Um deles para a porta inválida.
+- Um script deploy.sh que corre os testes e só arranca o serviço se passarem. Depois de arrancar, faz um pedido a /saude e sai com código diferente de 0 se a resposta não for 200.
+- Mostra as duas situações: um deploy que passa e um que é travado.
+
+Parte 4: parte-o (níveis 3, 5, 11 e 14)
+- Provoca duas falhas diferentes. Ideias: porta já ocupada, PORT inválida, serviço parado, ficheiro de log sem permissão de escrita.
+- Para cada uma: o que se vê de fora (curl), o que diz o log, qual é a causa e como se confirma a correção.
+- Não enchas o disco nem mexas em ficheiros do sistema: tudo se faz dentro de ~/devops-lab.
+
+Parte 5: o que fica escrito
+- Um runbook de uma página: como arrancar, parar, verificar e ler o log, e o que fazer nas duas falhas.
+- Um postmortem curto de uma delas: linha de tempo, impacto, causa, o que muda. Sem culpados.
+
+Extra, só se quiseres: um Dockerfile que corra o serviço (nível 12). Não conta para a avaliação.
+
+Entrega: tudo no ficheiro de entrega que o jogo criou. Cola o código, o deploy.sh, o git log --oneline --graph, os resultados pedidos, o runbook e o postmortem. Antes de enviar, confirma que não há passwords, tokens nem dados pessoais.
+"""
+criteria = [
+  "O serviço responde 200 em /saude e 404 no resto, lê a porta de PORT e recusa valores inválidos com uma mensagem clara.",
+  "O serviço escuta só em 127.0.0.1 e regista cada pedido com hora, endereço e código.",
+  "O histórico tem pelo menos 5 commits com mensagens úteis e um branch junto ao principal, visíveis no git log.",
+  "O .gitignore cobre o .env, os logs e o __pycache__, e nenhum segredo aparece no histórico.",
+  "Os testes verificam comportamento, incluindo a porta inválida, e falham se o código for estragado.",
+  "O deploy.sh trava com testes falhados, verifica /saude depois de arrancar e devolve um código de saída correto nos dois casos.",
+  "Cada uma das duas falhas tem sintoma, linha de log, causa e confirmação da correção, com resultados reais colados.",
+  "Outra pessoa conseguia arrancar, verificar e parar o serviço só com o runbook.",
+  "O postmortem explica o mecanismo da falha e propõe mudanças concretas, sem apontar culpados.",
+]
+lab_node = "Servidor de ensaio: o teu serviço, com deploy e runbook"
+title = "Operador de Serviço"

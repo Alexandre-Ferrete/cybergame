@@ -12,7 +12,7 @@ from cyberjogo import content, events, progress, review, review_content
 from cyberjogo.web import game as web_game
 from cyberjogo.web import narrative, review_desk
 
-CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
+CONTENT = Path(__file__).resolve().parent.parent / "conteudo" / "cyber"
 LEVELS = content.load_levels(CONTENT)
 REPORTS = review_content.load_reviews(CONTENT, LEVELS)
 NOW = datetime(2026, 3, 4, 10, 0)
@@ -231,7 +231,7 @@ class TestDesk(unittest.TestCase):
         self.assertLessEqual({event["report"] for event in decisions}, {report.id for report in REPORTS})
 
     def test_there_is_a_short_line_for_every_moment(self):
-        story = narrative.Narrative()
+        story = narrative.Narrative(CONTENT / "narrativa.toml")
         for moment in ("inicio", "fim", *review_desk.STAMPS):
             for index in range(review.ROUND_SIZE):
                 line = story.review_line(moment, index)["line"]

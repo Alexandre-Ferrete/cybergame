@@ -15,7 +15,7 @@ import itertools
 import tomllib
 from pathlib import Path
 
-REAL_CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
+REAL_CONTENT = Path(__file__).resolve().parent.parent / "conteudo" / "cyber"
 WHERE = "pasta-de-teste/raids/exemplo.toml"
 
 # Rascunhos de V8.5 usados com frequência.

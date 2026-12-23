@@ -1,0 +1,240 @@
+id = "m01-n011"
+world = 1
+number = 11
+title = "Cá dentro funciona"
+kind = "lesson"
+roadmap = "Networking & Protocols"
+format = "case"
+ticket = 11
+minutes = 14
+hook = "No servidor, a app responde à primeira. Do telemóvel da Nádia, nada. O Baltasar diz que o problema é do telemóvel. A Nádia diz que o problema é o Baltasar."
+teaser = "A app responde a quem está dentro do servidor. Os clientes estão fora."
+reference = """
+Uma porta identifica um serviço numa máquina: 80 HTTP, 443 HTTPS, 5432 PostgreSQL.
+ss -ltn: portas TCP à escuta. 127.0.0.1:8080 só aceita da própria máquina; 0.0.0.0:80 aceita de qualquer lado.
+curl -I URL: pede só o estado e os cabeçalhos. curl -i URL: cabeçalhos e conteúdo.
+Connection refused: a máquina respondeu, mas ninguém escuta nessa porta.
+Timeout: ninguém respondeu; firewall, endereço errado ou máquina em baixo.
+Could not resolve host: falhou o DNS, que traduz o nome num endereço IP.
+HTTP: 2xx correu bem, 3xx vai a outro sítio, 4xx erro do pedido, 5xx erro do servidor. 502: o proxy não obteve resposta válida da app.
+"""
+
+[[links]]
+label = "MDN: Códigos de estado HTTP"
+url = "https://developer.mozilla.org/pt-BR/docs/Web/HTTP/Reference/Status"
+
+[[links]]
+label = "Linux man pages: ss"
+url = "https://man7.org/linux/man-pages/man8/ss.8.html"
+
+[[cards]]
+title = "Portas e endereços"
+text = """
+Um serviço escuta num endereço e numa porta. ss -ltn mostra os que estão à escuta, na coluna Local Address:Port.
+
+127.0.0.1 (localhost) é a própria máquina: só quem está lá dentro lhe chega. 0.0.0.0 quer dizer todos os endereços IPv4 da máquina.
+
+Muitas apps escutam só em 127.0.0.1 de propósito, atrás de um proxy como o nginx, que é quem fala com o exterior.
+"""
+
+[[cards]]
+title = "Três maneiras de falhar"
+text = """
+Could not resolve host: o DNS não traduziu o nome num endereço IP.
+
+Connection refused: a máquina respondeu, mas ninguém escuta nessa porta.
+
+Timeout: não veio resposta nenhuma. Pode ser uma firewall, um endereço errado ou a máquina em baixo.
+
+Cada mensagem elimina metade das hipóteses. Lê-a antes de mexer.
+"""
+
+[[cards]]
+title = "HTTP em números"
+text = """
+curl -I URL pede só o estado e os cabeçalhos.
+
+2xx correu bem. 3xx está noutro sítio. 4xx o pedido está mal (404 não existe). 5xx falhou o servidor (500 erro na app).
+
+502 Bad Gateway: o proxy está vivo, mas não obteve uma resposta válida da app que está atrás dele.
+"""
+
+[guess]
+prompt = "De quem é a culpa?"
+options = ["Do telemóvel", "Ainda não sei"]
+consequences = ["O site abre-lhe todos os outros. Pouco provável.", "Boa resposta. Vamos seguir o pedido."]
+teach = "Um pedido faz um percurso: o nome vira endereço IP (DNS), abre-se uma ligação a uma porta, e só depois a app responde. Descobre-se onde para."
+[guess.diagram]
+kind = "boxes"
+labels = ["telemóvel", "nginx", "app"]
+notes = ["cliente", "porta 80", "porta 8080"]
+
+[[exercises]]
+type = "order"
+prompt = "A Nádia abre http://merenda.example no telemóvel. Põe por ordem o que acontece."
+items = [
+  "O DNS traduz o nome num endereço IP",
+  "Abre-se uma ligação à porta 80 desse endereço",
+  "O nginx recebe o pedido HTTP",
+  "O nginx passa-o à app, na porta 8080",
+  "A resposta volta pelo mesmo caminho",
+]
+explanation = "Se um passo falha, os seguintes nem começam. Por isso se testa por esta ordem."
+teach = "ss -ltn mostra que portas estão à escuta. 127.0.0.1 só aceita a própria máquina, 0.0.0.0 aceita de qualquer lado."
+
+[[exercises]]
+type = "choice"
+prompt = "A Nádia tentou ir direta à app: http://merenda.example:8080. Porque é que não chega lá?"
+evidence = """
+$ ss -ltn
+State  Recv-Q Send-Q Local Address:Port Peer Address:Port
+LISTEN 0      5          127.0.0.1:8080      0.0.0.0:*
+LISTEN 0      511          0.0.0.0:80        0.0.0.0:*
+"""
+options = [
+  "A app não está a correr",
+  "A app só aceita ligações da própria máquina",
+  "A porta 8080 não existe na internet",
+  "O nginx está a ocupar a porta 8080",
+]
+answer = 1
+explanation = "127.0.0.1:8080: a app escuta, mas só para quem está no servidor. De fora, entra-se pela porta 80, no nginx."
+teach = "É o desenho certo. Pôr a app em 0.0.0.0 abria uma segunda porta para a rua."
+
+[[exercises]]
+type = "shell"
+prompt = "Então segue o caminho da Nádia. curl -I URL mostra só o estado e os cabeçalhos da resposta. Pede http://localhost/saude."
+expect = "command"
+host = "ops@merenda:~$"
+answers = ["curl -I http://localhost/saude"]
+patterns = ['^curl (-s ?|-S ?|-v )*(-I|-i|-sI|-Is|-si|-is|--head|--include) "?(http://)?localhost(:80)?/saude"?$']
+result = """
+HTTP/1.1 502 Bad Gateway
+Server: nginx/1.24.0 (Ubuntu)
+Content-Type: text/html
+"""
+explanation = "O nginx respondeu, com um 502."
+teach = "Os 4xx são erros do pedido e os 5xx são erros do servidor. 502: o proxy não obteve uma resposta válida da app."
+[[exercises.commands]]
+input = "hostname"
+output = "merenda"
+
+[[exercises]]
+type = "choice"
+prompt = "Com o 502 e este teste, onde está o problema?"
+evidence = """
+$ curl -I http://localhost/saude
+HTTP/1.1 502 Bad Gateway
+Server: nginx/1.24.0 (Ubuntu)
+
+$ curl -I http://localhost:8080/saude
+curl: (7) Failed to connect to localhost port 8080 after 0 ms:
+Couldn't connect to server
+"""
+options = [
+  "No DNS do telemóvel da Nádia, que não traduz o nome",
+  "No nginx, que está parado e por isso não responde",
+  "Na firewall, que bloqueia a porta 80 a quem vem de fora",
+  "Na app, que deixou de escutar na 8080",
+]
+answer = 3
+explanation = "O nginx está vivo: foi ele que devolveu o 502. Atrás dele, na 8080, já não há ninguém à escuta."
+teach = "Ligação recusada é rápida: a máquina respondeu que ali não há serviço. Um timeout é silêncio, muitas vezes de uma firewall."
+
+[[exercises]]
+type = "choice"
+prompt = "Outro servidor, outro sintoma. Qual é a suspeita que faz mais sentido?"
+evidence = """
+$ curl -I --connect-timeout 3 http://10.0.0.12:5432/
+curl: (28) Failed to connect to 10.0.0.12 port 5432 after 3002 ms:
+Timeout was reached
+"""
+options = [
+  "Uma firewall descarta os pedidos, ou a máquina está em baixo",
+  "O serviço está a correr e respondeu com erro",
+  "O nome do servidor está mal escrito no DNS",
+  "O curl não sabe usar a porta 5432",
+]
+answer = 0
+explanation = "Três segundos sem nenhuma resposta. Se a máquina estivesse acessível e sem serviço nessa porta, a recusa vinha logo."
+
+[[exercises]]
+type = "code"
+prompt = """
+Vais resumir milhares de respostas. Implementa status_family(code), que recebe um código HTTP (inteiro) e devolve:
+
+- "ok" de 200 a 299;
+- "redirecionamento" de 300 a 399;
+- "erro do pedido" de 400 a 499;
+- "erro do servidor" de 500 a 599;
+- "desconhecido" para qualquer outro número.
+"""
+function = "status_family"
+starter = """
+def status_family(code):
+    # code é um inteiro, por exemplo 404
+    pass
+"""
+hints = [
+  "200 <= code <= 299 é Python válido.",
+  "Quatro if com return, e um return final para tudo o resto.",
+]
+explanation = "Separar 4xx de 5xx diz-te logo de que lado procurar."
+[[exercises.checks]]
+name = "200"
+args = [200]
+expected = "ok"
+[[exercises.checks]]
+name = "299"
+args = [299]
+expected = "ok"
+[[exercises.checks]]
+name = "301"
+args = [301]
+expected = "redirecionamento"
+[[exercises.checks]]
+name = "404"
+args = [404]
+expected = "erro do pedido"
+[[exercises.checks]]
+name = "499"
+args = [499]
+expected = "erro do pedido"
+[[exercises.checks]]
+name = "500"
+args = [500]
+expected = "erro do servidor"
+[[exercises.checks]]
+name = "502"
+args = [502]
+expected = "erro do servidor"
+[[exercises.checks]]
+name = "Acima do intervalo"
+args = [600]
+expected = "desconhecido"
+[[exercises.checks]]
+name = "Abaixo do intervalo"
+args = [100]
+expected = "desconhecido"
+
+[[exercises]]
+type = "mission"
+prompt = """
+Põe um servidor web a correr, só para ti. No terminal do WSL2:
+
+mkdir -p ~/devops-lab/web && cd ~/devops-lab/web
+python3 -m http.server 8123 --bind 127.0.0.1
+
+Deixa-o a correr. Noutro terminal do WSL2:
+
+curl -sI http://127.0.0.1:8123/
+
+Cola aqui a resposta do curl. No fim, para o servidor com Ctrl+C.
+"""
+target = "O teu próprio computador; com --bind 127.0.0.1, ninguém de fora lhe chega"
+patterns = ['^HTTP/1\.[01] 200\b', '^Server: SimpleHTTP/']
+hints = [
+  "Se a porta 8123 estiver ocupada (Address already in use), usa outra nos dois comandos.",
+  "Se o curl não mostrar nada, o servidor não está a correr: vê o primeiro terminal.",
+]
+explanation = "200, e o cabeçalho Server diz quem respondeu. No primeiro terminal ficou o registo do teu pedido."

@@ -1,0 +1,196 @@
+id = "m01-n003"
+world = 1
+number = 3
+title = "O serviço que não arranca"
+kind = "lesson"
+roadmap = "Operating System"
+format = "case"
+ticket = 3
+minutes = 13
+hook = "Atualizaste a app dos pedidos e ela não arranca. A Nádia já tem três empresas em linha a perguntar pelo almoço. O servidor está lento e ninguém sabe porquê."
+teaser = "A app dos pedidos caiu e recusa-se a voltar. Há três empresas em linha."
+reference = """
+ps -eo pid,user,%cpu,etime,args: processos, com PID, dono, CPU, há quanto tempo correm e o comando.
+kill PID pede ao processo para terminar (SIGTERM). kill -9 PID mata-o sem o deixar arrumar: último recurso.
+systemctl status NOME: estado do serviço. start, stop, restart: mudar o estado agora.
+systemctl enable NOME: arrancar também quando o servidor ligar.
+journalctl -u NOME -n 20: últimas 20 linhas de log desse serviço.
+active (running) só diz que o processo existe. Confirma sempre com um pedido a sério.
+"""
+
+[[links]]
+label = "systemctl (manual)"
+url = "https://www.freedesktop.org/software/systemd/man/latest/systemctl.html"
+
+[[links]]
+label = "Linux man pages: signal"
+url = "https://man7.org/linux/man-pages/man7/signal.7.html"
+
+[[cards]]
+title = "Processos"
+text = """
+Um processo é um programa em execução. Cada um tem um número, o PID, e um dono.
+
+ps -eo pid,user,%cpu,etime,args lista-os. ELAPSED é há quanto tempo correm: 02:14:07 são 2 horas, 14 minutos e 7 segundos.
+
+kill PID pede para terminar (SIGTERM): o programa pode acabar o que está a fazer e fechar ficheiros. kill -9 PID (SIGKILL) não dá essa hipótese.
+"""
+
+[[cards]]
+title = "Serviços"
+text = """
+Um serviço é um processo que o sistema arranca e vigia por ti. No Linux, quase sempre com o systemd.
+
+systemctl status merenda mostra o estado: active (running), inactive ou failed.
+
+systemctl restart merenda para e volta a arrancar. systemctl enable merenda faz com que arranque quando o servidor liga: são coisas diferentes.
+"""
+
+[[cards]]
+title = "O log do serviço"
+text = """
+journalctl -u merenda -n 20 mostra as últimas 20 linhas de log do serviço merenda.
+
+Lê de baixo para cima: a última linha de erro costuma dizer o que falhou, e as de cima dizem onde.
+
+Reiniciar sem ler o log é repetir a mesma falha.
+"""
+
+[guess]
+prompt = "Por onde pegas?"
+options = ["Reinicio até pegar", "Vejo o que está a correr"]
+consequences = ["Cada tentativa falha pela mesma razão.", "Certo: primeiro a fotografia, depois a decisão."]
+teach = "Um processo é um programa em execução, com um número: o PID. ps lista-os, com o dono, a CPU que gastam e há quanto tempo correm (ELAPSED)."
+
+[[exercises]]
+type = "shell"
+prompt = "O servidor está lento. Qual é o PID do processo que está a gastar quase toda a CPU?"
+expect = "answer"
+host = "ops@merenda:~$"
+answers = ["1893", "PID 1893"]
+explanation = "O relatorio.py gasta 98,7% de um processador há mais de duas horas."
+teach = "kill PID pede ao processo para terminar (SIGTERM) e deixa-o arrumar. kill -9 PID mata-o sem aviso: só se o primeiro não resultar."
+[[exercises.commands]]
+input = "ps -eo pid,user,%cpu,etime,args --sort=-%cpu | head -4"
+output = """
+  PID USER     %CPU     ELAPSED COMMAND
+ 1893 nadia    98.7    02:14:07 python3 relatorio.py --ano 2026
+  702 www-data  1.2 12-03:40:11 nginx: worker process
+ 2231 merenda   0.4       41:18 python3 /srv/merenda/app.py
+"""
+
+[[exercises]]
+type = "choice"
+prompt = "A Nádia confirma: é o relatório dela e pode parar. O script grava um ficheiro quando recebe ordem para terminar. O que corres?"
+options = [
+  "sudo kill -9 1893",
+  "sudo kill 1893",
+  "sudo reboot",
+  "sudo kill 702",
+]
+answer = 1
+explanation = "SIGTERM deixa o script gravar antes de sair. Com -9, o ficheiro ficava a meio."
+teach = "Agora o serviço. systemctl status NOME mostra o estado de um serviço, que é um processo vigiado pelo sistema."
+
+[[exercises]]
+type = "shell"
+prompt = "A app dos pedidos chama-se merenda. Em que estado está o serviço? (uma palavra, da linha Active)"
+expect = "answer"
+host = "ops@merenda:~$"
+answers = ["failed", "failed (result: exit-code)", "falhou"]
+explanation = "failed: o processo arrancou e saiu com erro. status=1 é o código de saída, e só o 0 quer dizer que correu bem."
+teach = "journalctl -u NOME -n 20 mostra as últimas 20 linhas de log desse serviço. É lá que está o motivo."
+[[exercises.commands]]
+input = "systemctl status merenda"
+output = """
+× merenda.service - Merenda Expresso: app de pedidos
+     Loaded: loaded (/etc/systemd/system/merenda.service; disabled)
+     Active: failed (Result: exit-code) since Thu 2026-12-17 12:04:07
+    Process: 2398 ExecStart=/usr/bin/python3 /srv/merenda/app.py
+             (code=exited, status=1/FAILURE)
+"""
+
+[[exercises]]
+type = "shell"
+prompt = "Sabes que falhou, mas não porquê. Mostra as últimas 20 linhas de log do serviço merenda."
+expect = "command"
+host = "ops@merenda:~$"
+answers = ["journalctl -u merenda -n 20"]
+patterns = ['^(sudo )?journalctl(?=.* (-u ?|--unit[= ])merenda(\.service)?( |$))(?=.* (-n ?20|--lines[= ]20)( |$))( ((-u ?|--unit[= ])merenda(\.service)?|-n ?20|--lines[= ]20|--no-pager))+$']
+result = """
+12:04:07 python3[2398]:   File "/srv/merenda/app.py", line 3
+12:04:07 python3[2398]:     s.bind(("127.0.0.1", 8080))
+12:04:07 python3[2398]: OSError: [Errno 98] Address already in use
+12:04:07 systemd[1]: merenda.service: Failed with result 'exit-code'.
+"""
+explanation = "Address already in use: a app quis a porta 8080 e já lá estava alguém."
+teach = "Uma porta só pode ter um processo à escuta no mesmo endereço. Quem chega depois falha."
+[[exercises.commands]]
+input = "systemctl is-active merenda"
+output = "failed"
+
+[[exercises]]
+type = "choice"
+prompt = "O serviço falhou às 12:04. Com o log e esta lista, qual é a causa?"
+evidence = """
+OSError: [Errno 98] Address already in use
+
+$ ps -C python3 -o pid,user,etime,args
+  PID USER         ELAPSED COMMAND
+ 2231 merenda        45:02 python3 /srv/merenda/app.py
+"""
+options = [
+  "O disco está cheio outra vez e a app não consegue gravar",
+  "A versão antiga ainda está a correr e ocupa a porta",
+  "O ficheiro app.py perdeu a permissão de execução",
+  "O relatório da Nádia deixou a base de dados bloqueada",
+]
+answer = 1
+explanation = "O processo 2231 corre há 45 minutos: já lá estava antes da atualização e ficou com a porta 8080."
+teach = "Se o systemd gere o serviço, não o lances também à mão: ficas com dois donos para a mesma porta."
+
+[[exercises]]
+type = "order"
+prompt = "Põe por ordem o que fazes a seguir, até poderes dizer à Nádia que está resolvido."
+items = [
+  "Terminar o processo antigo: sudo kill 2231",
+  "Arrancar o serviço: sudo systemctl start merenda",
+  "Ver o estado: systemctl status merenda",
+  "Fazer um pedido de teste no site",
+]
+explanation = "Primeiro libertas a porta, depois arrancas."
+teach = "active (running) só diz que o processo existe. Quem prova que o serviço funciona é um pedido a sério."
+
+[[exercises]]
+type = "truefalse"
+prompt = "O serviço está outra vez a correr. Mas, se o servidor reiniciar esta noite, a app fica parada."
+evidence = """
+$ systemctl is-active merenda
+active
+$ systemctl is-enabled merenda
+disabled
+"""
+answer = true
+explanation = "active é agora, enabled é no arranque. Está disabled, por isso não arranca sozinha."
+teach = "Resolve-se com sudo systemctl enable merenda."
+
+[[exercises]]
+type = "mission"
+prompt = """
+Vê a diferença com os teus olhos. No terminal do WSL2, corre isto, linha a linha:
+
+sleep 300 &
+ps -o pid,etime,args -p $!
+kill $!
+wait $!; echo "saida $?"
+
+O sleep só espera, não faz mais nada. $! é o PID do último processo lançado com &. Cola aqui tudo o que apareceu.
+"""
+target = "O teu próprio computador, com um processo criado por ti"
+patterns = ['^\s*\d+\s+[\d:-]+\s+sleep 300\s*$', '^\s*saida 143\s*$']
+hints = [
+  "Corre as quatro linhas no mesmo terminal e pela ordem indicada.",
+  "O ps mostra uma linha a acabar em sleep 300, e a última linha começa por saida.",
+]
+explanation = "143 é 128 + 15: o processo terminou por causa do sinal 15, o SIGTERM do kill."
+teach = "Com kill -9 verias 137 (128 + 9). Vais encontrar o 137 em containers mortos por falta de memória."

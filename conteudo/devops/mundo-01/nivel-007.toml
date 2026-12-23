@@ -1,0 +1,191 @@
+id = "m01-n007"
+world = 1
+number = 7
+title = "Duas sopas, um conflito"
+kind = "lesson"
+roadmap = "Version Control Systems"
+format = "case"
+ticket = 7
+minutes = 13
+hook = "Corrigiste o preço da sopa para 2.50. Ao mesmo tempo, o Baltasar corrigiu-o para 2.70. O Git recusa-se a escolher e devolve o problema a quem percebe de sopa."
+teaser = "Tu e o Baltasar corrigiram a mesma sopa. Com preços diferentes."
+reference = """
+git merge BRANCH: junta esse branch ao atual. Se os dois mudaram as mesmas linhas, há conflito.
+<<<<<<< HEAD até ======= é a versão do branch onde estás; de ======= até >>>>>>> é a do que estás a juntar.
+Resolver: editar o ficheiro, tirar as três linhas de marcas, git add, git commit.
+git merge --abort: desistir do merge e voltar ao que estava.
+git revert HASH: commit novo que desfaz outro. Seguro num branch partilhado.
+git reset --hard com git push --force reescreve o histórico dos outros: não em branches partilhados.
+"""
+
+[[links]]
+label = "git merge (manual)"
+url = "https://git-scm.com/docs/git-merge"
+
+[[links]]
+label = "git revert (manual)"
+url = "https://git-scm.com/docs/git-revert"
+
+[[cards]]
+title = "Juntar branches"
+text = """
+Estás no main e corres git merge corrige-sopa: os commits desse branch passam para o main.
+
+Se os dois lados mudaram linhas diferentes, o Git junta tudo sozinho. Se mudaram as mesmas linhas, para e pede-te que escolhas: é um conflito.
+
+git status --short marca com UU os ficheiros em conflito.
+"""
+
+[[cards]]
+title = "Ler um conflito"
+text = """
+<<<<<<< HEAD
+a tua versão (o branch onde estás)
+=======
+a versão que estás a juntar
+>>>>>>> corrige-sopa
+
+Editas o ficheiro até ficar como deve ser, sem nenhuma das três linhas de marcas. Depois git add e git commit.
+
+Para desistir a meio: git merge --abort.
+"""
+
+[[cards]]
+title = "Desfazer sem estragar"
+text = """
+git revert HASH cria um commit novo que faz o contrário de outro. O histórico fica completo, e os colegas recebem a correção como qualquer commit.
+
+git reset --hard seguido de git push --force apaga commits que os outros já têm. Num branch partilhado, isso obriga toda a gente a remendar o seu.
+"""
+
+[guess]
+prompt = "Quem devia decidir?"
+options = ["O Git, pela data mais recente", "As pessoas"]
+consequences = ["O mais recente nem sempre é o mais certo.", "É isso que o Git faz: para e pergunta."]
+teach = "git merge junta outro branch ao teu. Se os dois mudaram as mesmas linhas, o Git para: é um conflito, e escolhes tu."
+
+[[exercises]]
+type = "shell"
+prompt = "Estás no main e juntas o teu branch. Em que ficheiro tens de escolher?"
+expect = "answer"
+host = "ops@merenda:~/loja$"
+answers = ["menu.yaml", "menu"]
+explanation = "CONFLICT (content) diz o ficheiro. Nada se perdeu: o merge ficou a meio, à tua espera."
+teach = "Dentro do ficheiro, <<<<<<< HEAD abre a versão do branch onde estás, ======= separa, e >>>>>>> fecha a versão que estás a juntar."
+[[exercises.commands]]
+input = "git merge corrige-sopa"
+output = """
+Auto-merging menu.yaml
+CONFLICT (content): Merge conflict in menu.yaml
+Automatic merge failed; fix conflicts and then commit the result.
+"""
+
+[[exercises]]
+type = "short"
+prompt = "Estás no main, onde o Baltasar já tinha gravado o preço dele. Pelo conflito, que preço pôs ele?"
+evidence = """
+<<<<<<< HEAD
+sopa: 2.70
+=======
+sopa: 2.50
+>>>>>>> corrige-sopa
+prato: 7.90
+sobremesa: 1.80
+"""
+answers = ["2.70", "2,70", "2.7", "2,7", "sopa: 2.70", "2.70 euros", "2,70 euros"]
+explanation = "HEAD é o branch onde estás, o main: lá está 2.70. O teu, corrige-sopa, tem 2.50."
+
+[[exercises]]
+type = "shell"
+prompt = "Não sabes qual é o preço certo, e a Isaura só volta às 14h. Desiste deste merge e deixa tudo como estava. A opção chama-se --abort."
+expect = "command"
+host = "ops@merenda:~/loja$"
+answers = ["git merge --abort"]
+explanation = "Volta ao que tinhas antes do merge. Os dois branches ficam intactos."
+teach = "Para resolver: editar o ficheiro, tirar as três linhas de marcas, git add e git commit."
+[[exercises.commands]]
+input = "git status --short"
+output = "UU menu.yaml"
+
+[[exercises]]
+type = "order"
+prompt = "A Isaura confirmou: 2.70. Repetes o merge e resolves o conflito. Por que ordem?"
+items = [
+  "git merge corrige-sopa",
+  "Editar menu.yaml: deixar 2.70 e tirar as marcas",
+  "git add menu.yaml",
+  "git commit",
+]
+explanation = "Neste caso, git add quer dizer: este ficheiro está resolvido. O commit fecha o merge."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Outro merge entrou sem conflitos. Mesmo assim, a app pode ter deixado de funcionar."
+answer = true
+explanation = "O Git só compara linhas. Se um lado mudou o nome de uma função e o outro a usa com o nome antigo, junta sem conflito e a app parte."
+teach = "Por isso se correm testes depois de juntar."
+
+[[exercises]]
+type = "choice"
+prompt = "Um commit que já está no main de toda a gente mudou a porta da app e partiu o site. Como o desfazes?"
+evidence = """
+$ git log --oneline -3
+bd5f340 Muda a porta da app para 80
+22d90e9 Junta corrige-sopa
+0d446aa Sobe o preco da sopa
+"""
+options = [
+  "git reset --hard 22d90e9 e git push --force",
+  "Apago o repositório e volto a clonar",
+  "git revert bd5f340",
+  "Edito o ficheiro no servidor, sem commit",
+]
+answer = 2
+explanation = "O revert cria um commit que desfaz o outro. O reset com --force apagava histórico que os colegas já têm."
+teach = "Editar no servidor resolve até ao próximo deploy, que repõe o erro."
+
+[[exercises]]
+type = "code"
+prompt = """
+Já houve quem publicasse um ficheiro com as marcas de conflito lá dentro. Implementa has_conflict(text), que recebe o conteúdo de um ficheiro e devolve True se alguma linha começar por sete sinais de menor seguidos (<<<<<<<), e False se não.
+
+Só conta no início da linha: um texto que fale de <<<<<<< a meio de uma frase não é um conflito.
+"""
+function = "has_conflict"
+starter = """
+def has_conflict(text):
+    # text é o conteúdo completo do ficheiro, com várias linhas
+    # devolve True ou False
+    pass
+"""
+hints = [
+  "text.splitlines() dá uma lista com as linhas.",
+  'Percorre as linhas com for. line.startswith("<<<<<<<") diz se uma linha começa assim.',
+  "Devolve True assim que encontrares uma. O return False vem depois do ciclo, e não lá dentro.",
+]
+explanation = "Um controlo de três linhas que evita publicar um ficheiro partido."
+teach = "Vais encontrar isto como regra automática em muitos projetos, antes de cada commit."
+[[exercises.checks]]
+name = "Ficheiro limpo"
+args = ["sopa: 2.70\nprato: 7.90\n"]
+expected = false
+[[exercises.checks]]
+name = "Conflito na primeira linha"
+args = ["<<<<<<< HEAD\nsopa: 2.70\n=======\nsopa: 2.50\n>>>>>>> corrige-sopa\n"]
+expected = true
+[[exercises.checks]]
+name = "Conflito a meio do ficheiro"
+args = ["prato: 7.90\n<<<<<<< HEAD\nsopa: 2.70\n=======\nsopa: 2.50\n>>>>>>> corrige-sopa\n"]
+expected = true
+[[exercises.checks]]
+name = "Marca a meio de uma linha"
+args = ["Procura por <<<<<<< no ficheiro\n"]
+expected = false
+[[exercises.checks]]
+name = "Só seis sinais"
+args = ["<<<<<< quase\n"]
+expected = false
+[[exercises.checks]]
+name = "Ficheiro vazio"
+args = [""]
+expected = false

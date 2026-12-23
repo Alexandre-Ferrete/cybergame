@@ -1,0 +1,2 @@
+sem export: []
+com export: [sopa]

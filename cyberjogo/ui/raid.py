@@ -16,6 +16,7 @@ from textual.containers import VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Static
 
+from ..areas import say
 from .. import events, raid
 from . import theme
 
@@ -79,7 +80,7 @@ def state_cell(name: str, state: str) -> Text:
     colour = STATE_COLOURS[state]
     cell = styled(f"{STATE_GLYPHS[state]} ", colour, bold=True)
     cell.append(f"{name:<{NAME_WIDTH}} ", style=theme.style("text"))
-    cell.append(STATE_WORDS[state], style=theme.style(colour, bold=state != "unknown"))
+    cell.append(say(STATE_WORDS[state]), style=theme.style(colour, bold=state != "unknown"))
     return cell
 
 
@@ -179,12 +180,12 @@ def log_entries(state, notice: str) -> list[tuple[str, str]]:
     """
     turn = state.turn
     if turn == 1:
-        entries = [("system", OPENING_LINE)]
+        entries = [("system", say(OPENING_LINE))]
     else:
         entries = [("attacker", entry.text) for entry in state.log
                    if entry.turn == turn - 1 and entry.source == "attacker"]
         if not entries:
-            entries = [("system", f"Turno {turn - 1}: nada de novo na rede.")]
+            entries = [("system", f"Turno {turn - 1}: {say('nada de novo na rede.')}")]
     entries += [("player", entry.text) for entry in state.log
                 if entry.turn == turn and entry.source == "player"]
     if notice:
@@ -259,11 +260,11 @@ def draft_hint(picked: tuple, scenario) -> str:
     keys = f"1 a {count}"
     missing = raid.DRAFT_SIZE - len(picked)
     if missing > 0:
-        word = "controlo" if missing == 1 else "controlos"
+        word = say("controlo") if missing == 1 else say("controlos")
         return f"{keys} escolhe ou tira · falta escolher {missing} {word} · Esc volta ao mapa"
     picked_keys = " ou ".join(str(number) for number, control in enumerate(scenario.controls, start=1)
                               if control.id in picked)
-    return f"Enter começa o raid · {picked_keys} tira um controlo · Esc volta ao mapa"
+    return f"Enter começa o raid · {picked_keys} {say('tira um controlo')} · Esc volta ao mapa"
 
 
 def profile_text(profile) -> Text:
@@ -281,9 +282,9 @@ def by_id(items) -> dict:
 
 def outcome_text(summary, profile, controls, turn: int, turns: int) -> Text:
     colour = OUTCOME_COLOURS[summary.outcome]
-    text = styled(f"◆ {OUTCOME_LABELS[summary.outcome]}", colour, bold=True)
+    text = styled(f"◆ {say(OUTCOME_LABELS[summary.outcome])}", colour, bold=True)
     text.append(f" · Fim no turno {turn} de {turns}", style=theme.style("text"))
-    text.append(f"\nContra: {profile.name} · Controlos: {' + '.join(control.name for control in controls)}",
+    text.append(f"\n{say('Contra')}: {profile.name} · {say('Controlos')}: {' + '.join(control.name for control in controls)}",
                 style=theme.style("text"))
     return text
 
@@ -311,17 +312,17 @@ def best_play_line(best_play, scenario) -> str:
     elif kind == "control":
         name = by_id(scenario.controls)[item_id].name
     else:
-        return "Melhor jogada: Nenhuma jogada travou, atrasou ou resolveu um passo do atacante."
-    return f"Melhor jogada: {name}, que {BEST_PLAY_REASONS[reason]}."
+        return "Melhor jogada: " + say("Nenhuma jogada travou, atrasou ou resolveu um passo do atacante.")
+    return f"Melhor jogada: {name}, que {say(BEST_PLAY_REASONS[reason])}."
 
 
 def weakness_line(weakness, scenario, profile) -> str:
     kind, item_id = weakness
     if kind == "step":
-        return f"Falha exposta: {by_id(profile.steps)[item_id].weakness}"
+        return f"{say('Falha exposta')}: {by_id(profile.steps)[item_id].weakness}"
     if kind == "action":
-        return f"Falha exposta: {by_id(scenario.actions)[item_id].loss}"
-    return "Falha exposta: Nenhuma. O atacante não avançou e nada se perdeu."
+        return f"{say('Falha exposta')}: {by_id(scenario.actions)[item_id].loss}"
+    return say("Falha exposta") + ": " + say("Nenhuma. O atacante não avançou e nada se perdeu.")
 
 
 def summary_text(summary, scenario, profile) -> Text:
@@ -411,7 +412,7 @@ class RaidDraftScreen(Screen):
     def compose(self) -> ComposeResult:
         yield Static(id="draft-briefing", markup=False)
         profile = Static(id="draft-profile", markup=False)
-        profile.border_title = "Perfil do atacante"
+        profile.border_title = say("Perfil do atacante")
         yield profile
         yield Static(id="draft-controls", markup=False)
         yield Static(id="draft-hint", markup=False)
@@ -429,7 +430,7 @@ class RaidDraftScreen(Screen):
 
     def refresh_draft(self) -> None:
         controls = self.query_one("#draft-controls", Static)
-        controls.border_title = f"Controlos · escolhe {raid.DRAFT_SIZE} ({len(self.picked)}/{raid.DRAFT_SIZE})"
+        controls.border_title = f"{say('Controlos')} · escolhe {raid.DRAFT_SIZE} ({len(self.picked)}/{raid.DRAFT_SIZE})"
         width = max(self.app.size.width - self.CHROME, 20)
         controls.update(controls_text(self.scenario, self.picked, width))
         self.query_one("#draft-hint", Static).update(Text(draft_hint(self.picked, self.scenario)))
@@ -682,10 +683,10 @@ class RaidEndScreen(Screen):
             yield Static(id="end-debt", markup=False)
             yield Static(id="end-summary", markup=False)
             timeline = Static(id="end-timeline", markup=False)
-            timeline.border_title = "Linha do tempo: o atacante e o que viste"
+            timeline.border_title = say("Linha do tempo: o atacante e o que viste")
             yield timeline
             network = Static(id="end-network", markup=False)
-            network.border_title = "A rede como estava de facto"
+            network.border_title = say("A rede como estava de facto")
             yield network
         yield Static(id="end-survey", markup=False)
         yield Static(id="end-hint", markup=False)

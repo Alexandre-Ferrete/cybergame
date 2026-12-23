@@ -1,8 +1,9 @@
 "use strict";
-/* Interface do Cyberjogo. Só desenha o que o servidor manda: nenhuma regra nem resposta vive aqui.
+/* Interface de uma área do jogo. Só desenha o que o servidor manda: nenhuma regra nem resposta vive aqui.
    Todo o texto entra com textContent (nunca innerHTML). */
 
-const TOKEN = document.querySelector('meta[name="cyberjogo-token"]').content;
+const TOKEN = document.querySelector('meta[name="jogo-token"]').content;
+const AREA = document.querySelector('meta[name="jogo-area"]').content;
 const $ = (id) => document.getElementById(id);
 const main = $("main"), hud = $("hud"), wiki = $("wiki"), dialog = $("dialog"), toastBox = $("toast");
 
@@ -14,6 +15,10 @@ let toastTimer = 0;
 let dialogReturn = null;
 let bossIntroSeen = false; // a intro do boss final só aparece uma vez por visita
 let unsaved = null;       // { dirty, saved } enquanto houver texto do jogador no ecrã
+
+/** Os textos do motor na versão desta área, que vem com o hub. */
+let texts = {};
+const T = (text) => texts[text] || text;
 
 // --- utilitários ---------------------------------------------------------------
 
@@ -49,7 +54,7 @@ async function api(path, body) {
   }
   let response;
   try {
-    response = await fetch("/api/" + path, options);
+    response = await fetch(`/api/${AREA}/${path}`, options);
   } catch {
     throw Object.assign(new Error("O jogo não responde. O servidor ainda está a correr no terminal?"), { status: 0 });
   }
@@ -99,6 +104,7 @@ function render(data) {
   keys = {};
   unsaved = null;
   wiki.hidden = true;
+  if (data.texts) { texts = data.texts; document.title = data.area + " · Turno"; }
   if (data.header) drawHud(data.header);
   const boss = data.view === "level" && data.level.kind === "zone_boss" && data.phase !== "done";
   document.body.classList.toggle("alert", boss);
@@ -154,7 +160,7 @@ function drawHub(data) {
         `${data.session ? "Retomar" : "Abrir"} ${KINDS[next.kind].toLowerCase()} ${next.number}: ${next.title}`),
       h("button", { onclick: () => go("inventory") }, "Inventário"),
       h("button", { onclick: () => weekDialog(data.header) }, "Objetivo semanal"),
-      data.central && h("a", { class: "button", href: data.central }, "← Personagem")))];
+      h("a", { class: "button", href: "/#personagem" }, "← Personagem")))];
   const zones = new Map();
   for (const level of data.levels) {
     const key = `${level.world}-${level.zone}`;
@@ -168,8 +174,8 @@ function drawHub(data) {
   }
   if (data.review) parts.push(reviewCard(data.review));
   if (data.raids.length) {
-    parts.push(h("section", { class: "zone stack" }, h("h3", null, "Simulações Red Team (beta)"),
-      data.raids.map((raid) => h("div", { class: "card stack" }, h("h2", null, "Auditoria surpresa: " + raid.title),
+    parts.push(h("section", { class: "zone stack" }, h("h3", null, T("Simulações Red Team (beta)")),
+      data.raids.map((raid) => h("div", { class: "card stack" }, h("h2", null, T("Auditoria surpresa") + ": " + raid.title),
         h("p", null, raid.briefing), h("p", { class: "muted small" }, "Em beta: não dá XP nem mexe no teu progresso."),
         h("div", null, h("button", { onclick: () => { raidTab = null; go("raid/draft", {}); } }, "Começar simulação"))))));
   }
@@ -250,9 +256,9 @@ function deskHeader(data) {
   if (data.integrity && data.phase !== "done") {
     const { percent, missed, allowed } = data.integrity;
     parts.push(h("div", { class: `row integrity ${percent <= 30 ? "low" : percent <= 60 ? "mid" : ""}` },
-      h("b", null, "Integridade do sistema"), bar(percent / 100), h("span", { class: "mono" }, percent + "%"),
+      h("b", null, T("Integridade do sistema")), bar(percent / 100), h("span", { class: "mono" }, percent + "%"),
       h("p", { class: "muted small" }, missed > allowed
-        ? "Sistema comprometido: já não dá para conter à primeira. Podes continuar para treinar."
+        ? T("Sistema comprometido: já não dá para conter à primeira. Podes continuar para treinar.")
         : `Falhas: ${missed}. Aguenta ${allowed}. Sem limite de tempo.`)));
   }
   return parts;
@@ -278,7 +284,7 @@ function drawIntro(data) {
     h("h1", null, boss ? "Incidente crítico" : `Turno ${data.level.number}`),
     hook && h("p", { class: "prompt" }, hook),
     h("p", { class: "muted" }, plural(tickets, "ticket", "tickets") + " na fila" + (minutes ? `, cerca de ${minutes} minutos` : "") + ". "
-      + (boss ? `O sistema aguenta ${plural(allowed, "falha", "falhas")}.` : ""))]);
+      + (boss ? T("O sistema aguenta") + ` ${plural(allowed, "falha", "falhas")}.` : ""))]);
 }
 
 /** Capa e cenas, uma de cada vez. `finish` corre no fim ou ao saltar. */
@@ -603,7 +609,7 @@ function surveyBlock(questions, ref) {
 
 function drawResult(data) {
   const r = data.result, boss = data.level.kind === "zone_boss";
-  const title = r.passed ? (boss ? "Incidente contido" : "Turno fechado") : (boss ? "Sistema comprometido" : "Turno por fechar");
+  const title = r.passed ? (boss ? T("Incidente contido") : "Turno fechado") : (boss ? T("Sistema comprometido") : "Turno por fechar");
   const forward = r.passed && r.next ? () => go("level/open", { level: r.next.id })
     : r.passed ? leaveLevel : () => go("level/open", { level: data.level.id });
   keys.Enter = forward;
@@ -616,7 +622,7 @@ function drawResult(data) {
     r.rank_up && h("p", { class: "notice" }, "Subiste de cargo: " + r.rank_up),
     r.loot.length > 0 && h("div", { class: "ruled gold" }, h("h3", null, "Novo no inventário"),
       r.loot.map((item) => h("p", null, item.kind + ": ", h("b", { class: item.kind === "Flag" ? "mono" : "" }, item.name)))),
-    r.failed.length > 0 && h("div", { class: "ruled bad" }, h("h3", null, "Vulnerabilidade exposta: a rever"),
+    r.failed.length > 0 && h("div", { class: "ruled bad" }, h("h3", null, T("Vulnerabilidade exposta: a rever")),
       r.failed.map((text) => h("p", { class: "small" }, "· " + text))),
     r.passed && r.next && h("p", { class: "muted" }, "A seguir: " + (r.next.teaser || r.next.title)),
     h("div", { class: "row" }, h("button", { class: "primary", "data-focus": "", onclick: forward },
@@ -690,8 +696,8 @@ function drawInventory(data) {
 
 function reviewCard(review) {
   return h("section", { class: "zone stack" }, h("h3", null, "Revisão de turno (protótipo)"),
-    h("div", { class: "card stack" }, h("h2", null, "Os relatórios do Tomás"),
-      h("p", null, "O Tomás fechou tickets sozinho. Aprova os que estão certos, devolve os outros e aponta a linha errada."),
+    h("div", { class: "card stack" }, h("h2", null, T("Os relatórios do Tomás")),
+      h("p", null, T("O Tomás fechou tickets sozinho. Aprova os que estão certos, devolve os outros e aponta a linha errada.")),
       h("p", { class: "muted small" }, review.unlocked
         ? `Tens ${review.available} de ${review.total} relatórios, sobre os níveis que já passaste. Não dá XP nem mexe no teu progresso.`
         : `Abre com ${review.needed} relatórios. Tens ${review.available}: passa mais níveis para receberes outros.`),
@@ -740,7 +746,7 @@ function drawReport(data) {
     h("button", { disabled: true, onclick: keys.d }, "Estou na dúvida ", h("kbd", null, "D"))];
   return h("article", { class: "card ticket enter" }, reportHead(report), h("div", { class: "body stack" },
     h("h3", null, "Evidência"), h("pre", { class: "terminal wide" }, report.evidence),
-    h("h3", null, "O que o Tomás escreveu"),
+    h("h3", null, T("O que o Tomás escreveu")),
     h("p", { class: "muted small" }, "Escolhe a linha errada, ou aprova. Há no máximo uma."),
     h("div", { class: "options" }, choices),
     h("div", { class: "row" }, confidence),
@@ -802,9 +808,9 @@ function drawRaidDraft(data) {
     return button;
   });
   return h("div", { class: "stack enter" }, speech(data.speaker), h("h1", null, data.title), h("p", null, data.briefing),
-    h("div", { class: "card stack" }, h("h3", null, "Perfil do atacante"), h("h2", null, data.profile.name),
+    h("div", { class: "card stack" }, h("h3", null, T("Perfil do atacante")), h("h2", null, data.profile.name),
       h("ul", null, data.profile.tactics.map((tactic) => h("li", null, tactic)))),
-    h("h2", null, `Escolhe ${data.pick} controlos`), h("div", { class: "controls" }, cards),
+    h("h2", null, `Escolhe ${data.pick} ${T("controlos")}`), h("div", { class: "controls" }, cards),
     h("div", { class: "row" }, start, h("button", { class: "quiet", onclick: leaveRaid }, "Sair")));
 }
 
@@ -825,8 +831,9 @@ function drawRaid(data) {
       onclick: () => { raidTab = i; render(data); } }, `T${finding.turn} ${finding.label}`))),
     open ? [h("h2", null, open.label), h("pre", { class: "terminal" }, open.evidence),
       h("div", { class: "ruled gold" }, h("h3", null, "Intel"), h("p", null, open.intel))] : h("p", null, data.briefing));
-  const group = (title, kind) => h("div", { class: "options" }, h("h3", null, title), data.actions.filter((a) => a.kind === kind)
-    .map((action) => h("button", { class: "option", disabled: action.status !== "available", onclick: () => act(action.id) },
+  const group = (title, kind) => h("div", { class: "options" }, h("h3", null, title),
+    !data.actions.some((a) => a.kind === kind) && h("p", { class: "muted small" }, "Aparece aqui o que puderes fazer com o que descobrires."),
+    data.actions.filter((a) => a.kind === kind).map((action) => h("button", { class: "option", disabled: action.status !== "available", onclick: () => act(action.id) },
       h("span", null, action.label), h("span", { class: "muted small mono" }, action.status === "used" ? "feito" : action.cost + " PA"))));
   return h("div", { class: "stack" },
     h("div", { class: "row spread" }, h("h1", null, data.title), h("div", { class: "row" },
@@ -834,15 +841,16 @@ function drawRaid(data) {
       h("span", { "aria-label": plural(data.ap, "ponto de ação", "pontos de ação") }, "PA ", h("span", { class: "ap" }, "●".repeat(data.ap) + "○".repeat(data.ap_max - data.ap))),
       h("button", { class: "quiet", onclick: () => ask("Abandonar a simulação?", "Não fica guardada.", "Abandonar", leaveRaid) }, "Sair"))),
     network(data.devices),
-    h("div", { class: "raid" }, evidence, h("div", { class: "card stack" }, group("Investigar", "investigate"), group("Conter", "contain"),
+    h("p", { class: "muted small" }, "Cada estado é o da última vez que o investigaste. Pode ter mudado entretanto."),
+    h("div", { class: "raid" }, evidence, h("div", { class: "card stack" }, group("Investigar", "investigate"), group(T("Conter"), "contain"),
       h("button", { class: "primary", "data-focus": data.ap === 0 ? "" : null, onclick: () => go("raid/turn", {}) }, "Terminar turno"))),
     h("div", { class: "card log", "aria-live": "polite" }, h("h3", null, "Registo"),
       recent.length ? recent.map((entry) => h("p", { class: entry.source }, `T${entry.turn} · ${entry.text}`))
-        : h("p", { class: "muted" }, data.turn === 1 ? "O atacante age no fim de cada turno." : "Nada de novo na rede.")));
+        : h("p", { class: "muted" }, data.turn === 1 ? T("O atacante age no fim de cada turno.") : T("Nada de novo na rede."))));
 }
 
 const network = (devices) => h("div", { class: "net" }, devices.map((device) =>
-  h("div", { class: "device " + device.state }, device.name, h("small", null, STATES[device.state]))));
+  h("div", { class: "device " + device.state }, device.name, h("small", null, T(T(STATES[device.state]))))));
 
 function drawRaidEnd(data) {
   const s = data.summary;
@@ -850,15 +858,15 @@ function drawRaidEnd(data) {
   const again = () => { raidTab = null; go("raid/draft", {}); };
   keys.Enter = again;
   return h("div", { class: "stack enter" },
-    h("div", { class: "card stack" }, h("h1", null, s.label), h("p", null, `Contra: ${data.profile}. Fim no turno ${data.turn} de ${data.turns}. Dano: ${s.damage}.`),
+    h("div", { class: "card stack" }, h("h1", null, s.label), h("p", null, `${T("Contra")}: ${data.profile}. Fim no turno ${data.turn} de ${data.turns}. Dano: ${s.damage}.`),
       s.losses.map((text) => h("p", { class: "small" }, "× " + text)),
       s.debt.length > 0 && h("div", { class: "ruled gold" }, h("h3", null, "Por resolver"), s.debt.map((text) => h("p", null, text))),
       h("div", { class: "ruled good" }, h("h3", null, "Melhor jogada"), h("p", null, s.best_play)),
-      h("div", { class: "ruled " + (s.exposed ? "bad" : "") }, h("h3", null, "Vulnerabilidade exposta"), h("p", null, s.weakness)),
+      h("div", { class: "ruled " + (s.exposed ? "bad" : "") }, h("h3", null, T("Vulnerabilidade exposta")), h("p", null, s.weakness)),
       h("div", { class: "row" }, h("button", { class: "primary", "data-focus": "", onclick: again }, "Nova simulação"),
         h("button", { onclick: leaveRaid }, "Voltar ao hub"))),
-    h("h3", null, "A rede como estava de facto"), network(data.devices),
-    h("div", { class: "card" }, h("table", { class: "timeline" }, h("thead", null, h("tr", null, h("th", null, "Turno"), h("th", null, "O atacante"), h("th", null, "O que viste"))),
+    h("h3", null, T("A rede como estava de facto")), network(data.devices),
+    h("div", { class: "card" }, h("table", { class: "timeline" }, h("thead", null, h("tr", null, h("th", null, "Turno"), h("th", null, T("O atacante")), h("th", null, "O que viste"))),
       h("tbody", null, s.timeline.map((row) => h("tr", null, h("td", null, String(row.turn)), h("td", null, moves[row.move] + row.step),
         h("td", null, row.seen.length ? row.seen.join("; ") : "nada")))))),
     surveyBlock(s.survey, data.id));

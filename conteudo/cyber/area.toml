@@ -1,0 +1,17 @@
+nome = "Cibersegurança"
+ordem = 1
+# Pasta do progresso, na pasta do utilizador. Mudá-la faz recomeçar a área.
+estado = ".cyberjogo"
+autor_revisao = "tomas"
+
+[mundos]
+1 = "Fundamentos de TI"
+2 = "Sistemas operativos e linha de comandos"
+3 = "Redes"
+4 = "Ferramentas de rede e diagnóstico"
+5 = "Conceitos de segurança e criptografia"
+6 = "Ataques"
+7 = "Defesa, deteção e resposta"
+8 = "Cloud"
+9 = "Normas, equipas e rumo"
+10 = "Final"

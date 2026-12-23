@@ -13,7 +13,7 @@ Modo da interface web que põe à prova o que já foi aprendido, com uma tarefa 
 
 ## Escrever relatórios
 
-Ficheiros em `conteudo/revisoes/*.toml`; `--validar` confirma o formato. O erro tem de ser:
+Ficheiros em `conteudo/<área>/revisoes/*.toml`; `--validar` confirma o formato. O erro tem de ser:
 
 - **plausível:** algo que alguém nesse nível podia mesmo pensar;
 - **inequívoco:** só uma linha está errada, e as outras resistem a uma leitura picuinhas;

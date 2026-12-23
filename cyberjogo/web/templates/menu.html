@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="central-token" content="{{token}}">
+<meta name="jogo-token" content="{{token}}">
 <title>Turno · Menu</title>
 <link rel="stylesheet" href="/static/css/app.css">
-<link rel="stylesheet" href="/central/central.css">
+<link rel="stylesheet" href="/static/css/menu.css">
 </head>
 <body>
 <main id="main" tabindex="-1"></main>
 <div id="dialog" role="dialog" aria-modal="true" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<noscript>O menu precisa de JavaScript ligado.</noscript>
+<noscript>O jogo precisa de JavaScript ligado.</noscript>
 
 <!-- O personagem. Cada grupo data-gear é o equipamento de uma área: acende com o percurso dela. -->
 <template id="figure">
@@ -52,6 +52,6 @@
 </svg>
 </template>
 <script src="/static/js/scenes.js"></script>
-<script src="/central/central.js"></script>
+<script src="/static/js/menu.js"></script>
 </body>
 </html>

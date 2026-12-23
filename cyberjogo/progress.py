@@ -246,19 +246,6 @@ def migrate(state: dict, now: datetime) -> dict:
     }
 
 
-def peek(path: Path, now: datetime) -> dict | None:
-    """Lê o estado sem mexer em nada: um ficheiro ilegível ou de outra versão dá None."""
-    if not path.exists():
-        return new_state(now)
-    try:
-        state = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError, RecursionError):
-        return None
-    if _is_valid_v3(state):
-        return state
-    return migrate(state, now) if _is_valid_v1(state) else None
-
-
 def load(path: Path, now: datetime) -> tuple[dict, str | None]:
     """Lê o estado. Devolve (estado, aviso).
 

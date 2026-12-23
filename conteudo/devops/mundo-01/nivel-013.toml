@@ -1,0 +1,226 @@
+id = "m01-n013"
+world = 1
+number = 13
+title = "O deploy que se trava sozinho"
+kind = "lesson"
+roadmap = "CI / CD Tools"
+format = "case"
+ticket = 13
+minutes = 14
+hook = "Depois das últimas duas sextas-feiras, a Isaura decretou: ninguém publica à mão. Quem publica é uma máquina, e a máquina só obedece se os testes passarem."
+teaser = "A Isaura proibiu os deploys à mão. O Baltasar está de luto."
+reference = """
+CI: a cada push, uma máquina limpa constrói e testa o código. CD: o que passou é publicado de forma automática.
+Pipeline: jobs por ordem. Um job sai com 0 (passou) ou outro número (falhou), como qualquer comando.
+needs: em GitHub Actions, um job só começa depois dos que indica. Sem needs, os jobs correm ao mesmo tempo.
+Constrói-se uma vez e publica-se essa mesma imagem em todos os ambientes.
+Deploy que piora as coisas: primeiro rollback (voltar à versão anterior), depois investigar.
+Teste intermitente (flaky): passa e falha sem o código mudar. Corrige-se, não se ignora.
+"""
+
+[[links]]
+label = "GitHub Actions: Understanding GitHub Actions"
+url = "https://docs.github.com/en/actions/get-started/understand-github-actions"
+
+[[links]]
+label = "githooks (manual do Git)"
+url = "https://git-scm.com/docs/githooks"
+
+[[cards]]
+title = "Um pipeline"
+text = """
+CI (integração contínua): a cada push, uma máquina limpa constrói e testa o código.
+
+CD (entrega contínua): o que passou nos testes fica pronto a publicar, ou é publicado, sem passos à mão.
+
+Um pipeline é feito de jobs. Cada um termina com um código de saída, e um diferente de 0 trava os que dependem dele.
+"""
+
+[[cards]]
+title = "Um pipeline em YAML"
+text = """
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest
+  deploy:
+    needs: testes
+    runs-on: ubuntu-latest
+    steps:
+      - run: ./deploy.sh
+
+É GitHub Actions. needs diz que o deploy espera pelos testes. Sem essa linha, os dois jobs correm ao mesmo tempo.
+"""
+
+[[cards]]
+title = "Quando corre mal"
+text = """
+Constrói-se a imagem uma só vez. A mesma passa por ensaio e chega a produção: se construísses outra, publicavas uma coisa que ninguém testou.
+
+Se os erros sobem logo a seguir a um deploy, faz-se rollback: volta-se à versão anterior. Investiga-se depois, com os clientes já servidos.
+"""
+
+[guess]
+prompt = "Uma máquina a publicar. Mais seguro?"
+options = ["Sim: não se esquece de passos", "Não: ninguém está a ver"]
+consequences = ["E faz sempre os mesmos, pela mesma ordem.", "Está quem escreveu as regras, e as regras não têm pressa."]
+teach = "Um pipeline é uma lista de jobs que corre a cada push. Um job que sai com código diferente de 0 trava os que dependem dele."
+[guess.diagram]
+kind = "boxes"
+labels = ["push", "build", "testes", "deploy"]
+notes = ["git", "imagem", "saída 0?", "produção"]
+
+[[exercises]]
+type = "short"
+prompt = "O pipeline parou e a versão nova não saiu. Que job falhou?"
+evidence = """
+build    python3 -m compileall app     saída 0    4 s
+testes   python3 -m unittest           saída 1   12 s
+imagem   (não correu)
+deploy   (não correu)
+"""
+answers = ["testes", "o testes", "os testes", "job testes", "unittest"]
+explanation = "saída 1 é falha. imagem e deploy dependiam dele e nem começaram."
+teach = "O pipeline fez o seu trabalho: o erro ficou do lado de cá."
+
+[[exercises]]
+type = "order"
+prompt = "Desenha o pipeline da Merenda Expresso, do push até aos clientes."
+items = [
+  "Descarregar o código do commit",
+  "Correr os testes",
+  "Construir a imagem com a versão",
+  "Publicar em ensaio e verificar",
+  "Publicar a mesma imagem em produção",
+]
+explanation = "Os testes vêm cedo, porque são baratos e travam o resto. Produção fica para o fim, com a imagem já provada em ensaio."
+
+[[exercises]]
+type = "choice"
+prompt = "Os testes falharam e, mesmo assim, a versão foi publicada. O que está mal neste pipeline?"
+evidence = """
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - run: python3 -m unittest
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: ./deploy.sh
+"""
+options = [
+  "O job testes devia correr depois do deploy, e não antes",
+  "Os dois jobs não podem usar a mesma máquina ubuntu-latest",
+  "O unittest não devolve erro quando há testes falhados",
+  "O deploy não espera pelos testes: falta needs: testes",
+]
+answer = 3
+explanation = "Sem needs, os jobs correm ao mesmo tempo, e o deploy não sabe nada dos testes."
+teach = "Neste exemplo falta também descarregar o código (actions/checkout), que é sempre o primeiro passo."
+
+[[exercises]]
+type = "choice"
+prompt = "Um teste falha uma vez em cada cinco, sem ninguém mexer no código. O Baltasar carrega em repetir até passar. O que fazes?"
+options = [
+  "Repito também: se passou uma vez, o código está bom",
+  "Trato-o como um erro: procuro o que muda entre execuções",
+  "Apago o teste, para não atrapalhar quem quer publicar",
+  "Tiro os testes do pipeline às sextas-feiras, quando há pressa",
+]
+answer = 1
+explanation = "Passar à quinta tentativa não é passar. Pode ser o teste, ou um erro real que só aparece às vezes: ordem, relógio, rede."
+teach = "Chama-se flaky. Quem se habitua a ignorá-lo ignora também a falha verdadeira."
+
+[[exercises]]
+type = "choice"
+prompt = "Dois minutos depois de publicar a 2.6.0, isto. O que fazes primeiro?"
+evidence = """
+hora    versão   pedidos/min   erros 5xx
+13:01   2.5.1            212           0
+13:02   2.5.1            208           1
+13:03   2.6.0            215          64
+13:04   2.6.0            209          71
+"""
+options = [
+  "Leio o código da 2.6.0 até encontrar o erro",
+  "Espero dez minutos, para ver se estabiliza",
+  "Duplico o número de servidores",
+  "Rollback para a 2.5.1, e investigo depois",
+]
+answer = 3
+explanation = "Um terço dos pedidos falha desde a versão nova, e a anterior funcionava. Voltar atrás serve os clientes já."
+teach = "A 2.6.0 continua lá para investigar, sem ninguém à espera do almoço."
+
+[[exercises]]
+type = "code"
+prompt = """
+Escreve a regra que decide se o deploy avança. Implementa can_deploy(results), que recebe um dicionário com o resultado de cada job e devolve True só se todos forem "success".
+
+Um job "skipped" ou "failure" trava. E sem nenhum resultado, a resposta também é False: não houve testes.
+
+Exemplo: can_deploy({"testes": "success", "imagem": "failure"}) devolve False.
+"""
+function = "can_deploy"
+starter = """
+def can_deploy(results):
+    # results é um dicionário, por exemplo {"testes": "success", "imagem": "failure"}
+    # devolve True ou False
+    pass
+"""
+hints = [
+  "for state in results.values() percorre só os resultados.",
+  'Devolve False assim que um for diferente de "success".',
+  "Um dicionário vazio não entra no ciclo. Trata esse caso antes, com if not results.",
+]
+explanation = "Na dúvida, não publica: o que não correu não conta como aprovado."
+[[exercises.checks]]
+name = "Tudo passou"
+args = [{ testes = "success", imagem = "success" }]
+expected = true
+[[exercises.checks]]
+name = "Um falhou"
+args = [{ testes = "success", imagem = "failure" }]
+expected = false
+[[exercises.checks]]
+name = "O primeiro falhou"
+args = [{ testes = "failure", imagem = "success" }]
+expected = false
+[[exercises.checks]]
+name = "Um não correu"
+args = [{ testes = "skipped", imagem = "success" }]
+expected = false
+[[exercises.checks]]
+name = "Só um job"
+args = [{ testes = "success" }]
+expected = true
+[[exercises.checks]]
+name = "Sem resultados"
+args = [{}]
+expected = false
+
+[[exercises]]
+type = "mission"
+prompt = """
+Faz o teu próprio travão. O Git corre o ficheiro .git/hooks/pre-commit antes de cada commit e, se ele sair com erro, não grava. No WSL2, linha a linha:
+
+mkdir -p ~/devops-lab/travao && cd ~/devops-lab/travao
+git init
+printf '#!/bin/sh\\necho "Testes: FALHOU"\\nexit 1\\n' > .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+echo ola > app.txt && git add app.txt
+git -c user.name=Ensaio -c user.email=ensaio@example.com commit -m "Tenta passar"
+LC_ALL=C git log
+
+Cola aqui o resultado dos dois últimos comandos.
+"""
+target = "O teu próprio computador, num repositório novo dentro de ~/devops-lab"
+patterns = ['^Testes: FALHOU\s*$', 'does not have any commits yet']
+hints = [
+  "Se o commit passou, o ficheiro pre-commit não ficou executável: repete o chmod +x.",
+  "O git log deve queixar-se de que o branch ainda não tem commits: é a prova de que o travão funcionou.",
+]
+explanation = "O exit 1 travou o commit. Um pipeline faz o mesmo, numa máquina que ninguém consegue saltar."
+teach = "Um hook local salta-se com --no-verify. Por isso a regra a sério vive no CI."

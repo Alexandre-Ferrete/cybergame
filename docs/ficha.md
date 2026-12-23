@@ -1,6 +1,6 @@
 # A ficha do personagem
 
-`python -m cyberjogo --ficha` escreve em JSON o que o menu central mostra desta área, e termina sem alterar nenhum ficheiro.
+A página inicial (`--web`, Iniciar) mostra um cartão por área com quatro atributos.
 
 ## Atributos
 
@@ -26,6 +26,6 @@ Regras:
 
 ## Etiquetas
 
-`conteudo/etiquetas/*.toml` tem, por nível e pela ordem dos exercícios: `id`, `type`, `skill`, `topics` e `tools` (`nome:modo`, com modo `ler`, `escrever` ou `usar`). O `id` é o nome do resultado guardado: ao mudar um exercício de lugar, a etiqueta vai com ele; ao trocá-lo por outro, o novo leva um `id` novo. `topics` só fica vazio quando a pergunta é sobre o próprio jogo. `--validar` confirma que as etiquetas batem certo com os exercícios.
+`conteudo/<área>/etiquetas/*.toml` tem, por nível e pela ordem dos exercícios: `id`, `type`, `skill`, `topics` e `tools` (`nome:modo`, com modo `ler`, `escrever` ou `usar`). O `id` é o nome do resultado guardado: ao mudar um exercício de lugar, a etiqueta vai com ele; ao trocá-lo por outro, o novo leva um `id` novo. `topics` só fica vazio quando a pergunta é sobre o próprio jogo. `--validar` confirma que as etiquetas batem certo com os exercícios.
 
 A classificação é um juízo, não uma medição. Foi feita uma vez, exercício a exercício, e pode ter erros em casos de fronteira.

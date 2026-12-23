@@ -1,0 +1,124 @@
+# Narrativa da interface web: personagens e falas curtas.
+# O humor fica aqui. Factos, logs e comandos vêm sempre dos ficheiros de conteudo/.
+# Nenhuma fala pode dar uma resposta nem afirmar nada técnico.
+
+[personagens.isaura]
+nome = "Isaura"
+papel = "Responsável de operações"
+certo = ["Bem. Agora faz com que não volte a acontecer.", "Vou anotar. A lápis, para não te convenceres.", "Isto foi quase aborrecido. É o maior elogio que tenho."]
+errado = ["Lê o porquê com calma. O almoço espera.", "Já vi pior. Já fiz pior.", "Fica na fila e voltamos a ele no fim."]
+
+[personagens.baltasar]
+nome = "Baltasar"
+papel = "Programador"
+certo = ["Eu ia dizer isso. Estava só a carregar.", "Na minha máquina também acertavas.", "Boa. Posso pôr o meu nome no commit?"]
+errado = ["Estranho. Na minha máquina dava certo.", "Já culpaste a cache? Eu culpo sempre a cache.", "Bem-vindo ao meu dia a dia."]
+
+[personagens.nadia]
+nome = "Nádia"
+papel = "Apoio ao cliente"
+certo = ["Posso dizer isso aos clientes? Em português?", "Tenho catorze pessoas em linha a gostar de ti.", "Desliguei o telefone. Que silêncio tão bonito."]
+errado = ["Então digo que são só mais dez minutos. Outra vez.", "Os clientes mandam cumprimentos. Mais ou menos.", "Vou pôr a música de espera."]
+
+[personagens.gertrudes]
+nome = "Gertrudes"
+papel = "Servidor debaixo da secretária"
+certo = ["Ai, que orgulho. Até me rodou a ventoinha.", "No meu tempo fazia-se assim, filho.", "Come qualquer coisa, que estás magro."]
+errado = ["Deixa lá. Eu também já me engasguei com menos.", "Cuidado com esse cabo, que é o meu.", "Não te rales. Estou ligada há 1412 dias e ainda não percebi tudo."]
+
+[geral]
+hub_inicio = "Bem-vindo ao turno. Servimos almoços a 300 empresas. Quando o site cai, cai também o ambiente."
+hub_meio = "Está tudo calmo. Não digas isso em voz alta."
+hub_fim = "Fila vazia e site de pé. Vai almoçar, antes que alguém repare."
+raid = "Vou apanhar o comboio e fico sem rede. Leva duas ferramentas e pensa antes de mexer."
+
+# Revisão de turno: antes de decidir (inicio), por desfecho da decisão e no fim da ronda.
+[revisao.inicio]
+quem = "isaura"
+falas = [
+  "O Baltasar fechou tickets sozinho enquanto eu almoçava. Vê o que se aproveita.",
+  "Este traz um polegar para cima desenhado na margem. Lê-o na mesma.",
+  "Ele diz que este foi fácil. É o que me preocupa.",
+  "O teu nome vai por baixo do dele. Pensa nisso.",
+  "Último da pilha. Não baixes a guarda agora.",
+]
+[revisao.caught]
+quem = "baltasar"
+falas = ["Ah. Pois. Na minha cabeça fazia sentido.", "Boa. Nesse ponto eu estava a improvisar.", "Vou corrigir. E apagar o polegar da margem."]
+[revisao.approved]
+quem = "baltasar"
+falas = ["Aprovado? Posso emoldurar?", "Eu sabia! Quer dizer, tinha esperança.", "Vou pô-lo no currículo."]
+[revisao.missed]
+quem = "isaura"
+falas = ["Isto ia sair com o teu nome. Ainda bem que eu também leio.", "O relatório era bonito. Bonito não chega.", "Apanhei-o à porta. Lê a linha outra vez."]
+[revisao.unfair]
+quem = "baltasar"
+falas = ["Mas... esse estava bem. Eu até confirmei duas vezes!", "Podes repetir isso à frente da Isaura?", "Afinal acertei? Deixa-me sentar."]
+[revisao.wrong_line]
+quem = "isaura"
+falas = ["Fizeste bem em desconfiar, mas o problema estava noutra linha.", "O instinto está lá. Falta a pontaria.", "Quase. O Baltasar corrigiu a linha que estava boa."]
+[revisao.fim]
+quem = "isaura"
+falas = ["Pilha despachada. O Baltasar já está a escrever mais."]
+
+# Um bloco por nível: quem abre o turno, o que diz e quem envia os tickets.
+[niveis.m01-n001]
+quem = "isaura"
+fala = "Primeiro dia? Ótimo. A secretária é essa, e o barulho debaixo dela é a Gertrudes."
+elenco = ["isaura", "nadia", "gertrudes"]
+[niveis.m01-n002]
+quem = "baltasar"
+fala = "Tenho uma solução para tudo isto. A Isaura diz que é por isso que não me dá acesso."
+elenco = ["baltasar", "isaura"]
+[niveis.m01-n003]
+quem = "nadia"
+fala = "Tenho uma empresa inteira em linha. A empresa inteira. Estão em alta-voz e têm fome."
+elenco = ["nadia", "isaura", "baltasar"]
+[niveis.m01-n004]
+quem = "gertrudes"
+fala = "Disseram-me todas as noites que estava tudo guardado, filho. E eu, que sou crente, acreditei."
+elenco = ["gertrudes", "isaura"]
+[niveis.m01-n005]
+quem = "nadia"
+fala = "Não quero assustar ninguém, mas a música de espera já deu a volta duas vezes."
+elenco = ["nadia", "isaura", "baltasar", "gertrudes"]
+[niveis.m01-n006]
+quem = "nadia"
+fala = "Um cliente pergunta se a sopa traz lagosta. Àquele preço, eu também perguntava."
+elenco = ["nadia", "baltasar", "isaura"]
+[niveis.m01-n007]
+quem = "baltasar"
+fala = "Não é um conflito. É uma diferença de opiniões sobre sopa, que por acaso ficou por escrito."
+elenco = ["baltasar", "isaura"]
+[niveis.m01-n008]
+quem = "baltasar"
+fala = "Eu não mexi em nada. Só arrumei. Arrumar não é mexer."
+elenco = ["baltasar", "nadia", "isaura"]
+[niveis.m01-n009]
+quem = "isaura"
+fala = "Encontrei uma coisa no repositório. Vou respirar fundo e depois mostro-te."
+elenco = ["isaura", "baltasar"]
+[niveis.m01-n010]
+quem = "isaura"
+fala = "Quem publicou uma versão à sexta, às 17h55, já vai a dez mil metros de altitude."
+elenco = ["isaura", "nadia", "baltasar", "gertrudes"]
+[niveis.m01-n011]
+quem = "nadia"
+fala = "O Baltasar diz que o problema é do meu telemóvel. O meu telemóvel diz o mesmo do Baltasar."
+elenco = ["nadia", "baltasar", "isaura"]
+[niveis.m01-n012]
+quem = "baltasar"
+fala = "Para que conste, na minha máquina funciona. Fiz uma t-shirt com isto."
+elenco = ["baltasar", "isaura", "gertrudes"]
+[niveis.m01-n013]
+quem = "isaura"
+fala = "A partir de hoje, quem publica é uma máquina. Não tem pressa, nem voos marcados."
+elenco = ["isaura", "baltasar"]
+[niveis.m01-n014]
+quem = "gertrudes"
+fala = "Eu escrevo tudo no meu diário, filho. Tudo. Só que ninguém me lê."
+elenco = ["gertrudes", "nadia", "isaura"]
+[niveis.m01-n015]
+quem = "isaura"
+fala = "Esta semana a casa é tua. Se eu não receber nenhuma chamada, correu bem."
+elenco = ["isaura", "gertrudes"]

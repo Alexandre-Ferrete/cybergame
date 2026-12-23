@@ -1,5 +1,5 @@
 "use strict";
-/* Peças partilhadas pelo jogo e pelo programa central: criar elementos, barras e as cenas em imagens.
+/* Peças partilhadas pela página inicial e pelas áreas: criar elementos, barras e as cenas em imagens.
    Todo o texto entra com textContent (nunca innerHTML). */
 
 function h(tag, props, ...children) {

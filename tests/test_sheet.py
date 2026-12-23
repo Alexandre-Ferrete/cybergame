@@ -1,7 +1,5 @@
-"""Ficha do personagem: etiquetas, resultados por exercício e o que `--ficha` escreve (docs/ficha.md)."""
+"""Ficha do personagem: etiquetas, resultados por exercício (docs/ficha.md)."""
 
-import contextlib
-import io
 import json
 import random
 import tempfile
@@ -9,12 +7,12 @@ import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from cyberjogo import cli, content, intro_content, progress, results, sheet, tag_content
+from cyberjogo import content, intro_content, progress, results, sheet, tag_content
 from cyberjogo.ui.app import GameApp
 from cyberjogo.web import game as web_game
 from tests import ui_helpers as ui
 
-CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
+CONTENT = Path(__file__).resolve().parent.parent / "conteudo" / "cyber"
 LEVELS = content.load_levels(CONTENT)
 TAGS = tag_content.load_tags(CONTENT, LEVELS)
 INTROS = intro_content.load_intros(CONTENT, LEVELS)
@@ -238,11 +236,6 @@ class TestGame(unittest.TestCase):
         for entry in self.saved().values():
             self.assertEqual(set(entry), {"first", "hints", "first_at", "first_ok", "last_ok"})
 
-    def test_the_way_back_only_exists_when_the_menu_opened_the_game(self):
-        self.assertIsNone(self.game.hub()["central"])
-        self.assertEqual(self.open(central="http://localhost:8764/#personagem").hub()["central"],
-                         "http://localhost:8764/#personagem")
-
 
 class TestTerminal(unittest.IsolatedAsyncioTestCase):
     async def test_the_terminal_version_saves_the_same_results(self):
@@ -261,30 +254,6 @@ class TestTerminal(unittest.IsolatedAsyncioTestCase):
             saved = results.read(results.results_file(path))
         self.assertEqual([saved[tag.id]["first"] for tag in TAGS[FIRST.id]], [False] + [True] * (len(TAGS[FIRST.id]) - 1))
         self.assertIsNone(saved[TAGS[FIRST.id][0].id]["last_ok"])
-
-
-class TestCommand(unittest.TestCase):
-    def run_cli(self, path):
-        out, err = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = cli.run(["--ficha", "--estado", str(path)])
-        return code, out.getvalue(), err.getvalue()
-
-    def test_a_new_player_gets_a_sheet_and_no_files(self):
-        with tempfile.TemporaryDirectory() as folder:
-            code, out, _err = self.run_cli(Path(folder) / "novo" / "progresso.json")
-            self.assertEqual((code, list(Path(folder).iterdir())), (0, []))
-            self.assertTrue(out.isascii())
-            self.assertEqual(json.loads(out)["path"]["done"], 0)
-
-    def test_a_broken_progress_file_is_reported_and_left_alone(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "progresso.json"
-            path.write_text("{", encoding="utf-8")
-            code, out, err = self.run_cli(path)
-            self.assertEqual((code, out), (2, ""))
-            self.assertIn("progresso.json", err)
-            self.assertEqual([p.name for p in Path(folder).iterdir()], ["progresso.json"])
 
 
 if __name__ == "__main__":

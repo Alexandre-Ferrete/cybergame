@@ -21,7 +21,7 @@ from pathlib import Path
 
 from cyberjogo import content, grading, progress
 
-REAL_CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
+REAL_CONTENT = Path(__file__).resolve().parent.parent / "conteudo" / "cyber"
 WORLD_DIR = REAL_CONTENT / "mundo-01"
 SOLUTIONS = WORLD_DIR / "solucoes"
 EM_DASH = "—"

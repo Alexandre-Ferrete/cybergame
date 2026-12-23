@@ -1,0 +1,228 @@
+id = "m01-n014"
+world = 1
+number = 14
+title = "Doze mil linhas de log"
+kind = "lesson"
+roadmap = "Logs Management"
+format = "case"
+ticket = 14
+minutes = 15
+hook = "Ontem ao almoço, alguns pedidos perderam-se. Não todos, só alguns. Há doze mil linhas de log e três pessoas com três teorias. Uma delas envolve o micro-ondas."
+teaser = "Alguns pedidos perderam-se. Há doze mil linhas de log e três teorias."
+reference = """
+grep TEXTO FICHEIRO: só as linhas com esse texto. grep -c: quantas são. grep -v: as que não o têm.
+A | B (pipe): a saída de A é a entrada de B.
+sort | uniq -c: contar repetidos. O sort vem antes, porque o uniq só junta linhas seguidas. sort -rn: maiores primeiro.
+cut -d' ' -f3: o terceiro campo, com espaço a separar.
+Antes de comparar horas de dois servidores, passa tudo a UTC. +01:00 é uma hora à frente: tira uma hora.
+Duas coisas seguidas podem não ser causa e efeito. Procura a prova que as liga.
+Postmortem: o que aconteceu, impacto, causa, o que muda. Sobre o sistema, sem procurar culpados.
+"""
+
+[[links]]
+label = "GNU grep (manual)"
+url = "https://www.gnu.org/software/grep/manual/grep.html"
+
+[[links]]
+label = "Google SRE Book: Postmortem Culture"
+url = "https://sre.google/sre-book/postmortem-culture/"
+
+[[cards]]
+title = "Filtrar e contar"
+text = """
+grep ERROR app.log mostra só as linhas com ERROR. grep -c conta-as.
+
+Com | (pipe) ligas comandos: a saída de um entra no seguinte.
+
+cut -d' ' -f3 app.log | sort | uniq -c | sort -rn
+
+Corta o terceiro campo, junta os iguais, conta-os e ordena do maior para o menor. O sort antes do uniq é obrigatório: o uniq só junta linhas seguidas.
+"""
+
+[[cards]]
+title = "Horas"
+text = """
+Dois servidores podem escrever a mesma hora de formas diferentes.
+
+12:04:10Z é UTC. 13:04:10+01:00 é o mesmo instante, escrito uma hora à frente: tiras 1 e tens UTC.
+
+Antes de decidir o que aconteceu primeiro, passa tudo para o mesmo fuso. Metade das teorias erradas nasce aqui.
+"""
+
+[[cards]]
+title = "Da causa ao postmortem"
+text = """
+Duas coisas à mesma hora podem ser coincidência. Uma causa precisa de uma ligação: a mensagem de erro, o commit, o pedido que se repete.
+
+Depois do incidente escreve-se um postmortem: linha de tempo, impacto, causa e o que vai mudar. Sem culpados: uma pessoa que tem medo esconde a informação de que precisas.
+"""
+
+[guess]
+prompt = "Em que teoria apostas?"
+options = ["No micro-ondas", "Em nenhuma, por agora"]
+consequences = ["O micro-ondas pede para falar com o advogado.", "Bem visto. Conta-se primeiro, aposta-se depois."]
+teach = "Ninguém lê doze mil linhas. Filtra-se, conta-se e só depois se lê. grep TEXTO FICHEIRO mostra só as linhas com esse texto, e grep -c conta-as."
+
+[[exercises]]
+type = "shell"
+prompt = "Quantas linhas do app.log têm ERROR? Pede só o número."
+expect = "command"
+host = "ops@merenda:~/logs$"
+answers = ["grep -c ERROR app.log"]
+patterns = ['''^(grep (-c|--count) ["']?ERROR["']? app\.log|grep ["']?ERROR["']? app\.log ?\| ?wc -l|cat app\.log ?\| ?grep (-c ["']?ERROR["']?|["']?ERROR["']? ?\| ?wc -l))$''']
+result = "41"
+explanation = "41 em doze mil: poucas, e já dá para as ler."
+teach = "O | (pipe) passa a saída de um comando ao seguinte. sort | uniq -c conta repetidos; sort -rn põe os maiores primeiro."
+[[exercises.commands]]
+input = "wc -l app.log"
+output = "12083 app.log"
+
+[[exercises]]
+type = "shell"
+prompt = "O segundo campo do log de erros é o endereço pedido. Qual deles dá mais erros?"
+expect = "answer"
+host = "ops@merenda:~/logs$"
+answers = ["/pagar", "pagar", "/pagar 38"]
+explanation = "38 dos 41 erros são em /pagar. O menu e a página inicial quase não falham."
+[[exercises.commands]]
+input = "head -n 2 erros.log"
+output = """
+12:04:10Z /pagar ERROR timeout ao fim de 5 s
+12:04:12Z /pagar ERROR timeout ao fim de 5 s
+"""
+[[exercises.commands]]
+input = "cut -d' ' -f2 erros.log | sort | uniq -c | sort -rn"
+output = """
+     38 /pagar
+      2 /menu
+      1 /
+"""
+
+[[exercises]]
+type = "choice"
+prompt = "O Baltasar contou sem o sort e obteve isto. Porque é que /pagar aparece duas vezes?"
+evidence = """
+$ cut -d' ' -f2 amostra.log | uniq -c
+      2 /pagar
+      1 /menu
+      3 /pagar
+"""
+options = [
+  "Há dois endereços /pagar diferentes, de dois servidores",
+  "O log tem linhas repetidas por engano da app",
+  "O cut cortou o campo errado na linha do meio",
+  "O uniq só junta linhas iguais que estejam seguidas",
+]
+answer = 3
+explanation = "Uma linha /menu a meio partiu a contagem em duas. Com sort antes, as iguais ficam juntas."
+
+[[exercises]]
+type = "order"
+prompt = "Três servidores, três relógios. Ordena o que aconteceu, do mais antigo para o mais recente."
+items = [
+  "[bd] 12:55:02+01:00 cópia de segurança: início",
+  "[app] 12:04:10Z /pagar timeout ao fim de 5 s",
+  "[proxy] 13:04:11+01:00 504 em /pagar",
+  "[bd] 13:20:40+01:00 cópia de segurança: fim",
+  "[app] 12:21:03Z /pagar 200 em 0.2 s",
+]
+explanation = "Em UTC: 11:55:02, 12:04:10, 12:04:11, 12:20:40, 12:21:03. Os erros caem todos dentro da cópia."
+teach = "504 Gateway Timeout: o proxy desistiu de esperar pela app."
+
+[[exercises]]
+type = "choice"
+prompt = "A cópia de segurança e os erros coincidem. Qual destas provas liga mesmo uma coisa à outra?"
+options = [
+  "Durante a cópia, os pagamentos esperam por um bloqueio que ela criou",
+  "A cópia demorou 25 minutos, quando costuma demorar 10",
+  "Houve muito mais pedidos à hora de almoço do que à noite",
+  "O Baltasar tinha avisado que a cópia ia dar problemas um dia",
+]
+answer = 0
+explanation = "É o mecanismo: mostra como uma coisa provocou a outra. Horas parecidas só dão a suspeita."
+teach = "Outra forma de testar: mudar a cópia para as 4 da manhã e ver se os erros desaparecem."
+
+[[exercises]]
+type = "code"
+prompt = """
+Queres o número de erros por ficheiro de log. Cada linha do acesso.log é assim: hora, método, endereço, código e milissegundos.
+
+12:04:10 GET /pagar 500 31
+
+Implementa count_server_errors(lines), que recebe uma lista de linhas e devolve quantas têm um código de 500 a 599.
+
+Cuidado: 500 também pode aparecer nos milissegundos ou no endereço.
+"""
+function = "count_server_errors"
+starter = """
+def count_server_errors(lines):
+    # lines é uma lista de textos, por exemplo ["12:04:10 GET /pagar 500 31"]
+    # devolve um inteiro
+    pass
+"""
+hints = [
+  "Procurar o texto 500 na linha apanha coisas a mais. Usa line.split() e escolhe o campo.",
+  "O código é o quarto campo: a posição 3.",
+  "Passa-o a inteiro e conta os que estão entre 500 e 599.",
+]
+explanation = "Ler o campo certo em vez de procurar texto: a diferença entre uma métrica e um palpite."
+[[exercises.checks]]
+name = "Um erro"
+args = [["12:04:10 GET /pagar 500 31"]]
+expected = 1
+[[exercises.checks]]
+name = "500 milissegundos não é erro"
+args = [["12:04:10 GET /menu 200 500"]]
+expected = 0
+[[exercises.checks]]
+name = "500 no endereço não é erro"
+args = [["12:04:10 GET /prato/500 200 12", "12:04:11 GET /prato/501 404 9"]]
+expected = 0
+[[exercises.checks]]
+name = "Vários códigos 5xx"
+args = [["12:04:10 GET /pagar 502 31", "12:04:11 GET /menu 200 8", "12:04:12 POST /pagar 504 5000", "12:04:13 GET / 599 1"]]
+expected = 3
+[[exercises.checks]]
+name = "4xx não conta"
+args = [["12:04:10 GET /nada 404 3", "12:04:11 POST /pagar 499 3"]]
+expected = 0
+[[exercises.checks]]
+name = "Lista vazia"
+args = [[]]
+expected = 0
+
+[[exercises]]
+type = "choice"
+prompt = "Escreves o postmortem. Que frase fica no campo da causa?"
+options = [
+  "O Baltasar marcou a cópia para a hora de almoço, sem avisar ninguém da equipa",
+  "Houve um problema na base de dados, que entretanto ficou resolvido",
+  "A cópia corre às 12h55 e bloqueia as tabelas dos pagamentos, sem alerta",
+  "Erro humano, agravado pela falta de atenção durante o almoço",
+]
+answer = 2
+explanation = "Diz o mecanismo e a falha de deteção, e as duas têm conserto. Um nome não tem, e as outras não explicam nada."
+teach = "Fecha com ações: mudar a hora da cópia, alerta para erros em /pagar, cada uma com um dono e uma data."
+
+[[exercises]]
+type = "mission"
+prompt = """
+Cria um log com 60 pedidos, um erro em cada sete, e conta-os. No WSL2:
+
+mkdir -p ~/devops-lab/logs && cd ~/devops-lab/logs
+for i in $(seq 1 60); do
+  if [ $((i % 7)) -eq 0 ]; then c=500; else c=200; fi
+  echo "pedido $i $c"
+done > acesso.log
+cut -d' ' -f3 acesso.log | sort | uniq -c | sort -rn
+
+Cola aqui o resultado.
+"""
+target = "O teu próprio computador; cria um só ficheiro dentro de ~/devops-lab"
+patterns = ['^\s*52 200\s*$', '^\s*8 500\s*$']
+hints = [
+  "Podes colar o bloco todo de uma vez no terminal.",
+  "O resultado são duas linhas, cada uma com uma contagem e um código.",
+]
+explanation = "Os múltiplos de 7 até 60 são oito. O resto correu bem."
+teach = "Este último comando serve para quase todos os logs: muda só o número do campo."

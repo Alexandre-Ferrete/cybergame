@@ -13,8 +13,9 @@ from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
-from .. import art, delivery, events, grading, progress, raid, results, rewards, runner, weekly, workspace
-from ..model import WORLD_NAMES, Exercise, Level, zone_number
+from .. import art, delivery, events, grading, progress, raid, results, rewards, runner, sheet, weekly, workspace
+from ..areas import Area, load_area
+from ..model import Exercise, Level, zone_number
 from .errors import GameError
 from .narrative import Narrative
 from .review_desk import SURVEY_REF, ReviewDesk
@@ -50,6 +51,9 @@ def read_player_file(path: Path) -> str:
         raise GameError(f"Não foi possível ler {path} ({type(exc).__name__}).") from None
 
 
+DEFAULT_AREA = load_area(Path(__file__).resolve().parent.parent.parent / "conteudo" / "cyber")
+
+
 class Attempt:
     """Um nível aberto no browser. Vive só em memória; a sessão guardada está no estado."""
 
@@ -73,7 +77,8 @@ class WebGame:
     def __init__(self, levels: list[Level], raids, state: dict, state_path: Path, warning: str | None = None,
                  clock: Callable[[], datetime] = datetime.now, rng: random.Random | None = None,
                  narrative: Narrative | None = None, reviews=(), intros=None, tags=None,
-                 central: str | None = None) -> None:
+                 area: Area = DEFAULT_AREA) -> None:
+        self.area = area
         self.levels = levels
         self.raids = list(raids)
         self.state = state
@@ -81,7 +86,7 @@ class WebGame:
         self.warning = warning
         self.clock = clock
         self.rng = rng or random.Random()
-        self.narrative = narrative or Narrative()
+        self.narrative = narrative or Narrative(area.story)
         self.save_error: str | None = None
         self.attempt: Attempt | None = None
         self.raid_state: raid.RaidState | None = None
@@ -92,7 +97,6 @@ class WebGame:
         self.review = ReviewDesk(self, reviews)
         self.intros = intros or {}       # id do nível -> cenas (intro_content)
         self.results = results.Recorder(state_path, tags or {}, clock())
-        self.central = central           # endereço do personagem, se foi o programa central a abrir o jogo
         self.record_event("app_start")
         if self.sync_week():
             self.save()
@@ -133,11 +137,11 @@ class WebGame:
         following = rewards.next_rank(xp)
         week = weekly.status(self.state["weekly"])
         return {
-            "rank": rewards.rank(xp),
+            "rank": self.area.say(rewards.rank(xp)),
             "xp": xp,
             "xp_floor": floor,
             "xp_next": following[1] if following else None,
-            "rank_next": following[0] if following else None,
+            "rank_next": self.area.say(following[0]) if following else None,
             "levels_done": sum(progress.is_passed(self.state, level.id) for level in self.levels),
             "levels_total": len(self.levels),
             "week": week,
@@ -160,13 +164,20 @@ class WebGame:
                 "header": self.header(),
                 "speaker": self.narrative.say(self.narrative.fallback, self.narrative.general[key]),
                 "levels": cards,
-                "worlds": {str(level.world): WORLD_NAMES.get(level.world, "") for level in self.levels},
+                "worlds": {str(level.world): self.area.worlds.get(level.world, "") for level in self.levels},
                 "next": following["id"] if following else None,
                 "session": session.id if session else None,
                 "raids": [{"id": item.id, "title": item.title, "briefing": item.briefing} for item in self.raids],
                 "review": self.review.card(),
-                "central": self.central,
+                "texts": self.area.texts, "area": self.area.name,
             }
+
+    def sheet(self) -> dict:
+        """A ficha desta área: atributos e livro (docs/ficha.md)."""
+        with self.lock:
+            view = sheet.build(self.levels, self.state, self.results.entries, self.results.tags, self.intros)
+            view["rank"] = self.area.say(view["rank"])
+            return view
 
     def _session_level(self) -> Level | None:
         return next((level for level in self.levels if progress.get_session(self.state, level)), None)
@@ -399,7 +410,7 @@ class WebGame:
             self._requeue(attempt, index, exercise)
         is_boss = level.kind == "zone_boss"
         result = "correct" if correct else "dropped" if dropped else "skipped" if skipped else "wrong"
-        stamps = {"correct": "BLOQUEADO" if is_boss else "MITIGADO", "wrong": "FALHA DE SEGURANÇA",
+        stamps = {"correct": self.area.say("BLOQUEADO" if is_boss else "MITIGADO"), "wrong": self.area.say("FALHA DE SEGURANÇA"),
                   "skipped": "ADIADO", "dropped": "ARQUIVADO"}
         notes = {"correct": "", "wrong": "O ticket volta à fila.",
                  "skipped": "Conta como falhado à primeira e volta no fim. Se o adiares outra vez, fica falhado de vez.",
@@ -556,7 +567,7 @@ class WebGame:
             "passed": outcome["passed"], "stars": outcome["stars"], "xp": outcome["xp"],
             "first_try": len(level.exercises) - len(failed), "total": len(level.exercises), "failed": failed,
             "loot": self._loot(level, outcome["loot"]),
-            "rank_up": outcome["rank_after"] if outcome["rank_after"] != outcome["rank_before"] else None,
+            "rank_up": self.area.say(outcome["rank_after"]) if outcome["rank_after"] != outcome["rank_before"] else None,
             "week_counted": outcome["week_counted"],
             "next": None if following is None else
             {"id": following.id, "number": following.number, "title": following.title, "teaser": following.teaser},
@@ -752,23 +763,22 @@ class WebGame:
             view["summary"] = self._raid_summary(state, scenario, profile)
         return view
 
-    @staticmethod
-    def _raid_summary(state, scenario, profile) -> dict:
+    def _raid_summary(self, state, scenario, profile) -> dict:
         summary = raid.summary(state)
         actions = {action.id: action for action in scenario.actions}
         kind, item, reason = summary.best_play
         if kind == "none":
-            best = "Nenhuma jogada travou, atrasou ou resolveu um passo do atacante."
+            best = self.area.say("Nenhuma jogada travou, atrasou ou resolveu um passo do atacante.")
         else:
             name = (actions[item].label if kind == "action"
                     else next(c.name for c in scenario.controls if c.id == item))
-            best = f"{name}, que {BEST_PLAY_REASONS[reason]}."
+            best = f"{name}, que {self.area.say(BEST_PLAY_REASONS[reason])}."
         kind, item = summary.weakness
         weakness = {"step": lambda: next(s.weakness for s in profile.steps if s.id == item),
                     "action": lambda: actions[item].loss}.get(
-                        kind, lambda: "Nenhuma. O atacante não avançou e nada se perdeu.")()
+                        kind, lambda: self.area.say("Nenhuma. O atacante não avançou e nada se perdeu."))()
         return {
-            "outcome": summary.outcome, "label": OUTCOME_LABELS[summary.outcome], "damage": summary.damage,
+            "outcome": summary.outcome, "label": self.area.say(OUTCOME_LABELS[summary.outcome]), "damage": summary.damage,
             "losses": list(summary.losses), "debt": list(summary.debt), "best_play": best, "weakness": weakness,
             "exposed": summary.weakness[0] != "none",
             "timeline": [{"turn": r.turn, "move": r.move, "step": r.step_text, "seen": list(r.seen)}

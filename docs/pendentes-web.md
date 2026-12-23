@@ -20,6 +20,7 @@ Estado do MVP (`--web`). Decisões tomadas e o que falta.
 - As missões aceitam o texto que colares sem confirmar que é verdadeiro. Na ficha aparecem como "dito por ti".
 - O projeto final conta como nível concluído por ser marcado como entregue.
 - As etiquetas dos exercícios são o juízo de uma só leitura (docs/ficha.md).
+- A versão de terminal joga uma área de cada vez e não tem menu, ficha nem livro.
 - Usar a versão web e a de terminal ao mesmo tempo faz uma gravar por cima da outra.
 
 ## Não verificado

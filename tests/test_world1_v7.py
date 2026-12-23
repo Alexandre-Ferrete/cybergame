@@ -16,7 +16,7 @@ from pathlib import Path
 
 from cyberjogo import content, grading
 
-REAL_CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
+REAL_CONTENT = Path(__file__).resolve().parent.parent / "conteudo" / "cyber"
 SOLUTIONS = REAL_CONTENT / "mundo-01" / "solucoes"
 CASE_NUMBERS = (1, 2, 5)
 CLASSIC_NUMBERS = (3, 4) + tuple(range(6, 16))

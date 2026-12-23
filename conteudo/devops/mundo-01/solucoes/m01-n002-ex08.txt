@@ -1,0 +1,1 @@
+-rwxr-x--- 1 ana ana 36 Dec 22 21:40 ola.sh

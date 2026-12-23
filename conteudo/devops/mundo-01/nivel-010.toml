@@ -1,0 +1,249 @@
+id = "m01-n010"
+world = 1
+number = 10
+title = "Incidente: publicar à sexta"
+kind = "zone_boss"
+roadmap = "Version Control Systems"
+format = "case"
+ticket = 10
+minutes = 25
+hook = "Sexta-feira, 17h58. O Baltasar publicou a versão 2.5.0 e entrou no avião. O site dá erro, há jantares por entregar e o repositório é a tua única testemunha."
+teaser = "Alguém publicou uma versão nova às 17h55 de sexta-feira. Adivinha."
+
+[[links]]
+label = "DevOps Roadmap (roadmap.sh)"
+url = "https://roadmap.sh/devops"
+
+[boss]
+tool = "Porteiro de versões"
+flag = "FLAG{reverter_nao_e_vergonha}"
+emblem = [
+  "..##....##..",
+  "..##....##..",
+  "...##..##...",
+  "....####....",
+  ".....##.....",
+  ".....##.....",
+  ".....##.....",
+  "....####....",
+]
+
+[[cards]]
+title = "Um deploy que correu mal"
+text = """
+Vais usar os níveis 6 a 9: histórico do Git, conflitos, configuração e segredos. E o que já sabes de serviços e scripts.
+
+Pergunta que quase sempre acerta: o que mudou desde a última vez que funcionou?
+
+No fim escreves o porteiro que não deixa passar a próxima versão assim.
+
+Não há limite de tempo.
+"""
+
+[guess]
+prompt = "O que perguntas primeiro?"
+options = ["O que mudou às 17h55?", "Quem tem o número do Baltasar?"]
+consequences = [
+  "A pergunta que resolve metade dos incidentes.",
+  "Está em modo de voo. O histórico não.",
+]
+teach = "Quando algo deixa de funcionar logo depois de uma mudança, essa mudança é a primeira suspeita. O git log diz qual foi e a que horas."
+
+[[exercises]]
+type = "shell"
+prompt = "O site funcionava às 17h30. Qual é o hash do primeiro suspeito?"
+expect = "answer"
+host = "ops@merenda:~$"
+answers = ["7be0c12"]
+explanation = "Só o 7be0c12 é posterior às 17h30. Os outros já estavam em produção quando tudo funcionava."
+[[exercises.commands]]
+input = "git log -4 --format='%h %ad %an: %s' --date=format:%a-%R"
+output = """
+7be0c12 Fri-17:55 Baltasar: Versao 2.5.0
+22d90e9 Fri-11:01 Isaura: Junta corrige-sopa
+161a833 Thu-11:50 Ops: Corrige o preco da sopa
+56e9e17 Thu-08:40 Isaura: Acrescenta timeout de 30 s
+"""
+
+[[exercises]]
+type = "shell"
+prompt = "Vê o que mudou nesse commit."
+expect = "command"
+host = "ops@merenda:~/loja$"
+answers = ["git show 7be0c12"]
+patterns = ['^git (show|log -1 -p|log -p -1|diff 22d90e9) 7be0c12$']
+result = """
+--- a/servico.yaml
++++ b/servico.yaml
+-  porta: 8080
++  porta: "8080"
+--- /dev/null
++++ b/.env
++DB_PASSWORD=pessego
+"""
+explanation = "Duas mudanças: a porta ganhou aspas, e entrou um ficheiro .env."
+[[exercises.commands]]
+input = "git status --short"
+
+[[exercises]]
+type = "choice"
+prompt = "Cruzas o commit com o log do serviço. Qual é a causa da falha?"
+evidence = """
+-  porta: 8080
++  porta: "8080"
+
+$ journalctl -u merenda -n 2
+python3[4410]:   s.bind(("127.0.0.1", porta))
+python3[4410]: TypeError: 'str' object cannot be interpreted as an
+integer
+"""
+options = [
+  "A porta 8080 está ocupada por outro processo",
+  "Com aspas, a porta passou a ser um texto",
+  "O YAML não aceita aspas",
+  "Falta uma vírgula no fim da linha",
+]
+answer = 1
+explanation = 'str é texto: "8080" em vez de 8080. A app esperava um inteiro.'
+teach = "Se a porta estivesse ocupada, verias Address already in use."
+
+[[exercises]]
+type = "choice"
+prompt = "Há clientes à espera. O commit já está no main de toda a gente. Como voltas à versão que funcionava?"
+options = [
+  "git revert 7be0c12 e volto a publicar",
+  "Edito o servico.yaml no servidor e trato do Git na segunda",
+  "git reset --hard 22d90e9 e git push --force",
+  "Espero que o avião aterre e pergunto-lhe",
+]
+answer = 0
+explanation = "O revert repõe o que funcionava, fica registado e não estraga o histórico dos colegas."
+teach = "Primeiro repor o serviço, depois corrigir com calma."
+
+[[exercises]]
+type = "shell"
+prompt = "Faz o revert desse commit."
+expect = "command"
+host = "ops@merenda:~/loja$"
+answers = ["git revert 7be0c12", "git revert --no-edit 7be0c12"]
+patterns = ['^git revert (--no-edit )?7be0c12( --no-edit)?$']
+result = """
+[main 91d04ff] Revert "Versao 2.5.0"
+ 2 files changed, 1 insertion(+), 2 deletions(-)
+ delete mode 100644 .env
+"""
+explanation = "Um commit novo que desfaz o outro: a porta volta a número e o .env sai da versão atual."
+[[exercises.commands]]
+input = "git branch"
+output = "* main"
+
+[[exercises]]
+type = "truefalse"
+prompt = "O revert tirou o .env da versão atual. A password da base de dados está outra vez a salvo."
+answer = false
+explanation = "O commit 7be0c12 continua no histórico, com a password lá dentro. Quem tiver o repositório consegue lê-la."
+
+[[exercises]]
+type = "choice"
+prompt = "O serviço já voltou. E a password que esteve no repositório?"
+options = [
+  "Deixá-la: esteve lá menos de uma hora e o commit já foi revertido",
+  "Mudá-la já na base de dados e na configuração do serviço",
+  "Mudar o nome do ficheiro .env, para ninguém o encontrar",
+  "Combinar com a equipa que ninguém a usa até segunda-feira",
+]
+answer = 1
+explanation = "Um segredo exposto considera-se conhecido, mesmo por minutos. Muda-se nos dois sítios, ou a app deixa de conseguir ligar."
+
+[[exercises]]
+type = "short"
+prompt = "Para o .env nunca mais entrar por distração, em que ficheiro escreves o nome dele?"
+answers = [".gitignore", "gitignore", "no .gitignore", "o .gitignore"]
+explanation = "O .gitignore diz ao Git que ficheiros não seguir. Só vale para os que ainda não estão no repositório."
+
+[[exercises]]
+type = "shell"
+prompt = "Segunda-feira. O Baltasar corrige num branch e junta. Que ficheiro ficou em conflito?"
+expect = "answer"
+host = "ops@merenda:~/loja$"
+answers = ["servico.yaml", "servico"]
+explanation = "UU: os dois lados mudaram as mesmas linhas. O M do menu.yaml entrou sem conflito."
+[[exercises.commands]]
+input = "git status --short"
+output = """
+M  menu.yaml
+UU servico.yaml
+?? notas.txt
+"""
+
+[[exercises]]
+type = "order"
+prompt = "Leva a correção até produção, sem repetir a sexta-feira."
+items = [
+  "Resolver o conflito e tirar as marcas",
+  "git add e git commit",
+  "Correr os testes",
+  "Publicar",
+  "Fazer um pedido de teste",
+]
+explanation = "Os testes correm depois de juntar, porque juntar sem conflitos não prova que funciona. E o pedido de teste confirma o que o cliente vê."
+
+[[exercises]]
+type = "code"
+prompt = """
+Escreve o porteiro. Implementa release_problems(release), que recebe um dicionário e devolve a lista dos problemas, por esta ordem:
+
+- "falta a versao", se não existir a chave "version";
+- "porta invalida", se faltar a chave "port" ou se ela não for um inteiro de 1 a 65535;
+- "testes falhados", se "tests_ok" não for True ou não existir.
+
+Sem problemas, devolve uma lista vazia.
+
+Exemplo: release_problems({"version": "2.5.0", "port": "8080", "tests_ok": True}) devolve ["porta invalida"].
+"""
+function = "release_problems"
+starter = """
+def release_problems(release):
+    # release é um dicionário, por exemplo {"version": "2.5.0", "port": 8080, "tests_ok": True}
+    # devolve uma lista de textos, vazia se estiver tudo bem
+    pass
+"""
+hints = [
+  "Começa com problems = [] e faz append de cada problema. São três if seguidos, sem else.",
+  'release.get("port") devolve None se a chave faltar, e None não é um int.',
+  'A regra da porta é a do nível 8: primeiro isinstance(port, int), depois o intervalo.',
+]
+explanation = "Este porteiro teria travado a versão 2.5.0 às 17h55."
+teach = "Um controlo automático não se cansa à sexta-feira."
+[[exercises.checks]]
+name = "Versão boa"
+args = [{ version = "2.4.0", port = 8080, tests_ok = true }]
+expected = []
+[[exercises.checks]]
+name = "A versão de sexta-feira"
+args = [{ version = "2.5.0", port = "8080", tests_ok = true }]
+expected = ["porta invalida"]
+[[exercises.checks]]
+name = "Testes falhados"
+args = [{ version = "2.5.1", port = 8080, tests_ok = false }]
+expected = ["testes falhados"]
+[[exercises.checks]]
+name = "Testes por correr"
+args = [{ version = "2.5.1", port = 8080 }]
+expected = ["testes falhados"]
+[[exercises.checks]]
+name = "Falta a versão"
+args = [{ port = 8080, tests_ok = true }]
+expected = ["falta a versao"]
+[[exercises.checks]]
+name = "Falta a porta"
+args = [{ version = "2.5.1", tests_ok = true }]
+expected = ["porta invalida"]
+[[exercises.checks]]
+name = "Porta fora do intervalo"
+args = [{ version = "2.5.1", port = 70000, tests_ok = true }]
+expected = ["porta invalida"]
+[[exercises.checks]]
+name = "Tudo mal, pela ordem certa"
+args = [{}]
+expected = ["falta a versao", "porta invalida", "testes falhados"]

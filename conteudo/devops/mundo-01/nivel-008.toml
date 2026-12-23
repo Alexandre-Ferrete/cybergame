@@ -1,0 +1,256 @@
+id = "m01-n008"
+world = 1
+number = 8
+title = "Dois espaços a mais"
+kind = "lesson"
+roadmap = "Learn a Programming Language"
+format = "case"
+ticket = 8
+minutes = 15
+hook = "A app não arranca, e desta vez ninguém mexeu no código. Só na configuração. O Baltasar jura que foi um espaço. Um espaço, diz ele, não faz mal a ninguém."
+teaser = "Ninguém mexeu no código. Só num ficheiro de configuração. Só um bocadinho."
+reference = """
+JSON: chaves e textos entre aspas, vírgula entre elementos, sem vírgula no fim, sem comentários.
+python3 -m json.tool FICHEIRO: mostra o JSON arrumado, ou o erro com linha e coluna.
+YAML: a hierarquia é dada pela indentação, com espaços e nunca tabulações. - começa um elemento de lista.
+Em YAML, 3.10 é o número 3.1. Um texto que parece número leva aspas: "3.10".
+8080 é um número e "8080" é um texto: não são iguais.
+Teste: corre o código com uma entrada conhecida e compara com o esperado. Se falhar, sai com código diferente de 0.
+Em Python: isinstance(x, int) diz se x é inteiro; lista.append(y) acrescenta; "k" in d diz se a chave existe.
+"""
+
+[[links]]
+label = "YAML 1.2.2 (especificação)"
+url = "https://yaml.org/spec/1.2.2/"
+
+[[links]]
+label = "Python: unittest"
+url = "https://docs.python.org/3/library/unittest.html"
+
+[[cards]]
+title = "JSON"
+text = """
+{
+  "nome": "pedidos",
+  "porta": 8080
+}
+
+Chaves e textos entre aspas. Vírgula entre elementos, mas não depois do último. Não há comentários.
+
+python3 -m json.tool config.json valida e mostra o erro com linha e coluna. O sítio indicado é onde o leitor desistiu: a falha pode estar no fim da linha de cima.
+"""
+
+[[cards]]
+title = "YAML"
+text = """
+servico:
+  nome: pedidos
+  porta: 8080
+
+A indentação diz quem está dentro de quem. São espaços, nunca tabulações, e os irmãos têm de estar alinhados.
+
+Os valores ganham um tipo: 8080 é um número, "8080" é um texto, 3.10 é o número 3.1. Quando tem de ficar como o escreveste, usa aspas.
+"""
+
+[[cards]]
+title = "Testes"
+text = """
+Um teste corre o código com uma entrada conhecida e compara com o resultado esperado:
+
+self.assertEqual(total(10, 20), 8)
+
+python3 -m unittest corre os testes da pasta. Se algum falhar, sai com código diferente de 0, e por isso pode travar um deploy.
+
+A configuração também se testa: chaves em falta, portas inválidas.
+"""
+
+[guess]
+prompt = "Um espaço pode deitar abaixo uma app?"
+options = ["Não, espaços são decoração", "Depende do ficheiro"]
+consequences = ["Em Python e em YAML, não são.", "Em YAML, um espaço muda o significado."]
+teach = "JSON e YAML guardam configuração. JSON usa chavetas, aspas e vírgulas. YAML usa a indentação: o que está mais para dentro pertence ao que está acima."
+[guess.diagram]
+kind = "boxes"
+labels = ["JSON", "YAML"]
+notes = ["{ } aspas vírgulas", "espaços no início"]
+arrows = false
+
+[[exercises]]
+type = "shell"
+prompt = "Desconfias do config.json. O Python traz um validador que se usa assim: python3 -m json.tool FICHEIRO. Corre-o."
+expect = "command"
+host = "ops@merenda:~/app$"
+answers = ["python3 -m json.tool config.json"]
+patterns = ['^(python3?|py) -m json\.tool (\./)?config\.json$']
+result = "Expecting ',' delimiter: line 3 column 3 (char 24)"
+explanation = "Diz o que falta (uma vírgula) e onde deu por isso: linha 3, coluna 3."
+teach = "O sítio indicado é onde o leitor desistiu. A falha pode estar mesmo antes, no fim da linha de cima."
+[[exercises.commands]]
+input = "ls"
+output = "app.py  config.json  servico.yaml"
+
+[[exercises]]
+type = "short"
+prompt = "O erro fala da linha 3. Em que linha tens de acrescentar a vírgula? (só o número)"
+evidence = """
+$ cat -n config.json
+     1  {
+     2    "nome": "pedidos"
+     3    "porta": 8080
+     4  }
+
+Expecting ',' delimiter: line 3 column 3 (char 24)
+"""
+answers = ["2", "linha 2", "na linha 2", "a 2", "dois"]
+explanation = "Falta no fim da linha 2. Só ao chegar à linha 3 é que o leitor percebeu que ela não estava lá."
+
+[[exercises]]
+type = "choice"
+prompt = "Agora o servico.yaml. A app queixa-se de que o serviço pedidos não tem porta. Porquê?"
+evidence = """
+servico:
+  nome: pedidos
+porta: 8080
+"""
+options = [
+  "porta está fora de servico: falta-lhe a indentação",
+  "Falta uma vírgula depois de pedidos, no fim da linha",
+  "8080 devia estar entre aspas, para ser lido como porta",
+  "O nome da chave devia ser port, em inglês",
+]
+answer = 0
+explanation = "É YAML válido, mas porta ficou ao lado de servico, e não lá dentro. Faltam dois espaços."
+teach = "Um YAML válido pode dizer a coisa errada. Validar a sintaxe não chega."
+
+[[exercises]]
+type = "choice"
+prompt = "A equipa pediu Python 3.10 e o servidor instalou outra versão. O que leu o programa?"
+evidence = """
+python: 3.10
+"""
+options = [
+  'O texto "3.10"',
+  "O número 3.1",
+  "O número 310",
+  "Nada: dá erro de sintaxe",
+]
+answer = 1
+explanation = "Sem aspas, 3.10 é um número decimal, igual a 3.1. O zero do fim perde-se."
+teach = 'Versões, códigos postais e telefones são textos: escreve "3.10".'
+
+[[exercises]]
+type = "code"
+prompt = """
+Queres apanhar uma configuração incompleta antes de publicar. Implementa missing_keys(config), que recebe um dicionário e devolve a lista das chaves obrigatórias que faltam, por esta ordem: "nome", "porta", "replicas".
+
+Exemplo: missing_keys({"nome": "pedidos"}) devolve ["porta", "replicas"]. Se não faltar nada, devolve uma lista vazia.
+"""
+function = "missing_keys"
+starter = """
+def missing_keys(config):
+    # config é um dicionário, por exemplo {"nome": "pedidos", "porta": 8080}
+    # devolve a lista das chaves obrigatórias que faltam
+    pass
+"""
+hints = [
+  'Percorre as obrigatórias pela ordem pedida: for key in ["nome", "porta", "replicas"].',
+  "if key not in config diz se a chave falta.",
+  "Começa com uma lista vazia, faz append de cada uma que falte e devolve-a no fim.",
+]
+explanation = "Diz tudo o que falta de uma vez, em vez de obrigar a três tentativas."
+teach = "Uma chave com valor 0 existe: usa in, e não o valor."
+[[exercises.checks]]
+name = "Completa"
+args = [{ nome = "pedidos", porta = 8080, replicas = 2 }]
+expected = []
+[[exercises.checks]]
+name = "Faltam duas"
+args = [{ nome = "pedidos" }]
+expected = ["porta", "replicas"]
+[[exercises.checks]]
+name = "Falta a primeira"
+args = [{ porta = 8080, replicas = 2 }]
+expected = ["nome"]
+[[exercises.checks]]
+name = "Zero réplicas é um valor"
+args = [{ nome = "pedidos", porta = 8080, replicas = 0 }]
+expected = []
+[[exercises.checks]]
+name = "Vazia"
+args = [{}]
+expected = ["nome", "porta", "replicas"]
+[[exercises.checks]]
+name = "Chaves a mais não contam"
+args = [{ nome = "menu", cor = "verde", replicas = 1 }]
+expected = ["porta"]
+
+[[exercises]]
+type = "code"
+prompt = """
+Alguém escreveu porta: "8080" e a app rebentou, porque recebeu um texto. Implementa is_valid_port(value), que devolve True só se value for um inteiro de 1 a 65535. Qualquer outra coisa, incluindo o texto "8080", dá False.
+"""
+function = "is_valid_port"
+starter = """
+def is_valid_port(value):
+    # value pode ser um número, um texto ou outra coisa qualquer
+    # devolve True ou False
+    pass
+"""
+hints = [
+  "isinstance(value, int) diz se é um inteiro.",
+  "Verifica o tipo primeiro. Comparar um texto com um número com <= dá erro.",
+  "1 <= value <= 65535 é Python válido.",
+]
+explanation = "O tipo vem primeiro, o intervalo depois."
+teach = "As portas vão até 65535 porque o número da porta ocupa 16 bits."
+[[exercises.checks]]
+name = "Porta normal"
+args = [8080]
+expected = true
+[[exercises.checks]]
+name = "Texto que parece número"
+args = ["8080"]
+expected = false
+[[exercises.checks]]
+name = "Zero"
+args = [0]
+expected = false
+[[exercises.checks]]
+name = "Primeira"
+args = [1]
+expected = true
+[[exercises.checks]]
+name = "Última"
+args = [65535]
+expected = true
+[[exercises.checks]]
+name = "Acima do limite"
+args = [65536]
+expected = false
+[[exercises.checks]]
+name = "Negativa"
+args = [-80]
+expected = false
+[[exercises.checks]]
+name = "Com casas decimais"
+args = [80.5]
+expected = false
+
+[[exercises]]
+type = "shell"
+prompt = "O teste comparou o resultado da função com o valor esperado. Quanto devolveu a função?"
+expect = "answer"
+host = "ops@merenda:~/app$"
+answers = ["-10"]
+explanation = "assertEqual(obtido, esperado): a função devolveu -10 e devia ser 8. Subtraiu 20 em vez de tirar 20%."
+teach = "Um teste que falha sai com código diferente de 0. É isso que trava um deploy automático."
+[[exercises.commands]]
+input = "python3 -m unittest"
+output = """
+FAIL: test_com_desconto (test_total.TestTotal.test_com_desconto)
+    self.assertEqual(total(10, 20), 8)
+AssertionError: -10 != 8
+
+Ran 2 tests in 0.001s
+FAILED (failures=1)
+"""

@@ -1,0 +1,285 @@
+# Relatórios fechados pelo Baltasar, para a revisão de turno (docs/revisao-turno.md).
+# Cada um tem no máximo uma linha errada (wrong; 0 se estiver tudo certo) e só usa
+# o que o nível indicado, ou um anterior, já ensinou.
+
+# --- Nível 1 -----------------------------------------------------------------
+
+[[reports]]
+id = "n01_discos"
+level = "m01-n001"
+title = "Espaço no servidor dos menus"
+evidence = """
+$ df -h
+Filesystem   Size  Used Avail Use% Mounted on
+/dev/sda1     50G   21G   27G  44% /
+/dev/sdb1     40G   37G  1.1G  98% /srv
+"""
+lines = [
+  "O disco quase cheio é o que está montado em /srv.",
+  "O disco principal, montado em /, ainda tem 27 GB disponíveis.",
+  "Vou apagar 10 GB de /home, para dar espaço ao /srv.",
+  "Para saber o que ocupa o /srv, corro a seguir du -sh /srv/*.",
+]
+wrong = 3
+correction = "O /home está no disco principal. Apagar lá não dá um único byte ao /srv, que é outro disco."
+why = "Cada linha do df é um disco à parte. Só ganhas espaço num disco se apagares o que está dentro dele."
+consequence = "Apagavam-se 10 GB que ninguém pediu e o /srv continuava a 98%."
+rule = "Liberta espaço no disco que está cheio, não no que está à mão."
+
+[[reports]]
+id = "n01_copias"
+level = "m01-n001"
+title = "Quem enche o /srv"
+evidence = """
+$ du -sh /srv/*
+31G    /srv/copias
+1.2G   /srv/menus
+$ du -sh /srv/copias/*
+30G    /srv/copias/2023
+1.1G   /srv/copias/2024
+"""
+lines = [
+  "O du mostrou-me quanto espaço livre resta no disco.",
+  "A pasta que mais ocupa é a copias, com 31 GB.",
+  "Repeti o du lá dentro e quase tudo está em 2023.",
+  "Antes de apagar, vou perguntar se as cópias de 2023 ainda fazem falta.",
+]
+wrong = 1
+correction = "O du mostra quanto ocupa cada coisa. O espaço livre vê-se com df -h."
+why = "São perguntas diferentes: o df fala dos discos inteiros, o du fala de ficheiros e pastas."
+consequence = "O relatório dizia que havia espaço, sem ninguém ter olhado para o disco."
+rule = "df para o disco, du para as pastas."
+
+[[reports]]
+id = "n01_caminho"
+level = "m01-n001"
+title = "Pasta que não existe"
+evidence = """
+$ pwd
+/srv
+$ ls menus
+hoje.txt
+$ cd /menus
+bash: cd: /menus: No such file or directory
+"""
+lines = [
+  "Eu estava na pasta /srv.",
+  "A pasta menus existe e tem lá dentro o ficheiro hoje.txt.",
+  "O cd falhou porque /menus começa em /, e por isso foi procurado na raiz.",
+  "Com cd menus, ou cd /srv/menus, tinha funcionado.",
+]
+wrong = 0
+why = "Sem a primeira /, o caminho parte da pasta atual. Com ela, parte da raiz, e aí não há nenhuma pasta menus."
+rule = "Antes de dizer que não existe, vê a partir de onde procuraste."
+
+# --- Nível 2 -----------------------------------------------------------------
+
+[[reports]]
+id = "n02_letras"
+level = "m01-n002"
+title = "Permissões da pasta de deploy"
+evidence = """
+$ ls -l
+-rw-rw-r-- 1 ops merenda 2140 May  3 10:12 ementa.csv
+-rwxr-x--- 1 ops merenda  812 May  3 10:12 publica.sh
+"""
+lines = [
+  "O dono, ops, pode ler, alterar e executar o publica.sh.",
+  "Quem não é dono nem do grupo não lê nenhum dos dois.",
+  "Quem pertence ao grupo merenda pode alterar a ementa.csv.",
+  "Em número, as permissões do publica.sh são 750.",
+]
+wrong = 2
+correction = "Os outros leem a ementa.csv: o último grupo é r--. Só o publica.sh lhes está fechado, com ---."
+why = "Os últimos três caracteres são os dos outros. Lê-se cada ficheiro por si, mesmo que estejam na mesma lista."
+consequence = "Se a ementa tivesse dados de clientes, qualquer utilizador do servidor os lia."
+rule = "Para saber quem vê o ficheiro, começa pelos últimos três caracteres."
+
+[[reports]]
+id = "n02_segredos"
+level = "m01-n002"
+title = "Quem lê as passwords da app"
+evidence = """
+$ id merenda
+uid=998(merenda) gid=998(merenda) groups=998(merenda)
+$ ls -l app.env
+-rw-r----- 1 root merenda 214 May  3 10:12 app.env
+"""
+lines = [
+  "O utilizador da app, merenda, pertence ao grupo merenda.",
+  "Por isso a app lê o app.env, graças ao r do grupo.",
+  "Quem não é o root nem está no grupo não tem qualquer acesso ao ficheiro.",
+  "Pela mesma razão, a app também consegue alterar as passwords.",
+]
+wrong = 4
+correction = "O grupo tem r--: lê, mas não altera. Só o dono, o root, tem o w."
+why = "Pertencer ao grupo dá só o que está nas letras do grupo. Ler e alterar são permissões separadas."
+consequence = "Ninguém se preocupava com um acesso que não existe, e o verdadeiro dono ficava por vigiar."
+rule = "Estar no grupo não é ser o dono."
+
+[[reports]]
+id = "n02_script"
+level = "m01-n002"
+title = "Script que não corria"
+evidence = """
+-rw-r--r-- 1 ops ops 96 May  3 10:12 copia.sh
+$ ./copia.sh
+bash: ./copia.sh: Permission denied
+$ chmod u+x copia.sh
+$ ls -l copia.sh
+-rwxr--r-- 1 ops ops 96 May  3 10:12 copia.sh
+"""
+lines = [
+  "O script não corria porque faltava o x ao dono.",
+  "Depois do chmod, o ops já o pode executar.",
+  "Os outros continuam só a poder lê-lo.",
+  "Com chmod 777 também corria, mas qualquer pessoa o podia alterar.",
+]
+wrong = 0
+why = "Mudou uma só letra, a que faltava. O 777 resolvia o mesmo sintoma e deixava qualquer pessoa mudar o que o ops executa."
+rule = "Dá a permissão que falta, e só essa."
+
+# --- Nível 3 -----------------------------------------------------------------
+
+[[reports]]
+id = "n03_ativo"
+level = "m01-n003"
+title = "Serviço dos menus de volta"
+evidence = """
+$ systemctl status menus
+menus.service - Menus da semana
+  Loaded: loaded (/etc/systemd/system/menus.service; disabled)
+  Active: active (running) since Fri 2024-05-03 12:10:44; 2min ago
+Main PID: 4120 (python3)
+"""
+lines = [
+  "O serviço está a correr há 2 minutos.",
+  "O processo principal tem o PID 4120.",
+  "Como está disabled, não arranca sozinho se o servidor for reiniciado.",
+  "Está active (running), por isso os clientes já veem os menus.",
+]
+wrong = 4
+correction = "active (running) só diz que o processo existe. Falta fazer um pedido a sério para saber se responde."
+why = "O systemd vigia o processo, não o que ele responde. Uma app pode estar a correr e dar erro em todos os pedidos."
+consequence = "A Nádia anunciava que estava resolvido e o telefone voltava a tocar."
+rule = "Só está resolvido depois de um pedido a sério."
+
+[[reports]]
+id = "n03_kill"
+level = "m01-n003"
+title = "Processo que gastava a CPU"
+evidence = """
+$ ps -o pid,user,%cpu,etime,args -p 3310
+  PID USER     %CPU     ELAPSED COMMAND
+ 3310 nadia    96.2       41:05 python3 exporta.py
+$ kill 3310
+$ ps -o pid,user,%cpu,etime,args -p 3310
+  PID USER     %CPU     ELAPSED COMMAND
+"""
+lines = [
+  "Um kill simples acaba com o processo à força, sem o deixar gravar.",
+  "O exporta.py gastava quase toda a capacidade de um processador.",
+  "Quando o vi pela primeira vez, já corria há 41 minutos.",
+  "Terminou: a segunda lista só mostra o cabeçalho.",
+]
+wrong = 1
+correction = "O kill simples envia SIGTERM, que é um pedido: o programa ainda pode gravar. À força é o kill -9."
+why = "SIGTERM pode ser tratado pelo programa antes de sair. SIGKILL, o -9, não lhe dá essa hipótese."
+consequence = "Da próxima vez alguém usava logo o -9, por achar que ia dar ao mesmo."
+rule = "Primeiro pede, com kill. O -9 é o último recurso."
+
+[[reports]]
+id = "n03_falta"
+level = "m01-n003"
+title = "Serviço que sai logo ao arrancar"
+evidence = """
+$ journalctl -u menus -n 3
+12:31:02 menus[5120]: a ler /etc/menus/config.json
+12:31:02 menus[5120]: erro: o ficheiro config.json nao existe
+12:31:02 systemd[1]: menus.service: Failed with result 'exit-code'.
+"""
+lines = [
+  "A app saiu porque não encontrou o config.json.",
+  "Reiniciar agora dava o mesmo erro: o ficheiro continua em falta.",
+  "Vou descobrir o que aconteceu ao ficheiro antes de voltar a arrancar.",
+  "No fim, faço um pedido à app para confirmar que responde.",
+]
+wrong = 0
+why = "Leu o log, encontrou a causa, não reiniciou às cegas e planeou uma confirmação a sério."
+rule = "Ler, corrigir, arrancar, confirmar."
+
+# --- Nível 4 -----------------------------------------------------------------
+
+[[reports]]
+id = "n04_parou"
+level = "m01-n004"
+title = "Cópia que parou a meio"
+evidence = """
+#!/usr/bin/env bash
+set -euo pipefail
+cp /srv/hoje.txt /copias/hoje.txt
+echo "Copia feita"
+
+$ ./copia.sh
+cp: cannot stat '/srv/hoje.txt': No such file or directory
+$ echo $?
+1
+"""
+lines = [
+  "O cp falhou porque o ficheiro de origem não existe.",
+  "O echo não apareceu, por isso também está avariado.",
+  "O script saiu com código 1, e quem o vigia fica a saber que falhou.",
+  "Quem o fez parar logo na cópia foi o -e do set.",
+]
+wrong = 2
+correction = "O echo está bom. Não correu porque o script parou no cp, que é o que se quer."
+why = "Com -e, o bash para no primeiro comando que falha. O que vem a seguir nem chega a ser executado."
+consequence = "Tirava-se o set -e para o echo voltar, e o script voltava a mentir."
+rule = "Um script que para no erro está a funcionar."
+
+[[reports]]
+id = "n04_ligados"
+level = "m01-n004"
+title = "Deploy que não saiu"
+evidence = """
+$ ./testes.sh && ./deploy.sh
+2 testes falharam
+$ ./testes.sh || echo "deploy cancelado"
+2 testes falharam
+deploy cancelado
+"""
+lines = [
+  "Os testes falharam das duas vezes.",
+  "Na primeira, o deploy.sh não correu: o && só avança se tudo estiver bem.",
+  "Com ; em vez de &&, o resultado era igual.",
+  "Na segunda, o echo correu porque o || só avança quando há uma falha.",
+]
+wrong = 3
+correction = "Com ; o deploy.sh corria na mesma: o ; não olha para o código de saída."
+why = "&& e || decidem pelo código de saída do primeiro comando. O ; só separa comandos."
+consequence = "Publicava-se uma versão com dois testes a falhar, numa sexta-feira."
+rule = "Entre testes e deploy, usa sempre &&."
+
+[[reports]]
+id = "n04_vazia"
+level = "m01-n004"
+title = "Função que lê o nome do disco"
+evidence = """
+def disk_name(line):
+    parts = line.split()
+    return parts[0]
+
+>>> disk_name("/dev/sda1   50G   21G")
+'/dev/sda1'
+>>> disk_name("")
+IndexError: list index out of range
+"""
+lines = [
+  "A função devolve o primeiro campo da linha.",
+  "Os espaços a mais não estragam nada, porque o split() ignora-os.",
+  "Com uma linha vazia, a lista fica sem elementos e parts[0] dá erro.",
+  "Se puder haver linhas vazias, convém tratá-las antes com um if.",
+]
+wrong = 0
+why = "Descreveu o que a função faz, onde rebenta e como evitar isso. As posições começam em 0, e numa lista vazia nem essa existe."
+rule = "Experimenta sempre a tua função com uma entrada vazia."

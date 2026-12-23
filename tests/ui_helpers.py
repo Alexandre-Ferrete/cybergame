@@ -20,7 +20,7 @@ from textual.widgets import Input, OptionList, Static, TextArea
 
 from cyberjogo.model import Card, Exercise, Level, Link
 
-REAL_CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
+REAL_CONTENT = Path(__file__).resolve().parent.parent / "conteudo" / "cyber"
 SIZE = (100, 40)
 SMALL = (80, 24)                             # o terminal mais pequeno que a secção 9.4 [v4] garante
 FIXED_NOW = datetime(2026, 1, 7, 10, 0, 0)   # quarta-feira; a semana começa a 2026-01-05

@@ -14,13 +14,14 @@ from pathlib import Path
 
 import uvicorn
 
-from cyberjogo import cli, content, events, grading, progress, raid_content, workspace
+from cyberjogo import areas, cli, content, events, grading, progress, raid_content, workspace
 from cyberjogo.web import game as web_game
 from cyberjogo.web import narrative, server
 
 ROOT = Path(__file__).resolve().parent.parent
-CONTENT = ROOT / "conteudo"
+CONTENT = ROOT / "conteudo" / "cyber"
 WEB = ROOT / "cyberjogo" / "web"
+AREAS = areas.load_areas(CONTENT.parent)
 LEVELS = content.load_levels(CONTENT)
 RAIDS = raid_content.load_raids(CONTENT)
 NOW = datetime(2026, 3, 4, 10, 0)
@@ -309,7 +310,7 @@ class TestWorldBossAndRaid(GameCase):
 
 class TestNarrative(unittest.TestCase):
     def test_every_level_has_an_opening_and_known_characters(self):
-        story = narrative.Narrative()
+        story = narrative.Narrative(CONTENT / "narrativa.toml")
         for level in LEVELS:
             with self.subTest(level=level.id):
                 self.assertIn(level.id, story.levels)
@@ -317,12 +318,12 @@ class TestNarrative(unittest.TestCase):
                 self.assertLessEqual(set(story.levels[level.id]["elenco"]), set(story.characters))
 
     def test_every_character_has_an_avatar(self):
-        page = (WEB / "templates" / "index.html").read_text(encoding="utf-8")
-        for who in narrative.Narrative().characters:
+        page = (WEB / "templates" / "game.html").read_text(encoding="utf-8")
+        for who in narrative.Narrative(CONTENT / "narrativa.toml").characters:
             self.assertIn(f'id="av-{who}"', page)
 
     def test_lines_are_short(self):
-        data = tomllib.loads(narrative.DEFAULT_FILE.read_text(encoding="utf-8"))
+        data = tomllib.loads((CONTENT / "narrativa.toml").read_text(encoding="utf-8"))
         lines = [entry["fala"] for entry in data["niveis"].values()] + list(data["geral"].values())
         lines += [line for person in data["personagens"].values() for key in ("certo", "errado") for line in person[key]]
         for line in lines:
@@ -339,7 +340,7 @@ class TestServer(unittest.TestCase):
         cls.sock = server.bind(0)
         cls.addClassCleanup(cls.sock.close)
         cls.port = cls.sock.getsockname()[1]
-        cls.server = uvicorn.Server(uvicorn.Config(server.create_app(cls.game, cls.port), log_level="error"))
+        cls.server = uvicorn.Server(uvicorn.Config(server.create_app(AREAS, {"cyber": cls.game}, cls.port), log_level="error"))
         cls.thread = threading.Thread(target=cls.server.run, kwargs={"sockets": [cls.sock]}, daemon=True)
         cls.thread.start()
         cls.addClassCleanup(cls.stop)
@@ -379,12 +380,12 @@ class TestServer(unittest.TestCase):
     def test_the_page_itself_can_use_the_api(self):
         for host in ("127.0.0.1", "localhost"):
             with self.subTest(host=host):
-                self.assertEqual(self.call("GET", "/api/hub", host=f"{host}:{self.port}")[0], 200)
-                self.assertEqual(self.call("POST", "/api/week", {"goal": 6}, host=f"{host}:{self.port}")[0], 200)
+                self.assertEqual(self.call("GET", "/api/cyber/hub", host=f"{host}:{self.port}")[0], 200)
+                self.assertEqual(self.call("POST", "/api/cyber/week", {"goal": 6}, host=f"{host}:{self.port}")[0], 200)
 
     def test_api_refuses_missing_or_wrong_token(self):
         for token in (None, "", "errado", "é"):
-            for method, path in (("GET", "/api/hub"), ("GET", "/api/inventory"), ("POST", "/api/week")):
+            for method, path in (("GET", "/api/cyber/hub"), ("GET", "/api/cyber/inventory"), ("POST", "/api/cyber/week")):
                 with self.subTest(token=token, path=path):
                     given = token.encode("utf-8").decode("latin-1") if token else token
                     self.assertEqual(self.call(method, path, {} if method == "POST" else None, token=given)[0], 403)
@@ -393,7 +394,7 @@ class TestServer(unittest.TestCase):
         for origin in (None, "null", "http://evil.example", f"http://127.0.0.1:{self.port + 1}",
                        f"https://127.0.0.1:{self.port}", f"http://localhost:{self.port}"):
             with self.subTest(origin=origin):
-                self.assertEqual(self.call("POST", "/api/week", {"goal": 9}, origin=origin)[0], 403)
+                self.assertEqual(self.call("POST", "/api/cyber/week", {"goal": 9}, origin=origin)[0], 403)
         self.assertEqual(self.game.state["weekly"]["goal"], 6)
 
     def test_other_hosts_are_refused_even_for_the_page(self):
@@ -404,21 +405,21 @@ class TestServer(unittest.TestCase):
                 self.assertNotIn(self.token, text)
 
     def test_no_cors_and_strict_headers(self):
-        for path in ("/", "/api/hub", "/static/js/app.js"):
-            self.call("GET", path, headers={"Origin": "http://evil.example"} if path != "/api/hub" else {})
+        for path in ("/", "/api/cyber/hub", "/static/js/app.js"):
+            self.call("GET", path, headers={"Origin": "http://evil.example"} if path != "/api/cyber/hub" else {})
             with self.subTest(path=path):
                 self.assertIsNone(self.headers["Access-Control-Allow-Origin"])
                 self.assertIn("default-src 'none'", self.headers["Content-Security-Policy"])
                 self.assertNotIn("unsafe", self.headers["Content-Security-Policy"])
                 self.assertEqual(self.headers["X-Frame-Options"], "DENY")
-        status, _ = self.call("OPTIONS", "/api/week", headers={"Origin": "http://evil.example"}, token=None)
+        status, _ = self.call("OPTIONS", "/api/cyber/week", headers={"Origin": "http://evil.example"}, token=None)
         self.assertEqual(status, 403)
 
     def test_bad_bodies_are_refused(self):
         for body in (b"{", b"[]", {"goal": "6"}, {"goal": True}, {"goal": 0}, {"outro": 1}):
             with self.subTest(body=body):
-                self.assertEqual(self.call("POST", "/api/week", body)[0], 400)
-        self.assertEqual(self.call("POST", "/api/week", b" " * (server.MAX_BODY + 1))[0], 413)
+                self.assertEqual(self.call("POST", "/api/cyber/week", body)[0], 400)
+        self.assertEqual(self.call("POST", "/api/cyber/week", b" " * (server.MAX_BODY + 1))[0], 413)
 
     def test_api_documentation_and_files_outside_static_are_not_served(self):
         for path in ("/docs", "/openapi.json", "/static/../server.py", "/static/%2e%2e/game.py"):
@@ -426,12 +427,12 @@ class TestServer(unittest.TestCase):
                 self.assertEqual(self.call("GET", path)[0], 404)
 
     def test_game_errors_become_messages(self):
-        status, text = self.call("POST", "/api/level/open", {"level": "m01-n002"})
+        status, text = self.call("POST", "/api/cyber/level/open", {"level": "m01-n002"})
         self.assertEqual(status, 403)
         self.assertIn("bloqueado", json.loads(text)["error"])
 
     def test_a_busy_port_is_explained(self):
-        self.assertIn("ocupada", server.serve(self.game, self.port))
+        self.assertIn("ocupada", server.serve(AREAS, {}, self.port))
 
 
 class TestSource(unittest.TestCase):
@@ -442,7 +443,7 @@ class TestSource(unittest.TestCase):
             self.assertNotIn(name, code)
 
     def test_page_loads_nothing_from_the_internet(self):
-        for path in [WEB / "templates" / "index.html", *(WEB / "static").rglob("*.css")]:
+        for path in [*(WEB / "templates").glob("*.html"), *(WEB / "static").rglob("*.css")]:
             with self.subTest(file=path.name):
                 self.assertNotRegex(path.read_text(encoding="utf-8"), r"(?:src|href)=\"https?:|url\(|@import")
 

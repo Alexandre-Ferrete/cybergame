@@ -1,0 +1,187 @@
+id = "m01-n002"
+world = 1
+number = 2
+title = "Permission denied"
+kind = "lesson"
+roadmap = "Operating System"
+format = "case"
+ticket = 2
+minutes = 12
+hook = "O Baltasar deixou um script de deploy e foi de férias. O script não corre, a app não lê a sua própria configuração, e a solução dele chama-se 777."
+teaser = "O script de deploy do Baltasar não arranca. O Baltasar também não: está na praia."
+reference = """
+ls -l mostra as permissões: tipo, dono (3), grupo (3), outros (3). r ler, w escrever, x executar.
+Em número: r=4, w=2, x=1. rw- é 6, r-x é 5, r-- é 4. chmod 640: dono lê e escreve, grupo lê, outros nada.
+chmod u+x FICHEIRO: o dono passa a poder executar. chown DONO:GRUPO FICHEIRO muda o dono (pede sudo).
+id: que utilizador sou e a que grupos pertenço.
+777 dá tudo a toda a gente. Resolve o sintoma e abre um problema.
+"""
+
+[[links]]
+label = "Linux man pages: chmod"
+url = "https://man7.org/linux/man-pages/man1/chmod.1.html"
+
+[[links]]
+label = "Ubuntu: File permissions"
+url = "https://help.ubuntu.com/community/FilePermissions"
+
+[[cards]]
+title = "Ler as dez letras"
+text = """
+-rw-r--r-- 1 ops ops 40 deploy.sh
+
+A primeira letra é o tipo (- ficheiro, d pasta). Seguem-se três grupos de três: dono, grupo e outros.
+
+r é ler, w é escrever, x é executar. Um traço quer dizer que falta essa permissão.
+
+Os dois nomes a seguir são o dono e o grupo do ficheiro.
+"""
+
+[[cards]]
+title = "Mudar permissões"
+text = """
+chmod u+x deploy.sh acrescenta x ao dono (u). g é o grupo e o é outros.
+
+Também se escreve em número, um algarismo por grupo: r vale 4, w vale 2, x vale 1.
+
+rw- é 4+2 = 6. r-x é 4+1 = 5. r-- é 4. Então 640 é rw- r-- ---.
+"""
+
+[[cards]]
+title = "Mudar o dono"
+text = """
+sudo chown root:merenda app.env põe o ficheiro em nome do root, com o grupo merenda.
+
+Cada serviço costuma correr com um utilizador próprio. O comando id mostra quem és e os teus grupos.
+
+A regra é o privilégio mínimo: dar só o acesso preciso, só a quem precisa.
+"""
+
+[guess]
+prompt = "Permission denied. E agora?"
+options = ["chmod 777 e segue", "Ver quem pode o quê"]
+consequences = [
+  "Toda a gente no servidor passa a poder alterar o script.",
+  "Uma linha de ls -l responde a isso.",
+]
+teach = "ls -l mostra três grupos de três letras: dono, grupo e outros. r é ler, w é escrever e x é executar."
+[guess.diagram]
+kind = "boxes"
+labels = ["rwx", "r-x", "r--"]
+notes = ["dono", "grupo", "outros"]
+arrows = false
+
+[[exercises]]
+type = "choice"
+prompt = "O ficheiro é teu e mesmo assim não corre. O que falta?"
+evidence = """
+ops@merenda:/srv/merenda$ ./deploy.sh
+bash: ./deploy.sh: Permission denied
+ops@merenda:/srv/merenda$ ls -l deploy.sh
+-rw-r--r-- 1 ops ops 40 Dec 16 17:52 deploy.sh
+"""
+options = [
+  "O x do dono: não o consegues executar",
+  "O r do dono: não o consegues ler",
+  "O w do dono: não o consegues alterar",
+  "O dono: o ficheiro devia ser do root para poder correr",
+]
+answer = 0
+explanation = "O dono tem rw-: lê e escreve, mas não executa."
+teach = "chmod u+x FICHEIRO acrescenta a permissão de execução (x) ao dono (u). Não mexe no grupo nem nos outros."
+
+[[exercises]]
+type = "shell"
+prompt = "Dá ao dono, e só a ele, permissão para executar o deploy.sh."
+expect = "command"
+host = "ops@merenda:~$"
+answers = ["chmod u+x deploy.sh", "chmod 744 deploy.sh"]
+patterns = ['^(sudo )?chmod (u\+x|0?744|u=rwx) (\./)?deploy\.sh$']
+result = "-rwxr--r-- 1 ops ops 40 Dec 16 17:52 deploy.sh"
+explanation = "Agora o dono tem rwx, e o resto ficou igual."
+teach = "Em número, cada grupo é uma soma: r vale 4, w vale 2, x vale 1. rwx é 7, rw- é 6, r-- é 4 e --- é 0."
+[[exercises.commands]]
+input = "ls -l deploy.sh"
+output = "-rw-r--r-- 1 ops ops 40 Dec 16 17:52 deploy.sh"
+
+[[exercises]]
+type = "short"
+prompt = "O app.env guarda passwords. Queres rw- para o dono, r-- para o grupo e nada para os outros. Que número de três algarismos passas ao chmod?"
+answers = ["640", "0640", "chmod 640", "chmod 640 app.env"]
+explanation = "rw- é 4+2 = 6, r-- é 4, --- é 0: 640."
+teach = "Permissões só fazem sentido com o dono certo. sudo chown root:merenda FICHEIRO muda o dono para root e o grupo para merenda."
+
+[[exercises]]
+type = "choice"
+prompt = "A app corre como utilizador merenda e não consegue ler o app.env. Qual é a correção mais segura?"
+evidence = """
+-rw------- 1 root root 412 Dec 16 18:04 app.env
+
+ops@merenda:~$ id merenda
+uid=990(merenda) gid=990(merenda) groups=990(merenda)
+"""
+options = [
+  "chmod 777 app.env",
+  "chmod 644 app.env",
+  "Pôr a app a correr como root",
+  "chown root:merenda e chmod 640",
+]
+answer = 3
+explanation = "O grupo merenda passa a ler, e mais ninguém. Com 644, qualquer utilizador do servidor lia as passwords."
+teach = "Privilégio mínimo: dar só o acesso preciso, só a quem precisa."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Alguém pôs o ficheiro das passwords assim. Só o dono o consegue ler."
+evidence = "-rw-r--r-- 1 merenda merenda 412 Dec 17 09:10 app.env"
+answer = false
+explanation = "O último r-- é dos outros: qualquer utilizador do servidor lê o ficheiro. O dono é apenas o único que o altera."
+
+[[exercises]]
+type = "shell"
+prompt = "És o utilizador merenda. Só consegues escrever num destes três ficheiros. Qual?"
+expect = "answer"
+host = "merenda@merenda:~$"
+answers = ["pedidos.csv", "pedidos"]
+explanation = "És o dono de pedidos.csv, com rw-. Em precos.csv só tens o r do grupo, e em clientes.csv o r dos outros."
+teach = "O sistema para no primeiro grupo que se aplica: dono, depois grupo, depois outros."
+[[exercises.commands]]
+input = "id"
+output = "uid=990(merenda) gid=990(merenda) groups=990(merenda)"
+[[exercises.commands]]
+input = "ls -l"
+output = """
+total 12
+-rw-r--r-- 1 ops     ops     1204 Dec 17 08:00 clientes.csv
+-rw-r----- 1 merenda merenda 8310 Dec 17 08:00 pedidos.csv
+-rw-r----- 1 root    merenda  655 Dec 17 08:00 precos.csv
+"""
+
+[[exercises]]
+type = "order"
+prompt = "Arruma estas permissões da mais fechada para a mais aberta."
+items = ["-rw-------", "-rw-r-----", "-rw-r--r--", "-rw-rw-rw-"]
+explanation = "São 600, 640, 644 e 666: primeiro só o dono, depois o grupo lê, depois todos leem, por fim todos alteram."
+
+[[exercises]]
+type = "mission"
+prompt = """
+Faz o teu próprio Permission denied. No terminal do WSL2, um comando de cada vez:
+
+cd ~/devops-lab
+printf '#!/usr/bin/env bash\\necho Ola, turno\\n' > ola.sh
+./ola.sh
+chmod 750 ola.sh
+./ola.sh
+ls -l ola.sh
+
+O primeiro ./ola.sh falha de propósito. Cola aqui o resultado do último comando.
+"""
+target = "O teu próprio computador, dentro de ~/devops-lab"
+patterns = ['^-rwxr-x---.*\bola\.sh\s*$']
+hints = [
+  "Usa a pasta ~/devops-lab do Linux. Em /mnt/c, que é o disco do Windows, o chmod pode não ter efeito.",
+  "A linha certa começa por -rwxr-x--- e acaba em ola.sh.",
+]
+explanation = "750 é rwx para o dono, r-x para o grupo e nada para os outros."
+teach = "O ./ diz ao terminal para correr o ficheiro desta pasta: por segurança, ele não procura programas na pasta atual."

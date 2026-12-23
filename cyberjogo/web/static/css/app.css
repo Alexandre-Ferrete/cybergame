@@ -37,6 +37,8 @@ button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { opacity: .5; cursor: default; }
 a.button { color: var(--text); text-decoration: none; background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: .55rem 1rem; }
 a.button:hover { border-color: var(--info); }
+a.button.primary { background: var(--info); border-color: var(--info); color: #082f49; font-weight: 650; }
+a.button.primary:hover { background: #7dd3fc; }
 button.primary { background: var(--info); border-color: var(--info); color: #082f49; font-weight: 650; }
 button.primary:hover:not(:disabled) { background: #7dd3fc; }
 button.quiet { background: transparent; border-color: transparent; color: var(--muted); }

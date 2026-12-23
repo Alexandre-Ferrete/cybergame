@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest import mock
 
 REPO = Path(__file__).resolve().parent.parent
-REAL_CONTENT = REPO / "conteudo"
+REAL_CONTENT = REPO / "conteudo" / "cyber"
 
 LEVEL_TOML = """
 id = "t1"

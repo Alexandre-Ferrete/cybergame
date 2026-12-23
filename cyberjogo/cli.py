@@ -1,19 +1,16 @@
 """Argumentos da linha de comandos e arranque do jogo."""
 
 import argparse
-import json
 import os
 import sys
 from datetime import datetime
 from pathlib import Path
 
-from . import (content, events, intro_content, progress, raid, raid_content, results, review_content, sheet,
+from . import (areas, content, events, intro_content, progress, raid, raid_balance, raid_content, review_content,
                tag_content, workspace)
 
-DEFAULT_CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
-DEFAULT_STATE = Path.home() / ".cyberjogo" / "progresso.json"
-
-
+CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
+DEFAULT_AREA = "cyber"
 DEFAULT_WEB_PORT = 8765
 
 
@@ -23,16 +20,34 @@ def port_number(text: str) -> int:
     return int(text)
 
 
-def run_web(levels, raids, reviews, intros, tags, state, state_path: Path, warning: str | None, port: int,
-            central: int | None = None) -> int:
+def load_content(folder: Path):
+    """Níveis, raids, relatórios de revisão, intros e etiquetas de uma área."""
+    levels = content.load_levels(folder)
+    return (levels, raid_content.load_raids(folder), review_content.load_reviews(folder, levels),
+            intro_content.load_intros(folder, levels), tag_content.load_tags(folder, levels))
+
+
+def run_web(found: list[areas.Area], states: Path | None, port: int) -> int:
+    """Abre todas as áreas num só servidor, cada uma com o seu progresso."""
     try:
         from .web import game, server  # só aqui: o resto do jogo não precisa do FastAPI
     except ModuleNotFoundError as exc:
         print(f"Erro: falta a biblioteca {exc.name}. Corre: pip install -r requirements.txt", file=sys.stderr)
         return 2
-    web_game = game.WebGame(levels, raids, state, state_path, warning, reviews=reviews, intros=intros,
-                            tags=tags, central=f"http://localhost:{central}/#personagem" if central else None)
-    problem = server.serve(web_game, port)
+    games = {}
+    for area in found:
+        if area.soon:
+            continue
+        levels, raids, reviews, intros, tags = load_content(area.folder)
+        path = states / area.id / "progresso.json" if states else area.state_path
+        problem = state_problem(path)
+        if problem is not None:
+            print(f"Erro no estado: {problem}", file=sys.stderr)
+            return 2
+        state, warning = progress.load(path, datetime.now())
+        games[area.id] = game.WebGame(levels, raids, state, path, warning, reviews=reviews, intros=intros,
+                                      tags=tags, area=area)
+    problem = server.serve(found, games, port)
     if problem is not None:
         print(f"Erro: {problem}", file=sys.stderr)
         return 2
@@ -41,10 +56,15 @@ def run_web(levels, raids, reviews, intros, tags, state, state_path: Path, warni
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="cyberjogo", description="Jogo local para aprender cibersegurança."
+        prog="cyberjogo", description="Jogo local para aprender cibersegurança e DevOps."
     )
-    parser.add_argument("--conteudo", type=Path, default=DEFAULT_CONTENT, help="pasta com os níveis (.toml)")
-    parser.add_argument("--estado", type=Path, default=DEFAULT_STATE, help="ficheiro onde o progresso é guardado")
+    parser.add_argument("--area", default=None, metavar="ID",
+                        help=f"área a jogar no terminal ou a validar (por omissão: {DEFAULT_AREA})")
+    parser.add_argument("--conteudo", type=Path, default=None, help="pasta com os níveis (.toml) de uma área")
+    parser.add_argument("--estado", type=Path, default=None,
+                        help="ficheiro onde o progresso é guardado, na versão de terminal")
+    parser.add_argument("--estados", type=Path, default=None, metavar="PASTA",
+                        help="com --web, guarda o progresso das áreas nesta pasta, em vez da tua (para experimentar)")
     parser.add_argument("--validar", action="store_true", help="valida o conteúdo e termina, sem abrir o jogo")
     parser.add_argument(
         "--teste-glifos", action="store_true",
@@ -61,15 +81,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--web", nargs="?", type=port_number, const=DEFAULT_WEB_PORT, default=None, metavar="PORTA",
-        help=f"abre o jogo no browser, só nesta máquina (porta por omissão: {DEFAULT_WEB_PORT})",
-    )
-    parser.add_argument(
-        "--ficha", action="store_true",
-        help="escreve em JSON a ficha desta área (progresso, atributos e livro) e termina, sem alterar nada",
-    )
-    parser.add_argument(
-        "--central", type=port_number, default=None, metavar="PORTA",
-        help="com --web, mostra a ligação para o programa central que está nessa porta",
+        help=f"abre o jogo no browser, com todas as áreas, só nesta máquina (porta por omissão: {DEFAULT_WEB_PORT})",
     )
     return parser
 
@@ -102,95 +114,102 @@ def print_event_summary(levels, state_path: Path) -> None:
         print(events.format_raid_summary(raid_rows))
 
 
-def balance_errors(raids) -> list[str]:
+def balance_errors(raids, evidence_rules: bool = False) -> list[str]:
     """Uma linha de erro por problema de equilíbrio de cada cenário."""
     return [
         f"raid {scenario.id}: {problem}"
-        for scenario in raids for problem in raid.balance_problems(scenario)
+        for scenario in raids
+        for problem in (*raid.balance_problems(scenario),
+                        *(raid_balance.evidence_problems(scenario) if evidence_rules else ()))
     ]
 
 
-def requested_round(raids, args) -> tuple[int, str | None]:
+def requested_round(raids, wanted: str, folder: Path) -> tuple[int, str | None]:
     """Posição do perfil pedido com --raid no primeiro cenário, ou a linha de erro."""
     if not raids:
-        return 0, f"Erro no conteúdo: não há raids em {args.conteudo / raid_content.RAIDS_DIR}."
-    if not args.raid:
+        return 0, f"Erro no conteúdo: não há raids em {folder / raid_content.RAIDS_DIR}."
+    if not wanted:
         return 0, None
     ids = [profile.id for profile in raids[0].profiles]
-    if args.raid not in ids:
-        return 0, f"Erro: perfil de raid desconhecido: {args.raid}. Perfis válidos: {', '.join(ids)}."
-    return ids.index(args.raid), None
+    if wanted not in ids:
+        return 0, f"Erro: perfil de raid desconhecido: {wanted}. Perfis válidos: {', '.join(ids)}."
+    return ids.index(wanted), None
 
 
-def print_sheet(levels, state_path: Path, tags, intros) -> int:
-    """A ficha da área em JSON (ASCII, para não depender da codificação do terminal)."""
-    now = datetime.now()
-    state = progress.peek(state_path, now)
-    if state is None:
-        print(f"Erro no estado: não foi possível ler {state_path}.", file=sys.stderr)
+def validate(folder: Path, evidence_rules: bool) -> int:
+    levels, raids, reviews, intros, tags = load_content(folder)
+    errors = balance_errors(raids, evidence_rules)
+    for error in errors:
+        print(f"Erro no conteúdo: {error}", file=sys.stderr)
+    if errors:
         return 2
-    found = results.read(results.results_file(state_path)) or {}
-    print(json.dumps(sheet.build(levels, state, found, tags, intros)))
+    print(f"Conteúdo válido: {len(levels)} níveis.")
+    if raids:
+        print(f"Raids válidos: {len(raids)}.")
+    if reviews:
+        print(f"Relatórios de revisão válidos: {len(reviews)}.")
+    if intros:
+        print(f"Intros válidas: {len(intros)}.")
+    if tags:
+        print(f"Exercícios com etiqueta: {sum(len(found) for found in tags.values())}.")
     return 0
 
 
 def run(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
     if args.teste_glifos:
         from .ui.glyphs import GlyphApp  # só aqui: não lê o conteúdo nem o estado
 
         GlyphApp().run()
         return 0
+    if args.web is not None and (args.area or args.conteudo or args.estado):
+        parser.error("--web abre todas as áreas: não se usa com --area, --conteudo ou --estado (vê --estados)")
+    if args.estados is not None and args.web is None:
+        parser.error("--estados só se usa com --web")
     try:
-        levels = content.load_levels(args.conteudo)
-        raids = raid_content.load_raids(args.conteudo)
-        reviews = review_content.load_reviews(args.conteudo, levels)
-        intros = intro_content.load_intros(args.conteudo, levels)
-        tags = tag_content.load_tags(args.conteudo, levels)
-    except content.ContentError as exc:
+        found = areas.load_areas(CONTENT)
+        playable = {area.id: area for area in found if not area.soon}
+        area = playable.get(args.area or DEFAULT_AREA)
+        if area is None:
+            parser.error(f"área desconhecida: {args.area}. Áreas: {', '.join(playable)}")
+        if args.web is not None:
+            return run_web(found, args.estados, args.web)
+        if args.validar and args.conteudo is None and args.area is None:
+            code = 0
+            for each in playable.values():
+                print(f"{each.name}:")
+                code = max(code, validate(each.folder, each.evidence_rules))
+            return code
+        folder = args.conteudo or area.folder
+        if args.validar:
+            return validate(folder, area.evidence_rules)
+        levels, raids, _reviews, _intros, tags = load_content(folder)
+    except (content.ContentError, areas.AreaError) as exc:
         print(f"Erro no conteúdo: {exc}", file=sys.stderr)
         return 2
-    if args.validar:
-        errors = balance_errors(raids)
-        for error in errors:
-            print(f"Erro no conteúdo: {error}", file=sys.stderr)
-        if errors:
-            return 2
-        print(f"Conteúdo válido: {len(levels)} níveis.")
-        if raids:
-            print(f"Raids válidos: {len(raids)}.")
-        if reviews:
-            print(f"Relatórios de revisão válidos: {len(reviews)}.")
-        if intros:
-            print(f"Intros válidas: {len(intros)}.")
-        if tags:
-            print(f"Exercícios com etiqueta: {sum(len(found) for found in tags.values())}.")
-        return 0
-    if args.ficha:
-        return print_sheet(levels, args.estado, tags, intros)
+    state_path = args.estado or area.state_path
     if args.resumo_registo:
-        print_event_summary(levels, args.estado)
+        print_event_summary(levels, state_path)
         return 0
 
     start_round = 0
     if args.raid is not None:
-        start_round, error = requested_round(raids, args)
+        start_round, error = requested_round(raids, args.raid, folder)
         if error is not None:
             print(error, file=sys.stderr)
             return 2
 
-    problem = state_problem(args.estado)
+    problem = state_problem(state_path)
     if problem is not None:
         print(f"Erro no estado: {problem}", file=sys.stderr)
         return 2
-    state, warning = progress.load(args.estado, datetime.now())
-
-    if args.web is not None:
-        return run_web(levels, raids, reviews, intros, tags, state, args.estado, warning, args.web, args.central)
+    state, warning = progress.load(state_path, datetime.now())
 
     from .ui.app import GameApp  # só aqui, para --validar não precisar do Textual
 
-    app = GameApp(levels, state, args.estado, warning, tags)
+    areas.use(area)
+    app = GameApp(levels, state, state_path, warning, tags)
     if args.sem_animacao:
         app.animations = False
     app.raids = raids
