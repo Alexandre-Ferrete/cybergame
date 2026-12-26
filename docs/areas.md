@@ -6,6 +6,7 @@ Há um motor (`cyberjogo/`), um servidor e um endereço. Uma área é uma pasta 
 conteudo/devops/
 ├── area.toml       # nome, ordem, pasta do progresso, mundos e textos
 ├── narrativa.toml  # personagens e falas
+├── roadmap.toml    # tópicos do roadmap e os temas que os ensinam (docs/roadmap.md), opcional
 ├── mundo-01/       # níveis e soluções
 ├── raids/  revisoes/  intros/  etiquetas/
 ```
@@ -17,6 +18,7 @@ conteudo/devops/
 | `estado` | pasta do progresso, na pasta do utilizador. Não a mudes: a área recomeçava do zero |
 | `autor_revisao` | a personagem que escreve os relatórios da revisão de turno |
 | `raid_por_evidencias` | `--validar` aplica também as regras EQ9 a EQ13 (`raid_balance.py`) |
+| `so_browser` | `true`: a área só se joga no browser (tem laboratórios) |
 | `[mundos]` | nomes dos mundos |
 | `[textos]` | textos do motor que a área diz de outra maneira |
 

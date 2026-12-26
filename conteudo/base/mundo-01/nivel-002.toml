@@ -1,0 +1,132 @@
+id = "m01-n002"
+world = 1
+number = 2
+title = "Agulha no palheiro"
+kind = "lesson"
+roadmap = "Linux"
+format = "case"
+ticket = 2
+minutes = 14
+hook = "A Bibi tem milhares de ficheiros e ninguém se lembra dos nomes. Abrir um a um demorava até à reforma do Amílcar. Há duas ferramentas que procuram por ti."
+teaser = "Há um ficheiro enorme algures na Bibi. Ninguém se acusa."
+reference = '''
+find PASTA -name '*.log': procura por nome, em todas as pastas de dentro.
+find PASTA -type f -size +5M: só ficheiros com mais de 5 MB. -type d são pastas.
+grep TEXTO FICHEIRO: linhas com esse texto. -i ignora maiúsculas, -n numera, -c conta linhas.
+grep -r TEXTO PASTA: procura em todos os ficheiros. -l mostra só os nomes.
+COMANDO > FICHEIRO guarda o resultado num ficheiro, e substitui o que lá estava.
+'''
+
+[[links]]
+label = "Linux man pages: find"
+url = "https://man7.org/linux/man-pages/man1/find.1.html"
+
+[[links]]
+label = "Linux man pages: grep"
+url = "https://man7.org/linux/man-pages/man1/grep.1.html"
+
+[[cards]]
+title = "find: procurar ficheiros"
+text = '''
+find PASTA -name '*.log' desce por todas as pastas e mostra os caminhos que batem certo.
+
+Põe o padrão entre plicas, para chegar inteiro ao find.
+
+-type f são ficheiros e -type d são pastas. -size +100k são os maiores do que 100 kB; M é para MB.
+'''
+
+[[cards]]
+title = "grep: procurar dentro"
+text = '''
+grep TEXTO FICHEIRO mostra as linhas que têm esse texto.
+
+-i ignora maiúsculas, -n mostra o número da linha e -c conta as linhas em vez de as mostrar.
+
+grep -r TEXTO PASTA procura em tudo o que está lá dentro. Com -l, mostra só o nome dos ficheiros.
+'''
+
+[[cards]]
+title = "Guardar a resposta"
+text = '''
+COMANDO > notas.txt escreve o resultado no ficheiro notas.txt em vez de o mostrar.
+
+Se o ficheiro já existia, o conteúdo antigo perde-se. Com >> acrescenta no fim.
+'''
+
+[guess]
+prompt = "Sabes uma palavra do texto, mas não o nome do ficheiro. O que usas?"
+options = ["find", "grep"]
+consequences = ["O find olha para nomes, tamanhos e datas, não para o texto.", "Isso mesmo: o grep lê o que está dentro."]
+teach = "find procura ficheiros pelo que são. grep procura pelo que têm escrito."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Um só ficheiro dentro de /srv/biblioteca ocupa mais de 5 MB. Escreve o caminho completo dele em ~/culpado.txt. Não o apagues.
+'''
+setup = '''
+mkdir -p /srv/biblioteca/{fotos,catalogo,som}/{2023,2024,2025}
+i=0; for d in /srv/biblioteca/*/*; do for n in 1 2 3; do i=$((i+1)); head -c $((i*9000)) /dev/zero > $d/item-$i.dat; done; done
+head -c 8000000 /dev/zero > /srv/biblioteca/som/2024/hora-do-conto.wav
+'''
+hints = ["O find aceita condições. Queres uma sobre o tamanho.", "-size leva um + para dizer maior do que, e M para MB.", "Quando o find mostrar uma só linha, repete-o com > ~/culpado.txt no fim."]
+explanation = "O find percorreu a árvore toda e só devolveu o que cumpria a condição."
+teach = "Para sair um caminho completo, dá ao find uma pasta com caminho completo. Quem ocupa espaço costuma ser um ficheiro só."
+[[exercises.goals]]
+name = "~/culpado.txt tem só o caminho completo do ficheiro"
+test = '''
+[ "$(tr -d '\r' < /home/ops/culpado.txt | xargs)" = /srv/biblioteca/som/2024/hora-do-conto.wav ]
+'''
+[[exercises.goals]]
+name = "O ficheiro continua no sítio"
+test = '''
+[ -s /srv/biblioteca/som/2024/hora-do-conto.wav ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em /etc/biblioteca há oito ficheiros de configuração. Alguns ainda apontam para a impressora velha, a HP-CAVE. Escreve em ~/lista.txt quais são, um por linha.
+'''
+setup = '''
+mkdir -p /etc/biblioteca && cd /etc/biblioteca
+for n in balcao catalogo cave entrada infantil leitura sala som; do printf 'nome=%s\nporta=80\nimpressora=HP-HALL\n' $n > $n.conf; done
+sed -i s/HP-HALL/HP-CAVE/ balcao.conf infantil.conf sala.conf
+echo '# a sala da cave nao tem impressora' >> cave.conf
+'''
+hints = ["Procuras um texto dentro de vários ficheiros.", "O grep tem uma opção que troca as linhas encontradas pelos nomes dos ficheiros.", "Um dos ficheiros fala da cave sem falar da impressora: procura o nome completo."]
+explanation = "Só três ficheiros tinham o texto HP-CAVE. O cave.conf enganava pelo nome."
+teach = "Procura sempre o texto mais específico que tiveres. Quanto mais curto o texto, mais falsos resultados."
+[[exercises.goals]]
+name = "~/lista.txt tem os ficheiros certos, e só esses"
+test = '''
+[ "$(tr -d '\r' < /home/ops/lista.txt | grep -v '^ *$' | sed 's#.*/##; s/ *$//' | sort -u | xargs)" = 'balcao.conf infantil.conf sala.conf' ]
+'''
+[[exercises.goals]]
+name = "As configurações não foram alteradas"
+test = '''
+[ "$(cat /etc/biblioteca/*.conf | grep -c HP-CAVE)" = 3 ] && [ "$(ls /etc/biblioteca | wc -l)" = 8 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Quantas vezes falhou a entrada do utilizador amilcar? Está tudo em /var/log/biblioteca/acessos.log. Escreve só o número em ~/total.txt. Atenção: há quem tenha um nome parecido.
+'''
+setup = '''
+mkdir -p /var/log/biblioteca
+awk 'BEGIN{split("amilcar amilcar.jr leonor zulmira bruno",u," "); for(i=0;i<4000;i++){h=8+int(i/500); m=int(i*60/500)%60; s=(i*7)%60; r=(i%9==0||i%31==0)?"FALHOU":"ENTROU"; printf "2026-05-04 %02d:%02d:%02d utilizador=%s resultado=%s\n",h,m,s,u[(i*i+3*i)%5+1],r}}' > /var/log/biblioteca/acessos.log
+'''
+hints = ["Vê primeiro como é uma linha: head -n 3 mostra as três primeiras.", "Procura um bocado de linha que junte o nome e o resultado, entre plicas.", "O grep sabe contar linhas sem as mostrar."]
+explanation = "utilizador=amilcar resultado=FALHOU só apanha o próprio. Só com amilcar, vinha também amilcar.jr."
+teach = "Olha para algumas linhas antes de contares. Um texto com espaços vai entre plicas, para o grep o receber como um só."
+[[exercises.goals]]
+name = "~/total.txt tem o número certo"
+test = '''
+[ "$(xargs < /home/ops/total.txt)" = "$(grep -c 'utilizador=amilcar resultado=FALHOU' /var/log/biblioteca/acessos.log)" ]
+'''
+[[exercises.goals]]
+name = "O log não foi alterado"
+test = '''
+[ "$(wc -l < /var/log/biblioteca/acessos.log)" = 4000 ]
+'''

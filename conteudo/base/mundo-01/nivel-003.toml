@@ -1,0 +1,156 @@
+id = "m01-n003"
+world = 1
+number = 3
+title = "Quem pode o quê"
+kind = "lesson"
+roadmap = "Linux"
+format = "case"
+ticket = 3
+minutes = 15
+hook = "Na Bibi, um script não corre, um segredo está à vista de todos e uma pasta partilhada não se partilha. As três queixas têm a mesma causa: permissões."
+teaser = "Permission denied. A mensagem mais honesta que a Bibi tem."
+reference = '''
+ls -l: tipo, dono (rwx), grupo (rwx), outros (rwx), e depois o nome do dono e do grupo.
+r ler, w escrever, x executar. Numa pasta, x é poder entrar e w é criar e apagar lá dentro.
+chmod u+x FICHEIRO acrescenta. chmod 640 define tudo: r=4, w=2, x=1.
+sudo COMANDO corre como root. sudo chown DONO:GRUPO FICHEIRO muda o dono e o grupo.
+id NOME: a que grupos pertence alguém.
+sudo -u NOME COMANDO: experimenta como outra pessoa.
+'''
+
+[[links]]
+label = "Linux man pages: chmod"
+url = "https://man7.org/linux/man-pages/man1/chmod.1.html"
+
+[[links]]
+label = "Linux man pages: chown"
+url = "https://man7.org/linux/man-pages/man1/chown.1.html"
+
+[[cards]]
+title = "Ler as permissões"
+text = '''
+ls -l começa com letras como -rwxr-x---. A primeira é o tipo: - ficheiro, d pasta.
+
+Depois vêm três grupos de três: dono, grupo e outros. r é ler, w é escrever, x é executar.
+
+Numa pasta, x quer dizer entrar, e w criar ou apagar lá dentro.
+'''
+
+[[cards]]
+title = "Mudar permissões"
+text = '''
+chmod u+x acrescenta x ao dono. g é o grupo e o são os outros; o-r tira a leitura aos outros.
+
+Em número, cada grupo é uma soma: r vale 4, w vale 2, x vale 1. 750 é rwx r-x ---.
+'''
+
+[[cards]]
+title = "Dono, grupo e sudo"
+text = '''
+sudo COMANDO corre como root, o administrador. Pede-o só quando for preciso.
+
+sudo chown root:cozinha menu.txt põe o ficheiro em nome do root e do grupo cozinha.
+
+Para confirmar, experimenta como a outra pessoa: sudo -u ana cat menu.txt.
+'''
+
+[guess]
+prompt = "Não consegues ler um ficheiro. chmod 777 resolve?"
+options = ["Resolve", "Resolve, e cria outro problema"]
+consequences = ["Resolve para ti, e para toda a gente ao mesmo tempo.", "Exato: passa toda a gente a ler e a alterar."]
+teach = "Dá só o acesso preciso, só a quem precisa. Chama-se privilégio mínimo."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O script abrir.sh, na tua pasta, devia abrir a biblioteca de manhã. Não arranca. Dá ao dono permissão para o executar, sem mexer nas outras, e corre-o.
+'''
+setup = '''
+cat > /home/ops/abrir.sh <<'FIM'
+#!/bin/bash
+echo "Biblioteca aberta por $(id -un)" > "$HOME/estado.txt"
+echo "Bom dia, Vale de Nabos."
+FIM
+chown ops:ops /home/ops/abrir.sh; chmod 640 /home/ops/abrir.sh
+'''
+hints = ["ls -l abrir.sh mostra o que falta ao dono.", "u é o dono e + acrescenta.", "Para correr um ficheiro da pasta onde estás, escreve ./ antes do nome."]
+explanation = "Faltava o x do dono. Em número, 640 passou a 740."
+teach = "O ./ diz à shell para usar o ficheiro desta pasta. Por segurança, ela não procura programas na pasta atual."
+[[exercises.goals]]
+name = "O dono pode executar abrir.sh, e mais ninguém ganhou permissões"
+test = '''
+[ "$(stat -c %a /home/ops/abrir.sh)" = 740 ]
+'''
+[[exercises.goals]]
+name = "O script correu: existe ~/estado.txt"
+test = '''
+grep -q 'aberta por ops' /home/ops/estado.txt
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O ficheiro /srv/app/segredos.env tem palavras-passe e qualquer pessoa o lê. A aplicação corre como app, do grupo app, e só precisa de o ler. O root fica como dono. Fecha-o aos outros.
+'''
+setup = '''
+useradd -r -s /usr/sbin/nologin app; useradd -m visitante
+mkdir -p /srv/app; printf 'DB_USER=catalogo\nDB_PASS=nabo-de-teste\n' > /srv/app/segredos.env
+chown root:root /srv/app/segredos.env; chmod 644 /srv/app/segredos.env
+'''
+hints = ["O acesso da app pode vir do grupo do ficheiro.", "Precisas de sudo, porque o ficheiro é do root. Primeiro o grupo, depois as permissões.", "root lê e escreve, o grupo lê, os outros nada. Faz as somas."]
+explanation = "root:app com 640: o dono escreve, o grupo lê e os outros não entram."
+teach = "Um segredo que esteve à vista deve ser trocado. Fechar a porta não apaga o que já foi lido."
+[[exercises.goals]]
+name = "A aplicação consegue ler o ficheiro"
+test = '''
+runuser -u app -- cat /srv/app/segredos.env | grep -q DB_PASS
+'''
+[[exercises.goals]]
+name = "A aplicação não o consegue alterar"
+test = '''
+runuser -u app -- test -r /srv/app/segredos.env && ! runuser -u app -- test -w /srv/app/segredos.env
+'''
+[[exercises.goals]]
+name = "Um visitante não o consegue ler"
+test = '''
+test -f /srv/app/segredos.env && ! runuser -u visitante -- test -r /srv/app/segredos.env
+'''
+[[exercises.goals]]
+name = "O dono é o root"
+test = '''
+[ "$(stat -c %U /srv/app/segredos.env)" = root ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A Ana e o Rui, do grupo leitura, precisam de criar ficheiros em /srv/partilha. Mais ninguém pode sequer entrar. Hoje a pasta é do root e só ele lá escreve.
+'''
+setup = '''
+groupadd leitura; for u in ana rui; do useradd -m -G leitura $u; done; useradd -m visitante
+mkdir -p /srv/partilha; echo 'Clube de leitura: quinta, 18h' > /srv/partilha/agenda.txt
+chown -R root:root /srv/partilha; chmod 755 /srv/partilha
+'''
+hints = ["id ana mostra os grupos dela.", "A pasta tem de pertencer ao grupo certo, e o grupo precisa de rwx.", "Os outros ficam com 0. Experimenta com sudo -u ana touch /srv/partilha/x."]
+explanation = "Numa pasta, criar ficheiros pede w e entrar pede x. O grupo ficou com ambos e os outros com nada."
+teach = "Dá acesso a um grupo e não a pessoas. Quando alguém entra ou sai da equipa, mudas o grupo e não as pastas."
+[[exercises.goals]]
+name = "A Ana consegue criar ficheiros na pasta"
+test = '''
+runuser -u ana -- sh -c 'touch /srv/partilha/.teste-ana && rm /srv/partilha/.teste-ana'
+'''
+[[exercises.goals]]
+name = "O Rui também"
+test = '''
+runuser -u rui -- sh -c 'touch /srv/partilha/.teste-rui && rm /srv/partilha/.teste-rui'
+'''
+[[exercises.goals]]
+name = "Um visitante não consegue entrar"
+test = '''
+test -d /srv/partilha && ! runuser -u visitante -- ls /srv/partilha
+'''
+[[exercises.goals]]
+name = "A agenda continua na pasta"
+test = '''
+grep -q quinta /srv/partilha/agenda.txt
+'''

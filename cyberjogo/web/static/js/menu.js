@@ -98,6 +98,34 @@ async function quit() {
 
 // --- personagem ---------------------------------------------------------------------
 
+/** O mapa do roadmap: quanto já é teu e quanto o jogo ensina. */
+function roadmapLine(area) {
+  const map = area.roadmap;
+  if (!map) return null;
+  return attribute("Roadmap", map.learned / map.total, `${percent(map.learned, map.total)} aprendido`);
+}
+
+const percent = (part, total) => (part && part / total < 0.01 ? "menos de 1%" : `${Math.floor(100 * part / total)}%`);
+const STATES = { praticado: "good", aprendido: "seen", "por ver": "", "em falta": "missing" };
+
+function drawRoadmap(areaId) {
+  const area = areas.find((item) => item.id === areaId);
+  if (!area || !area.roadmap) return goto("personagem");
+  const map = area.roadmap;
+  keys = { Escape: () => goto("personagem") };
+  show("character", h("div", { class: "row spread" }, h("h1", null, "Roadmap de " + area.name),
+    h("button", { class: "quiet", "data-focus": "", onclick: keys.Escape }, "Personagem ", h("kbd", null, "Esc"))),
+    h("div", { class: "card stack attributes" },
+      attribute("Aprendido", map.learned / map.total, `${map.learned} de ${map.total} tópicos`),
+      attribute("Praticado", map.practised / map.total, `${map.practised} de ${map.total}`),
+      attribute("Já existe no jogo", map.taught / map.total, `${map.taught} de ${map.total}`),
+      h("ul", { class: "chips legend" }, Object.entries(STATES).map(([name, tone]) =>
+        h("li", { class: tone }, name === "em falta" ? "ainda não está no jogo" : name)))),
+    map.sections.map((section) => h("section", { class: "stack" }, h("h3", null, section.name),
+      h("ul", { class: "chips" }, section.topics.map((topic) =>
+        h("li", { class: STATES[topic.state], title: topic.state }, topic.name))))));
+}
+
 function attribute(name, value, text) {
   return h("div", { class: "attribute" }, h("b", null, name),
     h("span", { class: value === null ? "muted" : "" }, value === null ? "ainda sem dados" : text),
@@ -136,9 +164,11 @@ function areaCard(area, first) {
         `${s.knowledge.right} de ${s.knowledge.total} temas${solid}`),
       attribute("Ferramentas", s.tools.list.length ? s.tools.list.length / s.tools.total : null,
         `${s.tools.list.length} de ${s.tools.total}`),
-      attribute("Raciocínio", s.enough ? right / answered : null, `${right} de ${answered} à primeira`)),
+      attribute("Raciocínio", s.enough ? right / answered : null, `${right} de ${answered} à primeira`),
+      roadmapLine(area)),
     details(s),
-    h("div", { class: "row" }, play, h("button", { onclick: () => goto("livro/" + area.id) }, "Livro")));
+    h("div", { class: "row" }, play, h("button", { onclick: () => goto("livro/" + area.id) }, "Livro"),
+      area.roadmap && h("button", { onclick: () => goto("roadmap/" + area.id) }, "Roadmap")));
 }
 
 function drawCharacter() {
@@ -206,12 +236,12 @@ async function loadSheet() {
   route();
 }
 
-/** #personagem, #livro/area e #livro/area/nivel; o resto é o menu. */
+/** #personagem, #roadmap/area, #livro/area e #livro/area/nivel; o resto é o menu. */
 function route() {
   if (over) return;
   dialog.hidden = true;
   const [name, area, number] = location.hash.slice(1).split("/");
-  if (name !== "personagem" && name !== "livro") return drawMenu();
+  if (!["personagem", "livro", "roadmap"].includes(name)) return drawMenu();
   if (!areas) {
     keys = { Escape: () => goto("") };
     show("menu", h("p", { class: "muted" }, "A ler o teu progresso…"));
@@ -220,6 +250,7 @@ function route() {
     });
   }
   if (name === "livro") drawBook(area, Number(number));
+  else if (name === "roadmap") drawRoadmap(area);
   else drawCharacter();
 }
 

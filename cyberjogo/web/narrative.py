@@ -13,7 +13,7 @@ class Narrative:
         self.characters: dict = data["personagens"]
         self.general: dict = data["geral"]
         self.levels: dict = data["niveis"]
-        self.review: dict = data["revisao"]
+        self.review: dict = data.get("revisao", {})
         self.fallback = next(iter(self.characters))
 
     def say(self, who: str, line: str) -> dict:

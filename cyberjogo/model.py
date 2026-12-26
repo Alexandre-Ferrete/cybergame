@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 
 LEVEL_KINDS = ("lesson", "zone_boss", "world_boss")
-EXERCISE_TYPES = ("choice", "truefalse", "short", "order", "code", "mission", "shell")
+EXERCISE_TYPES = ("choice", "truefalse", "short", "order", "code", "mission", "shell", "lab")
 LEVEL_FORMATS = ("classic", "case")
 DIAGRAM_KINDS = ("boxes", "chain", "bars")
 SHELL_EXPECTS = ("command", "answer")
@@ -45,6 +45,14 @@ class Check:
     name: str
     args: tuple          # argumentos posicionais da chamada
     expected: object     # valor esperado (valor TOML: str, int, float, bool, list, dict)
+
+
+@dataclass(frozen=True)
+class Goal:
+    """Um objetivo de um laboratório: cumprido se `test` terminar com código 0 dentro da máquina."""
+
+    name: str
+    test: str
 
 
 @dataclass(frozen=True)
@@ -113,6 +121,8 @@ class Exercise:
     commands: tuple[Command, ...] = ()  # shell: guião já corrido
     expect: str = ""                 # shell: um de SHELL_EXPECTS
     result: str = ""                 # shell: saída mostrada depois de uma resposta certa
+    setup: str = ""                  # lab: script que monta a avaria, como root
+    goals: tuple[Goal, ...] = ()     # lab: o que tem de ficar verdade na máquina
 
 
 @dataclass(frozen=True)

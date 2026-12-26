@@ -15,7 +15,7 @@ class TestConstants(unittest.TestCase):
     def test_v7_exercise_types_include_shell(self):
         self.assertEqual(
             model.EXERCISE_TYPES,
-            ("choice", "truefalse", "short", "order", "code", "mission", "shell"),
+            ("choice", "truefalse", "short", "order", "code", "mission", "shell", "lab"),
         )
 
     def test_v7_level_formats(self):
@@ -140,7 +140,7 @@ class TestExercise(unittest.TestCase):
             [
                 "type", "prompt", "explanation", "options", "answer", "answers", "items",
                 "function", "starter", "checks", "hints", "timeout", "target", "patterns",
-                "confirm", "teach", "diagram", "evidence", "host", "commands", "expect", "result",
+                "confirm", "teach", "diagram", "evidence", "host", "commands", "expect", "result", "setup", "goals",
             ],
         )
 

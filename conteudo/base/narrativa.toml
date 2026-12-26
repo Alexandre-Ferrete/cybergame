@@ -1,0 +1,46 @@
+# Personagens e falas. O humor fica aqui: nenhuma fala dá uma resposta nem afirma nada técnico.
+
+[personagens.leonor]
+nome = "Leonor"
+papel = "Chefe de sistemas da biblioteca"
+certo = ["Limpo. Até me apetece arrumar a gaveta das canetas.", "Muito bem. Vou fingir que já contava com isso.", "Feito, e sem partires nada. Raro nesta casa."]
+errado = ["Fica para depois. A máquina não foge, está aparafusada.", "Sem pressa. O último livro atrasado tem onze anos.", "Pomos na pilha. É uma pilha simpática."]
+
+[personagens.amilcar]
+nome = "Amílcar"
+papel = "Bibliotecário"
+certo = ["Fantástico! Fizeste isso sem ficha de requisição?", "Vou contar isto no clube de leitura.", "Shhh. Isto foi um aplauso, em volume de biblioteca."]
+errado = ["Não faz mal. Eu ainda arquivo os emails em papel.", "Queres um chá? Eu quero um chá.", "Volta a requisitar mais tarde."]
+
+[personagens.bibi]
+nome = "Bibi"
+papel = "Servidor na cave dos livros raros"
+certo = ["Ai, que alívio. Tinha isso atravessado desde março.", "Sinto-me dez anos mais nova. Portanto, com vinte.", "Obrigada. Agora sopra-me o pó, se fizeres favor."]
+errado = ["Eu espero. É literalmente o que faço à noite.", "Não te preocupes, já me fizeram pior num feriado.", "Fica assim por agora. Estou habituada."]
+
+[geral]
+hub_inicio = "Bem-vindo à Biblioteca de Vale de Nabos. Os livros estão por ordem. O servidor, nem por isso."
+hub_meio = "Há mais uma máquina a queixar-se. Baixinho, que isto é uma biblioteca."
+hub_fim = "Está tudo arranjado. Aproveita e lê um livro."
+raid = "Está tudo calmo na cave."
+
+[niveis.m01-n001]
+quem = "leonor"
+fala = "A Bibi não tem rato nem janelas. Tem um cursor a piscar e muita paciência."
+elenco = ["amilcar", "leonor", "bibi"]
+[niveis.m01-n002]
+quem = "amilcar"
+fala = "Eu sei que está aí dentro. Só não sei onde, nem como se chama."
+elenco = ["bibi", "leonor", "amilcar"]
+[niveis.m01-n003]
+quem = "leonor"
+fala = "Metade das pessoas não consegue entrar. A outra metade não devia."
+elenco = ["bibi", "leonor", "amilcar"]
+[niveis.m01-n004]
+quem = "amilcar"
+fala = "Preciso de um relatório até às cinco. Sim, das de hoje."
+elenco = ["amilcar", "bibi", "leonor"]
+[niveis.m01-n005]
+quem = "leonor"
+fala = "É domingo, são onze da noite e a Bibi ligou-me. Ela nunca liga."
+elenco = ["bibi", "leonor", "leonor"]

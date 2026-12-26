@@ -1,0 +1,106 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m01-n001"
+[[levels.exercises]]
+id = "b1-cartas-escondidas"
+type = "lab"
+skill = "aplicar"
+topics = ["navegar pastas", "ficheiros escondidos", "ler e copiar"]
+tools = ["ls:usar", "cp:usar"]
+[[levels.exercises]]
+id = "b1-arrumar-recibos"
+type = "lab"
+skill = "aplicar"
+topics = ["criar e mover", "padrões com *"]
+tools = ["mkdir:usar", "mv:usar"]
+[[levels.exercises]]
+id = "b1-limpar-tmp"
+type = "lab"
+skill = "aplicar"
+topics = ["apagar com cuidado", "padrões com *"]
+tools = ["rm:usar"]
+
+[[levels]]
+id = "m01-n002"
+[[levels.exercises]]
+id = "b1-ficheiro-grande"
+type = "lab"
+skill = "aplicar"
+topics = ["find"]
+tools = ["find:usar"]
+[[levels.exercises]]
+id = "b1-impressora-velha"
+type = "lab"
+skill = "aplicar"
+topics = ["grep"]
+tools = ["grep:usar"]
+[[levels.exercises]]
+id = "b1-contar-falhas"
+type = "lab"
+skill = "analisar"
+topics = ["grep", "ler logs"]
+tools = ["grep:usar", "head:usar"]
+
+[[levels]]
+id = "m01-n003"
+[[levels.exercises]]
+id = "b1-script-sem-x"
+type = "lab"
+skill = "aplicar"
+topics = ["permissões", "executar scripts"]
+tools = ["chmod:usar"]
+[[levels.exercises]]
+id = "b1-segredos-abertos"
+type = "lab"
+skill = "analisar"
+topics = ["permissões", "dono e grupo", "sudo"]
+tools = ["chmod:usar", "chown:usar"]
+[[levels.exercises]]
+id = "b1-pasta-partilhada"
+type = "lab"
+skill = "analisar"
+topics = ["permissões", "dono e grupo", "sudo"]
+tools = ["chmod:usar", "chown:usar"]
+
+[[levels]]
+id = "m01-n004"
+[[levels.exercises]]
+id = "b1-leitor-do-mes"
+type = "lab"
+skill = "analisar"
+topics = ["pipes", "contar com sort e uniq"]
+tools = ["cut:usar", "sort:usar", "uniq:usar"]
+[[levels.exercises]]
+id = "b1-duas-saidas"
+type = "lab"
+skill = "aplicar"
+topics = ["redirecionar"]
+tools = ["bash:usar"]
+[[levels.exercises]]
+id = "b1-trocar-servidor"
+type = "lab"
+skill = "aplicar"
+topics = ["sed"]
+tools = ["sed:usar"]
+
+[[levels]]
+id = "m01-n005"
+[[levels.exercises]]
+id = "b1-boss-intruso"
+type = "lab"
+skill = "analisar"
+topics = ["ler logs", "contar com sort e uniq", "guardar provas"]
+tools = ["grep:usar", "cut:usar", "sort:usar", "uniq:usar"]
+[[levels.exercises]]
+id = "b1-boss-copia"
+type = "lab"
+skill = "analisar"
+topics = ["executar scripts", "dono e grupo", "diagnóstico no terminal"]
+tools = ["chmod:usar", "chown:usar", "tar:usar"]
+[[levels.exercises]]
+id = "b1-boss-segredo"
+type = "lab"
+skill = "analisar"
+topics = ["grep", "permissões"]
+tools = ["grep:usar", "chmod:usar"]

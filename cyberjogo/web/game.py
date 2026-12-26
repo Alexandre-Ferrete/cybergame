@@ -17,17 +17,18 @@ from .. import art, delivery, events, grading, progress, raid, results, rewards,
 from ..areas import Area, load_area
 from ..model import Exercise, Level, zone_number
 from .errors import GameError
+from .lab_desk import LabDesk
 from .narrative import Narrative
 from .review_desk import SURVEY_REF, ReviewDesk
 
 FORMAT = "web"                    # campo format do registo: distingue esta interface da do terminal
 MAX_TEXT = 200_000                # caracteres de um ficheiro do jogador escrito no browser
 TRUEFALSE_LABELS = ("Verdadeiro", "Falso")
-PRACTICAL_TYPES = ("code", "mission")
+PRACTICAL_TYPES = ("code", "mission", "lab")
 CHANNELS = {
     "choice": "Alerta", "truefalse": "Alegação a verificar", "short": "Pedido de informação",
     "order": "Procedimento", "code": "Pedido de ferramenta", "mission": "Trabalho de campo",
-    "shell": "Terminal",
+    "shell": "Terminal", "lab": "Máquina avariada",
 }
 OUTCOME_LABELS = {"contido": "CONTIDO", "contido_com_perdas": "CONTIDO COM PERDAS",
                   "comprometido": "COMPROMETIDO"}
@@ -77,7 +78,7 @@ class WebGame:
     def __init__(self, levels: list[Level], raids, state: dict, state_path: Path, warning: str | None = None,
                  clock: Callable[[], datetime] = datetime.now, rng: random.Random | None = None,
                  narrative: Narrative | None = None, reviews=(), intros=None, tags=None,
-                 area: Area = DEFAULT_AREA) -> None:
+                 area: Area = DEFAULT_AREA, lab_desk: LabDesk | None = None) -> None:
         self.area = area
         self.levels = levels
         self.raids = list(raids)
@@ -95,6 +96,7 @@ class WebGame:
         self.lock = threading.RLock()    # o servidor atende pedidos em várias threads
         self.events_path = workspace.events_file(state_path)
         self.review = ReviewDesk(self, reviews)
+        self.lab = lab_desk or LabDesk()
         self.intros = intros or {}       # id do nível -> cenas (intro_content)
         self.results = results.Recorder(state_path, tags or {}, clock())
         self.record_event("app_start")
@@ -179,6 +181,11 @@ class WebGame:
             view["rank"] = self.area.say(view["rank"])
             return view
 
+    def answered(self) -> tuple[dict, dict]:
+        """Etiquetas e resultados, para o mapa do roadmap, que junta várias áreas."""
+        with self.lock:
+            return self.results.tags, {name: dict(entry) for name, entry in self.results.entries.items()}
+
     def _session_level(self) -> Level | None:
         return next((level for level in self.levels if progress.get_session(self.state, level)), None)
 
@@ -200,6 +207,7 @@ class WebGame:
             if not progress.is_unlocked(self.levels, self.state, level.id):
                 raise GameError("Esse ticket ainda está bloqueado: resolve primeiro o anterior.", 403)
             self._cancel_checks()
+            self.lab.leave()
             if level.kind == "world_boss":
                 self.attempt = None
                 return self._world_boss_view(level)
@@ -385,6 +393,41 @@ class WebGame:
             }
             return view
 
+    # --- laboratório ------------------------------------------------------------------------
+
+    def _lab_ticket(self, attempt_id: str) -> tuple[Attempt, tuple, Exercise]:
+        with self.lock:
+            attempt, index, exercise = self._practical(attempt_id, "lab")
+            return attempt, (attempt.id, index, len(attempt.queue)), exercise
+
+    def lab_open(self, attempt_id: str, columns: int, rows: int, fresh: bool = False) -> dict:
+        _attempt, ticket, exercise = self._lab_ticket(attempt_id)
+        return self.lab.open(ticket, exercise, columns, rows, fresh)
+
+    def lab_prepare(self, attempt_id: str) -> dict:
+        self._lab_ticket(attempt_id)
+        return self.lab.prepare()
+
+    def lab_read(self, attempt_id: str, position: int) -> dict:
+        return self.lab.read(self._lab_ticket(attempt_id)[1], position)
+
+    def lab_write(self, attempt_id: str, text: str) -> dict:
+        return self.lab.write(self._lab_ticket(attempt_id)[1], text)
+
+    def lab_resize(self, attempt_id: str, columns: int, rows: int) -> dict:
+        return self.lab.resize(self._lab_ticket(attempt_id)[1], columns, rows)
+
+    def lab_check(self, attempt_id: str) -> dict:
+        """Vê, dentro da máquina, que objetivos estão cumpridos. Verificar não custa nada."""
+        attempt, ticket, exercise = self._lab_ticket(attempt_id)
+        found = self.lab.check(ticket, exercise)
+        with self.lock:
+            if self._lab_ticket(attempt_id)[:2] != (attempt, ticket):
+                raise GameError("Este ticket já não está aberto.")
+            if all(goal.passed for goal in found):
+                self._resolve(attempt, True)
+            return {**self.level_view(), "goals": [goal.passed for goal in found]}
+
     def _cancel_checks(self) -> None:
         if self.attempt is not None and self.attempt.cancel is not None:
             self.attempt.cancel.set()
@@ -393,6 +436,7 @@ class WebGame:
         """Fim do servidor: termina uma execução de testes que ainda esteja a correr."""
         with self.lock:
             self._cancel_checks()
+        self.lab.close()
 
     # --- resolução e resultado ------------------------------------------------------------
 
@@ -400,6 +444,8 @@ class WebGame:
         level = attempt.level
         index = attempt.queue.pop(0)
         exercise = level.exercises[index]
+        if exercise.type == "lab":
+            self.lab.leave()
         self.record_event("decision", level.id, index=index, type=exercise.type, scored=True,
                           correct=correct, skipped=skipped)
         if index not in attempt.missed:  # numa repetição a solução já foi vista: não conta
@@ -463,6 +509,7 @@ class WebGame:
         with self.lock:
             if self.attempt is not None and self.attempt.id == attempt_id:
                 self._cancel_checks()
+                self.lab.leave()
                 if self.attempt.phase != "done":
                     self.record_event("level_leave", self.attempt.level.id)
                 self.attempt = None
@@ -549,6 +596,8 @@ class WebGame:
                                             for c in exercise.commands]}
         elif exercise.type == "mission":
             ticket["mission"] = {"target": exercise.target, "paste": bool(exercise.patterns)}
+        elif exercise.type == "lab":
+            ticket["goals"] = [goal.name for goal in exercise.goals]
         elif exercise.type == "code":
             path = self._code_path(attempt, index, exercise)
             if attempt.file_text is None:

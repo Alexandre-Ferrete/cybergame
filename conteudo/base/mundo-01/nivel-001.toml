@@ -1,0 +1,149 @@
+id = "m01-n001"
+world = 1
+number = 1
+title = "Às escuras no servidor"
+kind = "lesson"
+roadmap = "Linux"
+format = "case"
+ticket = 1
+minutes = 12
+hook = "O Amílcar jura que há uma carta importante na Bibi. A Bibi não tem ecrã bonito nem ícones: só um terminal, uma pasta e tu à frente dele."
+teaser = "A Bibi está ligada na cave. Hoje é a tua vez de descer."
+reference = '''
+pwd: onde estou. ls: o que há aqui. ls -la: tudo, com detalhes e escondidos.
+cd PASTA entra, cd .. sobe, cd sozinho volta à tua pasta (~).
+cat FICHEIRO mostra o texto. less FICHEIRO folheia; q sai.
+mkdir -p a/b cria pastas. cp ORIGEM DESTINO copia. mv ORIGEM DESTINO move ou muda o nome.
+rm FICHEIRO apaga, sem reciclagem. * vale por qualquer texto: *.txt são todos os que acabam em .txt.
+Tab completa nomes. Seta para cima repete comandos.
+'''
+
+[[links]]
+label = "Linux man pages: ls"
+url = "https://man7.org/linux/man-pages/man1/ls.1.html"
+
+[[links]]
+label = "Linux man pages: cp"
+url = "https://man7.org/linux/man-pages/man1/cp.1.html"
+
+[[cards]]
+title = "Onde estou, o que há aqui"
+text = '''
+pwd diz a pasta em que estás. ls mostra o que há nela. cd PASTA entra e cd .. sobe.
+
+~ é a tua pasta pessoal. cd sozinho volta sempre a ela.
+
+Nomes que começam por ponto estão escondidos: ls -a mostra-os.
+'''
+
+[[cards]]
+title = "Ler e copiar"
+text = '''
+cat FICHEIRO mostra o texto todo. Para textos compridos, less FICHEIRO; a tecla q sai.
+
+cp ORIGEM DESTINO faz uma cópia. mv ORIGEM DESTINO move, e serve também para mudar o nome.
+
+mkdir -p a/b cria a pasta b dentro de a, e a própria a se faltar.
+'''
+
+[[cards]]
+title = "Muitos de uma vez"
+text = '''
+* vale por qualquer texto. mv foto-*.jpg album/ move todas as fotos que começam por foto-.
+
+Antes de um rm, corre o mesmo padrão com ls: vês o que vai desaparecer.
+
+rm não tem reciclagem. O que apagas não volta.
+'''
+
+[guess]
+prompt = "Pasta vazia, diz o ls. Acreditas?"
+options = ["Sim, está vazia", "Pergunto de outra maneira"]
+consequences = ["O ls simples não mostra tudo o que lá está.", "Boa ideia: o ls tem opções para isso."]
+teach = "Os nomes que começam por ponto ficam escondidos. ls -a mostra-os também."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Na pasta cartas há uma carta que ninguém encontra. Descobre-a e deixa uma cópia na tua pasta pessoal, com o nome encontrada.txt. A original fica onde está.
+'''
+setup = '''
+cd /home/ops
+mkdir -p cartas/recebidas cartas/enviadas cartas/recebidas/.gaveta
+echo 'Exmos. Senhores, segue a fatura do papel.' > cartas/enviadas/papelaria.txt
+echo 'Convite para a feira do livro.' > cartas/recebidas/feira.txt
+printf 'Amilcar,\no primeiro catalogo da biblioteca esta contigo desde 1987.\nDevolve-o, se faz favor.\n' > cartas/recebidas/.gaveta/importante.txt
+chown -R ops:ops cartas
+'''
+hints = ["Entra em cartas e vê as pastas uma a uma com ls -a.", "As pastas . e .. são a própria e a de cima. Procura outra que comece por ponto.", "Em cp, o destino ~/encontrada.txt funciona a partir de qualquer pasta."]
+explanation = "A carta estava numa pasta escondida: o nome começava por ponto."
+teach = "Muitos programas guardam a configuração em ficheiros escondidos. Quando não encontras algo, repete com ls -a."
+[[exercises.goals]]
+name = "A cópia está em ~/encontrada.txt"
+test = '''
+cmp -s /home/ops/encontrada.txt /home/ops/cartas/recebidas/.gaveta/importante.txt
+'''
+[[exercises.goals]]
+name = "A carta original não saiu do sítio"
+test = '''
+grep -q 'desde 1987' /home/ops/cartas/recebidas/.gaveta/importante.txt
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A pasta recibos mistura dois anos. Cria a pasta arquivo/2025 na tua pasta pessoal e move para lá todos os recibos de 2025. Os de 2026 ficam onde estão.
+'''
+setup = '''
+cd /home/ops
+mkdir -p recibos
+for m in 01 02 03 04 05 06 07 08 09 10 11 12; do echo "Recibo de $m/2025" > recibos/recibo-2025-$m.txt; done
+for m in 01 02 03; do echo "Recibo de $m/2026" > recibos/recibo-2026-$m.txt; done
+chown -R ops:ops recibos
+'''
+hints = ["Primeiro a pasta: mkdir -p cria as duas de uma vez.", "Um só mv chega, com um padrão que apanhe apenas os nomes de 2025.", "Testa o padrão com ls antes de o usares no mv."]
+explanation = "Um padrão com * escolheu doze ficheiros de uma vez."
+teach = "Quem troca o * pelos nomes é a shell, antes de o comando correr. Por isso ls PADRÃO mostra o que o mv vai receber."
+[[exercises.goals]]
+name = "Os 12 recibos de 2025 estão em ~/arquivo/2025"
+test = '''
+cd /home/ops/arquivo/2025 && [ "$(ls | wc -l)" = 12 ] && [ "$(cat recibo-2025-*.txt | grep -c /2025)" = 12 ]
+'''
+[[exercises.goals]]
+name = "Já não há recibos de 2025 em ~/recibos"
+test = '''
+[ -d /home/ops/recibos ] && ! ls /home/ops/recibos | grep -q 2025
+'''
+[[exercises.goals]]
+name = "Os 3 recibos de 2026 continuam em ~/recibos"
+test = '''
+[ "$(cat /home/ops/recibos/recibo-2026-*.txt | grep -c /2026)" = 3 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A pasta site está cheia de restos: ficheiros que acabam em .tmp, também nas pastas de dentro. Apaga-os todos e não percas mais nada.
+'''
+setup = '''
+cd /home/ops
+mkdir -p site/imagens site/textos
+echo inicio > site/index.html; echo horario > site/horario.html
+echo capa > site/imagens/capa.png; echo sala > site/imagens/sala.png
+echo regras > site/textos/regras.txt; echo ideias > 'site/textos/ideias para tmp.txt'
+for f in site/a.tmp site/b.tmp site/imagens/capa.tmp site/imagens/x1.tmp site/textos/rascunho.tmp; do echo lixo > $f; done
+chown -R ops:ops site
+'''
+hints = ["Há três pastas: site, site/imagens e site/textos. Vê cada uma.", "Um * não entra nas pastas de dentro. Precisas de um padrão por pasta.", "ls site/*.tmp primeiro, rm site/*.tmp depois."]
+explanation = "*.tmp só apanha nomes que acabam mesmo em .tmp, na pasta indicada."
+teach = "Nunca escrevas rm com um espaço antes do padrão sem olhares duas vezes: rm site/ *.tmp é outro comando."
+[[exercises.goals]]
+name = "Não sobrou nenhum .tmp dentro de ~/site"
+test = '''
+[ -d /home/ops/site ] && [ -z "$(find /home/ops/site -name '*.tmp')" ]
+'''
+[[exercises.goals]]
+name = "Os outros 6 ficheiros continuam lá"
+test = '''
+[ "$(find /home/ops/site -type f ! -name '*.tmp' | wc -l)" = 6 ]
+'''

@@ -14,6 +14,7 @@ import errno
 import secrets
 import signal
 import socket
+import threading
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -26,6 +27,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from .. import roadmap
 from ..areas import Area
 from .game import MAX_TEXT, GameError, WebGame
 
@@ -82,6 +84,29 @@ class MissionBody(AttemptBody):
 class CodeBody(AttemptBody):
     text: Text
     force: bool = False
+
+
+Columns = Annotated[int, Field(ge=20, le=400)]
+Rows = Annotated[int, Field(ge=5, le=200)]
+
+
+class LabOpenBody(AttemptBody):
+    columns: Columns
+    rows: Rows
+    fresh: bool = False
+
+
+class LabReadBody(AttemptBody):
+    position: Annotated[int, Field(ge=0)]
+
+
+class LabWriteBody(AttemptBody):
+    text: Text
+
+
+class LabResizeBody(AttemptBody):
+    columns: Columns
+    rows: Rows
 
 
 class SurveyBody(Body):
@@ -212,6 +237,30 @@ def game_routes(game: WebGame) -> APIRouter:
     def code_check(body: AttemptBody) -> dict:
         return game.check_code(body.attempt)
 
+    @router.post("/lab/prepare")
+    def lab_prepare(body: AttemptBody) -> dict:
+        return game.lab_prepare(body.attempt)
+
+    @router.post("/lab/open")
+    def lab_open(body: LabOpenBody) -> dict:
+        return game.lab_open(body.attempt, body.columns, body.rows, body.fresh)
+
+    @router.post("/lab/read")
+    def lab_read(body: LabReadBody) -> dict:
+        return game.lab_read(body.attempt, body.position)
+
+    @router.post("/lab/write")
+    def lab_write(body: LabWriteBody) -> dict:
+        return game.lab_write(body.attempt, body.text)
+
+    @router.post("/lab/resize")
+    def lab_resize(body: LabResizeBody) -> dict:
+        return game.lab_resize(body.attempt, body.columns, body.rows)
+
+    @router.post("/lab/check")
+    def lab_check(body: AttemptBody) -> dict:
+        return game.lab_check(body.attempt)
+
     @router.post("/delivery/save")
     def delivery_save(body: DeliverySaveBody) -> dict:
         return game.save_delivery(body.level, body.text, body.known, body.force)
@@ -260,7 +309,7 @@ def game_routes(game: WebGame) -> APIRouter:
 
 
 def create_app(areas: list[Area], games: dict[str, WebGame], port: int, token: str | None = None,
-               stop: Callable[[], None] = lambda: None) -> FastAPI:
+               stop: Callable[[], None] = lambda: None, maps: dict | None = None) -> FastAPI:
     """As áreas, pela ordem da ficha, e o jogo de cada uma que já tenha conteúdo."""
     token = token or secrets.token_urlsafe(32)
     hosts = {f"{HOST}:{port}", f"localhost:{port}"}
@@ -301,8 +350,10 @@ def create_app(areas: list[Area], games: dict[str, WebGame], port: int, token: s
 
     @app.get("/api/areas")
     def sheets() -> dict:
+        sources = {name: game.answered() for name, game in games.items()}
         return {"areas": [{"id": area.id, "name": area.name, "soon": area.soon,
-                           "sheet": games[area.id].sheet() if area.id in games else None} for area in areas]}
+                           "sheet": games[area.id].sheet() if area.id in games else None,
+                           "roadmap": roadmap.build((maps or {}).get(area.id, ()), sources)} for area in areas]}
 
     @app.post("/api/quit")
     def leave(tasks: BackgroundTasks) -> dict:
@@ -333,7 +384,8 @@ def bind(port: int) -> socket.socket:
     return sock
 
 
-def serve(areas: list[Area], games: dict[str, WebGame], port: int = DEFAULT_PORT) -> str | None:
+def serve(areas: list[Area], games: dict[str, WebGame], port: int = DEFAULT_PORT,
+          maps: dict | None = None) -> str | None:
     """Corre o servidor até Sair ou Ctrl+C. Devolve uma mensagem de erro se não puder arrancar."""
     try:
         sock = bind(port)
@@ -344,10 +396,20 @@ def serve(areas: list[Area], games: dict[str, WebGame], port: int = DEFAULT_PORT
     port = sock.getsockname()[1]
     server: uvicorn.Server
 
+    def release() -> None:                     # um terminal aberto tem um pedido à espera: acorda-o
+        for game in games.values():
+            threading.Thread(target=game.close, daemon=True).start()
+
     def stop(*_args) -> None:
+        release()
         server.should_exit = True
 
-    server = uvicorn.Server(uvicorn.Config(create_app(areas, games, port, stop=stop), log_level="warning",
+    class Server(uvicorn.Server):
+        def handle_exit(self, sig, frame) -> None:
+            release()
+            super().handle_exit(sig, frame)
+
+    server = Server(uvicorn.Config(create_app(areas, games, port, stop=stop, maps=maps), log_level="warning",
                                            access_log=False, server_header=False, timeout_graceful_shutdown=2))
     if hasattr(signal, "SIGHUP"):
         signal.signal(signal.SIGHUP, stop)      # fechar a janela do terminal também fecha o jogo

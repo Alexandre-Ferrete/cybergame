@@ -108,7 +108,8 @@ function render(data) {
   if (data.header) drawHud(data.header);
   const boss = data.view === "level" && data.level.kind === "zone_boss" && data.phase !== "done";
   document.body.classList.toggle("alert", boss);
-  main.className = ["level", "world_boss", "review"].includes(data.view) ? "desk" : "";
+  main.className = !["level", "world_boss", "review"].includes(data.view) ? ""
+    : data.ticket && data.ticket.type === "lab" ? "desk wide-desk" : "desk";
   const draw = { hub: drawHub, level: drawLevel, world_boss: drawWorldBoss, inventory: drawInventory,
     raid_draft: drawRaidDraft, raid: drawRaid, review: drawReview }[data.view];
   main.replaceChildren(...[draw(data)].flat().filter(Boolean));
@@ -355,6 +356,7 @@ function drawTicket(data) {
     shell: () => drawShell(body, ticket, answer),
     order: () => drawOrder(body, ticket, answer),
     mission: () => drawMission(body, data),
+    lab: () => drawLab(body, data),
     code: () => drawCode(body, data) })[ticket.type]();
   return h("article", { class: "card ticket enter" }, h("div", { class: "head" }, avatar(ticket.from.id, true),
     h("div", null, h("b", null, ticket.from.name), h("div", { class: "muted small" }, ticket.from.role)),

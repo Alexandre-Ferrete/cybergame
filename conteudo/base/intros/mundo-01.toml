@@ -1,0 +1,144 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m01-n001"
+[[intros.scenes]]
+kind = "terminal"
+title = "A pasta onde estás"
+text = "Tudo o que escreves acontece na pasta atual. Pergunta primeiro onde estás."
+items = [
+  { label = "pwd", note = "em que pasta estou", output = "/home/ops" },
+  { label = "ls -a", note = "tudo, também os escondidos", output = ".  ..  .bashrc  livros" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Um comando partido em bocados"
+text = "O primeiro nome é o programa. O resto é o que lhe dizes."
+items = [
+  { label = "cp", note = "copiar" },
+  { label = "notas.txt", note = "de onde" },
+  { label = "~/copia.txt", note = "para onde; ~ é a tua pasta" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "O asterisco escolhe por ti"
+text = "* vale por qualquer texto. Experimenta com ls antes de mover ou apagar."
+items = [
+  { label = "ls *.jpg", note = "todos os que acabam em .jpg" },
+  { label = "ls praia-*", note = "todos os que começam por praia-" },
+]
+
+[[intros]]
+level = "m01-n002"
+[[intros.scenes]]
+kind = "compare"
+title = "Duas maneiras de procurar"
+text = "Escolhe pela pista que tens."
+items = [
+  { label = "find", note = "sei algo sobre o ficheiro: nome, tamanho, data" },
+  { label = "grep", note = "sei algo que está escrito lá dentro" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Um find lê-se da esquerda para a direita"
+text = "Onde, e depois as condições."
+items = [
+  { label = "find", note = "procura" },
+  { label = "/srv/fotos", note = "a partir daqui, para dentro" },
+  { label = "-type f", note = "só ficheiros" },
+  { label = "-name '*.png'", note = "com este nome" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "grep em três usos"
+text = "A mesma procura, três respostas diferentes."
+items = [
+  { label = "grep chuva diario.txt", note = "as linhas", output = "terca: chuva todo o dia" },
+  { label = "grep -c chuva diario.txt", note = "quantas são", output = "1" },
+  { label = "grep -rl chuva .", note = "em que ficheiros", output = "./diario.txt" },
+]
+
+[[intros]]
+level = "m01-n003"
+[[intros.scenes]]
+kind = "parts"
+title = "As letras do ls -l"
+text = "Exemplo: -rwxr-x---"
+items = [
+  { label = "-", note = "é um ficheiro; d seria uma pasta" },
+  { label = "rwx", note = "dono: lê, escreve e executa" },
+  { label = "r-x", note = "grupo: lê e executa" },
+  { label = "---", note = "outros: nada" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Letras em números"
+text = "Cada grupo de três é uma soma."
+items = [
+  { label = "r", note = "4" },
+  { label = "w", note = "2" },
+  { label = "x", note = "1" },
+  { label = "rwx", note = "4 + 2 + 1 = 7" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Dar acesso sem abrir a porta"
+text = "Do pedido à confirmação."
+items = [
+  { label = "Quem precisa?", note = "id mostra os grupos" },
+  { label = "Dar ao grupo", note = "chown muda o grupo do ficheiro" },
+  { label = "Só o preciso", note = "chmod dá r, w ou x" },
+  { label = "Confirmar", note = "sudo -u NOME experimenta como essa pessoa" },
+]
+
+[[intros]]
+level = "m01-n004"
+[[intros.scenes]]
+kind = "flow"
+title = "Comandos ligados por tubos"
+text = "Cada um faz uma coisa e passa o resultado ao seguinte."
+items = [
+  { label = "cut", note = "fica com uma coluna" },
+  { label = "sort", note = "junta os iguais" },
+  { label = "uniq -c", note = "conta-os" },
+  { label = "sort -nr", note = "maior primeiro" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Um exemplo pequeno"
+text = "Que fruta aparece mais?"
+items = [
+  { label = "cat fruta.txt", note = "quatro linhas", output = "pera\nuva\npera\npera" },
+  { label = "sort fruta.txt | uniq -c", note = "iguais juntos e contados", output = "      3 pera\n      1 uva" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Duas saídas"
+text = "Um programa fala por dois canais."
+items = [
+  { label = "> lista.txt", note = "guarda o resultado normal" },
+  { label = "2> erros.txt", note = "guarda as mensagens de erro" },
+]
+
+[[intros]]
+level = "m01-n005"
+[[intros.scenes]]
+kind = "flow"
+title = "Uma avaria de cada vez"
+text = "O mesmo método nas três máquinas."
+items = [
+  { label = "Ver", note = "ls -l, head, grep" },
+  { label = "Perceber", note = "o que devia ser diferente?" },
+  { label = "Mudar uma coisa", note = "só uma" },
+  { label = "Confirmar", note = "correr outra vez" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Mapa rápido"
+text = "O que já sabes fazer."
+items = [
+  { label = "Encontrar", note = "find e grep -r" },
+  { label = "Contar", note = "sort, uniq -c, sort -nr" },
+  { label = "Dar acesso", note = "chown e chmod" },
+  { label = "Trocar texto", note = "sed -i" },
+]

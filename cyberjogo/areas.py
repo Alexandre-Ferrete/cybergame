@@ -10,7 +10,7 @@ from pathlib import Path
 
 AREA_FILE = "area.toml"
 STORY_FILE = "narrativa.toml"
-KEYS = {"nome", "ordem", "estado", "em_breve", "autor_revisao", "raid_por_evidencias", "mundos", "textos"}
+KEYS = {"nome", "ordem", "estado", "em_breve", "autor_revisao", "raid_por_evidencias", "so_browser", "mundos", "textos"}
 
 
 class AreaError(Exception):
@@ -27,6 +27,7 @@ class Area:
     state: str = ""                       # nome da pasta do progresso, na pasta do utilizador
     reviewer: str = ""                    # quem escreve os relatórios da revisão de turno
     evidence_rules: bool = False          # `--validar` aplica também as regras EQ9 a EQ13 do raid
+    browser_only: bool = False            # tem laboratórios: a versão de terminal não a abre
     worlds: dict = field(default_factory=dict)
     texts: dict = field(default_factory=dict)
 
@@ -51,7 +52,7 @@ def load_area(folder: Path) -> Area:
             raise AreaError(f"{path}: campos desconhecidos: {', '.join(unknown)}")
         soon = data.get("em_breve", False)
         area = Area(folder.name, data["nome"], folder, data["ordem"], soon, "" if soon else data["estado"],
-                    data.get("autor_revisao", ""), data.get("raid_por_evidencias", False),
+                    data.get("autor_revisao", ""), data.get("raid_por_evidencias", False), data.get("so_browser", False),
                     {int(number): name for number, name in data.get("mundos", {}).items()}, data.get("textos", {}))
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError, KeyError, ValueError) as exc:
         raise AreaError(f"{path}: não foi possível ler ({type(exc).__name__}: {exc})") from None

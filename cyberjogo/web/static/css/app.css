@@ -109,7 +109,7 @@ main.desk { max-width: 780px; }
 .prompt.long { font-size: 1rem; }
 .chip { font-size: .75rem; padding: .1rem .55rem; border-radius: 99px; border: 1px solid currentColor; color: var(--info); }
 .chip.warn { color: var(--warn); }
-.terminal { background: var(--deep); border: 1px solid var(--line); border-radius: 9px; padding: .8rem 1rem; }
+.terminal:not(.xterm) { background: var(--deep); border: 1px solid var(--line); border-radius: 9px; padding: .8rem 1rem; }
 .terminal .ps { color: var(--safe); }
 .terminal form { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-top: .3rem; font: .875rem var(--mono); }
 .terminal input { flex: 1 1 11rem; width: auto; min-width: 0; border: 0; padding: .1rem 0; background: transparent; border-bottom: 1px solid var(--line); border-radius: 0; }
@@ -255,3 +255,20 @@ body.alert::after {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   body.alert::after { animation: none; }
 }
+
+/* --- laboratório --- */
+main.wide-desk { max-width: 1240px; }
+.lab { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.25rem; align-items: start; }
+.lab-frame { position: relative; height: min(62vh, 34rem); min-height: 20rem; background: var(--deep); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.lab-screen { position: absolute; inset: .6rem .2rem .6rem .7rem; }
+.lab-cover { position: absolute; inset: 0; padding: 1.5rem; align-content: center; justify-items: center; text-align: center; background: var(--deep); }
+.lab-cover p { max-width: 30rem; }
+.lab-screen .xterm-viewport { background: transparent !important; }
+.goals { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.goals li { display: grid; grid-template-columns: 1.3rem 1fr; }
+.goals .ok { color: var(--safe); }
+.goals .no span:first-child { color: var(--warn); }
+.busy-line { width: 12rem; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--line), var(--info), var(--line)); background-size: 200% 100%; animation: slide 1.4s linear infinite; }
+@keyframes slide { from { background-position: 200% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .busy-line { animation: none; } }
+@media (max-width: 900px) { .lab { grid-template-columns: minmax(0, 1fr); } }

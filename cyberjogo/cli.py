@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import (areas, content, events, intro_content, progress, raid, raid_balance, raid_content, review_content,
-               tag_content, workspace)
+               roadmap, tag_content, workspace)
 
 CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
 DEFAULT_AREA = "cyber"
@@ -27,6 +27,13 @@ def load_content(folder: Path):
             intro_content.load_intros(folder, levels), tag_content.load_tags(folder, levels))
 
 
+def load_roadmaps(found: list[areas.Area]) -> dict:
+    """O mapa do roadmap de cada área. Pode apontar para temas de outras, por isso lê-as todas."""
+    known = {area.id: roadmap.themes_of(tag_content.load_tags(area.folder, content.load_levels(area.folder)))
+             for area in found if not area.soon}
+    return {area.id: roadmap.load_roadmap(area.folder, area.id, known) for area in found if not area.soon}
+
+
 def run_web(found: list[areas.Area], states: Path | None, port: int) -> int:
     """Abre todas as áreas num só servidor, cada uma com o seu progresso."""
     try:
@@ -35,6 +42,7 @@ def run_web(found: list[areas.Area], states: Path | None, port: int) -> int:
         print(f"Erro: falta a biblioteca {exc.name}. Corre: pip install -r requirements.txt", file=sys.stderr)
         return 2
     games = {}
+    maps = load_roadmaps(found)
     for area in found:
         if area.soon:
             continue
@@ -47,7 +55,7 @@ def run_web(found: list[areas.Area], states: Path | None, port: int) -> int:
         state, warning = progress.load(path, datetime.now())
         games[area.id] = game.WebGame(levels, raids, state, path, warning, reviews=reviews, intros=intros,
                                       tags=tags, area=area)
-    problem = server.serve(found, games, port)
+    problem = server.serve(found, games, port, maps)
     if problem is not None:
         print(f"Erro: {problem}", file=sys.stderr)
         return 2
@@ -180,6 +188,11 @@ def run(argv: list[str] | None = None) -> int:
             for each in playable.values():
                 print(f"{each.name}:")
                 code = max(code, validate(each.folder, each.evidence_rules))
+            for name, sections in load_roadmaps(found).items():
+                topics = [topic for section in sections for topic in section.topics]
+                if topics:
+                    taught = sum(bool(topic.themes) for topic in topics)
+                    print(f"Roadmap de {playable[name].name}: {taught} de {len(topics)} tópicos ensinados.")
             return code
         folder = args.conteudo or area.folder
         if args.validar:
@@ -189,6 +202,10 @@ def run(argv: list[str] | None = None) -> int:
         print(f"Erro no conteúdo: {exc}", file=sys.stderr)
         return 2
     state_path = args.estado or area.state_path
+    if area.browser_only and args.conteudo is None and not args.resumo_registo:
+        print(f"Erro: {area.name} usa laboratórios e só se joga no browser. Corre: python -m cyberjogo --web",
+              file=sys.stderr)
+        return 2
     if args.resumo_registo:
         print_event_summary(levels, state_path)
         return 0

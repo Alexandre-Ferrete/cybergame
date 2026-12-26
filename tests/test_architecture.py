@@ -34,6 +34,8 @@ ALLOWED = {
     "intro_content": {"content", "model"},
     "tag_content": {"content", "model"},
     "results": set(),
+    "lab": set(),                       # o único módulo que fala com o Docker
+    "roadmap": {"content", "tag_content"},
     "sheet": {"model", "progress", "rewards", "tag_content"},
 }
 LOGIC_MODULES = tuple(ALLOWED)

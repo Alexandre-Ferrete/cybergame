@@ -1,8 +1,8 @@
 # Cyberjogo
 
-Jogo local, em Python, para aprender por níveis, seguindo os roadmaps do roadmap.sh. É um só jogo com várias áreas: Cibersegurança e DevOps, e lugar guardado para Back end. Um só jogador, sem ligação à internet.
+Jogo local, em Python, para aprender por níveis, seguindo os roadmaps do roadmap.sh. É um só jogo com várias áreas: Base (Linux e redes, comum às outras), Cibersegurança e DevOps, e lugar guardado para Back end. Um só jogador, sem ligação à internet.
 
-Estado: cada área tem o Mundo 1 completo, com 15 níveis em 3 zonas (12 lições, 2 bosses de zona e 1 boss de mundo), um raid e a revisão de turno.
+Estado: Cibersegurança e DevOps têm o Mundo 1 completo, com 15 níveis em 3 zonas (12 lições, 2 bosses de zona e 1 boss de mundo), um raid e a revisão de turno. A Base tem a primeira zona de Linux: 5 níveis feitos em [máquinas verdadeiras](docs/laboratorio.md). O que cada roadmap já tem no jogo está em [docs/roadmap.md](docs/roadmap.md).
 
 ## Instalar
 
@@ -56,6 +56,32 @@ python3 -m venv ~/.venvs/cyberjogo
 
 Nesse caso, nos comandos deste ficheiro, troca `.venv/bin/` por `~/.venvs/cyberjogo/bin/`.
 
+### Docker, para as máquinas dos níveis de Linux
+
+Os níveis da Base acontecem numa máquina Linux que o jogo cria e apaga. Para isso é preciso o Docker; o resto do jogo funciona sem ele. No WSL2 com Ubuntu:
+
+```bash
+sudo apt update
+```
+
+```bash
+sudo apt install docker.io
+```
+
+```bash
+sudo usermod -aG docker $USER
+```
+
+O último comando deixa o teu utilizador usar o Docker sem `sudo`. Quem está nesse grupo tem, na prática, poderes de administrador dentro do WSL. Para ter efeito, fecha o WSL, a partir do PowerShell, e volta a abri-lo:
+
+```powershell
+wsl --shutdown
+```
+
+Confirma com `docker run --rm hello-world`. Se responder que não consegue ligar ao Docker, arranca-o com `sudo service docker start`. O Docker Desktop, com a integração com o WSL ligada, também serve.
+
+No primeiro nível, o jogo pede para preparar a máquina. É só uma vez e precisa de internet.
+
 ## Jogar no browser
 
 ```bash
@@ -70,6 +96,8 @@ Dentro de cada área, o jogo é um turno de trabalho: num SOC em Cibersegurança
 
 - **Manual** (tecla `M`): a teoria do nível, para consultares quando quiseres. Nos bosses traz também os cartões das lições da zona.
 - **Intro de cada nível**: 2 a 4 imagens curtas, uma ideia em cada uma. Enter ou → avança, ← volta e `S` salta tudo. Ficam no manual, em "Em imagens". Se tens um nível a meio, voltas direto ao ticket.
+- **Máquinas avariadas** (Base): um terminal verdadeiro ao lado dos objetivos. Podes fazer o que quiseres lá dentro. F5 verifica, sem penalização; F2 dá uma pista; "Recomeçar" dá-te uma máquina nova. Ctrl+Shift+C copia e Ctrl+Shift+V cola.
+- **Roadmap**: na ficha de cada área, o mapa dos tópicos do roadmap.sh, com os que já aprendeste, os que já praticaste e os que o jogo ainda não tem.
 - **Bosses de zona**: a barra de integridade mostra quantas falhas à primeira ainda cabem nos 70%. Não há limite de tempo.
 - **Código**: escreves no browser e o jogo grava sozinho no ficheiro do exercício. F5 testa, F2 dá uma pista, F8 adia. Se editares o mesmo ficheiro noutro editor, o jogo pergunta antes de escrever por cima.
 - **Revisão de turno** (protótipo): um colega fechou tickets sozinho. Vês a evidência e o relatório dele, aprovas ou apontas a linha errada, e dizes se tens a certeza (+2 ou −2) ou se estás na dúvida (+1 ou 0). Cada ronda mistura 5 relatórios de níveis que já passaste e abre a partir de 5 disponíveis (níveis 1 e 2). O manual só abre depois de decidires. Não dá XP.
@@ -77,7 +105,7 @@ Dentro de cada área, o jogo é um turno de trabalho: num SOC em Cibersegurança
 
 Não uses as duas versões ao mesmo tempo: cada uma lê o progresso ao arrancar e grava por cima da outra.
 
-**Segurança.** O jogo corre o código Python que escreves, por isso o servidor escuta só em `127.0.0.1`, recusa outros `Host`, exige um token novo em cada arranque e só aceita pedidos vindos da própria página. Nada é carregado da internet. Outros programas ou utilizadores da mesma máquina conseguem abrir a página: não o uses num computador partilhado.
+**Segurança.** O jogo corre o código Python que escreves, por isso o servidor escuta só em `127.0.0.1`, recusa outros `Host`, exige um token novo em cada arranque e só aceita pedidos vindos da própria página. Nada é carregado da internet, com uma exceção: a preparação da máquina dos laboratórios, que só começa quando carregas no botão. Outros programas ou utilizadores da mesma máquina conseguem abrir a página: não o uses num computador partilhado.
 
 Os ficheiros estão em `cyberjogo/web/`: `game.py` (adaptador sobre a lógica), `server.py` (FastAPI e segurança), `templates/` e `static/`. As personagens e falas de cada área estão em `conteudo/<área>/narrativa.toml`.
 
@@ -197,7 +225,7 @@ A semana vai de segunda-feira a domingo. O objetivo é de 6 níveis por semana e
 
 ### Onde ficam os ficheiros
 
-O progresso é separado por área: `~/.cyberjogo/` em Cibersegurança e `~/.devopsjogo/` em DevOps, as mesmas pastas de quando eram dois jogos. Para experimentar sem mexer no teu: `--web --estados PASTA` no browser, `--estado caminho.json` no terminal. Ao lado do ficheiro de estado ficam:
+O progresso é separado por área: `~/.cyberjogo-base/` na Base, `~/.cyberjogo/` em Cibersegurança e `~/.devopsjogo/` em DevOps, as mesmas pastas de quando eram dois jogos. Para experimentar sem mexer no teu: `--web --estados PASTA` no browser, `--estado caminho.json` no terminal. Ao lado do ficheiro de estado ficam:
 
 ```text
 ~/.cyberjogo/

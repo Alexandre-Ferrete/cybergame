@@ -1,0 +1,162 @@
+"use strict";
+/* O laboratório: um terminal (xterm.js) ligado à máquina do ticket. */
+
+/** A página não aceita estilos em linha (CSP). O xterm cria elementos <style>: aqui passam a folhas de
+    estilo construídas, que a CSP permite. */
+(() => {
+  const create = document.createElement.bind(document);
+  document.createElement = (name, options) => {
+    if (String(name).toLowerCase() !== "style") return create(name, options);
+    const node = create("xterm-style"), sheet = new CSSStyleSheet();
+    node.hidden = true;
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    Object.defineProperty(node, "sheet", { get: () => sheet });
+    new MutationObserver(() => sheet.replaceSync(node.textContent))
+      .observe(node, { childList: true, characterData: true, subtree: true });
+    const remove = node.remove.bind(node);
+    node.remove = () => {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((item) => item !== sheet);
+      remove();
+    };
+    return node;
+  };
+})();
+
+function drawLab(body, data) {
+  const attempt = data.attempt;
+  const { hints, buttons } = practiceTools(body, data);
+  const goals = h("ul", { class: "goals", "aria-live": "polite" });
+  const paint = (passed) => goals.replaceChildren(...data.ticket.goals.map((name, i) =>
+    h("li", { class: passed && passed[i] ? "ok" : passed ? "no" : "" },
+      h("span", { "aria-hidden": "true" }, passed && passed[i] ? "✔" : "○"), h("span", null, name))));
+  paint(null);
+  const screen = h("div", { class: "lab-screen" });
+  const cover = h("div", { class: "lab-cover stack" }, h("p", { class: "muted" }, "A ligar a máquina…"));
+  const status = h("span", { class: "muted small", role: "status" });
+  let term = null, fit = null, alive = true, reading = 0, pending = "", sending = false;
+  const here = () => alive && screen.isConnected;
+
+  const ask4 = (path, more) => api("lab/" + path, { attempt, ...more });
+  const send = async (text) => {              // um pedido de cada vez; o que se escreve entretanto segue junto
+    pending += text;
+    if (sending) return;
+    sending = true;
+    try {
+      while (pending && here()) {
+        const chunk = pending.slice(0, 10000);
+        pending = pending.slice(chunk.length);
+        await ask4("write", { text: chunk });
+      }
+    } catch (error) {
+      pending = "";
+      if (here()) status.textContent = error.message;
+    } finally { sending = false; }
+  };
+  const say = (text, label, action) => {
+    cover.replaceChildren(h("p", null, text), label ? h("div", null, h("button", { class: "primary", onclick: action }, label)) : "");
+    cover.hidden = false;
+  };
+
+  const read = async () => {
+    const mine = ++reading;
+    let position = 0;
+    while (here() && mine === reading) {
+      let got;
+      try { got = await ask4("read", { position }); }
+      catch (error) {
+        if (here() && mine === reading) say(error.message, "Ligar outra vez", () => open(false));
+        return;
+      }
+      if (!here() || mine !== reading) return;
+      if (got.text) term.write(got.text);
+      position = got.position;
+      if (got.closed) { say("O terminal fechou-se. O que fizeste na máquina continua lá.", "Abrir outro", () => open(false)); return; }
+    }
+  };
+
+  const open = async (fresh) => {
+    if (!here()) return;
+    reading++;
+    cover.replaceChildren(h("p", { class: "muted" }, fresh ? "A montar uma máquina nova…" : "A ligar a máquina…"));
+    cover.hidden = false;
+    fit.fit();
+    let got;
+    try { got = await ask4("open", { columns: Math.max(20, term.cols), rows: Math.max(5, term.rows), fresh }); }
+    catch (error) { if (here()) say(error.message, "Tentar outra vez", () => open(fresh)); return; }
+    if (!here()) return;
+    if (got.status === "build") return say(got.message, "Preparar a máquina", prepare);
+    if (got.status !== "ready") {
+      say(got.message, "Já está, tentar outra vez", () => open(false));
+      cover.append(h("p", { class: "small muted" }, "Os passos estão no README, na secção Docker. O progresso fica guardado."));
+      return;
+    }
+    cover.hidden = true;
+    term.reset();
+    term.focus();
+    read();
+  };
+
+  const prepare = async () => {
+    cover.replaceChildren(h("p", null, "A preparar a máquina. Pode demorar alguns minutos, e só acontece uma vez."), h("div", { class: "busy-line" }));
+    try { await ask4("prepare"); }
+    catch (error) { if (here()) say(error.message, "Tentar outra vez", prepare); return; }
+    open(false);
+  };
+
+  const check = async () => {
+    if (busy) return;
+    run.disabled = true;
+    status.textContent = "A ver o estado da máquina…";
+    const got = await request("lab/check", { attempt });
+    run.disabled = false;
+    status.textContent = "";
+    if (!got) return;
+    if (got.phase !== "ticket") return render(got);
+    paint(got.goals);
+    const missing = got.goals.filter((ok) => !ok).length;
+    status.textContent = missing === 1 ? "Falta um objetivo." : `Faltam ${missing} objetivos.`;
+    term.focus();
+  };
+
+  const run = h("button", { class: "primary", onclick: check }, "Verificar ", h("kbd", null, "F5"));
+  const again = h("button", { onclick: () => ask("Recomeçar a máquina?", "Perdes o que fizeste nesta máquina e volta tudo ao início.",
+    "Recomeçar", () => { paint(null); open(true); }) }, "Recomeçar");
+  keys.F5 = check;
+  body.append(h("div", { class: "lab" }, h("div", { class: "lab-frame" }, screen, cover),
+    h("div", { class: "stack lab-side" }, h("h3", null, "Objetivos"), goals, h("div", { class: "row" }, run, again, buttons), status, hints)));
+
+  // O xterm precisa de já estar na página para medir as letras.
+  requestAnimationFrame(() => {
+    if (!here()) return;
+    term = new Terminal({ fontFamily: '"JetBrains Mono", "Cascadia Mono", Consolas, Menlo, monospace', fontSize: 14, cursorBlink: true,
+      scrollback: 3000, screenReaderMode: false,
+      theme: { background: "#0b1220", foreground: "#e2e8f0", cursor: "#38bdf8", selectionBackground: "#334155",
+        green: "#10b981", yellow: "#f59e0b", red: "#ef4444", blue: "#38bdf8", brightBlue: "#7dd3fc", brightGreen: "#34d399" } });
+    fit = new FitAddon.FitAddon();
+    term.loadAddon(fit);
+    term.open(screen);
+    // F2, F5 e F8 são do jogo. Ctrl+Shift+C copia a seleção.
+    term.attachCustomKeyEventHandler((event) => {
+      if (/^F[258]$/.test(event.key)) return false;
+      if (event.ctrlKey && event.shiftKey && event.code === "KeyC") {
+        if (event.type === "keydown") { event.preventDefault(); navigator.clipboard.writeText(term.getSelection()); }
+        return false;
+      }
+      return !(event.ctrlKey && event.shiftKey && event.code === "KeyV");
+    });
+    term.onData(send);
+    let timer = 0;
+    new ResizeObserver(() => {
+      if (!here()) { alive = false; term.dispose(); return; }
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const before = [term.cols, term.rows].join();
+        fit.fit();
+        if (before !== [term.cols, term.rows].join() && cover.hidden) {
+          ask4("resize", { columns: Math.max(20, term.cols), rows: Math.max(5, term.rows) }).catch(() => {});
+        }
+      }, 120);
+    }).observe(screen);
+    open(false);
+  });
+}

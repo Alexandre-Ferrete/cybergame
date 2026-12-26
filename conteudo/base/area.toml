@@ -1,0 +1,27 @@
+# O que Cibersegurança e DevOps têm em comum. Conta para o roadmap das duas.
+nome = "Base: Linux e redes"
+ordem = 0
+# Pasta do progresso, na pasta do utilizador. Mudá-la faz recomeçar a área.
+estado = ".cyberjogo-base"
+so_browser = true
+
+[mundos]
+1 = "Linux e terminal"
+2 = "Redes"
+
+# Textos do motor que esta área diz de outra maneira.
+[textos]
+"Analista L1" = "Técnico L1"
+"Analista L2" = "Técnico L2"
+"Analista L3" = "Técnico L3"
+"Incident Responder" = "Administrador de Sistemas"
+"Arquiteto" = "Arquiteto de Sistemas"
+"BLOQUEADO" = "SERVIÇO DE PÉ"
+"MITIGADO" = "ARRANJADO"
+"FALHA DE SEGURANÇA" = "POR ARRANJAR"
+"Incidente contido" = "Incidente resolvido"
+"Sistema comprometido" = "Serviço em baixo"
+"Integridade do sistema" = "Saúde do serviço"
+"O sistema aguenta" = "O serviço aguenta"
+"Vulnerabilidade exposta: a rever" = "A rever"
+"Sistema comprometido: já não dá para conter à primeira. Podes continuar para treinar." = "Serviço em baixo: já não dá para resolver à primeira. Podes continuar para treinar."

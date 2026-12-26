@@ -20,6 +20,7 @@ from .model import (
     Command,
     Diagram,
     Exercise,
+    Goal,
     Guess,
     Level,
     Link,
@@ -39,7 +40,7 @@ TEASER_MAX_WORDS = 20
 GUESS_PROMPT_MAX_WORDS = 30
 HOOK_AND_GUESS_MAX_WORDS = 45
 CONSEQUENCE_MAX_WORDS = 25
-PROMPT_MAX_WORDS = {"mission": 90, "code": 150}   # os outros tipos: CASE_PROMPT_MAX_WORDS
+PROMPT_MAX_WORDS = {"mission": 90, "code": 150, "lab": 60}   # os outros tipos: CASE_PROMPT_MAX_WORDS
 
 # Formato case: outros limites.
 MAX_MINUTES = 60
@@ -50,6 +51,7 @@ DIAGRAM_MIN_LABELS = 2
 DIAGRAM_MAX_LABELS = 6
 BOXES_MAX_LABELS = 4
 BAR_MAX_VALUE = 1000
+GOAL_MAX_WORDS = 16
 DIAGRAM_FIELDS = {
     "boxes": {"kind", "labels", "notes", "arrows", "caption"},
     "chain": {"kind", "labels", "caption"},
@@ -306,6 +308,20 @@ def _parse_shell(data: dict, where: str, prompt: str, explanation: str) -> Exerc
     )
 
 
+def _parse_lab(data: dict, where: str, prompt: str, explanation: str) -> Exercise:
+    _reject(data, ("answers", "patterns", "target", "confirm"), where, "num exercício lab")
+    goals = []
+    for number, raw in enumerate(_tables(data, "goals", where), start=1):
+        spot = f"{where}, objetivo {number} de 'goals'"
+        name = _text(raw, "name", spot)
+        _check_words(name, "name", spot, 1, GOAL_MAX_WORDS)
+        goals.append(Goal(name, _text(raw, "test", spot)))
+    if not goals:
+        raise ContentError(f"{where}: um exercício lab tem de ter pelo menos 1 tabela em 'goals'")
+    return Exercise("lab", prompt, explanation, hints=_optional_text_list(data, "hints", where),
+                    setup=_text(data, "setup", where), goals=tuple(goals))
+
+
 def _check_diagram_text(text: str, key: str, where: str) -> None:
     """Cada carácter de um diagrama ocupa exatamente uma coluna."""
     for char in text:
@@ -402,8 +418,8 @@ def parse_exercise(data: dict, where: str, case: bool = False) -> Exercise:
     if kind not in EXERCISE_TYPES:
         raise ContentError(f"{where}: 'type' de exercício desconhecido: '{kind}'")
     if not case:
-        if kind == "shell":
-            raise ContentError(f"{where}: o 'type' shell só é permitido em níveis case")
+        if kind in ("shell", "lab"):
+            raise ContentError(f"{where}: o 'type' {kind} só é permitido em níveis case")
         _reject(data, CASE_EXERCISE_FIELDS, where, "num nível classic")
     exercise = _parse_by_type(data, where, kind)
     return _case_fields(exercise, data, where) if case else exercise
@@ -417,6 +433,8 @@ def _parse_by_type(data: dict, where: str, kind: str) -> Exercise:
 
     if kind == "shell":
         return _parse_shell(data, where, prompt, explanation)
+    if kind == "lab":
+        return _parse_lab(data, where, prompt, explanation)
     if kind == "choice":
         options = _text_list(data, "options", where, 2)
         answer = _require(data, "answer", int, where)
@@ -489,7 +507,8 @@ def _parse_exercises(data: dict, kind: str, where: str, case: bool) -> tuple[Exe
             )
     if case and kind == "zone_boss":
         codes = [i for i, ex in enumerate(exercises) if ex.type == "code"]
-        if codes != [len(exercises) - 1]:
+        labs = all(ex.type == "lab" for ex in exercises)
+        if codes != [len(exercises) - 1] and not labs:
             raise ContentError(
                 f"{where}: um boss de zona case tem exatamente um exercício de 'type' code "
                 "e é o último de 'exercises'"
@@ -645,7 +664,7 @@ def _check_world_bosses(loaded: list[tuple[Path, Level]]) -> None:
         seen[level.world] = path
 
 
-OWN_FILES = ("area.toml", "narrativa.toml")     # lidos por areas.py e web/narrative.py
+OWN_FILES = ("area.toml", "narrativa.toml", "roadmap.toml")     # cada um tem o seu leitor
 
 
 def load_levels(root: Path) -> list[Level]:

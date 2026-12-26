@@ -10,6 +10,7 @@
 .figure .soon .shape { stroke-dasharray: 6 6; stroke: #334155; }
 .figure .soon .mark { stroke: #334155; }
 .figure .lit .mark { stroke: #e2e8f0; }
+.figure .lit[data-gear="base"] .shape { fill: #312e81; stroke: #a78bfa; }
 .figure .lit[data-gear="cyber"] .shape { fill: #0c4a6e; stroke: var(--info); }
 .figure .lit[data-gear="devops"] .shape { fill: #065f46; stroke: var(--safe); }
 .figure .lit[data-gear="backend"] .shape { fill: #78350f; stroke: var(--warn); }
@@ -54,3 +55,8 @@
   .page:first-child, .page:last-child { background: var(--card); }
   .cover { min-height: 0; }
 }
+
+/* --- roadmap --- */
+.chips .good { border-color: var(--safe); background: rgb(16 185 129 / .16); }
+.chips .seen { border-color: var(--info); }
+.chips .missing { border-style: dashed; color: var(--muted); }

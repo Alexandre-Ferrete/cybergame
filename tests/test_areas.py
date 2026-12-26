@@ -26,6 +26,7 @@ CONTENT = ROOT / "conteudo"
 AREAS = areas.load_areas(CONTENT)
 BY_ID = {area.id: area for area in AREAS}
 NOW = datetime(2026, 5, 4, 9, 0)
+LAB_ROUTES = ("open", "prepare", "read", "write", "resize", "check")
 SOURCES = "\n".join(path.read_text(encoding="utf-8") for path in (ROOT / "cyberjogo").rglob("*")
                     if path.suffix in (".py", ".js"))
 
@@ -41,7 +42,7 @@ class TestAreas(unittest.TestCase):
 
     def test_order_and_room_for_more(self):
         self.assertEqual([(area.id, area.soon) for area in AREAS],
-                         [("cyber", False), ("devops", False), ("backend", True)])
+                         [("base", False), ("cyber", False), ("devops", False), ("backend", True)])
 
     def test_progress_stays_where_each_game_already_kept_it(self):
         with mock.patch.object(Path, "home", return_value=Path("/casa")):
@@ -80,8 +81,9 @@ class TestAreas(unittest.TestCase):
                 tags = tag_content.load_tags(area.folder, levels)
                 self.assertEqual(set(tags), {level.id for level in levels if level.exercises})
                 self.assertEqual(set(intro_content.load_intros(area.folder, levels)), {level.id for level in levels})
-                game = web_game.WebGame(levels, [], progress.new_state(NOW), Path("x"), area=area)
-                self.assertIn(area.reviewer, game.narrative.characters)
+                game = web_game.WebGame(levels, [], progress.new_state(NOW), self.write() / "p.json", area=area)
+                if any((area.folder / "revisoes").glob("*.toml")):
+                    self.assertIn(area.reviewer, game.narrative.characters)
                 for who in game.narrative.characters:
                     self.assertIn(f'id="av-{who}"', page)
 
@@ -124,6 +126,13 @@ class TestCommand(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("cyber, devops", err)
 
+    def test_an_area_of_labs_only_opens_in_the_browser(self):
+        with mock.patch.object(GameApp, "run") as opened:
+            code, _out, err = self.run_cli("--area", "base")
+        self.assertEqual(code, 2)
+        self.assertIn("--web", err)
+        opened.assert_not_called()
+
     def test_options_of_one_area_do_not_go_with_the_browser(self):
         for extra in (("--area", "cyber"), ("--estado", "x"), ("--conteudo", "x")):
             with self.subTest(extra), mock.patch.object(cli, "run_web") as opened:
@@ -133,9 +142,10 @@ class TestCommand(unittest.TestCase):
     def test_the_browser_opens_every_area_with_its_own_progress(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(server, "serve", return_value=None) as serve:
             self.assertEqual(self.run_cli("--web", "--estados", folder)[0], 0)
-            _found, games, port = serve.call_args.args
+            _found, games, port, maps = serve.call_args.args
             self.assertEqual({name: game.state_path for name, game in games.items()},
-                             {name: Path(folder) / name / "progresso.json" for name in ("cyber", "devops")})
+                             {name: Path(folder) / name / "progresso.json" for name in ("base", "cyber", "devops")})
+            self.assertEqual(set(maps) & {"cyber", "devops"}, {"cyber", "devops"})
             self.assertEqual(port, server.DEFAULT_PORT)
 
 
@@ -148,7 +158,7 @@ class TestServer(unittest.TestCase):
         cls.addClassCleanup(folder.cleanup)
         cls.stopped = threading.Event()
         cls.games = {}
-        for area in AREAS[:2]:
+        for area in AREAS[:3]:
             levels = content.load_levels(area.folder)
             path = Path(folder.name) / area.id / "progresso.json"
             path.parent.mkdir()
@@ -206,8 +216,8 @@ class TestServer(unittest.TestCase):
 
     def test_the_sheet_has_every_area_in_order(self):
         found = json.loads(self.ask("GET", "/api/areas")[2])["areas"]
-        self.assertEqual([area["id"] for area in found], ["cyber", "devops", "backend"])
-        self.assertEqual([area["sheet"] is None for area in found], [False, False, True])
+        self.assertEqual([area["id"] for area in found], ["base", "cyber", "devops", "backend"])
+        self.assertEqual([area["sheet"] is None for area in found], [False, False, False, True])
         self.assertLessEqual({"rank", "xp", "xp_next", "next", "path", "enough", "knowledge", "tools", "reasoning",
                               "book"}, set(found[0]["sheet"]))
 
@@ -230,7 +240,8 @@ class TestServer(unittest.TestCase):
             "sem token": {"X_Cyberjogo_Token": None}, "token errado": {"X_Cyberjogo_Token": "x"},
             "outro host": {"Host": "mau.example"},
         }.items():
-            for path, body in (("/api/quit", {}), ("/api/devops/week", {"goal": 9})):
+            for path, body in (("/api/quit", {}), ("/api/devops/week", {"goal": 9}),
+                               *((f"/api/base/lab/{name}", {"attempt": "x", "text": "ls\n"}) for name in LAB_ROUTES)):
                 with self.subTest(name, path=path):
                     self.assertIn(self.ask("POST", path, body, **changed)[0], (403, 421))
         for path in ("/api/areas", "/api/devops/hub", "/qualquer"):

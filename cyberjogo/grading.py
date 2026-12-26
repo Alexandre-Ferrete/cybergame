@@ -29,6 +29,8 @@ def grade(exercise: Exercise, answer) -> bool:
     """
     if exercise.type == "code":
         raise ValueError("um exercício code corrige-se com runner.run_checks")
+    if exercise.type == "lab":
+        raise ValueError("um laboratório corrige-se com lab.Machine.check")
     if exercise.type == "mission":
         return _grade_mission(exercise, answer)
     if exercise.type == "shell":
@@ -84,8 +86,8 @@ def parse_order(text: str, shown: tuple[str, ...]) -> tuple[str, ...] | None:
 
 
 def correct_answer_text(exercise: Exercise) -> str:
-    if exercise.type in ("code", "mission"):
-        raise ValueError("o jogo nunca mostra a solução de um exercício code ou mission")
+    if exercise.type in ("code", "mission", "lab"):
+        raise ValueError("o jogo nunca mostra a solução de um exercício code, mission ou lab")
     if exercise.type == "choice":
         return exercise.options[exercise.answer]
     if exercise.type == "truefalse":

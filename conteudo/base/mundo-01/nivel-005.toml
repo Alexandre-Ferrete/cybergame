@@ -1,0 +1,137 @@
+id = "m01-n005"
+world = 1
+number = 5
+title = "Boss: domingo, 23h"
+kind = "zone_boss"
+roadmap = "Linux"
+format = "case"
+ticket = 5
+minutes = 30
+hook = "Onze da noite de domingo. Alguém tenta entrar na Bibi, a cópia de segurança não corre há dias e há um segredo onde não devia. Há três máquinas por arranjar."
+teaser = "Domingo à noite. O telefone toca, e é a Bibi."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta os quatro níveis: procurar, contar, permissões e trocas.
+
+Olha antes de mexer. ls -l, head e grep não estragam nada.
+
+Não há limite de tempo, e verificar não custa nada. O manual tem a matéria dos quatro níveis.
+'''
+
+[guess]
+prompt = "Três problemas ao mesmo tempo. Por onde começas?"
+options = ["Mudo já o que me parece mal", "Vejo o estado das coisas"]
+consequences = ["Se mexeres primeiro, deixas de saber como estava.", "Boa. Ver primeiro, mexer depois."]
+teach = "Observar não muda nada. Só depois de perceberes é que alteras."
+
+[boss]
+tool = "Caixa de ferramentas do terminal"
+flag = "FLAG{terminal_sem_medo}"
+emblem = ["##########", "#........#", "#.#......#", "#..#.....#", "#.#..###.#", "#........#", "#........#", "##########"]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Alguém anda a tentar entrar. Em /var/log/biblioteca/entradas.log, descobre qual o IP com mais tentativas FALHOU e escreve-o em ~/suspeito.txt. Em ~/provas.txt guarda todas as linhas desse IP.
+'''
+setup = '''
+mkdir -p /var/log/biblioteca
+awk 'BEGIN{for(i=1;i<=5000;i++){ip="192.0.2." (i*i%23+10); r=(i%8==0)?"FALHOU":"ENTROU"; if(i%11==0){ip="198.51.100.7"; r=(i%22==0)?"FALHOU":"ENTROU"} if(i>3000&&i%7==0){ip="203.0.113.45"; r="FALHOU"} if(i==4998){ip="203.0.113.45"; r="ENTROU"} printf "2026-05-03T%02d:%02d:%02d ip=%s resultado=%s\n",20+int(i/1700),int(i/29)%60,i%60,ip,r}}' > /var/log/biblioteca/entradas.log
+'''
+hints = ["Vê três linhas do log. Que coluna queres, e o que a separa das outras?", "Filtra primeiro as falhas. Só depois cortas, ordenas e contas.", "As provas são todas as linhas do IP, incluindo as que não falharam."]
+explanation = "Centenas de falhas do mesmo IP, e no fim uma entrada com sucesso: a conta usada tem de ser vista já."
+teach = "Guarda as provas antes de mexer no sistema. Um log pode rodar ou ser apagado."
+[[exercises.goals]]
+name = "~/suspeito.txt tem o IP certo"
+test = '''
+[ "$(xargs < /home/ops/suspeito.txt)" = 203.0.113.45 ]
+'''
+[[exercises.goals]]
+name = "~/provas.txt tem todas as linhas desse IP, e só essas"
+test = '''
+grep -F 'ip=203.0.113.45 ' /var/log/biblioteca/entradas.log | cmp -s - /home/ops/provas.txt
+'''
+[[exercises.goals]]
+name = "O log não foi alterado"
+test = '''
+[ "$(wc -l < /var/log/biblioteca/entradas.log)" = 5000 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A cópia de segurança não corre. O script é ~/copia.sh e lê a configuração em ~/copia.conf. Põe-no a funcionar, corre-o como ops e confirma que o ficheiro aparece em /srv/copias.
+'''
+setup = '''
+mkdir -p /home/ops/catalogo /srv/copias; for n in 1 2 3; do echo "livro $n" > /home/ops/catalogo/$n.txt; done
+echo 'DESTINO=/srv/copias-velhas' > /home/ops/copia.conf
+cat > /home/ops/copia.sh <<'FIM'
+#!/bin/bash
+# Le DESTINO de copia.conf e guarda la o catalogo.
+source "$HOME/copia.conf"
+if tar -cf "$DESTINO/catalogo.tar" -C "$HOME" catalogo; then
+  echo "Copia feita em $DESTINO"
+else
+  echo "Copia falhou" >&2
+  exit 1
+fi
+FIM
+chown -R ops:ops /home/ops/catalogo /home/ops/copia.conf /home/ops/copia.sh; chmod 640 /home/ops/copia.sh
+groupadd copias; usermod -aG copias ops; chown root:root /srv/copias; chmod 750 /srv/copias
+'''
+hints = ["Há mais do que um problema. Resolve o primeiro erro, corre outra vez e lê o seguinte.", "Compara a pasta que está em copia.conf com as que existem em /srv.", "id mostra os teus grupos, e ls -ld /srv/copias o dono da pasta. Um dos teus grupos foi criado para isto."]
+explanation = "Eram três: faltava o x, a pasta de destino estava errada e ops não podia escrever nela."
+teach = "Um erro de cada vez, e corre de novo depois de cada mudança. Se mudares tudo de uma vez, não sabes o que resolveu."
+[[exercises.goals]]
+name = "O dono pode executar copia.sh"
+test = '''
+[ -n "$(find /home/ops/copia.sh -perm -u+x)" ]
+'''
+[[exercises.goals]]
+name = "A cópia está em /srv/copias, completa e feita por ops"
+test = '''
+[ "$(stat -c %U /srv/copias/catalogo.tar)" = ops ] && [ "$(tar -tf /srv/copias/catalogo.tar | grep -c txt)" = 3 ]
+'''
+[[exercises.goals]]
+name = "/srv/copias não ficou aberta a toda a gente"
+test = '''
+case "$(stat -c %a /srv/copias)" in *0) true;; *) false;; esac
+'''
+[[exercises.goals]]
+name = "O catálogo original está intacto"
+test = '''
+[ "$(cat /home/ops/catalogo/*.txt | wc -l)" = 3 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Algures em /srv/site há um ficheiro com uma palavra-passe (a linha começa por DB_PASS=), e qualquer pessoa o lê. Encontra-o e deixa-o só para o dono. O resto do site tem de continuar visível para todos.
+'''
+setup = '''
+useradd -m visitante; mkdir -p /srv/site/{noticias,imagens,contactos,js}
+for d in noticias contactos js; do for n in 1 2 3 4 5 6; do echo "<p>pagina $d $n</p>" > /srv/site/$d/$n.html; done; done
+echo 'Nunca escrevas a DB_PASS num email.' > /srv/site/noticias/seguranca.html
+printf 'DB_USER=site\nDB_PASS=nabo-de-teste-2\n' > /srv/site/js/.config.bak
+chown -R ops:ops /srv/site; find /srv/site -type d -exec chmod 755 {} +; find /srv/site -type f -exec chmod 644 {} +
+'''
+hints = ["O grep procura dentro de pastas inteiras e também lê ficheiros escondidos.", "Uma das páginas fala do assunto sem ser o que procuras.", "Só o dono lê e escreve: que número é?"]
+explanation = "O segredo estava num ficheiro escondido, .config.bak, dentro do próprio site."
+teach = "Fechar não chega: esta palavra-passe esteve à vista e tem de ser trocada. E uma cópia de configuração não pertence a um site."
+[[exercises.goals]]
+name = "Um visitante já não lê o ficheiro com a palavra-passe"
+test = '''
+f=$(grep -rl '^DB_PASS=' /srv/site) && [ -n "$f" ] && ! runuser -u visitante -- test -r "$f"
+'''
+[[exercises.goals]]
+name = "O dono continua a conseguir lê-lo e alterá-lo"
+test = '''
+f=$(grep -rl '^DB_PASS=' /srv/site) && [ "$(stat -c '%U %a' "$f")" = 'ops 600' ]
+'''
+[[exercises.goals]]
+name = "As 19 páginas continuam visíveis para todos"
+test = '''
+[ "$(runuser -u visitante -- find /srv/site -name '*.html' -readable | wc -l)" = 19 ]
+'''

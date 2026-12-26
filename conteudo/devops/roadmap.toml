@@ -1,0 +1,113 @@
+# Tópicos do roadmap de DevOps do roadmap.sh (cópia de 4 de dezembro de 2026) e os temas do jogo que os
+# ensinam. Lista vazia: ainda não está no jogo. Ver docs/roadmap.md.
+# Ferramentas alternativas entre si estão numa só linha: aprende-se uma a fundo.
+
+[[seccoes]]
+nome = "Linguagem e sistema"
+[seccoes.topicos]
+"Uma linguagem: Python (ou Go, Ruby, Rust, JavaScript)" = []
+"Sistema operativo: Ubuntu ou Debian (ou RHEL, SUSE, BSD)" = ["base:navegar pastas", "base:permissões", "dono/privilégio mínimo"]
+"Windows" = []
+"Terminal" = ["base:navegar pastas", "base:find", "base:pipes"]
+"Bash" = ["exit codes", "set -euo", "base:pipes", "base:redirecionar"]
+"PowerShell" = []
+"Editores no terminal: nano ou vim" = []
+"Processos" = ["ps", "sinais kill"]
+"Desempenho da máquina" = []
+"Ferramentas de rede" = ["endereço de escuta/ss", "HTTP/curl"]
+"Manipular texto" = ["grep", "cut/sort/uniq", "base:grep", "base:contar com sort e uniq", "base:sed"]
+
+[[seccoes]]
+nome = "Git"
+[seccoes.topicos]
+"Controlo de versões: Git" = ["log/show", "staging/commit", "branch", "merge/conflito", "revert"]
+"Alojar repositórios: GitHub (ou GitLab, Bitbucket)" = []
+
+[[seccoes]]
+nome = "Containers"
+[seccoes.topicos]
+"Docker" = ["imagem/container", "docker ps/logs", "mapear portas", "volumes", "Dockerfile"]
+"LXC" = []
+
+[[seccoes]]
+nome = "Redes e protocolos"
+[seccoes.topicos]
+"Modelo OSI" = []
+"DNS" = []
+"HTTP" = ["HTTP/curl"]
+"HTTPS" = []
+"FTP e SFTP" = []
+"SSL e TLS" = []
+"SSH" = []
+"SMTP" = []
+"IMAP e POP3S" = []
+"SPF" = []
+"DKIM" = []
+"DMARC" = []
+"White e grey listing" = []
+
+[[seccoes]]
+nome = "À frente da aplicação"
+[seccoes.topicos]
+"Proxy direto" = []
+"Proxy inverso" = []
+"Servidor de cache" = []
+"Firewall" = []
+"Load balancer" = []
+"Servidor web: Nginx (ou Caddy, Apache, Tomcat, IIS)" = []
+
+[[seccoes]]
+nome = "Cloud"
+[seccoes.topicos]
+"Fornecedor: AWS (ou Azure, Google Cloud, outros)" = []
+"Serverless" = []
+"Plataformas de publicação: Vercel, Netlify, Cloudflare e semelhantes" = []
+
+[[seccoes]]
+nome = "Infraestrutura como código"
+[seccoes.topicos]
+"Aprovisionamento: Terraform (ou Pulumi, CDK, CloudFormation)" = []
+"Gestão de configuração: Ansible (ou Chef, Puppet, Salt)" = []
+
+[[seccoes]]
+nome = "CI/CD e artefactos"
+[seccoes.topicos]
+"Pipelines: GitHub Actions (ou GitLab CI, Jenkins, outros)" = ["pipeline", "needs", "flaky", "rollback"]
+"Artefactos: Artifactory, Nexus ou Cloudsmith" = []
+"GitOps: Argo CD ou Flux" = []
+
+[[seccoes]]
+nome = "Segredos"
+[seccoes.topicos]
+"Gestão de segredos" = ["segredos/rotação", ".gitignore/rm --cached", "config por ambiente"]
+"Vault" = []
+"SOPS" = []
+"Sealed Secrets e External Secrets" = []
+
+[[seccoes]]
+nome = "Orquestração"
+[seccoes.topicos]
+"Kubernetes" = []
+"Kubernetes gerido: GKE, EKS ou AKS" = []
+"Docker Swarm" = []
+"ECS e Fargate" = []
+"OpenShift" = []
+"Service mesh: Istio ou Linkerd" = []
+"Consul" = []
+"Envoy" = []
+
+[[seccoes]]
+nome = "Observabilidade"
+[seccoes.topicos]
+"Monitorizar a infraestrutura: Prometheus e Grafana (ou Datadog, Zabbix)" = []
+"Observabilidade de aplicações: OpenTelemetry e Jaeger" = []
+"Gestão de logs: Loki ou Elastic (ou Graylog, Splunk)" = []
+"Ler logs e postmortem" = ["tail", "journalctl", "fusos", "causa vs coincidência", "postmortem"]
+
+[[seccoes]]
+nome = "Padrões de cloud"
+[seccoes.topicos]
+"Disponibilidade" = []
+"Gestão de dados" = []
+"Desenho e implementação" = []
+"Gestão e monitorização" = []
