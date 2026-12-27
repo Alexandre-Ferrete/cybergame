@@ -12,10 +12,10 @@ teaser = "Todas as máquinas têm morada. Algumas têm a morada errada."
 reference = '''
 ip addr (ou ip a): os teus endereços. ip route (ou ip r): os caminhos. default via X é o gateway.
 10.0.0.5/24: a máscara /24 diz que os 3 primeiros números são a rede e o último é a máquina.
-/24 = 255.255.255.0 (254 máquinas). /26 = 255.255.255.192 (62). /30 = 255.255.255.252 (2).
+/24 = 255.255.255.0 (254 máquinas). /26 = 255.255.255.192 (62): as redes vão de 64 em 64, 0 a 63, 64 a 127. /30 = 255.255.255.252 (2).
 ping -c 3 ENDEREÇO: responde? ip neigh: que MAC corresponde a cada endereço da rede local.
 sudo ip addr add 10.0.0.5/24 dev eth0. sudo ip addr del ... tira.
-sudo ip route replace default via X muda o gateway. nmap -sn 10.0.0.0/24 mostra quem está ligado.
+sudo ip route replace default via X muda o gateway. nmap -sn 10.0.0.0/24 mostra quem está ligado. Depois dele, ip neigh | grep -v INCOMPLETE.
 '''
 
 [[links]]

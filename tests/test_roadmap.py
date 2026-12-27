@@ -28,8 +28,14 @@ class TestStates(unittest.TestCase):
         self.assertEqual(self.state(["x", "y"], items, {"1": OK})[0], "por ver")
         self.assertEqual(self.state(["x", "y"], items, {"1": OK, "2": OK})[0], "aprendido")
 
+    def test_one_question_is_only_a_mention(self):
+        items = (Tag("1", "choice", "recordar", ("x",)), Tag("2", "choice", "recordar", ("x",)))
+        state, view = self.state(["x"], items, {"1": OK})
+        self.assertEqual((state, view["mentioned"], view["learned"]), ("falado", 1, 0))
+        self.assertEqual(self.state(["x"], items, {"1": OK, "2": OK})[0], "aprendido")
+
     def test_only_doing_counts_as_practice(self):
-        cases = (("choice", (), "aprendido"), ("shell", (("ls", "ler"),), "aprendido"),
+        cases = (("choice", (), "falado"), ("shell", (("ls", "ler"),), "falado"),
                  ("shell", (("ls", "escrever"),), "praticado"), ("code", (), "praticado"), ("lab", (), "praticado"),
                  ("mission", (("ls", "usar"),), "por ver"))
         for kind, tools, expected in cases:

@@ -28,7 +28,8 @@ class ReviewDesk:
         self.phase = "closed"     # closed, report, feedback ou done
 
     def _available(self) -> list[review.Report]:
-        passed = {level.id for level in self.game.levels if progress.is_passed(self.game.state, level.id)}
+        passed = {level.id for level in self.game.all_levels
+                  if progress.is_passed(self.game.state, level.id) or self.game.stands_in(level.id)}
         return review.available(self.reports, passed)
 
     def card(self) -> dict | None:

@@ -1,6 +1,7 @@
 """Interface web local: regras do adaptador e segurança do servidor, por HTTP real."""
 
 import ast
+import dataclasses
 import http.client
 import json
 import re
@@ -39,7 +40,8 @@ class GameCase(unittest.TestCase):
         self.game = self.new_game(progress.new_state(NOW))
 
     def new_game(self, state):
-        return web_game.WebGame(LEVELS, RAIDS, state, self.state_path, clock=lambda: NOW)
+        return web_game.WebGame(LEVELS, RAIDS, state, self.state_path, clock=lambda: NOW,
+                                area=dataclasses.replace(areas.load_area(CONTENT), replaced={}))
 
     def pass_until(self, number):
         """Marca como concluídos os níveis anteriores a `number`."""

@@ -9,6 +9,7 @@ from pathlib import Path
 from cyberjogo import areas, content, intro_content, progress, tag_content
 from cyberjogo.web.career import Career, chapters_of
 from cyberjogo.web.errors import GameError
+from cyberjogo.web.game import Attempt as WebGameAttempt
 from cyberjogo.web.game import WebGame
 from cyberjogo.web.lab_desk import LabDesk
 from tests.test_lab import FakeEngine
@@ -82,7 +83,7 @@ class CareerCase(unittest.TestCase):
 class TestOnce(CareerCase):
     def test_each_area_shows_its_chapters_in_its_own_order(self):
         keys = lambda career: [chapter["key"] for chapter in career.hub()["chapters"]]
-        self.assertEqual(keys(self.cyber), ["cyber:1", "base:1", "base:2"])
+        self.assertEqual(keys(self.cyber), ["base:1", "base:2", "cyber:1"])
         self.assertEqual(keys(self.devops), ["base:1", "base:2", "devops:1"])
 
     def test_a_shared_level_done_in_one_area_is_done_in_the_others(self):
@@ -104,12 +105,106 @@ class TestOnce(CareerCase):
         self.assertEqual(self.devops.hub()["header"]["levels_done"], 0)
 
     def test_the_shared_xp_counts_for_the_rank_of_the_area(self):
-        self.games["devops"].state["xp"] = 1495
+        self.games["devops"].state["xp"] = 295
         self.assertEqual(self.devops.hub()["header"]["rank"], "Estagiário")
         view = self.play(self.devops, "base:m01-n001")
         self.assertEqual(view["result"]["rank_up"], view["header"]["rank"])
         self.assertEqual(view["header"]["rank"], self.devops.sheet()["rank"])
-        self.assertEqual(self.games["devops"].state["xp"], 1495)      # o XP comum não fica gravado duas vezes
+        self.assertEqual(self.games["devops"].state["xp"], 295)      # o XP comum não fica gravado duas vezes
+
+
+class TestReplaced(CareerCase):
+    """Níveis próprios que um capítulo comum já ensina: fora do percurso, sem apagar o que se fez."""
+
+    def test_they_are_not_on_the_map_nor_open_and_keep_their_xp(self):
+        progress.record_result(self.games["devops"].state, "m01-n001", 1.0, 2, NOW)
+        xp = self.games["devops"].state["xp"]
+        hub = self.devops.hub()
+        self.assertNotIn("m01-n001", [level["id"] for level in hub["levels"]])
+        self.assertEqual((hub["header"]["xp"], hub["header"]["levels_done"]), (xp, 0))
+        with self.assertRaises(GameError):
+            self.devops.open_level("m01-n001")
+        self.assertEqual(self.chapter(self.devops, "devops:1")["total"], 13)
+
+    def test_their_reports_come_with_the_shared_level_that_replaces_them(self):
+        game = self.games["devops"]
+        for own, shared in AREAS["devops"].replaced.items():
+            self.assertFalse(game.stands_in(own))
+            progress.record_result(self.games["base"].state, shared.partition(":")[2], 1.0, 2, NOW)
+            self.assertTrue(game.stands_in(own))
+
+
+class TestMachines(CareerCase):
+    def ticket(self, level_id="base:m01-n001"):
+        attempt = self.devops.open_level(level_id)["attempt"]
+        self.devops.advance(attempt)
+        if self.games["base"].attempt.phase == "guess":
+            self.devops.guess(attempt, 0)
+            self.devops.advance(attempt)
+        return attempt
+
+    def solve(self, attempt):
+        self.devops.lab_open(attempt, 80, 24)
+        self.devops.lab_check(attempt)
+        return self.devops.advance(attempt)
+
+    def test_postponing_a_machine_once_is_not_a_failure_and_twice_is(self):
+        attempt = self.ticket()
+        now = self.games["base"].attempt
+        first = now.queue[0]
+        self.assertEqual(self.devops.skip(attempt)["first_try_missed"], 0)
+        self.assertEqual(now.queue[-1], first)
+        view = self.devops.advance(attempt)
+        while now.queue[0] != first:
+            self.assertEqual(view["ticket"]["skip"], "free")
+            view = self.solve(attempt)
+        self.assertEqual(view["ticket"]["skip"], "last")
+        self.assertEqual(self.devops.skip(attempt)["feedback"]["result"], "dropped")
+        self.assertEqual(self.devops.advance(attempt)["result"]["first_try"], len(now.level.exercises) - 1)
+
+    def test_a_machine_solved_after_postponing_counts_as_first_try(self):
+        attempt = self.ticket()
+        self.devops.skip(attempt)
+        view = self.devops.advance(attempt)
+        while view["phase"] == "ticket":
+            view = self.solve(attempt)
+        self.assertEqual((view["result"]["passed"], view["result"]["failed"]), (True, []))
+
+    def test_failing_a_level_does_not_ask_again_for_solved_machines(self):
+        attempt = self.ticket()
+        now, solved = self.games["base"].attempt, self.games["base"].attempt.queue[0]
+        view = self.solve(attempt)
+        while view["phase"] == "ticket":
+            self.devops.skip(attempt)
+            view = self.devops.advance(attempt)
+        self.assertFalse(view["result"]["passed"])
+        self.start()
+        view = self.devops.open_level("base:m01-n001")
+        again = self.games["base"].attempt
+        self.assertEqual((again.kept, view["intro"]["kept"]), ([solved], 1))
+        self.assertEqual(sorted([solved, *again.queue]), list(range(len(now.level.exercises))))
+
+    def test_replaying_a_passed_level_brings_every_machine(self):
+        self.play(self.devops, "base:m01-n001")
+        self.devops.open_level("base:m01-n001")
+        self.assertEqual(self.games["base"].attempt.kept, [])
+
+
+class TestGuess(CareerCase):
+    def test_options_are_mixed_and_the_consequence_is_the_chosen_one(self):
+        places = set()
+        for level in LOADED["base"][0]:
+            if level.guess is None:
+                continue
+            shown = [level.guess.options[i] for i in WebGameAttempt(level, None).guess_order]
+            self.assertEqual(sorted(shown), sorted(level.guess.options))
+            places.add(shown.index(level.guess.options[0]))
+        self.assertGreater(len(places), 1)
+        level = next(level for level in LOADED["base"][0] if level.guess)
+        attempt = self.devops.open_level(f"base:{level.id}")["attempt"]
+        view = self.devops.advance(attempt)
+        said = self.devops.guess(attempt, 0)["guess"]["feedback"]["consequence"]
+        self.assertEqual(said, level.guess.consequences[level.guess.options.index(view["guess"]["options"][0])])
 
 
 class TestPath(CareerCase):
@@ -128,7 +223,7 @@ class TestPath(CareerCase):
         view = self.play(self.devops, "base:m01-n010")
         self.assertEqual(view["result"]["next"]["id"], "base:m02-n011")
         self.finish("base:2")
-        self.assertEqual(self.devops.hub()["next"], "m01-n001")
+        self.assertEqual(self.devops.hub()["next"], "m01-n003")
 
     def test_a_level_left_halfway_is_resumed_from_any_area(self):
         attempt = self.devops.open_level("base:m01-n001")["attempt"]
@@ -160,7 +255,7 @@ class TestSkip(CareerCase):
     def test_skipping_moves_on_in_every_area_and_can_be_undone(self):
         self.assertEqual(self.devops.hub()["next"], "base:m01-n001")
         hub = self.devops.skip_chapter("base:1", True)
-        self.assertEqual((hub["next"], hub["header"]["levels_total"]), ("base:m02-n011", 25))
+        self.assertEqual((hub["next"], hub["header"]["levels_total"]), ("base:m02-n011", 23))
         self.assertEqual(self.chapter(self.cyber, "base:1")["state"], "skipped")
         self.start()
         self.assertEqual(self.chapter(self.devops, "base:1")["state"], "skipped")
@@ -174,7 +269,7 @@ class TestSkip(CareerCase):
         self.assertEqual(json.dumps(self.games["base"].results.entries, sort_keys=True), before)
         self.assertEqual(self.devops.sheet()["knowledge"], known)
         self.assertEqual(self.devops.hub()["header"]["levels_done"], 1)
-        self.assertEqual(self.devops.sheet()["path"], {"done": 1, "total": 26})
+        self.assertEqual(self.devops.sheet()["path"], {"done": 1, "total": 24})
 
     def test_a_skipped_chapter_can_still_be_played(self):
         self.devops.skip_chapter("base:1", True)

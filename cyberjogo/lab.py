@@ -24,7 +24,8 @@ START_TIMEOUT = 40
 GOAL_TIMEOUT = 10
 KEEP = 200_000                     # caracteres de terminal guardados para quem recarrega a página
 LIMITS = ("--memory", "256m", "--cpus", "1", "--pids-limit", "200", "--cap-drop", "ALL",
-          *(part for cap in ("AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "SETGID", "SETUID")
+          *(part for cap in ("AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "SETGID", "SETUID",
+                                          "SYS_PTRACE")   # sem ela, sudo ss -p não mostrava os programas dos outros
             for part in ("--cap-add", cap)))
 # Só nos exercícios de rede. Valem apenas para a rede da própria máquina, nunca para a do computador.
 NETWORK_CAPS = ("--cap-add", "NET_ADMIN", "--cap-add", "NET_RAW", "--cap-add", "SYS_CHROOT")
@@ -33,8 +34,9 @@ NETWORK_OPTIONS = ("--internal", "-o", "com.docker.network.bridge.inhibit_ipv4=t
 # As redes de um exercício partilham o mesmo cabo: sem isto, um router ensinava as máquinas a contorná-lo.
 # E os nomes do Docker escondiam o exercício: cada montagem decide que DNS se usa.
 HOST_SETUP = """: > /etc/resolv.conf
-iptables -A INPUT -p icmp --icmp-type redirect -j DROP
-iptables -A OUTPUT -p icmp --icmp-type redirect -j DROP
+iptables -t mangle -A INPUT -p icmp --icmp-type redirect -j DROP
+iptables -t mangle -A OUTPUT -p icmp --icmp-type redirect -j DROP
+iptables -t nat -F; iptables -t nat -X; true
 """
 _swept = threading.Event()
 
@@ -161,7 +163,7 @@ class Machine:
             jobs.append(pool.submit(start, self.name, HOSTNAME, self.network.address, True))
         for job in jobs:
             job.result()
-        self.run(": > /etc/resolv.conf")
+        self.run(": > /etc/resolv.conf; iptables -t nat -F; iptables -t nat -X")   # as regras são do DNS do Docker
 
     def run(self, script: str, user: str = "root", timeout: float = GOAL_TIMEOUT,
             host: str = "") -> subprocess.CompletedProcess:

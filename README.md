@@ -116,7 +116,7 @@ Os ficheiros estão em `cyberjogo/web/`: `game.py` (adaptador sobre a lógica), 
 - Uma lição passa com 70% de respostas certas à primeira; com 90% ganhas a segunda estrela. A terceira vem da revisão espaçada, que ainda não existe.
 - Nas respostas escritas não contam as maiúsculas, os espaços a mais, os acentos nem a pontuação no fim.
 - Um exercício falhado volta no fim do nível, até acertares. Um exercício prático que saltes duas vezes conta como falhado e já não volta, para nunca prender o nível.
-- Nas máquinas, no código e nas missões podes verificar as vezes que quiseres: só saltar conta como falha. O jogo nunca mostra a solução, só pistas.
+- Nas máquinas, no código e nas missões podes verificar as vezes que quiseres: só saltar conta como falha. Uma máquina pode ser adiada uma vez sem contar, e as que já resolveste não se repetem quando voltas a um nível por passar. O jogo nunca mostra a solução, só pistas.
 - O progresso é guardado depois de cada resposta. Se saíres a meio, o nível continua onde ficou.
 - **Boss de zona** (de 5 em 5 níveis): junta as 4 lições anteriores. O bónus de 20 XP é só para quem passa à primeira tentativa.
 - **Boss de mundo** (nível 15 de Cibersegurança e de DevOps): um trabalho maior, que entregas num ficheiro e é avaliado fora do jogo. Depois podes voltar lá para guardar a nota e o comentário.

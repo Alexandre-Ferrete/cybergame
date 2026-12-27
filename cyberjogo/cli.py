@@ -29,8 +29,12 @@ def load_content(folder: Path):
 
 def load_roadmaps(found: list[areas.Area]) -> dict:
     """O mapa do roadmap de cada área. Pode apontar para temas de outras, por isso lê-as todas."""
-    known = {area.id: roadmap.themes_of(tag_content.load_tags(area.folder, content.load_levels(area.folder)))
-             for area in found if not area.soon}
+    known = {}
+    for area in found:
+        if not area.soon:
+            tags = tag_content.load_tags(area.folder, content.load_levels(area.folder))
+            known[area.id] = roadmap.themes_of({name: found_tags for name, found_tags in tags.items()
+                                                if name not in area.replaced})
     return {area.id: roadmap.load_roadmap(area.folder, area.id, known) for area in found if not area.soon}
 
 

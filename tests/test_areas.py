@@ -229,8 +229,8 @@ class TestServer(unittest.TestCase):
         self.assertEqual(json.dumps(self.games["cyber"].state, sort_keys=True), before)
 
     def test_a_level_open_in_each_area_at_the_same_time(self):
-        views = {name: json.loads(self.ask("POST", f"/api/{name}/level/open", {"level": "m01-n001"})[2])
-                 for name in ("cyber", "devops")}
+        views = {name: json.loads(self.ask("POST", f"/api/{name}/level/open", {"level": level})[2])
+                 for name, level in (("cyber", "m01-n001"), ("devops", "m01-n003"))}
         self.assertNotEqual(views["cyber"]["speaker"]["id"], views["devops"]["speaker"]["id"])
         self.assertIsNotNone(self.games["cyber"].attempt)
         self.assertIsNotNone(self.games["devops"].attempt)

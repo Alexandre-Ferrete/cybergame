@@ -112,7 +112,7 @@ id = "b2-cadeado-riscado"
 type = "lab"
 skill = "analisar"
 topics = ["HTTPS e certificados", "TLS"]
-tools = ["curl:usar", "openssl:usar"]
+tools = ["curl:usar"]
 [[levels.exercises]]
 id = "b2-certificado-expirado"
 type = "choice"
@@ -153,13 +153,13 @@ tools = ["ssh:usar"]
 id = "b2-chave-aberta"
 type = "lab"
 skill = "analisar"
-topics = ["SSH", "SFTP e SCP", "chave pública e privada"]
+topics = ["SSH", "SCP", "chave pública e privada"]
 tools = ["ssh:usar", "scp:usar", "chmod:usar"]
 [[levels.exercises]]
 id = "b2-salto"
 type = "lab"
 skill = "analisar"
-topics = ["SSH", "jump server", "SFTP e SCP"]
+topics = ["SSH", "jump server", "SCP"]
 tools = ["ssh:usar", "scp:usar"]
 [[levels.exercises]]
 id = "b2-nas-san"

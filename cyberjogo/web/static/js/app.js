@@ -243,8 +243,9 @@ function toggleWiki() {
   const { scenes, entries, links } = view.wiki;
   const close = h("button", { class: "quiet", onclick: closeWiki }, "Fechar ", h("kbd", null, "Esc"));
   wiki.replaceChildren(h("div", { class: "row spread" }, h("div", null, h("h3", null, "Livro"), h("h2", null, view.level ? `Página do nível ${view.level.number}` : "Manual de procedimentos")), close),
-    scenes.length ? h("details", { open: true }, h("summary", null, "Em imagens"), h("div", { class: "stack" }, scenes.map(drawScene))) : "",
-    ...entries.map((entry, i) => h("details", { open: i === 0 && !scenes.length }, h("summary", null, entry.title), h("p", null, entry.text))),
+    ...[...entries].sort((a, b) => (b.title === "Resumo") - (a.title === "Resumo")).map((entry, i) =>
+      h("details", { open: i === 0 }, h("summary", null, entry.title), h("p", null, entry.text))),
+    scenes.length ? h("details", { open: !entries.length }, h("summary", null, "Em imagens"), h("div", { class: "stack" }, scenes.map(drawScene))) : "",
     links.length ? h("details", null, h("summary", null, "Para aprofundar"),
       h("p", null, links.map((link) => [h("a", { href: link.url, target: "_blank", rel: "noopener noreferrer" }, link.label), "\n"]))) : "");
   wiki.hidden = false;
@@ -292,11 +293,12 @@ function drawLevel(data) {
 // Uma ideia por ecrã, com um visual. Só o fim (ou saltar) fala com o servidor.
 
 function drawIntro(data) {
-  const { hook, minutes, tickets, allowed } = data.intro;
+  const { hook, minutes, tickets, allowed, kept } = data.intro;
   const boss = data.level.kind === "zone_boss";
   return introPlayer(data, boss ? "Responder ao incidente" : "Abrir tickets", nextStep, [
     h("h1", null, boss ? "Incidente crítico" : `Turno ${data.level.number}`),
     hook && h("p", { class: "prompt" }, hook),
+    kept > 0 && h("p", { class: "muted" }, plural(kept, "máquina já resolvida", "máquinas já resolvidas") + ": não tens de as repetir."),
     h("p", { class: "muted" }, plural(tickets, "ticket", "tickets") + " na fila" + (minutes ? `, cerca de ${minutes} minutos` : "") + ". "
       + (boss ? T("O sistema aguenta") + ` ${plural(allowed, "falha", "falhas")}.` : ""))]);
 }
@@ -448,7 +450,8 @@ function practiceTools(body, data) {
   };
   paint();
   const skip = h("button", { class: "quiet", onclick: () => ask("Adiar este ticket?",
-    ticket.retry ? "É a segunda vez: fica como falhado e não volta a aparecer." : "Conta como falhado à primeira e volta no fim da fila.",
+    ({ free: "Volta no fim da fila e ainda não conta como falhado.", counts: "Conta como falhado à primeira e volta no fim da fila.",
+      last: "É a segunda vez: fica como falhado e não volta a aparecer." })[ticket.skip],
     "Adiar", () => safely(() => go("level/skip", { attempt: data.attempt }))) }, "Adiar");
   keys.F8 = () => skip.click();
   return { hints, buttons: [ticket.hints_total ? button : "", skip] };

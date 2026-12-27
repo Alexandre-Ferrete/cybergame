@@ -173,7 +173,7 @@ espera 8080 && espera 8081
 '''
 hints = ["ss tem uma opção que mostra o processo de cada porta.", "Há dois programas parecidos. Olha para a porta antes do PID.", "kill ao PID certo, e depois ~/catalogo.sh arrancar."]
 explanation = "Um teste antigo tinha ficado a correr na mesma porta."
-teach = "Address already in use quer dizer isto: cada porta só tem um dono de cada vez."
+teach = "Address already in use quer dizer isto: no mesmo endereço, uma porta só tem um dono."
 [[exercises.goals]]
 name = "O catálogo responde na porta 8080"
 test = '''

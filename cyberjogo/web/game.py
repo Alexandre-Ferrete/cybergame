@@ -63,6 +63,11 @@ class Attempt:
         self.level = level
         self.queue = list(session["queue"]) if session else list(range(len(level.exercises)))
         self.missed: set[int] = set(session["missed"]) if session else set()
+        self.postponed: set[int] = set()  # máquinas adiadas uma vez: ainda não é falhar
+        self.kept: list[int] = []         # máquinas já resolvidas numa tentativa anterior
+        if level.guess is not None:       # ordem fixa por nível: a certa não está sempre no mesmo sítio
+            count = len(level.guess.options)
+            self.guess_order = random.Random(level.id).sample(range(count), count)
         self.resumed = session is not None
         self.phase = "ticket"             # intro, guess, ticket, feedback ou done
         self.options: tuple[int, ...] = ()
@@ -80,7 +85,9 @@ class WebGame:
                  narrative: Narrative | None = None, reviews=(), intros=None, tags=None,
                  area: Area = DEFAULT_AREA, lab_desk: LabDesk | None = None) -> None:
         self.area = area
-        self.levels = levels
+        self.all_levels = levels             # com os que um capítulo comum substitui: contam para a revisão de turno
+        self.levels = [level for level in levels if level.id not in area.replaced]
+        self.stands_in: Callable[[str], bool] = lambda level_id: False   # o nível comum que o substitui está feito?
         self.raids = list(raids)
         self.state = state
         self.state_path = state_path
@@ -226,6 +233,8 @@ class WebGame:
                 return self._world_boss_view(level)
             session = progress.get_session(self.state, level)
             attempt = self.attempt = Attempt(level, session)
+            if session is None and not progress.is_passed(self.state, level.id):
+                self._keep_solved(attempt)
             self.record_event("level_start", level.id, format=FORMAT, resumed=session is not None)
             if not attempt.queue:         # sessão guardada depois do último ticket
                 self._finish(attempt)
@@ -235,6 +244,15 @@ class WebGame:
                 attempt.phase = "intro"
                 self.record_event("screen", level.id, name="intro")
             return self.level_view()
+
+    def _keep_solved(self, attempt: Attempt) -> None:
+        """Um nível por passar não pede outra vez as máquinas já resolvidas: repetem-se só as que faltam."""
+        tags = self.results.tags.get(attempt.level.id, ())
+        kept = [index for index in attempt.queue if attempt.level.exercises[index].type == "lab" and tags
+                and self.results.entries.get(tags[index].id, {}).get("last_ok")]
+        if len(kept) < len(attempt.queue):
+            attempt.kept = kept
+            attempt.queue = [index for index in attempt.queue if index not in kept]
 
     def _current(self, attempt_id: str, *phases: str) -> Attempt:
         attempt = self.attempt
@@ -285,8 +303,9 @@ class WebGame:
             guess = attempt.level.guess
             if attempt.feedback is not None or not 0 <= option < len(guess.options):
                 raise GameError("Esse palpite não é válido.", 400)
-            self.record_event("decision", attempt.level.id, type="guess", option=option, scored=False)
-            attempt.feedback = {"chosen": option, "consequence": guess.consequences[option], "teach": guess.teach,
+            real = attempt.guess_order[option]
+            self.record_event("decision", attempt.level.id, type="guess", option=real, scored=False)
+            attempt.feedback = {"chosen": option, "consequence": guess.consequences[real], "teach": guess.teach,
                                 "diagram": self._diagram(guess.diagram)}
             return self.level_view()
 
@@ -459,11 +478,16 @@ class WebGame:
         exercise = level.exercises[index]
         if exercise.type == "lab":
             self.lab.leave()
+            if skipped and index not in attempt.postponed | attempt.missed:
+                self._postpone(attempt, index)
+                return
         self.record_event("decision", level.id, index=index, type=exercise.type, scored=True,
                           correct=correct, skipped=skipped)
         if index not in attempt.missed:  # numa repetição a solução já foi vista: não conta
             self.results.add(level.id, index, correct, self.clock(), attempt.hints)
-        dropped = skipped and index in attempt.missed  # segundo salto: sai da fila de vez
+        dropped = skipped and index in attempt.postponed | attempt.missed  # segundo salto: sai da fila de vez
+        if dropped:
+            attempt.missed.add(index)
         if not correct and not dropped:
             attempt.missed.add(index)
             self._requeue(attempt, index, exercise)
@@ -489,6 +513,18 @@ class WebGame:
         progress.save_session(self.state, level.id, attempt.queue, sorted(attempt.missed), self.clock())
         self.save()
         self.record_event("screen", level.id, name="feedback", index=index)
+
+    def _postpone(self, attempt: Attempt, index: int) -> None:
+        """Adiar uma máquina não é falhar: ela volta no fim, e só conta se for adiada outra vez."""
+        attempt.postponed.add(index)
+        attempt.queue.append(index)
+        attempt.phase = "feedback"
+        attempt.feedback = {"result": "skipped", "stamp": "ADIADO", "given": "", "correct_text": "", "why": "", "rule": "",
+                            "note": "Volta no fim e ainda não conta como falhado. Se o adiares outra vez, já conta.",
+                            "diagram": None, "shell_result": "", "index": index,
+                            "speaker": self.narrative.reaction(attempt.level.id, index, False)}
+        progress.save_session(self.state, attempt.level.id, attempt.queue, sorted(attempt.missed), self.clock())
+        self.save()
 
     @staticmethod
     def _requeue(attempt: Attempt, index: int, exercise: Exercise) -> None:
@@ -553,7 +589,7 @@ class WebGame:
         if level.kind != "lesson":
             entries += [
                 {"title": f"Nível {other.number} · {other.title}", "text": other.reference.strip()}
-                for other in self.levels
+                for other in self.all_levels
                 if other.kind == "lesson" and other.world == level.world and other.reference.strip()
                 and (level.kind == "world_boss" or zone_number(other.number) == zone_number(level.number))
             ]
@@ -577,9 +613,10 @@ class WebGame:
                                  "missed": missed, "allowed": allowed}
         if attempt.phase == "intro":
             view["speaker"] = self.narrative.opening(level.id)
-            view["intro"] = {"hook": level.hook, "minutes": level.minutes, "tickets": total, "allowed": allowed}
+            view["intro"] = {"hook": level.hook, "minutes": level.minutes, "tickets": len(attempt.queue), "allowed": allowed,
+                             "kept": len(attempt.kept)}
         elif attempt.phase == "guess":
-            view["guess"] = {"prompt": level.guess.prompt, "options": list(level.guess.options),
+            view["guess"] = {"prompt": level.guess.prompt, "options": [level.guess.options[i] for i in attempt.guess_order],
                              "feedback": attempt.feedback}
         elif attempt.phase == "ticket":
             view["ticket"] = self._ticket(attempt)
@@ -601,6 +638,7 @@ class WebGame:
             "from": {"id": self.narrative.sender(level.id, index), "name": sender["nome"], "role": sender["papel"]},
             "evidence": exercise.evidence.strip("\n"),
             "hints": list(exercise.hints[: attempt.hints]), "hints_total": len(exercise.hints),
+            "skip": "last" if index in attempt.postponed | attempt.missed else "free" if exercise.type == "lab" else "counts",
         }
         if exercise.type == "choice":
             ticket["options"] = [exercise.options[position] for position in attempt.options]

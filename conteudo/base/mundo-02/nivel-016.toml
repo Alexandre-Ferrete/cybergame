@@ -15,6 +15,7 @@ Na primeira vez, o ssh mostra a impressão digital do servidor e pede para confi
 ssh-keygen -t ed25519 cria um par de chaves. ssh-copy-id UTILIZADOR@MÁQUINA instala lá a pública.
 A chave privada (id_ed25519) nunca sai da tua máquina e tem de ter permissões 600. A pública acaba em .pub.
 scp MÁQUINA:FICHEIRO . traz. scp FICHEIRO MÁQUINA: leva. sftp MÁQUINA é a versão interativa.
+NAS: uma caixa que partilha pastas pela rede normal. SAN: uma rede à parte que entrega discos inteiros a servidores.
 ssh -J PORTA DESTINO passa por outra máquina. Com scp é igual: scp -J PORTA DESTINO:FICHEIRO .
 '''
 
@@ -68,14 +69,14 @@ hints = ["ssh-keygen faz três perguntas. Enter em todas serve.", "ssh-copy-id l
 explanation = "A chave pública ficou no servidor, e a privada só na tua máquina."
 teach = "Num servidor a sério, o passo seguinte é desligar as palavras-passe: assim deixa de haver o que adivinhar."
 [[exercises.hosts]]
-name = "servidor"
+name = "arquivo"
 address = "10.16.1.30"
 setup = '''
 solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
 espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
 morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
-sshd_liga() { mkdir -p /run/sshd; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
 echo ops:nabo-de-teste | chpasswd; sshd_liga
 '''
 [[exercises.goals]]
@@ -88,7 +89,7 @@ name = "A tua chave privada não foi parar ao servidor"
 test = '''
 [ -s /home/ops/.ssh/authorized_keys ] && ! grep -rlq 'PRIVATE KEY' /home/ops
 '''
-host = "servidor"
+host = "arquivo"
 [[exercises.goals]]
 name = "Só tu consegues ler a tua chave privada"
 test = '''
@@ -125,14 +126,14 @@ hints = ["O ssh explica: o aviso fala de permissões e diz o ficheiro.", "Só o 
 explanation = "A chave privada estava legível por todos, e o ssh recusa-se a usar uma chave assim."
 teach = "scp e sftp vão dentro do SSH, cifrados. O FTP antigo manda tudo às claras, incluindo a palavra-passe."
 [[exercises.hosts]]
-name = "servidor"
+name = "arquivo"
 address = "10.16.2.30"
 setup = '''
 solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
 espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
 morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
-sshd_liga() { mkdir -p /run/sshd; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
 mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
 python3 - <<'FIM'
 import base64, hashlib, os, struct, subprocess
@@ -198,7 +199,7 @@ solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
 espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
 morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
-sshd_liga() { mkdir -p /run/sshd; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
 mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
 python3 - <<'FIM'
 import base64, hashlib, os, struct, subprocess
@@ -225,7 +226,7 @@ solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
 espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
 morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
-sshd_liga() { mkdir -p /run/sshd; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
 mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
 python3 - <<'FIM'
 import base64, hashlib, os, struct, subprocess
@@ -261,7 +262,7 @@ type = "choice"
 prompt = '''
 A biblioteca quer uma pasta partilhada por todos os computadores, ligada à rede normal. NAS ou SAN?
 '''
-options = ["NAS: partilha pastas", "SAN: entrega discos a servidores"]
+options = ["NAS", "SAN"]
 answer = 0
 explanation = "Um NAS é uma caixa com discos que oferece pastas pela rede."
 teach = "Uma SAN é uma rede só para discos: o servidor vê-os como se fossem seus. É para centros de dados."

@@ -10,11 +10,12 @@ minutes = 19
 hook = "A máquina da biblioteca responde a toda a gente em todas as portas. A Zuleica deixou uma firewall a meio, com regras pela ordem errada. Vais acabá-la."
 teaser = "O segurança deixa entrar toda a gente que diga por favor."
 reference = '''
-sudo iptables -L INPUT -n --line-numbers: regras do que entra, pela ordem. sudo iptables -S mostra-as como comandos.
+sudo iptables -L INPUT -nv --line-numbers: regras do que entra, pela ordem. sudo iptables -S mostra-as como comandos.
 A primeira regra que serve decide. Se nenhuma servir, vale a política (-P).
 INPUT: o que vem para esta máquina. OUTPUT: o que sai. FORWARD: o que só passa por ela.
 sudo iptables -A INPUT -p tcp --dport 80 -j ACCEPT junta ao fim. -I INPUT 1 põe em primeiro. -D INPUT 3 apaga a 3.ª.
 -s ORIGEM e -d DESTINO escolhem de quem e para quem. DROP deita fora calado, REJECT recusa e avisa.
+-i lo é a máquina a falar consigo: começa por sudo iptables -A INPUT -i lo -j ACCEPT, senão cortas os programas de dentro.
 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT deixa passar as respostas do que já foi aceite.
 '''
 
@@ -31,7 +32,7 @@ title = "Regras por ordem"
 text = '''
 Uma firewall lê as regras de cima para baixo. A primeira que serve decide, e as outras já não contam.
 
-sudo iptables -L INPUT -n --line-numbers mostra-as numeradas. INPUT é o que vem para esta máquina.
+sudo iptables -L INPUT -nv --line-numbers mostra-as numeradas. INPUT é o que vem para esta máquina.
 
 ACCEPT deixa entrar, DROP deita fora sem responder.
 '''
@@ -43,7 +44,7 @@ sudo iptables -A INPUT -p tcp --dport 443 -s 10.0.0.7 -j DROP junta ao fim.
 
 -I INPUT 1 põe a regra em primeiro. -D INPUT 2 apaga a segunda.
 
-Regra de ouro: aceita só o que precisas e deita fora o resto.
+Regra de ouro: aceita só o que precisas e deita fora o resto. A própria máquina também conta: -A INPUT -i lo -j ACCEPT.
 '''
 
 [[cards]]
@@ -74,7 +75,7 @@ solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
 espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
 morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
-sshd_liga() { mkdir -p /run/sshd; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
 web 80 '<h1>Biblioteca</h1>'; sshd_liga; solta nc -lk 3306; espera 3306
 '''
 hints = ["Pensa primeiro na lista: quem pode, a que porta. O resto é DROP.", "-s escolhe a origem. Sem -s, a regra serve para todos.", "Cuidado com um DROP a tudo: a própria máquina fala consigo pela placa lo (-i lo)."]
@@ -90,7 +91,7 @@ true
 name = "leitor"
 address = "10.18.1.90"
 setup = '''
-true
+ip addr add 10.18.1.91/24 dev eth0
 '''
 [[exercises.goals]]
 name = "Um leitor abre o site"
@@ -99,9 +100,9 @@ curl -s -m2 http://10.18.1.20 | grep -q Biblioteca
 '''
 host = "leitor"
 [[exercises.goals]]
-name = "Um leitor não chega ao SSH nem à base de dados"
+name = "Nenhum leitor chega ao SSH nem à base de dados"
 test = '''
-! nc -z -w1 10.18.1.20 22 && ! nc -z -w1 10.18.1.20 3306
+for s in 10.18.1.90 10.18.1.91; do for p in 22 3306; do ! nc -z -w1 -s $s 10.18.1.20 $p || exit 1; done; done
 '''
 host = "leitor"
 [[exercises.goals]]
@@ -237,18 +238,30 @@ nc -z -w2 10.183.90.20 5432 && ! nc -z -w1 10.183.90.20 22
 '''
 host = "site"
 [[exercises.goals]]
-name = "O que não tem regra fica bloqueado"
+name = "Nem um ping de fora atravessa a firewall"
 test = '''
-! ping -c1 -W1 10.183.90.20
+! ping -c1 -W1 10.183.90.20 && ! ping -c1 -W1 10.183.80.20
 '''
 host = "fora"
+[[exercises.goals]]
+name = "O site não começa conversas com mais ninguém"
+test = '''
+! ping -c1 -W1 10.183.90.20 && ! ping -c1 -W1 10.183.1.90
+'''
+host = "site"
+[[exercises.goals]]
+name = "Nem um ping sai da base de dados"
+test = '''
+! ping -c1 -W1 10.183.80.20 && ! ping -c1 -W1 10.183.1.90
+'''
+host = "dados"
 
 [[exercises]]
 type = "choice"
 prompt = '''
 O WiFi dos leitores e os computadores da equipa ligam ao mesmo switch. Como os separas sem comprar outro?
 '''
-options = ["Com cabos de outra cor", "Com duas VLAN", "Com uma máscara maior nos portáteis"]
+options = ["Com duas gamas de IP no mesmo switch", "Com duas VLAN", "Com uma palavra-passe diferente no WiFi"]
 answer = 1
 explanation = "Uma VLAN divide um switch em vários, como se fossem aparelhos separados."
 teach = "O switch entrega por MAC e só dentro da mesma VLAN. Para passar de uma a outra é preciso um router, e aí a firewall decide."

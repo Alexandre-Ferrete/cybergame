@@ -11,7 +11,7 @@ from pathlib import Path
 AREA_FILE = "area.toml"
 STORY_FILE = "narrativa.toml"
 KEYS = {"nome", "ordem", "estado", "em_breve", "autor_revisao", "raid_por_evidencias", "mundos", "textos",
-        "comum", "capitulos"}
+        "comum", "capitulos", "substituidos"}
 
 
 class AreaError(Exception):
@@ -32,6 +32,8 @@ class Area:
     texts: dict = field(default_factory=dict)
     common: bool = False                  # guarda capítulos para as outras áreas; não aparece na ficha
     chapters: tuple[str, ...] = ()        # ordem do percurso: `1` é um mundo desta área, `base:1` é comum
+
+    replaced: dict = field(default_factory=dict)   # nível próprio -> nível comum que ensina o mesmo
 
     def say(self, text: str) -> str:
         return self.texts.get(text, text)
@@ -56,7 +58,7 @@ def load_area(folder: Path) -> Area:
         area = Area(folder.name, data["nome"], folder, data["ordem"], soon, "" if soon else data["estado"],
                     data.get("autor_revisao", ""), data.get("raid_por_evidencias", False),
                     {int(number): name for number, name in data.get("mundos", {}).items()}, data.get("textos", {}),
-                    data.get("comum", False), tuple(data.get("capitulos", ())))
+                    data.get("comum", False), tuple(data.get("capitulos", ())), data.get("substituidos", {}))
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError, KeyError, ValueError) as exc:
         raise AreaError(f"{path}: não foi possível ler ({type(exc).__name__}: {exc})") from None
     return area
@@ -65,6 +67,10 @@ def load_area(folder: Path) -> Area:
 def _check_chapters(found: list[Area]) -> None:
     by_id = {area.id: area for area in found}
     for area in found:
+        for level, other in area.replaced.items():
+            owner, _, twin = str(other).partition(":")
+            if owner not in by_id or not by_id[owner].common or not list(by_id[owner].folder.glob(f"mundo-*/nivel-{twin[-3:]}.toml")):
+                raise AreaError(f"{area.folder / AREA_FILE}: {level!r} não pode ser substituído por {other!r}")
         if len(set(area.chapters)) != len(area.chapters):
             raise AreaError(f"{area.folder / AREA_FILE}: capítulo repetido")
         for key in area.chapters:
