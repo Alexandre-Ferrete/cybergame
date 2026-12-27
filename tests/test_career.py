@@ -2,6 +2,7 @@
 
 import json
 import tempfile
+import tomllib
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -78,6 +79,17 @@ class CareerCase(unittest.TestCase):
             if chapter.key == key:
                 for level in chapter.levels:
                     progress.record_result(chapter.game.state, level.id, 1.0, 2, NOW)
+
+
+class TestCast(unittest.TestCase):
+    def test_nobody_talks_about_themselves_by_name(self):
+        area = AREAS["base"].folder
+        story = tomllib.loads((area / "narrativa.toml").read_text(encoding="utf-8"))
+        for level in LOADED["base"][0]:
+            cast = story["niveis"].get(level.id, {}).get("elenco", [])
+            for number, (exercise, who) in enumerate(zip(level.exercises, cast), start=1):
+                with self.subTest(level=level.id, exercise=number):
+                    self.assertNotRegex(exercise.prompt, rf"\b{story['personagens'][who]['nome']}\b")
 
 
 class TestOnce(CareerCase):

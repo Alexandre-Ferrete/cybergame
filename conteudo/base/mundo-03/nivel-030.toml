@@ -22,8 +22,8 @@ Não há limite de tempo.
 
 [guess]
 prompt = "O correio não chega. O que vês primeiro?"
-options = ["Onde a carta parou", "A senha da Leonor"]
-consequences = ["Certo: cada servidor por onde passou deixou uma linha no registo.", "A senha serve para ler. A carta ainda nem chegou."]
+options = ["Onde a carta parou", "O programa de correio dela"]
+consequences = ["Certo: cada servidor por onde passou deixou uma linha no registo.", "Esse serve para ler. A carta ainda nem chegou."]
 teach = "Segue o caminho da carta. O problema está no último sítio onde ela foi vista."
 
 [boss]
@@ -131,13 +131,13 @@ host = "jornal"
 [[exercises.goals]]
 name = "A carta fica na caixa dela"
 test = '''
-envia 127.0.0.1 rita@jornal.test leonor@nabos.test ultima >/dev/null; sleep 0.7; [ $(cat /home/leonor/Maildir/new/* /home/leonor/Maildir/cur/* 2>/dev/null | grep -c '^Subject: ultima') -ge 1 ]
+sleep 0.7; [ $(cat /home/leonor/Maildir/new/* /home/leonor/Maildir/cur/* 2>/dev/null | grep -c '^Subject: boss') -ge 1 ]
 '''
 
 [[exercises]]
 type = "lab"
 prompt = '''
-O jornal, 10.20.5.30, recusa tudo o que vem de nabos.test. Recusa as cartas desta máquina, 10.20.5.20, e a newsletter, que sai do 10.20.5.40. As duas têm de passar. Um impostor não.
+O jornal, 10.20.5.30, recusa tudo o que vem de nabos.test. Recusa as cartas desta máquina, 10.20.5.20, e a newsletter, que sai do 10.20.5.40. As duas têm de passar. Um impostor não, nem a máquina antiga, 10.20.5.99.
 '''
 network = "10.20.5.0/24"
 address = "10.20.5.20"
@@ -309,6 +309,11 @@ test = '''
 envia 10.20.5.30 leonor@nabos.test rita@jornal.test | grep -q '^5'
 '''
 host = "impostor"
+[[exercises.goals]]
+name = "A máquina antiga já não pode enviar"
+test = '''
+r=$(dig +short TXT nabos.test @127.0.0.1); [ -n "$r" ] && ! echo "$r" | grep -Eq '10\.20\.5\.(99|0/)'
+'''
 
 [[exercises]]
 type = "lab"

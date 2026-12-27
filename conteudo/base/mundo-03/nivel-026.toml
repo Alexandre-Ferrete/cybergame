@@ -17,7 +17,8 @@ O Postfix guarda a configuração em /etc/postfix/main.cf. postconf NOME mostra 
 sudo postconf -e 'NOME = VALOR' muda-a. sudo postfix reload aplica.
 mydestination: os domínios cujo correio fica nesta máquina.
 relayhost: o servidor a quem se entrega tudo o que sai. Vazio: entrega diretamente a cada destino.
-mailq mostra a fila. sudo postqueue -f tenta entregá-la já. /var/log/mail.log conta tudo.
+inet_interfaces: em que endereços atende. all são todos. Só muda com sudo postfix stop e sudo postfix start.
+mailq mostra a fila. sudo postqueue -f tenta entregá-la já. sudo postsuper -d ID apaga uma carta. /var/log/mail.log conta tudo.
 /etc/aliases tem outros nomes para as caixas, como suporte: rui, ana. Depois de mudar: sudo newaliases.
 Nesta máquina, envia SERVIDOR DE PARA ASSUNTO manda uma carta e mostra a resposta.
 '''
@@ -262,7 +263,7 @@ mailq | grep -q 'queue is empty'
 [[exercises.goals]]
 name = "Uma carta nova sai sem ajuda"
 test = '''
-envia 127.0.0.1 leonor@nabos.test rita@jornal.test nova >/dev/null; sleep 1; mailq | grep -q 'queue is empty'
+id=$(envia 127.0.0.1 leonor@nabos.test rita@jornal.test nova | grep -oE 'queued as [A-Za-z0-9]+' | cut -d' ' -f3); [ -n "$id" ] || exit 1; for i in $(seq 12); do grep -q "$id: to=.*status=sent" /var/log/mail.log && exit 0; sleep 0.2; done; postsuper -d $id 2>/dev/null; exit 1
 '''
 
 [[exercises]]

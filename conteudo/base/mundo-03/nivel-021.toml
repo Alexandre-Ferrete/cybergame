@@ -13,7 +13,8 @@ reference = '''
 /etc/nginx/conf.d/*.conf: a configuração de cada site.
 server { ... }: um site. listen é a porta, server_name o nome, root a pasta das páginas.
 sudo nginx -t: verifica a configuração sem mexer em nada. Diz o ficheiro e a linha.
-sudo nginx: arranca. sudo nginx -s reload: lê a configuração nova sem cortar ninguém.
+sudo nginx: arranca. sudo nginx -s reload: lê a configuração nova sem cortar ninguém. sudo nginx -s stop: pára.
+Se mudares o endereço do listen, pára e volta a arrancar: o reload pode não conseguir trocar.
 Num servidor com systemd: sudo systemctl start nginx e sudo systemctl reload nginx.
 /var/log/nginx/error.log diz porquê. access.log diz quem pediu o quê.
 O nginx lê as páginas como o utilizador www-data.
@@ -58,8 +59,8 @@ O nginx compara esse nome com cada server_name. Sem nenhum igual, responde o def
 
 [guess]
 prompt = "Mudaste a configuração do nginx e nada mudou no site. O que falta?"
-options = ["Dizer ao nginx para a ler de novo", "Limpar o disco"]
-consequences = ["Certo: ele só lê a configuração quando arranca ou quando lho pedes.", "O disco não tem culpa: o nginx ainda usa a versão antiga."]
+options = ["Dizer ao nginx para a ler de novo", "Copiar outra vez as páginas"]
+consequences = ["Certo: ele só lê a configuração quando arranca ou quando lho pedes.", "As páginas estão bem: o nginx é que ainda usa a configuração antiga."]
 teach = "Um servidor lê a configuração ao arrancar. reload manda ler outra vez, sem o parar."
 
 [[exercises]]
@@ -92,9 +93,9 @@ test = '''
 curl -s -m2 http://127.0.0.1/horario.html | grep -q 'das 9 as 18'
 '''
 [[exercises.goals]]
-name = "A configuração passa na verificação do nginx"
+name = "É o nginx que responde, com a configuração sem erros"
 test = '''
-nginx -t
+nginx -t && curl -sI -m2 http://127.0.0.1/ | grep -qi '^server: nginx'
 '''
 
 [[exercises]]

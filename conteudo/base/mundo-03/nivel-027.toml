@@ -308,7 +308,7 @@ pagina_tls() { mkdir -p www; echo "$1" > www/index.html; printf 'import ssl\nfro
 assina mail; mkdir -p /etc/correio; cp ca.crt /etc/correio/; cp s.crt /etc/correio/mail.crt; cp s.key /etc/correio/mail.key; chmod 600 /etc/correio/mail.key; chmod 644 /etc/correio/*.crt; cd /; rm -rf /srv/tls
 echo '127.0.0.1 mail.biblioteca.test' >> /etc/hosts; dovecot_liga; dovecot; espera 143
 '''
-hints = ["São três linhas no dovecot.conf: exigir, certificado e chave.", "Os caminhos levam um < à frente: quer dizer lê o conteúdo deste ficheiro.", "ssl = no já lá está. Muda essa linha, em vez de juntar outra."]
+hints = ["São três linhas no dovecot.conf: exigir, certificado e chave.", "Os caminhos levam um < à frente: quer dizer lê o conteúdo deste ficheiro.", "ssl = no já lá está: muda essa linha. E experimenta pelo endereço da rede: de dentro da máquina, o Dovecot confia sempre."]
 explanation = "Com ssl = required, o Dovecot abre a porta 993 e recusa senhas às claras."
 teach = "Dentro da própria máquina, o Dovecot continua a aceitar senhas sem TLS: aí não há rede para escutar."
 [[exercises.hosts]]

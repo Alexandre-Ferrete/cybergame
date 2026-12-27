@@ -15,10 +15,11 @@ proxy_cache_path /var/cache/loja keys_zone=loja:1m;: cria a cache, fora do bloco
 proxy_cache loja;: usa-a nesta location. proxy_cache_valid 200 10m;: guarda as respostas 200 durante 10 minutos.
 location /carrinho { ... }: uma location própria tem regras próprias. Sem proxy_cache lá dentro, nada é guardado.
 proxy_cache_use_stale error timeout;: se o programa não atender, dá a cópia antiga.
+As cópias são ficheiros nessa pasta: apagá-los com sudo obriga a perguntar de novo.
 Nunca guardes páginas com dados de uma pessoa: a cópia iria parar à pessoa seguinte.
 Proxy direto: fica do lado de quem navega. Recebe os pedidos dos computadores de dentro e vai à rede por eles.
 tinyproxy, em /etc/tinyproxy/tinyproxy.conf: Port é a porta, Allow diz quem o pode usar, Filter aponta para a lista de sites.
-Depois de mudar: sudo pkill -x tinyproxy; sudo tinyproxy. Para experimentar: curl -x http://PROXY:8888 http://site.
+Depois de mudar: sudo pkill -HUP -x tinyproxy, que o faz reler tudo. Para experimentar: curl -x http://PROXY:8888 http://site.
 '''
 
 [[links]]

@@ -244,7 +244,7 @@ function toggleWiki() {
   const close = h("button", { class: "quiet", onclick: closeWiki }, "Fechar ", h("kbd", null, "Esc"));
   wiki.replaceChildren(h("div", { class: "row spread" }, h("div", null, h("h3", null, "Livro"), h("h2", null, view.level ? `Página do nível ${view.level.number}` : "Manual de procedimentos")), close),
     ...[...entries].sort((a, b) => (b.title === "Resumo") - (a.title === "Resumo")).map((entry, i) =>
-      h("details", { open: i === 0 }, h("summary", null, entry.title), h("p", null, entry.text))),
+      h("details", { open: i === 0 }, h("summary", null, entry.title), manualText(entry))),
     scenes.length ? h("details", { open: !entries.length }, h("summary", null, "Em imagens"), h("div", { class: "stack" }, scenes.map(drawScene))) : "",
     links.length ? h("details", null, h("summary", null, "Para aprofundar"),
       h("p", null, links.map((link) => [h("a", { href: link.url, target: "_blank", rel: "noopener noreferrer" }, link.label), "\n"]))) : "");
