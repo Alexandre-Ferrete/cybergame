@@ -42,7 +42,9 @@ class TestAreas(unittest.TestCase):
 
     def test_order_and_room_for_more(self):
         self.assertEqual([(area.id, area.soon) for area in AREAS],
-                         [("base", False), ("cyber", False), ("devops", False), ("backend", True)])
+                         [("base", False), ("cyber", False), ("devops", False), ("backend", True), ("frontend", True),
+                          ("ai-engineer", True)])
+        self.assertEqual([area.id for area in AREAS if area.common], ["base"])
 
     def test_progress_stays_where_each_game_already_kept_it(self):
         with mock.patch.object(Path, "home", return_value=Path("/casa")):
@@ -58,6 +60,15 @@ class TestAreas(unittest.TestCase):
         for text in ("nome", 'nome = "X"\nordem = 1\n', 'nome = "X"\nordem = 1\nestado = ".x"\noutro = 1\n'):
             with self.subTest(text), self.assertRaisesRegex(areas.AreaError, "area.toml"):
                 areas.load_areas(self.write(a=text))
+
+    def test_chapters_must_exist_and_come_from_a_shared_folder(self):
+        shared = 'nome = "C"\nordem = 0\nestado = ".c"\ncomum = true\n[mundos]\n1 = "Um"\n'
+        other = 'nome = "O"\nordem = 1\nestado = ".o"\n[mundos]\n1 = "Um"\n'
+        area = 'nome = "X"\nordem = 2\nestado = ".x"\ncapitulos = %s\n[mundos]\n1 = "Um"\n'
+        self.assertEqual(areas.load_areas(self.write(c=shared, o=other, x=area % '["c:1", "1"]'))[2].chapters, ("c:1", "1"))
+        for wrong in ('["c:2"]', '["o:1"]', '["z:1"]', '["2"]', '["c:um"]', '["c:1", "c:1"]', "[1.5]"):
+            with self.subTest(wrong), self.assertRaisesRegex(areas.AreaError, "capítulo"):
+                areas.load_areas(self.write(c=shared, o=other, x=area % wrong))
 
     def test_every_replaced_text_exists_in_the_engine(self):
         # Um texto mudado no motor e esquecido no area.toml voltaria a falar de atacantes em DevOps.
@@ -208,7 +219,8 @@ class TestServer(unittest.TestCase):
                     self.assertEqual(self.ask("GET", link)[0], 200, link)
 
     def test_areas_without_a_game_have_no_page_and_no_api(self):
-        for path in ("/jogo/backend", "/jogo/outra", "/jogo/%3Cscript%3E", "/api/backend/hub"):
+        for path in ("/jogo/backend", "/jogo/base", "/jogo/outra", "/jogo/%3Cscript%3E", "/api/backend/hub",
+                     "/api/base/hub"):
             with self.subTest(path):
                 status, _headers, text = self.ask("GET", path)
                 self.assertEqual(status, 404)
@@ -216,8 +228,9 @@ class TestServer(unittest.TestCase):
 
     def test_the_sheet_has_every_area_in_order(self):
         found = json.loads(self.ask("GET", "/api/areas")[2])["areas"]
-        self.assertEqual([area["id"] for area in found], ["base", "cyber", "devops", "backend"])
-        self.assertEqual([area["sheet"] is None for area in found], [False, False, False, True])
+        self.assertEqual([area["id"] for area in found], ["cyber", "devops", "backend", "frontend", "ai-engineer"])
+        self.assertEqual([area["sheet"] is None for area in found], [False, False, True, True, True])
+        self.assertEqual([len(area["chapters"]) for area in found], [3, 3, 2, 1, 0])
         self.assertLessEqual({"rank", "xp", "xp_next", "next", "path", "enough", "knowledge", "tools", "reasoning",
                               "book"}, set(found[0]["sheet"]))
 
@@ -229,7 +242,7 @@ class TestServer(unittest.TestCase):
 
     def test_a_level_open_in_each_area_at_the_same_time(self):
         views = {name: json.loads(self.ask("POST", f"/api/{name}/level/open", {"level": "m01-n001"})[2])
-                 for name in self.games}
+                 for name in ("cyber", "devops")}
         self.assertNotEqual(views["cyber"]["speaker"]["id"], views["devops"]["speaker"]["id"])
         self.assertIsNotNone(self.games["cyber"].attempt)
         self.assertIsNotNone(self.games["devops"].attempt)
@@ -240,8 +253,8 @@ class TestServer(unittest.TestCase):
             "sem token": {"X_Cyberjogo_Token": None}, "token errado": {"X_Cyberjogo_Token": "x"},
             "outro host": {"Host": "mau.example"},
         }.items():
-            for path, body in (("/api/quit", {}), ("/api/devops/week", {"goal": 9}),
-                               *((f"/api/base/lab/{name}", {"attempt": "x", "text": "ls\n"}) for name in LAB_ROUTES)):
+            for path, body in (("/api/quit", {}), ("/api/devops/chapter/skip", {"chapter": "base:1", "skipped": True}), ("/api/devops/week", {"goal": 9}),
+                               *((f"/api/devops/lab/{name}", {"attempt": "x", "text": "ls\n"}) for name in LAB_ROUTES)):
                 with self.subTest(name, path=path):
                     self.assertIn(self.ask("POST", path, body, **changed)[0], (403, 421))
         for path in ("/api/areas", "/api/devops/hub", "/qualquer"):

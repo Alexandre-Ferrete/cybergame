@@ -29,6 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .. import roadmap
 from ..areas import Area
+from .career import Career, chapters_of
 from .game import MAX_TEXT, GameError, WebGame
 
 HOST = "127.0.0.1"
@@ -136,6 +137,11 @@ class DraftBody(Body):
     controls: Annotated[list[Short], Field(max_length=10)]
 
 
+class ChapterBody(Body):
+    chapter: Short
+    skipped: bool
+
+
 class ActionBody(Body):
     action: Short
 
@@ -172,7 +178,7 @@ def refusal(request: Request, hosts: set[str], token: str) -> tuple[int, str] | 
     return None
 
 
-def game_routes(game: WebGame) -> APIRouter:
+def game_routes(game: Career) -> APIRouter:
     router = APIRouter()
 
     # As rotas são funções normais (não async): correm em threads e a execução dos
@@ -188,6 +194,10 @@ def game_routes(game: WebGame) -> APIRouter:
     @router.post("/week")
     def week(body: WeekBody) -> dict:
         return game.set_week(body.goal, body.paused)
+
+    @router.post("/chapter/skip")
+    def chapter_skip(body: ChapterBody) -> dict:
+        return game.skip_chapter(body.chapter, body.skipped)
 
     @router.post("/survey")
     def survey(body: SurveyBody) -> dict:
@@ -303,7 +313,7 @@ def game_routes(game: WebGame) -> APIRouter:
 
     @router.post("/review/leave")
     def review_leave(body: RoundBody) -> dict:
-        return game.review.leave(body.round)
+        return game.review_leave(body.round)
 
     return router
 
@@ -311,6 +321,8 @@ def game_routes(game: WebGame) -> APIRouter:
 def create_app(areas: list[Area], games: dict[str, WebGame], port: int, token: str | None = None,
                stop: Callable[[], None] = lambda: None, maps: dict | None = None) -> FastAPI:
     """As áreas, pela ordem da ficha, e o jogo de cada uma que já tenha conteúdo."""
+    shown = [area for area in areas if not area.common]
+    careers = {area.id: Career(area, games) for area in shown if area.id in games}
     token = token or secrets.token_urlsafe(32)
     hosts = {f"{HOST}:{port}", f"localhost:{port}"}
     menu, desk = ((HERE / "templates" / name).read_text(encoding="utf-8").replace("{{token}}", token)
@@ -352,8 +364,9 @@ def create_app(areas: list[Area], games: dict[str, WebGame], port: int, token: s
     def sheets() -> dict:
         sources = {name: game.answered() for name, game in games.items()}
         return {"areas": [{"id": area.id, "name": area.name, "soon": area.soon,
-                           "sheet": games[area.id].sheet() if area.id in games else None,
-                           "roadmap": roadmap.build((maps or {}).get(area.id, ()), sources)} for area in areas]}
+                           "sheet": careers[area.id].sheet() if area.id in careers else None,
+                           "chapters": [chapter.view() for chapter in chapters_of(area, games)],
+                           "roadmap": roadmap.build((maps or {}).get(area.id, ()), sources)} for area in shown]}
 
     @app.post("/api/quit")
     def leave(tasks: BackgroundTasks) -> dict:
@@ -362,12 +375,12 @@ def create_app(areas: list[Area], games: dict[str, WebGame], port: int, token: s
 
     @app.get("/jogo/{area_id}", response_class=HTMLResponse)
     def play(area_id: str) -> str:
-        if area_id not in games:
+        if area_id not in careers:
             raise GameError("Essa área não existe.", 404)
         return desk.replace("{{area}}", area_id)      # só ids conhecidos chegam ao HTML
 
-    for area_id, game in games.items():
-        app.include_router(game_routes(game), prefix=f"/api/{area_id}")
+    for area_id, career in careers.items():
+        app.include_router(game_routes(career), prefix=f"/api/{area_id}")
 
     return app
 

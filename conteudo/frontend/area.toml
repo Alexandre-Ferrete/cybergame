@@ -1,0 +1,5 @@
+# Lugar guardado. Ver docs/areas.md.
+nome = "Front end"
+ordem = 4
+em_breve = true
+capitulos = ["base:2"]

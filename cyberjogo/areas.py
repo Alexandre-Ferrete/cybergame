@@ -10,7 +10,8 @@ from pathlib import Path
 
 AREA_FILE = "area.toml"
 STORY_FILE = "narrativa.toml"
-KEYS = {"nome", "ordem", "estado", "em_breve", "autor_revisao", "raid_por_evidencias", "so_browser", "mundos", "textos"}
+KEYS = {"nome", "ordem", "estado", "em_breve", "autor_revisao", "raid_por_evidencias", "so_browser", "mundos", "textos",
+        "comum", "capitulos"}
 
 
 class AreaError(Exception):
@@ -30,6 +31,8 @@ class Area:
     browser_only: bool = False            # tem laboratórios: a versão de terminal não a abre
     worlds: dict = field(default_factory=dict)
     texts: dict = field(default_factory=dict)
+    common: bool = False                  # guarda capítulos para as outras áreas; não aparece na ficha
+    chapters: tuple[str, ...] = ()        # ordem do percurso: `1` é um mundo desta área, `base:1` é comum
 
     def say(self, text: str) -> str:
         return self.texts.get(text, text)
@@ -53,10 +56,24 @@ def load_area(folder: Path) -> Area:
         soon = data.get("em_breve", False)
         area = Area(folder.name, data["nome"], folder, data["ordem"], soon, "" if soon else data["estado"],
                     data.get("autor_revisao", ""), data.get("raid_por_evidencias", False), data.get("so_browser", False),
-                    {int(number): name for number, name in data.get("mundos", {}).items()}, data.get("textos", {}))
+                    {int(number): name for number, name in data.get("mundos", {}).items()}, data.get("textos", {}),
+                    data.get("comum", False), tuple(data.get("capitulos", ())))
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError, KeyError, ValueError) as exc:
         raise AreaError(f"{path}: não foi possível ler ({type(exc).__name__}: {exc})") from None
     return area
+
+
+def _check_chapters(found: list[Area]) -> None:
+    by_id = {area.id: area for area in found}
+    for area in found:
+        if len(set(area.chapters)) != len(area.chapters):
+            raise AreaError(f"{area.folder / AREA_FILE}: capítulo repetido")
+        for key in area.chapters:
+            owner, colon, world = str(key).rpartition(":")
+            source = by_id.get(owner) if colon else area
+            if source is None or (colon and not source.common) or not world.isdecimal() \
+                    or int(world) not in source.worlds:
+                raise AreaError(f"{area.folder / AREA_FILE}: o capítulo {key!r} não existe")
 
 
 def load_areas(root: Path) -> list[Area]:
@@ -68,6 +85,7 @@ def load_areas(root: Path) -> list[Area]:
     states = [area.state for area in found if not area.soon]
     if len(set(states)) != len(states):
         raise AreaError(f"{root}: duas áreas com a mesma pasta de progresso")
+    _check_chapters(found)
     return found
 
 

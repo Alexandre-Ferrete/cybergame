@@ -1,8 +1,8 @@
 # Cyberjogo
 
-Jogo local, em Python, para aprender por níveis, seguindo os roadmaps do roadmap.sh. É um só jogo com várias áreas: Base (Linux e redes, comum às outras), Cibersegurança e DevOps, e lugar guardado para Back end. Um só jogador, sem ligação à internet.
+Jogo local, em Python, para aprender por níveis, seguindo os roadmaps do roadmap.sh. É um só jogo com várias áreas: Cibersegurança e DevOps, e lugar guardado para Back end, Front end e AI Engineer. Cada área é feita de capítulos. Os comuns (Linux e Redes) fazem-se uma só vez, contam em todas as áreas que os pedem e podem ser saltados. Um só jogador, sem ligação à internet.
 
-Estado: Cibersegurança e DevOps têm o Mundo 1 completo, com 15 níveis em 3 zonas (12 lições, 2 bosses de zona e 1 boss de mundo), um raid e a revisão de turno. A Base tem dois mundos, Linux e Redes: 20 níveis em 4 zonas, com 61 [máquinas ou redes verdadeiras](docs/laboratorio.md) para arranjar. O que cada roadmap já tem no jogo está em [docs/roadmap.md](docs/roadmap.md).
+Estado: Cibersegurança e DevOps têm o Mundo 1 completo, com 15 níveis em 3 zonas (12 lições, 2 bosses de zona e 1 boss de mundo), um raid e a revisão de turno. Os capítulos comuns são dois, Linux e Redes: 20 níveis em 4 zonas, com 61 [máquinas ou redes verdadeiras](docs/laboratorio.md) para arranjar. O que cada roadmap já tem no jogo está em [docs/roadmap.md](docs/roadmap.md).
 
 ## Instalar
 
@@ -58,7 +58,7 @@ Nesse caso, nos comandos deste ficheiro, troca `.venv/bin/` por `~/.venvs/cyberj
 
 ### Docker, para as máquinas dos níveis de Linux e de redes
 
-Os níveis da Base acontecem em máquinas Linux que o jogo cria e apaga. Para isso é preciso o Docker; o resto do jogo funciona sem ele. No WSL2 com Ubuntu:
+Os níveis de Linux e de redes acontecem em máquinas Linux que o jogo cria e apaga. Para isso é preciso o Docker; o resto do jogo funciona sem ele. No WSL2 com Ubuntu:
 
 ```bash
 sudo apt update
@@ -96,7 +96,7 @@ Dentro de cada área, o jogo é um turno de trabalho: num SOC em Cibersegurança
 
 - **Manual** (tecla `M`): a teoria do nível, para consultares quando quiseres. Nos bosses traz também os cartões das lições da zona.
 - **Intro de cada nível**: 2 a 4 imagens curtas, uma ideia em cada uma. Enter ou → avança, ← volta e `S` salta tudo. Ficam no manual, em "Em imagens". Se tens um nível a meio, voltas direto ao ticket.
-- **Máquinas avariadas** (Base): um terminal verdadeiro ao lado dos objetivos. Podes fazer o que quiseres lá dentro. F5 verifica, sem penalização; F2 dá uma pista; "Recomeçar" dá-te uma máquina nova. Ctrl+Shift+C copia e Ctrl+Shift+V cola.
+- **Máquinas avariadas** (Linux e Redes): um terminal verdadeiro ao lado dos objetivos. Podes fazer o que quiseres lá dentro. F5 verifica, sem penalização; F2 dá uma pista; "Recomeçar" dá-te uma máquina nova. Ctrl+Shift+C copia e Ctrl+Shift+V cola.
 - **Roadmap**: na ficha de cada área, o mapa dos tópicos do roadmap.sh, com os que já aprendeste, os que já praticaste e os que o jogo ainda não tem.
 - **Bosses de zona**: a barra de integridade mostra quantas falhas à primeira ainda cabem nos 70%. Não há limite de tempo.
 - **Código**: escreves no browser e o jogo grava sozinho no ficheiro do exercício. F5 testa, F2 dá uma pista, F8 adia. Se editares o mesmo ficheiro noutro editor, o jogo pergunta antes de escrever por cima.
@@ -225,7 +225,7 @@ A semana vai de segunda-feira a domingo. O objetivo é de 6 níveis por semana e
 
 ### Onde ficam os ficheiros
 
-O progresso é separado por área: `~/.cyberjogo-base/` na Base, `~/.cyberjogo/` em Cibersegurança e `~/.devopsjogo/` em DevOps, as mesmas pastas de quando eram dois jogos. Para experimentar sem mexer no teu: `--web --estados PASTA` no browser, `--estado caminho.json` no terminal. Ao lado do ficheiro de estado ficam:
+O progresso é separado por área: `~/.cyberjogo-base/` nos capítulos comuns, `~/.cyberjogo/` em Cibersegurança e `~/.devopsjogo/` em DevOps, as mesmas pastas de quando eram dois jogos. Para experimentar sem mexer no teu: `--web --estados PASTA` no browser, `--estado caminho.json` no terminal. Ao lado do ficheiro de estado ficam:
 
 ```text
 ~/.cyberjogo/

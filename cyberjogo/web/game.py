@@ -99,6 +99,9 @@ class WebGame:
         self.lab = lab_desk or LabDesk()
         self.intros = intros or {}       # id do nível -> cenas (intro_content)
         self.results = results.Recorder(state_path, tags or {}, clock())
+        self.tally = self._tally         # um percurso com capítulos comuns põe aqui as suas contas (career.py)
+        self.more_to_play: Callable[[], bool] = lambda: False
+        self.listeners: list[Callable] = []     # chamados com (jogo, nível) quando um nível conta para a semana
         self.record_event("app_start")
         if self.sync_week():
             self.save()
@@ -122,7 +125,8 @@ class WebGame:
     def sync_week(self) -> bool:
         week = self.state["weekly"]
         was_idle = week["idle"]
-        closed = weekly.set_idle(week, progress.all_done(self.levels, self.state), self.clock().date())
+        closed = weekly.set_idle(week, progress.all_done(self.levels, self.state) and not self.more_to_play(),
+                                 self.clock().date())
         return bool(closed) or week["idle"] != was_idle
 
     def level(self, level_id: str) -> Level:
@@ -133,8 +137,17 @@ class WebGame:
 
     # --- cabeçalho e hub ------------------------------------------------------------
 
+    def is_unlocked(self, level: Level) -> bool:
+        """Cada mundo é um capítulo: o primeiro nível está sempre aberto, os outros exigem o anterior."""
+        before = [other for other in self.levels[:self.levels.index(level)] if other.world == level.world]
+        return not before or progress.is_passed(self.state, before[-1].id)
+
+    def _tally(self) -> tuple[int, int, int]:
+        return (self.state["xp"], sum(progress.is_passed(self.state, level.id) for level in self.levels),
+                len(self.levels))
+
     def header(self) -> dict:
-        xp = self.state["xp"]
+        xp, done, total = self.tally()
         floor = max(threshold for threshold, _ in rewards.RANKS if threshold <= xp)
         following = rewards.next_rank(xp)
         week = weekly.status(self.state["weekly"])
@@ -144,8 +157,8 @@ class WebGame:
             "xp_floor": floor,
             "xp_next": following[1] if following else None,
             "rank_next": self.area.say(following[0]) if following else None,
-            "levels_done": sum(progress.is_passed(self.state, level.id) for level in self.levels),
-            "levels_total": len(self.levels),
+            "levels_done": done,
+            "levels_total": total,
             "week": week,
             "goal_range": [weekly.MIN_GOAL, weekly.MAX_GOAL],
             "warning": self.warning,
@@ -157,7 +170,7 @@ class WebGame:
             if self.sync_week():
                 self.save()
             session = self._session_level()
-            cards = [self._level_card(level) for level in self.levels]
+            cards = [self.level_card(level) for level in self.levels]
             following = next((card for card in cards if card["status"] == "open"), None)
             done = sum(card["status"] == "done" for card in cards)
             key = "hub_inicio" if done == 0 else "hub_meio" if following else "hub_fim"
@@ -189,9 +202,9 @@ class WebGame:
     def _session_level(self) -> Level | None:
         return next((level for level in self.levels if progress.get_session(self.state, level)), None)
 
-    def _level_card(self, level: Level) -> dict:
+    def level_card(self, level: Level) -> dict:
         passed = progress.is_passed(self.state, level.id)
-        unlocked = progress.is_unlocked(self.levels, self.state, level.id)
+        unlocked = self.is_unlocked(level)
         return {
             "id": level.id, "number": level.number, "world": level.world, "zone": zone_number(level.number),
             "title": level.title, "kind": level.kind, "minutes": level.minutes,
@@ -204,7 +217,7 @@ class WebGame:
     def open_level(self, level_id: str) -> dict:
         with self.lock:
             level = self.level(level_id)
-            if not progress.is_unlocked(self.levels, self.state, level.id):
+            if not self.is_unlocked(level):
                 raise GameError("Esse ticket ainda está bloqueado: resolve primeiro o anterior.", 403)
             self._cancel_checks()
             self.lab.leave()
@@ -501,6 +514,9 @@ class WebGame:
         self.sync_week()
         progress.clear_session(state)
         self.save()
+        if outcome["week_counted"]:
+            for tell in self.listeners:
+                tell(self, level)
         self.record_event("level_end", level.id, passed=outcome["passed"], score=score,
                           first_try=first_try, total=total)
         self.record_event("screen", level.id, name="result")
@@ -610,18 +626,23 @@ class WebGame:
         failed = [level.exercises[index].prompt.strip().splitlines()[0] for index in sorted(attempt.missed)]
         position = self.levels.index(level) + 1
         following = self.levels[position] if position < len(self.levels) else None
-        if following is not None and not progress.is_unlocked(self.levels, self.state, following.id):
+        if following is not None and not self.is_unlocked(following):
             following = None
         return {
             "passed": outcome["passed"], "stars": outcome["stars"], "xp": outcome["xp"],
             "first_try": len(level.exercises) - len(failed), "total": len(level.exercises), "failed": failed,
             "loot": self._loot(level, outcome["loot"]),
-            "rank_up": self.area.say(outcome["rank_after"]) if outcome["rank_after"] != outcome["rank_before"] else None,
+            "rank_up": self._rank_up(outcome["xp"]),
             "week_counted": outcome["week_counted"],
             "next": None if following is None else
             {"id": following.id, "number": following.number, "title": following.title, "teaser": following.teaser},
             "survey": [{"id": name, "text": text} for name, text in events.SURVEY_QUESTIONS],
         }
+
+    def _rank_up(self, earned: int) -> str | None:
+        xp = self.tally()[0]
+        after = rewards.rank(xp)
+        return self.area.say(after) if after != rewards.rank(xp - earned) else None
 
     @staticmethod
     def _loot(level: Level, loot: list[dict]) -> list[dict]:
@@ -637,7 +658,7 @@ class WebGame:
         level = self.level(level_id)
         if level.kind != "world_boss":
             raise GameError("Esse nível não é um boss de mundo.", 400)
-        if not progress.is_unlocked(self.levels, self.state, level.id):
+        if not self.is_unlocked(level):
             raise GameError("Esse ticket ainda está bloqueado: resolve primeiro o anterior.", 403)
         path = workspace.delivery_file(self.state_path, level)
         try:

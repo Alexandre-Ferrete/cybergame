@@ -272,3 +272,16 @@ main.wide-desk { max-width: 1240px; }
 @keyframes slide { from { background-position: 200% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .busy-line { animation: none; } }
 @media (max-width: 900px) { .lab { grid-template-columns: minmax(0, 1fr); } }
+
+/* --- capítulos do hub --- */
+.chapter { margin-top: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1.1rem; }
+.chapter > summary { cursor: pointer; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .3rem 1rem; }
+.chapter > summary::before { content: "▸"; color: var(--muted); }
+.chapter[open] > summary::before { content: "▾"; }
+.chapter > summary::-webkit-details-marker { display: none; }
+.chapter > summary h2 { flex: 1; }
+.chapter > .stack { margin-top: .75rem; }
+.chapter .zone { margin-top: .5rem; }
+.chapter.done { border-color: var(--safe); }
+.chapter.skipped { border-style: dashed; }
+.chapter.skipped > summary h2 { color: var(--muted); }

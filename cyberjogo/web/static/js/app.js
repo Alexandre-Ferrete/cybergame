@@ -143,8 +143,10 @@ function drawHud(header) {
 const KINDS = { lesson: "Ticket", zone_boss: "Incidente crítico", world_boss: "Projeto de fim de mundo" };
 
 function openLevel(id) {
-  const session = view.view === "hub" ? view.session : null;
-  if (session && session !== id) {
+  // Os capítulos comuns têm o seu próprio turno a meio (docs/areas.md): só se perde o do mesmo sítio.
+  const source = (level) => level.includes(":") ? level.split(":")[0] : "";
+  const session = view.view === "hub" && !view.sessions.includes(id) && view.sessions.find((one) => source(one) === source(id));
+  if (session) {
     const other = view.levels.find((level) => level.id === session);
     ask("Tens um turno a meio", `O ticket ${other.number} (${other.title}) está a meio. Se responderes neste, perdes o que já fizeste no outro.`,
       "Abrir na mesma", () => go("level/open", { level: id }));
@@ -152,27 +154,18 @@ function openLevel(id) {
 }
 
 function drawHub(data) {
-  const next = data.levels.find((level) => level.id === (data.session || data.next));
+  const resume = data.sessions[0];
+  const next = data.levels.find((level) => level.id === (resume || data.next));
   const parts = [h("div", { class: "stack enter" },
     data.header.warning && h("p", { class: "notice" }, data.header.warning),
     speech(data.speaker),
     h("div", { class: "row" },
       next && h("button", { class: "primary", "data-focus": "", onclick: () => openLevel(next.id) },
-        `${data.session ? "Retomar" : "Abrir"} ${KINDS[next.kind].toLowerCase()} ${next.number}: ${next.title}`),
+        `${resume ? "Retomar" : "Abrir"} ${KINDS[next.kind].toLowerCase()} ${next.number}: ${next.title}`),
       h("button", { onclick: () => go("inventory") }, "Inventário"),
       h("button", { onclick: () => weekDialog(data.header) }, "Objetivo semanal"),
       h("a", { class: "button", href: "/#personagem" }, "← Personagem")))];
-  const zones = new Map();
-  for (const level of data.levels) {
-    const key = `${level.world}-${level.zone}`;
-    if (!zones.has(key)) zones.set(key, []);
-    zones.get(key).push(level);
-  }
-  for (const levels of zones.values()) {
-    const { world, zone } = levels[0];
-    parts.push(h("section", { class: "zone" }, h("h3", null, `Mundo ${world} · ${data.worlds[world]} · Zona ${zone}`),
-      h("div", { class: "levels" }, levels.map(levelCard))));
-  }
+  data.chapters.forEach((chapter, index) => parts.push(chapterSection(data, chapter, index + 1, next)));
   if (data.review) parts.push(reviewCard(data.review));
   if (data.raids.length) {
     parts.push(h("section", { class: "zone stack" }, h("h3", null, T("Simulações Red Team (beta)")),
@@ -181,6 +174,26 @@ function drawHub(data) {
         h("div", null, h("button", { onclick: () => { raidTab = null; go("raid/draft", {}); } }, "Começar simulação"))))));
   }
   return parts;
+}
+
+const CHAPTER_STATES = { done: "feito", skipped: "saltado" };
+
+/** Um capítulo. Só o do próximo nível vem aberto: os outros abrem com um clique. */
+function chapterSection(data, chapter, number, next) {
+  const levels = data.levels.filter((level) => level.chapter === chapter.key);
+  const zones = [...new Set(levels.map((level) => level.zone))];
+  const skip = (skipped) => () => go("chapter/skip", { chapter: chapter.key, skipped });
+  return h("details", { class: "chapter " + chapter.state, open: Boolean(next && next.chapter === chapter.key) },
+    h("summary", null, h("h2", null, `${number}. ${chapter.name}`),
+      h("span", { class: "muted small" }, [chapter.shared && "comum a várias áreas",
+        CHAPTER_STATES[chapter.state] || `${chapter.done} de ${chapter.total}`].filter(Boolean).join(" · "))),
+    h("div", { class: "stack" },
+      chapter.state === "open" && h("div", { class: "row" },
+        h("button", { onclick: skip(true) }, "Já sei isto, saltar capítulo")),
+      chapter.state === "skipped" && h("div", { class: "row" }, h("button", { onclick: skip(false) }, "Voltar a este capítulo"),
+        h("span", { class: "muted small" }, "Saltado: não conta como aprendido no roadmap.")),
+      zones.map((zone) => h("section", { class: "zone" }, zones.length > 1 && h("h3", null, `Zona ${zone}`),
+        h("div", { class: "levels" }, levels.filter((level) => level.zone === zone).map(levelCard))))));
 }
 
 function levelCard(level) {

@@ -6,7 +6,7 @@ A página inicial (`--web`, Iniciar) mostra um cartão por área com quatro atri
 
 | Atributo | Como se calcula |
 | --- | --- |
-| Percurso | níveis concluídos / níveis que existem |
+| Percurso | níveis concluídos / níveis dos capítulos da área, comuns incluídos. Um capítulo saltado não conta por fazer |
 | Conhecimento | temas em que acertaste à primeira / temas com pergunta. Fica consolidado quando voltas a acertar 7 ou mais dias depois |
 | Ferramentas | ferramentas que já leste, escreveste ou usaste; fica o modo mais forte |
 | Raciocínio | respostas certas à primeira / respondidas, por tipo: recordar, compreender, aplicar, analisar |

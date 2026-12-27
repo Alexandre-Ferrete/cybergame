@@ -19,10 +19,23 @@ conteudo/devops/
 | `autor_revisao` | a personagem que escreve os relatórios da revisão de turno |
 | `raid_por_evidencias` | `--validar` aplica também as regras EQ9 a EQ13 (`raid_balance.py`) |
 | `so_browser` | `true`: a área só se joga no browser (tem laboratórios) |
-| `[mundos]` | nomes dos mundos |
+| `capitulos` | ordem do percurso: `"1"` é o mundo 1 desta área, `"base:2"` é o mundo 2 da pasta `base`. Os mundos próprios que faltarem vêm no fim |
+| `comum` | `true`: a pasta guarda capítulos para as outras áreas e não aparece como área |
+| `[mundos]` | nomes dos mundos, que são os capítulos |
 | `[textos]` | textos do motor que a área diz de outra maneira |
 
 Os textos do motor estão escritos para a Cibersegurança. Em `[textos]`, a chave é o texto do motor, tal como está no código. Mudar um texto no código obriga a mudar a chave: `tests/test_areas.py` avisa.
+
+## Capítulos
+
+Um tema, um capítulo. Se mais do que uma área precisar dele, vai para `conteudo/base/` e cada área pede-o em `capitulos`. Há um só jogo e um só progresso por trás dele, por isso faz-se uma vez.
+
+- O XP, o cargo, o percurso, a semana, o livro e o inventário de uma área contam os capítulos comuns que ela pede. O XP comum não é gravado na área: soma-se ao mostrar (`cyberjogo/web/career.py`).
+- O primeiro nível de cada capítulo está sempre aberto; dentro do capítulo, um nível abre quando o anterior estiver concluído.
+- Qualquer capítulo pode ser saltado, e retomado. Saltar vale em todas as áreas, não apaga nada e não conta como aprendido no roadmap.
+- Uma área `em_breve` também pode ter `capitulos`: a ficha mostra o que já conta para ela.
+- Nos pedidos, um nível comum leva o nome da pasta: `base:m02-n011`.
+- A versão de terminal não tem capítulos: joga só os mundos da própria área.
 
 ## Acrescentar uma área
 

@@ -58,12 +58,18 @@ function figure(list) {
   const svg = $("figure").content.firstElementChild.cloneNode(true);
   for (const gear of svg.querySelectorAll("[data-gear]")) {
     const area = (list || []).find((item) => item.id === gear.dataset.gear);
-    const path = area && area.sheet && area.sheet.path;
+    const path = gear.dataset.gear === "base" ? sharedPath(list || []) : area && area.sheet && ownPath(area);
     gear.setAttribute("class", area && area.soon ? "soon"
       : !path || path.done === 0 ? "" : path.done < path.total ? "lit" : "lit full");
   }
   return svg;
 }
+
+const sum = (chapters) => ({ done: chapters.reduce((n, one) => n + one.done, 0), total: chapters.reduce((n, one) => n + one.total, 0) });
+/** O equipamento de uma área acende com os capítulos dela; o terminal ao peito, com os comuns. */
+const ownPath = (area) => sum(area.chapters.filter((chapter) => !chapter.shared));
+const sharedPath = (list) => sum([...new Map(list.flatMap((area) => area.chapters.filter((chapter) => chapter.shared))
+  .map((chapter) => [chapter.key, chapter])).values()]);
 
 // --- menu ------------------------------------------------------------------------
 
@@ -144,20 +150,31 @@ function details(sheet) {
     h("p", { class: "muted small" }, "Um tema fica consolidado quando voltas a acertar passados 7 dias.")));
 }
 
+/** Os capítulos do percurso. Um comum aparece igual em todas as áreas que o pedem. */
+function chapterChips(area) {
+  return area.chapters.length > 0 && h("ul", { class: "chips" }, area.chapters.map((chapter) =>
+    h("li", { class: chapter.state === "done" ? "good" : chapter.state === "skipped" ? "missing" : chapter.done ? "seen" : "",
+      title: chapter.shared ? "Capítulo comum: faz-se uma vez e conta em todas as áreas" : "Capítulo desta área" },
+    chapter.name, h("span", { class: "muted" }, chapter.state === "done" ? " ✓" : chapter.state === "skipped" ? " saltado"
+      : ` ${chapter.done}/${chapter.total}`))));
+}
+
 function areaCard(area, first) {
   if (area.soon) {
-    return h("section", { class: "card stack soon" }, h("h2", null, area.name), h("p", { class: "muted" }, "Em breve"));
+    return h("section", { class: "card stack soon" }, h("h2", null, area.name), h("p", { class: "muted" }, "Em breve"),
+      area.chapters.length > 0 && h("p", { class: "muted small" }, "O que já podes adiantar noutra área:"), chapterChips(area));
   }
   const s = area.sheet;
   const solid = s.knowledge.solid ? ` · ${s.knowledge.solid} consolidados` : "";
   const right = s.reasoning.reduce((sum, row) => sum + row.right, 0);
   const answered = s.reasoning.reduce((sum, row) => sum + row.answered, 0);
   const play = h("a", { class: "button primary", href: "/jogo/" + area.id },
-    !s.next ? "Abrir" : `${s.next.resume ? "Retomar" : "Jogar"} nível ${s.next.number}`);
+    !s.next ? "Abrir" : `${s.next.resume ? "Retomar" : "Jogar"}: ${s.next.title}`);
   if (first) play.setAttribute("data-focus", "");
   return h("section", { class: "card stack area" },
     h("div", { class: "row spread" }, h("h2", null, area.name),
       h("span", { class: "muted small" }, `${s.rank} · ${s.xp_next ? `${s.xp}/${s.xp_next}` : s.xp} XP`)),
+    chapterChips(area),
     h("div", { class: "attributes" },
       attribute("Percurso", s.path.done / s.path.total, `${s.path.done} de ${s.path.total} níveis`),
       attribute("Conhecimento", s.enough ? s.knowledge.right / s.knowledge.total : null,
@@ -178,7 +195,7 @@ function drawCharacter() {
     h("button", { class: "quiet", onclick: keys.Escape }, "Menu ", h("kbd", null, "Esc"))),
     h("div", { class: "sheet enter" },
       h("div", { class: "stage" }, figure(areas),
-        h("p", { class: "muted small" }, "O equipamento acende com o percurso em cada área.")),
+        h("p", { class: "muted small" }, "O equipamento acende com o percurso de cada área, e o terminal com os capítulos comuns.")),
       h("div", { class: "areas" }, areas.map((area) => areaCard(area, area === first)))));
 }
 
@@ -190,11 +207,12 @@ function drawBook(areaId, number) {
   if (!area) return goto("personagem");
   const pages = area.sheet.book;
   const open = pages.filter((page) => page.open);
-  const at = open.findIndex((page) => page.number === number);       // -1: índice
-  const address = (index) => "livro/" + area.id + (index < 0 ? "" : "/" + open[index].number);
+  const at = number ? number - 1 : -1;       // -1: índice
+  const address = (index) => "livro/" + area.id + (index < 0 ? "" : "/" + (index + 1));
   const back = at >= 0 ? () => goto(address(at - 1)) : null;
   const next = at + 1 < open.length ? () => goto(address(at + 1)) : null;
   keys = { Escape: () => goto("personagem"), ArrowLeft: back, ArrowRight: next };
+  if (at >= open.length) return goto("livro/" + area.id);
   const spread = at < 0 ? indexSpread(area, pages, open) : levelSpread(open[at]);
   show("book-view",
     h("div", { class: "row spread" },
@@ -214,10 +232,11 @@ function indexSpread(area, pages, open) {
       h("p", null, `${open.length} de ${pages.length} páginas`), bar(pages.length ? open.length / pages.length : 0),
       h("p", { class: "muted small" }, open.length ? "Cada nível que abres acrescenta uma página."
         : "Ainda está em branco. Abre o primeiro nível e a primeira página aparece aqui."))],
-    [h("h2", null, "Índice"), h("ol", { class: "contents" }, pages.map((page) => h("li", null,
-      h("span", { class: "mono muted" }, String(page.number)),
-      page.open ? h("button", { class: "quiet", onclick: () => goto(`livro/${area.id}/${page.number}`) }, page.title)
-        : h("span", { class: "muted" }, "por descobrir"))))],
+    [h("h2", null, "Índice"), [...new Set(pages.map((page) => page.chapter))].map((chapter) => [h("h3", null, chapter),
+      h("ol", { class: "contents" }, pages.filter((page) => page.chapter === chapter).map((page) => h("li", null,
+        h("span", { class: "mono muted" }, String(page.number)),
+        page.open ? h("button", { class: "quiet", onclick: () => goto(`livro/${area.id}/${open.indexOf(page) + 1}`) }, page.title)
+          : h("span", { class: "muted" }, "por descobrir"))))])],
   ];
 }
 
@@ -225,7 +244,7 @@ function levelSpread(page) {
   const text = [...page.entries.map((entry) => h("section", null, h("h2", null, entry.title), h("p", { class: "prose" }, entry.text))),
     page.links.length > 0 && h("p", { class: "small" }, "Para aprofundar: ", page.links.map((link, i) =>
       [i > 0 && " · ", h("a", { href: link.url, target: "_blank", rel: "noopener noreferrer" }, link.label)]))];
-  const head = [h("h3", null, `Mundo ${page.world} · Nível ${page.number}`), h("h1", null, page.title)];
+  const head = [h("h3", null, `${page.chapter} · Nível ${page.number}`), h("h1", null, page.title)];
   return page.scenes.length ? [[...head, page.scenes.map(drawScene)], text] : [head, text];
 }
 
@@ -236,7 +255,7 @@ async function loadSheet() {
   route();
 }
 
-/** #personagem, #roadmap/area, #livro/area e #livro/area/nivel; o resto é o menu. */
+/** #personagem, #roadmap/area, #livro/area e #livro/area/pagina; o resto é o menu. */
 function route() {
   if (over) return;
   dialog.hidden = true;

@@ -1,0 +1,219 @@
+"""Os capítulos comuns: fazem-se uma vez, contam em todas as áreas e podem ser saltados (docs/areas.md)."""
+
+import json
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+
+from cyberjogo import areas, content, intro_content, progress, tag_content
+from cyberjogo.web.career import Career, chapters_of
+from cyberjogo.web.errors import GameError
+from cyberjogo.web.game import WebGame
+from cyberjogo.web.lab_desk import LabDesk
+from tests.test_lab import FakeEngine
+
+CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
+AREAS = {area.id: area for area in areas.load_areas(CONTENT)}
+NOW = datetime(2026, 5, 4, 9, 0)
+LOADED = {}
+for _name in ("base", "cyber", "devops"):
+    _levels = content.load_levels(AREAS[_name].folder)
+    LOADED[_name] = (_levels, intro_content.load_intros(AREAS[_name].folder, _levels),
+                     tag_content.load_tags(AREAS[_name].folder, _levels))
+
+
+class CareerCase(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.start()
+
+    def start(self):
+        """Abre o jogo com o que estiver guardado, como num arranque a sério."""
+        self.games = {}
+        for name, (levels, intros, tags) in LOADED.items():
+            path = self.folder / name / "progresso.json"
+            path.parent.mkdir(exist_ok=True)
+            state, _warning = progress.load(path, NOW)
+            engine = FakeEngine()
+            engine.passed = range(10)
+            self.games[name] = WebGame(levels, [], state, path, clock=lambda: NOW, area=AREAS[name], intros=intros,
+                                       tags=tags, lab_desk=LabDesk(engine))
+            self.addCleanup(self.games[name].close)
+        self.cyber, self.devops = (Career(AREAS[name], self.games) for name in ("cyber", "devops"))
+
+    def play(self, career, level_id, right=True):
+        """Joga um nível pelos pedidos do browser e devolve a última vista."""
+        view = career.open_level(level_id)
+        attempt = view["attempt"]
+        career.advance(attempt)
+        career.guess(attempt, 0)
+        view = career.advance(attempt)
+        while view["phase"] != "done":
+            self.assertEqual(view["phase"], "ticket")
+            game = career._playing(attempt)
+            now = game.attempt
+            exercise = now.level.exercises[now.queue[0]]
+            if exercise.type == "lab":
+                career.lab_open(attempt, 80, 24)
+                career.lab_check(attempt)
+            elif exercise.type == "choice":
+                career.answer(attempt, choice=now.options.index(exercise.answer))
+            elif exercise.type == "order":
+                career.answer(attempt, order=[now.items.index(item) for item in exercise.items])
+            else:
+                self.fail(exercise.type)
+            view = career.advance(attempt)
+        return view
+
+    def chapter(self, career, key):
+        return next(chapter for chapter in career.hub()["chapters"] if chapter["key"] == key)
+
+    def finish(self, key):
+        """Marca um capítulo inteiro como feito, sem o jogar."""
+        for chapter in self.devops.chapters:
+            if chapter.key == key:
+                for level in chapter.levels:
+                    progress.record_result(chapter.game.state, level.id, 1.0, 2, NOW)
+
+
+class TestOnce(CareerCase):
+    def test_each_area_shows_its_chapters_in_its_own_order(self):
+        keys = lambda career: [chapter["key"] for chapter in career.hub()["chapters"]]
+        self.assertEqual(keys(self.cyber), ["cyber:1", "base:1", "base:2"])
+        self.assertEqual(keys(self.devops), ["base:1", "base:2", "devops:1"])
+
+    def test_a_shared_level_done_in_one_area_is_done_in_the_others(self):
+        view = self.play(self.devops, "base:m01-n001")
+        self.assertTrue(view["result"]["passed"])
+        for career in (self.cyber, self.devops):
+            hub = career.hub()
+            card = next(level for level in hub["levels"] if level["id"] == "base:m01-n001")
+            self.assertEqual((card["status"], self.chapter(career, "base:1")["done"]), ("done", 1))
+            self.assertEqual((hub["header"]["levels_done"], hub["header"]["week"]["done"]), (1, 1))
+            self.assertEqual(hub["header"]["xp"], view["result"]["xp"])
+            self.assertEqual(career.sheet()["path"]["done"], 1)
+        self.start()
+        self.assertEqual(self.chapter(self.cyber, "base:1")["done"], 1)
+
+    def test_an_own_level_stays_in_its_area(self):
+        progress.record_result(self.games["cyber"].state, "m01-n001", 1.0, 2, NOW)
+        self.assertEqual(self.cyber.hub()["header"]["levels_done"], 1)
+        self.assertEqual(self.devops.hub()["header"]["levels_done"], 0)
+
+    def test_the_shared_xp_counts_for_the_rank_of_the_area(self):
+        self.games["devops"].state["xp"] = 1495
+        self.assertEqual(self.devops.hub()["header"]["rank"], "Estagiário")
+        view = self.play(self.devops, "base:m01-n001")
+        self.assertEqual(view["result"]["rank_up"], view["header"]["rank"])
+        self.assertEqual(view["header"]["rank"], self.devops.sheet()["rank"])
+        self.assertEqual(self.games["devops"].state["xp"], 1495)      # o XP comum não fica gravado duas vezes
+
+
+class TestPath(CareerCase):
+    def test_the_first_level_of_every_chapter_is_open_and_the_others_wait(self):
+        for career in (self.cyber, self.devops):
+            hub = career.hub()
+            for chapter in hub["chapters"]:
+                states = [level["status"] for level in hub["levels"] if level["chapter"] == chapter["key"]]
+                self.assertEqual(states, ["open"] + ["locked"] * (len(states) - 1))
+        with self.assertRaises(GameError):
+            self.devops.open_level("base:m02-n012")
+        self.assertEqual(self.devops.open_level("base:m02-n011")["level"]["chapter"], "Redes")
+
+    def test_after_the_last_level_of_a_chapter_comes_the_next_chapter(self):
+        self.finish("base:1")
+        view = self.play(self.devops, "base:m01-n010")
+        self.assertEqual(view["result"]["next"]["id"], "base:m02-n011")
+        self.finish("base:2")
+        self.assertEqual(self.devops.hub()["next"], "m01-n001")
+
+    def test_a_level_left_halfway_is_resumed_from_any_area(self):
+        attempt = self.devops.open_level("base:m01-n001")["attempt"]
+        self.devops.advance(attempt)
+        self.devops.guess(attempt, 0)
+        self.devops.advance(attempt)
+        self.devops.lab_open(attempt, 80, 24)
+        self.devops.lab_check(attempt)
+        self.devops.leave(attempt)
+        self.assertEqual(self.cyber.hub()["sessions"], ["base:m01-n001"])
+        self.assertTrue(self.cyber.sheet()["next"]["resume"])
+        self.assertTrue(self.cyber.open_level("base:m01-n001")["resumed"])
+
+    def test_unknown_or_foreign_levels_are_refused(self):
+        for level in ("base:m09-n001", "cyber:m01-n001", "x:y", "base:"):
+            with self.subTest(level), self.assertRaises(GameError):
+                self.devops.open_level(level)
+
+    def test_an_area_with_own_levels_done_is_not_idle_while_shared_ones_wait(self):
+        for level in self.games["devops"].levels:
+            progress.record_result(self.games["devops"].state, level.id, 1.0, 2, NOW)
+        self.assertFalse(self.devops.hub()["header"]["week"]["idle"])
+        for key in ("base:1", "base:2"):
+            self.devops.skip_chapter(key, True)
+        self.assertTrue(self.devops.hub()["header"]["week"]["idle"])
+
+
+class TestSkip(CareerCase):
+    def test_skipping_moves_on_in_every_area_and_can_be_undone(self):
+        self.assertEqual(self.devops.hub()["next"], "base:m01-n001")
+        hub = self.devops.skip_chapter("base:1", True)
+        self.assertEqual((hub["next"], hub["header"]["levels_total"]), ("base:m02-n011", 25))
+        self.assertEqual(self.chapter(self.cyber, "base:1")["state"], "skipped")
+        self.start()
+        self.assertEqual(self.chapter(self.devops, "base:1")["state"], "skipped")
+        self.assertEqual(self.devops.skip_chapter("base:1", False)["next"], "base:m01-n001")
+
+    def test_skipping_keeps_what_was_done_and_teaches_nothing(self):
+        self.play(self.devops, "base:m01-n001")
+        before = json.dumps(self.games["base"].results.entries, sort_keys=True)
+        known = self.devops.sheet()["knowledge"]
+        self.devops.skip_chapter("base:1", True)
+        self.assertEqual(json.dumps(self.games["base"].results.entries, sort_keys=True), before)
+        self.assertEqual(self.devops.sheet()["knowledge"], known)
+        self.assertEqual(self.devops.hub()["header"]["levels_done"], 1)
+        self.assertEqual(self.devops.sheet()["path"], {"done": 1, "total": 26})
+
+    def test_a_skipped_chapter_can_still_be_played(self):
+        self.devops.skip_chapter("base:1", True)
+        self.assertTrue(self.play(self.devops, "base:m01-n001")["result"]["passed"])
+
+    def test_own_chapters_can_be_skipped_and_unknown_ones_cannot(self):
+        self.devops.skip_chapter("devops:1", True)
+        self.assertEqual(self.chapter(self.devops, "devops:1")["state"], "skipped")
+        for key in ("cyber:1", "base:9", ""):
+            with self.subTest(key), self.assertRaises(GameError):
+                self.devops.skip_chapter(key, True)
+
+    def test_a_damaged_mark_is_ignored(self):
+        for damaged in ("base", 3, {"1": True}, ["x", None]):
+            self.games["base"].state["skipped_worlds"] = damaged
+            self.assertEqual(self.chapter(self.devops, "base:1")["state"], "open")
+            self.assertEqual(self.devops.skip_chapter("base:1", True)["chapters"][0]["state"], "skipped")
+
+
+class TestSheet(CareerCase):
+    def test_shared_exercise_names_do_not_clash_with_the_ones_of_an_area(self):
+        names = {area: {tag.id for found in tags.values() for tag in found}
+                 for area, (_levels, _intros, tags) in LOADED.items()}
+        for area in ("cyber", "devops"):
+            self.assertEqual(names["base"] & names[area], set())
+
+    def test_the_book_and_the_inventory_join_the_chapters(self):
+        self.play(self.devops, "base:m01-n001")
+        pages = self.devops.sheet()["book"]
+        self.assertEqual([page["chapter"] for page in pages if page["open"]], ["Linux e terminal"])
+        self.assertEqual({page["chapter"] for page in pages}, {chapter.name for chapter in self.devops.chapters})
+        self.assertEqual(len(self.cyber.inventory()["cards"]), 1)
+
+    def test_an_area_still_to_come_shows_what_already_counts(self):
+        self.finish("base:2")
+        shown = [chapter.view() for chapter in chapters_of(AREAS["backend"], self.games)]
+        self.assertEqual([(chapter["name"], chapter["state"]) for chapter in shown],
+                         [("Linux e terminal", "open"), ("Redes", "done")])
+
+
+if __name__ == "__main__":
+    unittest.main()
