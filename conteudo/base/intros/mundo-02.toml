@@ -1,0 +1,280 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m02-n011"
+[[intros.scenes]]
+kind = "parts"
+title = "Um endereço em bocados"
+text = "Exemplo: 172.20.5.9/16"
+items = [
+  { label = "172.20", note = "a rede, porque a máscara é /16" },
+  { label = "5.9", note = "a máquina, dentro dessa rede" },
+  { label = "/16", note = "quantos bits são da rede: os dois primeiros números" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Para onde vai o pacote"
+text = "Antes de enviar, o computador faz uma pergunta."
+items = [
+  { label = "O destino é da minha rede?", note = "a máscara responde" },
+  { label = "Sim: entrega direta", note = "pelo MAC da placa do vizinho" },
+  { label = "Não: vai ao gateway", note = "o router trata do resto" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Três perguntas"
+text = "Endereço, caminho, vizinhos."
+items = [
+  { label = "ip addr show eth0", note = "quem sou eu", output = "inet 172.20.5.9/16 scope global eth0" },
+  { label = "ip route", note = "por onde saio", output = "default via 172.20.0.1 dev eth0" },
+  { label = "ip neigh", note = "quem já conheço", output = "172.20.0.1 lladdr 02:aa:bb:00:00:01 REACHABLE" },
+]
+
+[[intros]]
+level = "m02-n012"
+[[intros.scenes]]
+kind = "compare"
+title = "Morada e porta"
+text = "O endereço leva-te à máquina. A porta leva-te ao serviço."
+items = [
+  { label = "172.20.5.9", note = "a máquina" },
+  { label = "172.20.5.9:443", note = "o serviço HTTPS dessa máquina" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "À escuta onde?"
+text = "A mesma porta, dois alcances."
+items = [
+  { label = "127.0.0.1:5000", note = "só a própria máquina lá chega" },
+  { label = "0.0.0.0:5000", note = "qualquer máquina da rede lá chega" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Por fora e por dentro"
+text = "nmap vê de fora. ss vê de dentro."
+items = [
+  { label = "nmap 172.20.5.9", note = "que portas respondem", output = "22/tcp open ssh\n443/tcp open https" },
+  { label = "sudo ss -ltnp", note = "que processo escuta cada uma", output = "LISTEN 0.0.0.0:443 users:((\"nginx\",pid=81))" },
+]
+
+[[intros]]
+level = "m02-n013"
+[[intros.scenes]]
+kind = "flow"
+title = "Do nome ao endereço"
+text = "O programa quer abrir jornal.test."
+items = [
+  { label = "Vê /etc/hosts", note = "há uma linha com este nome?" },
+  { label = "Pergunta ao DNS", note = "o que está em /etc/resolv.conf" },
+  { label = "Recebe o endereço", note = "e só agora se liga" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Perguntar ao DNS"
+text = "O dig fala só com o DNS."
+items = [
+  { label = "dig +short jornal.test", note = "só a resposta", output = "172.20.8.8" },
+  { label = "dig @172.20.0.2 +short jornal.test", note = "a um servidor à escolha", output = "172.20.8.8" },
+  { label = "dig +short jornal.test TXT", note = "outro tipo de registo", output = "\"fundado em 1921\"" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Tipos de registo"
+text = "O nome é um só. As perguntas são várias."
+items = [
+  { label = "A", note = "endereço IPv4" },
+  { label = "CNAME", note = "é outro nome para" },
+  { label = "MX", note = "quem recebe o correio" },
+  { label = "TXT", note = "texto livre" },
+]
+
+[[intros]]
+level = "m02-n014"
+[[intros.scenes]]
+kind = "terminal"
+title = "Uma resposta por dentro"
+text = "O browser esconde isto. O curl mostra."
+items = [
+  { label = "curl -i http://jornal.test/capa", note = "código, cabeçalhos, página", output = "HTTP/1.1 200 OK\nContent-Type: text/html\n\n<h1>Jornal</h1>" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "O primeiro algarismo diz quase tudo"
+text = "Exemplo: 503"
+items = [
+  { label = "2xx", note = "correu bem" },
+  { label = "3xx", note = "está noutro sítio" },
+  { label = "4xx", note = "o pedido está mal" },
+  { label = "5xx", note = "o servidor falhou" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Antes do cadeado fechar"
+text = "O que o HTTPS faz em milésimos de segundo."
+items = [
+  { label = "O servidor mostra o certificado", note = "é o meu nome, e assinou-o esta autoridade" },
+  { label = "A tua máquina verifica", note = "conheço a autoridade? o prazo? o nome?" },
+  { label = "Combinam uma chave", note = "a partir daqui, tudo vai cifrado" },
+]
+
+[[intros]]
+level = "m02-n015"
+[[intros.scenes]]
+kind = "flow"
+title = "De baixo para cima"
+text = "Cada degrau precisa do anterior."
+items = [
+  { label = "Endereço", note = "ip addr" },
+  { label = "Gateway", note = "ip route e ping" },
+  { label = "Nome", note = "dig" },
+  { label = "Porta", note = "nmap" },
+  { label = "Serviço", note = "curl -i" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "O que o erro já te diz"
+text = "Lê a mensagem antes de experimentar coisas."
+items = [
+  { label = "Could not resolve host", note = "é o nome" },
+  { label = "Connection refused", note = "cheguei, mas ninguém escuta nessa porta" },
+  { label = "Connection timed out", note = "não chego, ou alguém deita fora" },
+]
+
+[[intros]]
+level = "m02-n016"
+[[intros.scenes]]
+kind = "compare"
+title = "Duas chaves, dois sítios"
+text = "São um par: o que uma abre, a outra confirma."
+items = [
+  { label = "id_ed25519", note = "privada: fica contigo, permissões 600" },
+  { label = "id_ed25519.pub", note = "pública: vai para os servidores" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Entrar noutra máquina"
+text = "A linha de comandos muda de dono."
+items = [
+  { label = "ssh rui@jornal.test", note = "entra", output = "rui@jornal:~$" },
+  { label = "ssh rui@jornal.test uptime", note = "corre um comando e volta", output = "up 40 days" },
+  { label = "scp rui@jornal.test:capa.txt .", note = "traz um ficheiro para aqui" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "O salto"
+text = "A cave só fala com a máquina de passagem."
+items = [
+  { label = "A tua máquina", note = "a chave fica aqui" },
+  { label = "A passagem", note = "só leva a ligação, cifrada" },
+  { label = "O destino", note = "vê a ligação chegar da passagem" },
+]
+
+[[intros]]
+level = "m02-n017"
+[[intros.scenes]]
+kind = "terminal"
+title = "Quem ganha é a mais específica"
+text = "Dois caminhos, um destino: 172.30.4.7"
+items = [
+  { label = "ip route", note = "a segunda linha serve melhor", output = "default via 172.20.0.1 dev eth0\n172.30.4.0/24 via 172.20.0.9 dev eth0" },
+  { label = "ip route get 172.30.4.7", note = "e confirma-se assim", output = "172.30.4.7 via 172.20.0.9 dev eth0" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "As paragens do caminho"
+text = "Uma linha por router."
+items = [
+  { label = "traceroute -n 172.30.4.7", note = "o segundo não quis responder", output = " 1  172.20.0.9  0.4 ms\n 2  * * *\n 3  172.30.4.7  1.2 ms" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "O que o NAT faz"
+text = "Um computador de casa pede uma página."
+items = [
+  { label = "192.168.1.8 pede", note = "endereço privado, desconhecido lá fora" },
+  { label = "O router troca a origem", note = "passa a ser o endereço dele" },
+  { label = "A resposta volta ao router", note = "que a entrega ao 192.168.1.8" },
+]
+
+[[intros]]
+level = "m02-n018"
+[[intros.scenes]]
+kind = "flow"
+title = "A lista lê-se de cima para baixo"
+text = "Chega um pedido à porta 25."
+items = [
+  { label = "1. porta 443: ACCEPT", note = "não serve, continua" },
+  { label = "2. porta 25: DROP", note = "serve: deita fora e pára" },
+  { label = "3. porta 25: ACCEPT", note = "nunca chega a ser lida" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Uma regra em bocados"
+text = "Junta-se ao fim da lista."
+items = [
+  { label = "-A INPUT", note = "ao que entra nesta máquina" },
+  { label = "-p tcp --dport 25", note = "para a porta 25" },
+  { label = "-s 172.20.0.0/16", note = "vindo desta rede" },
+  { label = "-j DROP", note = "deita fora" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Três caminhos"
+text = "A cadeia depende de para onde vai o pacote."
+items = [
+  { label = "INPUT", note = "vem para esta máquina" },
+  { label = "OUTPUT", note = "sai desta máquina" },
+  { label = "FORWARD", note = "só passa por ela" },
+]
+
+[[intros]]
+level = "m02-n019"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma linha do tcpdump"
+text = "IP 172.20.5.9.40112 > 172.20.8.8.443: Flags [S]"
+items = [
+  { label = "172.20.5.9.40112", note = "de onde vem; 40112 é a porta" },
+  { label = "172.20.8.8.443", note = "para onde vai; 443 é a porta" },
+  { label = "Flags [S]", note = "pede para abrir uma ligação" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Como o TCP abre uma ligação"
+text = "Chama-se handshake, e tem três passos."
+items = [
+  { label = "[S]", note = "posso ligar?" },
+  { label = "[S.]", note = "podes. E eu?" },
+  { label = "[.]", note = "também. Agora seguem os dados" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Às claras ou cifrado"
+text = "O mesmo trabalho, com e sem testemunhas."
+items = [
+  { label = "Telnet, FTP, HTTP", note = "quem estiver no caminho lê tudo" },
+  { label = "SSH, SFTP, HTTPS", note = "quem estiver no caminho vê que falam, e não o quê" },
+]
+
+[[intros]]
+level = "m02-n020"
+[[intros.scenes]]
+kind = "compare"
+title = "A pergunta escolhe a ferramenta"
+text = "Começa pela dúvida, e não pelo comando."
+items = [
+  { label = "Por onde vai?", note = "ip route, traceroute" },
+  { label = "O que passa?", note = "tcpdump" },
+  { label = "Quem deixa?", note = "iptables" },
+  { label = "Quem escuta?", note = "ss, nmap" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Quando há um computador suspeito"
+text = "A ordem poupa estragos."
+items = [
+  { label = "Perceber", note = "quem fala com quem" },
+  { label = "Conter", note = "cortar o contacto" },
+  { label = "Limpar", note = "tratar da máquina" },
+  { label = "Aprender", note = "como entrou, e o que muda" },
+]

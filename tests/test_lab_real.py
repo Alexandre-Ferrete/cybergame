@@ -4,6 +4,8 @@ Precisa do Docker e da imagem já construída (basta abrir um laboratório no jo
 """
 
 import concurrent.futures
+import http.server
+import threading
 import time
 import unittest
 import unittest.mock
@@ -23,7 +25,7 @@ def play(case) -> list[str]:
     area, level, index, exercise = case
     name = f"{area} {level.id} exercício {index}"
     path = CONTENT / area / f"mundo-{level.world:02d}" / "solucoes" / f"{level.id}-ex{index:02d}.sh"
-    machine = lab.Machine(exercise.setup)
+    machine = lab.Machine(exercise.setup, exercise.network)
     try:
         problems = []
         before = machine.check(exercise.goals)
@@ -43,11 +45,44 @@ def play(case) -> list[str]:
 
 @unittest.skipUnless(lab.status() == "ready", "precisa do Docker com a imagem dos laboratórios")
 class TestRealMachines(unittest.TestCase):
-    def test_every_lab_is_broken_and_can_be_fixed(self):
-        self.assertTrue(LABS)
+    def solve(self, cases):
+        self.assertTrue(cases)
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
-            problems = [text for found in pool.map(play, LABS) for text in found]
+            problems = [text for found in pool.map(play, cases) for text in found]
         self.assertEqual(problems, [])
+
+    def test_every_single_machine_is_broken_and_can_be_fixed(self):
+        self.solve([case for case in LABS if case[3].network is None])
+
+    def test_every_network_is_broken_and_can_be_fixed(self):
+        self.solve([case for case in LABS if case[3].network is not None])
+
+    def test_a_network_reaches_its_machines_and_nothing_else(self):
+        """Um serviço do computador do jogador, à escuta em todas as placas, não pode ser visto de lá dentro."""
+        server = http.server.ThreadingHTTPServer(("0.0.0.0", 0), http.server.SimpleHTTPRequestHandler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        machine = lab.Machine("true", content.Network("10.250.9.0/24", "10.250.9.20",
+                                                      (content.Host("outra", "10.250.9.30", "true"),)))
+        self.addCleanup(machine.close)
+        self.assertEqual(machine.run("ping -c1 -W2 10.250.9.30").returncode, 0)
+        self.assertEqual(machine.run("ping -c1 -W2 10.250.9.20", host="outra").returncode, 0)
+        bridge = lab._docker("network", "inspect", "bridge", "-f", "{{(index .IPAM.Config 0).Gateway}}").stdout.strip()
+        for address in ("10.250.9.1", bridge, "1.1.1.1"):
+            # Mesmo com um caminho escrito à mão pelo jogador, que tem sudo.
+            script = f"ip route replace {address} via 10.250.9.1 onlink dev eth0; " \
+                     f"nc -z -w1 {address} {server.server_port} || nc -z -w1 {address} 443"
+            with self.subTest(address):
+                self.assertNotEqual(machine.run(script).returncode, 0)
+
+    def test_closing_a_network_leaves_nothing_behind(self):
+        machine = lab.Machine("true", content.Network("10.250.8.0/24", "10.250.8.20",
+                                                      (content.Host("outra", "10.250.8.30", "true"),)))
+        machine.close()
+        for listing in (("ps", "-a"), ("network", "ls")):
+            found = lab._docker(*listing, "--filter", f"name={machine.name}", "--format", "{{.ID}}")
+            self.assertEqual(found.stdout, "")
 
     def test_the_machine_is_closed_to_the_outside(self):
         machine = lab.Machine("true")
@@ -70,7 +105,7 @@ class TestRealMachines(unittest.TestCase):
         slow, lab.GOAL_TIMEOUT = lab.GOAL_TIMEOUT, 1
         self.addCleanup(setattr, lab, "GOAL_TIMEOUT", slow)
         goals = [content.Goal("lento", "sleep 5"), content.Goal("certo", "true")]
-        with unittest.mock.patch.object(machine, "run", lambda script: lab.Machine.run(machine, script, timeout=1)):
+        with unittest.mock.patch.object(machine, "run", lambda script, host="": lab.Machine.run(machine, script, timeout=1)):
             self.assertEqual([goal.passed for goal in machine.check(goals)], [False, True])
 
     def test_the_terminal_is_a_real_one(self):

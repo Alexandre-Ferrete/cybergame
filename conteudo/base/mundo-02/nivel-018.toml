@@ -1,0 +1,254 @@
+id = "m02-n018"
+world = 2
+number = 18
+title = "Quem entra e quem fica à porta"
+kind = "lesson"
+roadmap = "Redes"
+format = "case"
+ticket = 18
+minutes = 19
+hook = "A máquina da biblioteca responde a toda a gente em todas as portas. A Zuleica deixou uma firewall a meio, com regras pela ordem errada. Vais acabá-la."
+teaser = "O segurança deixa entrar toda a gente que diga por favor."
+reference = '''
+sudo iptables -L INPUT -n --line-numbers: regras do que entra, pela ordem. sudo iptables -S mostra-as como comandos.
+A primeira regra que serve decide. Se nenhuma servir, vale a política (-P).
+INPUT: o que vem para esta máquina. OUTPUT: o que sai. FORWARD: o que só passa por ela.
+sudo iptables -A INPUT -p tcp --dport 80 -j ACCEPT junta ao fim. -I INPUT 1 põe em primeiro. -D INPUT 3 apaga a 3.ª.
+-s ORIGEM e -d DESTINO escolhem de quem e para quem. DROP deita fora calado, REJECT recusa e avisa.
+-m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT deixa passar as respostas do que já foi aceite.
+'''
+
+[[links]]
+label = "Linux man pages: iptables"
+url = "https://man7.org/linux/man-pages/man8/iptables.8.html"
+
+[[links]]
+label = "Netfilter: documentação"
+url = "https://www.netfilter.org/documentation/"
+
+[[cards]]
+title = "Regras por ordem"
+text = '''
+Uma firewall lê as regras de cima para baixo. A primeira que serve decide, e as outras já não contam.
+
+sudo iptables -L INPUT -n --line-numbers mostra-as numeradas. INPUT é o que vem para esta máquina.
+
+ACCEPT deixa entrar, DROP deita fora sem responder.
+'''
+
+[[cards]]
+title = "Escrever regras"
+text = '''
+sudo iptables -A INPUT -p tcp --dport 443 -s 10.0.0.7 -j DROP junta ao fim.
+
+-I INPUT 1 põe a regra em primeiro. -D INPUT 2 apaga a segunda.
+
+Regra de ouro: aceita só o que precisas e deita fora o resto.
+'''
+
+[[cards]]
+title = "Zonas"
+text = '''
+Um servidor que recebe estranhos pode ser atacado. Por isso fica numa zona à parte, a DMZ, separada da rede interna.
+
+A firewall no meio decide o que passa. FORWARD é a cadeia do que atravessa a máquina.
+
+Se o servidor da DMZ cair, a rede interna continua protegida.
+'''
+
+[guess]
+prompt = "Primeira regra: DROP tudo. Segunda: ACCEPT na porta 80. O site abre?"
+options = ["Abre", "Não abre"]
+consequences = ["A segunda regra nunca chega a ser lida.", "Certo: a primeira apanha tudo."]
+teach = "A ordem conta. As exceções vêm antes da regra geral."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A tua máquina, 10.18.1.20, tem três serviços: 80 (site), 22 (SSH) e 3306 (base de dados). O site é para todos. O SSH só para a gestão, 10.18.1.10. À base de dados ninguém chega de fora. Escreve as regras em INPUT.
+'''
+network = "10.18.1.0/24"
+address = "10.18.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+web 80 '<h1>Biblioteca</h1>'; sshd_liga; solta nc -lk 3306; espera 3306
+'''
+hints = ["Pensa primeiro na lista: quem pode, a que porta. O resto é DROP.", "-s escolhe a origem. Sem -s, a regra serve para todos.", "Cuidado com um DROP a tudo: a própria máquina fala consigo pela placa lo (-i lo)."]
+explanation = "Uma lista de quem pode o quê, e o resto fica à porta."
+teach = "Uma lista destas chama-se ACL. Se o servidor for remoto, abre a tua entrada SSH antes do DROP, ou ficas do lado de fora."
+[[exercises.hosts]]
+name = "gestao"
+address = "10.18.1.10"
+setup = '''
+true
+'''
+[[exercises.hosts]]
+name = "leitor"
+address = "10.18.1.90"
+setup = '''
+true
+'''
+[[exercises.goals]]
+name = "Um leitor abre o site"
+test = '''
+curl -s -m2 http://10.18.1.20 | grep -q Biblioteca
+'''
+host = "leitor"
+[[exercises.goals]]
+name = "Um leitor não chega ao SSH nem à base de dados"
+test = '''
+! nc -z -w1 10.18.1.20 22 && ! nc -z -w1 10.18.1.20 3306
+'''
+host = "leitor"
+[[exercises.goals]]
+name = "A gestão chega ao site e ao SSH, mas não à base de dados"
+test = '''
+nc -z -w1 10.18.1.20 80 && nc -z -w1 10.18.1.20 22 && ! nc -z -w1 10.18.1.20 3306
+'''
+host = "gestao"
+[[exercises.goals]]
+name = "Dentro da própria máquina, a base de dados continua a responder"
+test = '''
+nc -z -w1 127.0.0.1 3306
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O balcão, 10.18.2.31, tem de abrir o site da tua máquina (porta 80) e não consegue. A máquina 10.18.2.66 está bloqueada de propósito e assim deve ficar. Corrige as regras sem apagares tudo.
+'''
+network = "10.18.2.0/24"
+address = "10.18.2.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+web 80 '<h1>Biblioteca</h1>'
+iptables -A INPUT -i lo -j ACCEPT; iptables -A INPUT -s 10.18.2.66 -j DROP; iptables -A INPUT -p tcp --dport 80 -j DROP; iptables -A INPUT -p tcp --dport 80 -s 10.18.2.31 -j ACCEPT; iptables -A INPUT -p tcp --dport 80 -s 10.18.2.32 -j ACCEPT
+'''
+hints = ["--line-numbers mostra a ordem. Que regra apanha primeiro o balcão?", "A regra que aceita está certa, mas está tarde demais.", "Apaga a regra geral de DROP da porta 80 e volta a juntá-la no fim."]
+explanation = "O DROP geral vinha antes das exceções, que nunca eram lidas."
+teach = "Quando uma regra parece não funcionar, procura acima dela."
+[[exercises.hosts]]
+name = "balcao"
+address = "10.18.2.31"
+setup = '''
+true
+'''
+[[exercises.hosts]]
+name = "bloqueada"
+address = "10.18.2.66"
+setup = '''
+true
+'''
+[[exercises.hosts]]
+name = "visita"
+address = "10.18.2.90"
+setup = '''
+true
+'''
+[[exercises.goals]]
+name = "O balcão abre o site"
+test = '''
+curl -s -m2 http://10.18.2.20 | grep -q Biblioteca
+'''
+host = "balcao"
+[[exercises.goals]]
+name = "A máquina 10.18.2.66 continua sem chegar a nada"
+test = '''
+! nc -z -w1 10.18.2.20 80 && ! ping -c1 -W1 10.18.2.20
+'''
+host = "bloqueada"
+[[exercises.goals]]
+name = "Quem não está na lista continua sem abrir o site"
+test = '''
+! nc -z -w1 10.18.2.20 80
+'''
+host = "visita"
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A tua máquina é a firewall. O site (10.183.80.20) está na DMZ, a base de dados (10.183.90.20) na rede interna. De fora só se chega ao site, na porta 80. O site só chega à base de dados, na porta 5432. Tudo o resto que atravessa fica bloqueado.
+'''
+network = "10.183.0.0/16"
+address = "10.183.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.183.1.20/24; ip addr add 10.183.80.1/24 dev eth0; ip addr add 10.183.90.1/24 dev eth0
+'''
+hints = ["Os pacotes só atravessam a tua máquina: a cadeia é FORWARD.", "Uma ligação tem ida e volta. Há uma regra no manual para as respostas.", "Três ACCEPT (respostas, site, base de dados) e muda a política da cadeia (-P) para deitar fora o resto."]
+explanation = "Só atravessa o que tem regra, e as respostas voltam pela ligação já aceite."
+teach = "Se alguém tomar o site, encontra uma só porta aberta para dentro. É para isso que serve segmentar."
+[[exercises.hosts]]
+name = "fora"
+address = "10.183.1.90"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.183.1.90/24 10.183.1.20
+'''
+[[exercises.hosts]]
+name = "site"
+address = "10.183.80.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.183.80.20/24 10.183.80.1; web 80 '<h1>Biblioteca</h1>'; solta nc -lk 8000; espera 8000
+'''
+[[exercises.hosts]]
+name = "dados"
+address = "10.183.90.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.183.90.20/24 10.183.90.1; solta nc -lk 5432; solta nc -lk 22; espera 5432; espera 22
+'''
+[[exercises.goals]]
+name = "De fora, abre-se o site"
+test = '''
+curl -s -m2 http://10.183.80.20 | grep -q Biblioteca
+'''
+host = "fora"
+[[exercises.goals]]
+name = "De fora, não se chega à porta 8000 do site nem à base de dados"
+test = '''
+! nc -z -w1 10.183.80.20 8000 && ! nc -z -w1 10.183.90.20 5432
+'''
+host = "fora"
+[[exercises.goals]]
+name = "O site chega à base de dados na porta 5432, e a mais nenhuma"
+test = '''
+nc -z -w2 10.183.90.20 5432 && ! nc -z -w1 10.183.90.20 22
+'''
+host = "site"
+[[exercises.goals]]
+name = "O que não tem regra fica bloqueado"
+test = '''
+! ping -c1 -W1 10.183.90.20
+'''
+host = "fora"
+
+[[exercises]]
+type = "choice"
+prompt = '''
+O WiFi dos leitores e os computadores da equipa ligam ao mesmo switch. Como os separas sem comprar outro?
+'''
+options = ["Com cabos de outra cor", "Com duas VLAN", "Com uma máscara maior nos portáteis"]
+answer = 1
+explanation = "Uma VLAN divide um switch em vários, como se fossem aparelhos separados."
+teach = "O switch entrega por MAC e só dentro da mesma VLAN. Para passar de uma a outra é preciso um router, e aí a firewall decide."

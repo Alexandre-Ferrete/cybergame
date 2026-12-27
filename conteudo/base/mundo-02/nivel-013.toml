@@ -1,0 +1,217 @@
+id = "m02-n013"
+world = 2
+number = 13
+title = "Como é que se chama"
+kind = "lesson"
+roadmap = "Redes"
+format = "case"
+ticket = 13
+minutes = 16
+hook = "Os leitores escrevem catalogo.biblioteca.test e não acontece nada. Pelo endereço numérico, tudo funciona. O problema é o nome, ou quem devia saber o nome."
+teaser = "O Amílcar também se esquece de nomes, mas escreve-os em fichas."
+reference = '''
+dig NOME: pergunta ao DNS. dig +short NOME mostra só a resposta. dig @SERVIDOR NOME pergunta a esse servidor.
+dig NOME MX pede outro tipo. A: IPv4. AAAA: IPv6. CNAME: outro nome. MX: correio. TXT: texto. PTR (dig -x IP): o nome de um IP.
+nslookup NOME faz o mesmo, também no Windows.
+/etc/resolv.conf: linha nameserver X, o DNS que esta máquina usa.
+/etc/hosts: nomes escritos à mão. Ganha ao DNS. getent hosts NOME mostra o que os programas recebem.
+Nestes dois ficheiros usa sudo nano: nas máquinas do jogo, o sed -i não os consegue trocar.
+'''
+
+[[links]]
+label = "BIND 9: dig"
+url = "https://bind9.readthedocs.io/en/latest/manpages.html"
+
+[[links]]
+label = "Linux man pages: resolv.conf"
+url = "https://man7.org/linux/man-pages/man5/resolv.conf.5.html"
+
+[[cards]]
+title = "Quem responde aos nomes"
+text = '''
+O DNS traduz nomes em endereços. A linha nameserver de /etc/resolv.conf diz a quem perguntas.
+
+dig +short exemplo.test mostra a resposta. Sem resposta, vê primeiro a quem estás a perguntar.
+
+dig @10.0.0.9 exemplo.test pergunta a um servidor à tua escolha.
+'''
+
+[[cards]]
+title = "O ficheiro que ganha"
+text = '''
+/etc/hosts tem nomes escritos à mão. É lido antes do DNS, e por isso ganha.
+
+O dig não o lê: pergunta sempre ao DNS. getent hosts exemplo.test mostra o que os programas usam mesmo.
+
+Se os dois não concordam, procura uma linha velha em /etc/hosts.
+'''
+
+[[cards]]
+title = "Tipos de resposta"
+text = '''
+A dá um endereço IPv4. MX diz que máquina recebe o correio. CNAME diz que o nome é outro nome.
+
+dig exemplo.test MX pede um tipo em particular.
+'''
+
+[guess]
+prompt = "O site abre por IP mas não pelo nome. Onde está o problema?"
+options = ["No site", "Nos nomes"]
+consequences = ["O site respondeu por IP, portanto está de pé.", "Certo: a rede e o site funcionam. Falta a tradução."]
+teach = "Experimentar por IP separa os dois problemas num só passo."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Nenhum nome funciona. O servidor de nomes da biblioteca é o 10.13.1.53. Corrige /etc/resolv.conf até http://catalogo.biblioteca.test abrir. Não uses /etc/hosts.
+'''
+network = "10.13.1.0/24"
+address = "10.13.1.20"
+setup = '''
+echo 'nameserver 10.13.1.35' > /etc/resolv.conf
+'''
+hints = ["dig @10.13.1.53 catalogo.biblioteca.test: o servidor responde?", "Compara com o endereço que está em /etc/resolv.conf.", "sudo nano /etc/resolv.conf. Olha bem para os dois últimos algarismos."]
+explanation = "Estava 35 em vez de 53. A máquina perguntava a ninguém."
+teach = "Quando nenhum nome funciona, o suspeito é o servidor de nomes. Quando falha só um, é esse nome."
+[[exercises.hosts]]
+name = "nomes"
+address = "10.13.1.53"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+solta dnsmasq -k --no-resolv --no-hosts --address=/catalogo.biblioteca.test/10.13.1.80; sleep 0.3
+'''
+[[exercises.hosts]]
+name = "catalogo"
+address = "10.13.1.80"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+web 80 '<h1>Catalogo da Biblioteca</h1>'
+'''
+[[exercises.goals]]
+name = "http://catalogo.biblioteca.test abre"
+test = '''
+curl -s -m3 http://catalogo.biblioteca.test | grep -q 'Catalogo da Biblioteca'
+'''
+[[exercises.goals]]
+name = "A máquina pergunta ao 10.13.1.53"
+test = '''
+grep -qE '^nameserver +10\.13\.1\.53 *$' /etc/resolv.conf && [ "$(grep -c ^nameserver /etc/resolv.conf)" = 1 ]
+'''
+[[exercises.goals]]
+name = "O nome não está escrito em /etc/hosts"
+test = '''
+! grep -q biblioteca /etc/hosts
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo mudou de servidor. Nos outros computadores já abre o novo; na tua máquina, http://catalogo.biblioteca.test ainda mostra o antigo. Descobre porquê e corrige.
+'''
+network = "10.13.2.0/24"
+address = "10.13.2.20"
+setup = '''
+echo 'nameserver 10.13.2.53' > /etc/resolv.conf; echo '10.13.2.70 catalogo.biblioteca.test catalogo' >> /etc/hosts; echo '10.13.2.90 impressora' >> /etc/hosts
+'''
+hints = ["Compara dig +short com getent hosts para o mesmo nome.", "Se não concordam, alguém escreveu o nome à mão nesta máquina.", "sudo nano /etc/hosts e tira só essa linha."]
+explanation = "Uma linha antiga em /etc/hosts ganhava à resposta certa do DNS."
+teach = "Mudar a linha para o IP novo também funcionava, até à próxima mudança. Tirá-la resolve de vez."
+[[exercises.hosts]]
+name = "nomes"
+address = "10.13.2.53"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+solta dnsmasq -k --no-resolv --no-hosts --address=/catalogo.biblioteca.test/10.13.2.80; sleep 0.3
+'''
+[[exercises.hosts]]
+name = "novo"
+address = "10.13.2.80"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+web 80 '<h1>Catalogo novo</h1>'
+'''
+[[exercises.hosts]]
+name = "antigo"
+address = "10.13.2.70"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+web 80 '<h1>Catalogo antigo</h1>'
+'''
+[[exercises.goals]]
+name = "http://catalogo.biblioteca.test mostra o catálogo novo"
+test = '''
+curl -s -m3 http://catalogo.biblioteca.test | grep -q 'Catalogo novo'
+'''
+[[exercises.goals]]
+name = "A resposta vem do DNS, e não de /etc/hosts"
+test = '''
+! grep -v '^ *#' /etc/hosts | grep -q catalogo.biblioteca.test
+'''
+[[exercises.goals]]
+name = "A linha da impressora continua em /etc/hosts"
+test = '''
+grep -qE '^10\.13\.2\.90[[:space:]]+impressora' /etc/hosts
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Que máquina recebe o correio de biblioteca.test? Escreve em ~/correio.txt uma linha com o nome dela e o IP, separados por um espaço, por exemplo: nome.test 10.0.0.1
+'''
+network = "10.13.3.0/24"
+address = "10.13.3.20"
+setup = '''
+echo 'nameserver 10.13.3.53' > /etc/resolv.conf
+'''
+hints = ["O registo que diz quem recebe o correio é o MX.", "A resposta traz um número (a prioridade) e um nome. Ganha o número mais baixo.", "Com o nome, faz outra pergunta para saberes o IP."]
+explanation = "O MX dá um nome, e o A desse nome dá o IP."
+teach = "Havendo vários MX, o correio tenta primeiro o de número mais baixo. Os outros são reserva."
+[[exercises.hosts]]
+name = "nomes"
+address = "10.13.3.53"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+solta dnsmasq -k --no-resolv --no-hosts --mx-host=biblioteca.test,pombo.biblioteca.test,10 --mx-host=biblioteca.test,coruja.biblioteca.test,50 --host-record=pombo.biblioteca.test,10.13.3.25 --host-record=coruja.biblioteca.test,10.13.3.26 --host-record=biblioteca.test,10.13.3.80; sleep 0.3
+'''
+[[exercises.goals]]
+name = "~/correio.txt tem o nome e o IP certos"
+test = '''
+[ "$(tr -s ' \t' ' ' < /home/ops/correio.txt | sed 's/\. / /; s/ *$//')" = 'pombo.biblioteca.test 10.13.3.25' ]
+'''
+
+[[exercises]]
+type = "order"
+prompt = '''
+Um portátil liga-se à rede sem endereço. Põe por ordem a conversa com o servidor DHCP.
+'''
+items = ["Há por aí algum servidor DHCP?", "Tenho este endereço livre para ti", "Então quero ficar com esse", "Está confirmado, é teu por 24 horas"]
+explanation = "Discover, Offer, Request, Acknowledge. O portátil pergunta para toda a gente, porque ainda não conhece ninguém."
+teach = "Com o endereço vêm também a máscara, o gateway e o DNS. Um endereço 169.254.x.x quer dizer que ninguém respondeu."
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Alguém deu à mão, à impressora nova, um IP que o DHCP já tinha entregado a um portátil. Os dois falham à vez. Como evitas que volte a acontecer?
+'''
+options = ["Reservar endereços e registá-los num só sítio", "Desligar o portátil", "Usar uma máscara maior"]
+answer = 0
+explanation = "Uma reserva dá sempre o mesmo IP àquele MAC, e o DHCP deixa de o entregar a outros."
+teach = "Saber que endereços existem, de quem são e quais estão livres chama-se IPAM. Pode ser uma folha de cálculo ou um programa."

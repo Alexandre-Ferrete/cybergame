@@ -1,0 +1,241 @@
+id = "m02-n019"
+world = 2
+number = 19
+title = "Escutas na linha"
+kind = "lesson"
+roadmap = "Redes"
+format = "case"
+ticket = 19
+minutes = 19
+hook = "Alguém manda uma palavra-passe às claras pela rede da biblioteca, outro bate a todas as portas, e um terceiro finge ser o router. Os pacotes não mentem."
+teaser = "Shhh. Está alguém a falar na rede."
+reference = '''
+sudo tcpdump -n -i eth0: os pacotes que passam nesta placa. Ctrl+C pára.
+-c 20 pára ao fim de 20. port 80, host 10.0.0.5, tcp, icmp, arp: filtros, que se juntam com and.
+-A mostra o texto lá dentro. -e mostra os MAC.
+-w captura.pcap grava. tcpdump -n -r captura.pcap lê. (O Wireshark abre o mesmo ficheiro, com janelas.)
+Flags [S]: pedido de ligação TCP. [S.]: aceite. [R.]: recusado. [P.]: dados.
+ip neigh: MAC que esta máquina guardou para cada vizinho.
+sudo ip neigh replace IP lladdr MAC nud permanent dev eth0 fixa um à mão.
+Captura só em redes tuas ou com autorização: lá dentro há conversas de pessoas.
+'''
+
+[[links]]
+label = "Manual do tcpdump"
+url = "https://www.tcpdump.org/manpages/tcpdump.1.html"
+
+[[cards]]
+title = "Ver os pacotes"
+text = '''
+sudo tcpdump -n -i eth0 port 25 mostra o tráfego da porta 25 nesta placa. Ctrl+C pára.
+
+Cada linha tem origem > destino. O último número de cada endereço é a porta.
+
+-A mostra o texto. Se der para ler, qualquer um no caminho também lê.
+'''
+
+[[cards]]
+title = "Gravar e ler"
+text = '''
+tcpdump -w sala.pcap grava, e tcpdump -n -r sala.pcap lê com calma.
+
+[S] é um pedido de ligação. Muitos [S] da mesma origem, cada um para a sua porta, são alguém a bater a todas.
+
+A saída é texto: grep, cut, sort e uniq servem aqui também.
+'''
+
+[[cards]]
+title = "Quem diz que é"
+text = '''
+O ARP acredita em quem responde. Uma máquina pode dizer que o IP do router é ela, e ficar no meio da conversa.
+
+A isto chama-se ARP poisoning, e é uma forma de man-in-the-middle.
+
+Pista: em ip neigh, dois IP com o mesmo MAC.
+'''
+
+[guess]
+prompt = "Uma página abre em HTTP, sem S. Quem lê a palavra-passe?"
+options = ["Só o servidor", "Quem estiver no caminho"]
+consequences = ["O servidor também, mas não só ele.", "Certo: vai em texto, e qualquer máquina no caminho a vê."]
+teach = "HTTP, FTP e Telnet mandam tudo às claras. HTTPS, SFTP e SSH cifram."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Um programa antigo envia ficheiros por FTP para a tua máquina, na porta 21, de poucos em poucos segundos. Vai tudo às claras. Escreve em ~/fuga.txt o IP dele e o utilizador que usa, separados por um espaço.
+'''
+network = "10.19.1.0/24"
+address = "10.19.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /srv/f.py <<'FIM'
+import socketserver
+class H(socketserver.StreamRequestHandler):
+    def handle(self):
+        self.wfile.write(b"220 FTP da biblioteca\r\n")
+        for l in self.rfile:
+            self.wfile.write(b"331 Falta a palavra-passe\r\n" if l.startswith(b"USER") else b"230 Entrou\r\n" if l.startswith(b"PASS") else b"221 Adeus\r\n")
+            if l.startswith(b"QUIT"): return
+socketserver.ThreadingTCPServer.allow_reuse_address = True
+socketserver.ThreadingTCPServer(("", 21), H).serve_forever()
+FIM
+solta python3 /srv/f.py; espera 21; solta nc -lk 2121
+'''
+hints = ["tcpdump precisa de sudo, da placa eth0 e de um filtro para a porta.", "-A mostra o texto. Espera uns segundos por uma ligação.", "Procura a linha que começa por USER. O IP de origem está na linha do pacote."]
+explanation = "O FTP manda USER e PASS em texto. Quem estiver no caminho lê os dois."
+teach = "A palavra-passe que viste tem de ser trocada, e o FTP também: SFTP faz o mesmo, cifrado."
+[[exercises.hosts]]
+name = "antigo"
+address = "10.19.1.47"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /srv/c.sh <<'FIM'
+while :; do printf 'USER copias-2009\r\nPASS nabo-de-teste\r\nQUIT\r\n' | nc -w1 10.19.1.20 21; sleep 2; done
+FIM
+solta bash /srv/c.sh
+'''
+[[exercises.hosts]]
+name = "outro"
+address = "10.19.1.52"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+echo 'while :; do ping -c1 10.19.1.20; sleep 1; done' > /srv/c.sh; solta bash /srv/c.sh
+'''
+[[exercises.goals]]
+name = "~/fuga.txt tem o IP e o utilizador certos"
+test = '''
+[ "$(tr -s ' \t\n' ' ' < /home/ops/fuga.txt | sed 's/^ //; s/ $//')" = '10.19.1.47 copias-2009' ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/noite.pcap está o tráfego desta noite. Uma máquina bateu a dezenas de portas do catálogo, à procura de uma aberta. Escreve em ~/origem.txt o IP dela.
+'''
+setup = '''
+python3 - <<'FIM'
+import random, struct, socket
+random.seed(7); fora = open("/home/ops/noite.pcap", "wb"); fora.write(struct.pack("<IHHiIII", 0xa1b2c3d4, 2, 4, 0, 0, 65535, 1)); t = 1777939200.0
+def soma(b):
+    b += b"\0" * (len(b) % 2); s = sum(struct.unpack(f"!{len(b)//2}H", b)); s = (s >> 16) + (s & 65535); return ~(s + (s >> 16)) & 65535
+def pacote(a, pa, b, pb, flags, dados=b""):
+    global t; t += random.uniform(0.01, 2); ea, eb = socket.inet_aton(a), socket.inet_aton(b)
+    tcp = struct.pack("!HHIIBBHHH", pa, pb, 1000, 1 if flags & 16 else 0, 80, flags, 64240, 0, 0) + dados
+    c = soma(ea + eb + struct.pack("!BBH", 0, 6, len(tcp)) + tcp); tcp = tcp[:16] + struct.pack("!H", c) + tcp[18:]
+    ip = struct.pack("!BBHHHBBH4s4s", 69, 0, 20 + len(tcp), 1, 16384, 64, 6, 0, ea, eb); ip = ip[:10] + struct.pack("!H", soma(ip)) + ip[12:]
+    q = b"\x02\0\0\0\0\x80" + b"\x02\0\0\0\0" + ea[3:] + b"\x08\0" + ip + tcp
+    fora.write(struct.pack("<IIII", int(t), int(t % 1 * 1e6), len(q), len(q)) + q)
+C = "10.0.5.80"; varre = random.sample(range(1, 1024), 70)
+for i in range(420):
+    a = f"10.0.5.{random.choice([12, 31, 44, 52, 90])}"; p = random.randint(40000, 60000)
+    pacote(a, p, C, 443, 2); pacote(C, 443, a, p, 18); pacote(a, p, C, 443, 24, b"x" * random.randint(20, 90))
+    if i % 6 == 0: v = varre[i // 6]; pacote("10.0.5.137", 51515, C, v, 2); pacote(C, v, "10.0.5.137", 51515, 18 if v == 443 else 20)
+FIM
+chown ops:ops /home/ops/noite.pcap
+'''
+hints = ["Lê a captura para o ecrã com -n -r e vê umas linhas.", "Quem recusa responde com [R.]. A quem é que o catálogo recusou tantas vezes?", "Filtra com grep 'Flags \\[R', corta a coluna do destino, e conta com sort e uniq -c."]
+explanation = "O catálogo recusou dezenas de ligações, todas à mesma máquina."
+teach = "A que mais fala não é sempre a suspeita: aqui havia cinco com mais tráfego. O padrão é que conta."
+[[exercises.goals]]
+name = "~/origem.txt tem o IP certo"
+test = '''
+[ "$(xargs < /home/ops/origem.txt)" = 10.0.5.137 ]
+'''
+[[exercises.goals]]
+name = "A captura não foi alterada"
+test = '''
+[ "$(tcpdump -n -r /home/ops/noite.pcap 2>/dev/null | wc -l)" = 1400 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Uma máquina diz ser o router 10.19.3.254, e o teu tráfego passa por ela. O MAC verdadeiro está na etiqueta, em ~/router.txt. Escreve em ~/impostor.txt o IP da impostora e fixa o MAC certo do router na tua máquina.
+'''
+network = "10.19.3.0/24"
+address = "10.19.3.20"
+setup = '''
+ip route add default via 10.19.3.254; echo 'Router 10.19.3.254, MAC 02:4e:41:42:4f:fe' > /home/ops/router.txt; chown ops:ops /home/ops/router.txt
+for i in $(seq 60); do ping -c1 -W1 10.19.3.254 >/dev/null; ping -c1 -W1 10.19.3.66 >/dev/null; ip neigh show 10.19.3.254 | grep -q 4f:66 && exit 0; sleep 0.1; done; exit 1
+'''
+hints = ["ip neigh: que MAC tem o 10.19.3.254? É o da etiqueta?", "Que outro IP tem esse mesmo MAC? Se não aparecer, faz nmap -sn à rede e volta a ver.", "O manual tem o comando ip neigh replace. nud permanent impede que volte a mudar."]
+explanation = "O impostor respondia pelo router, e a tua máquina acreditava."
+teach = "Fixar o MAC resolve numa máquina. Numa rede inteira, é o switch que recusa respostas ARP falsas. E com HTTPS, quem está no meio não lê."
+[[exercises.hosts]]
+name = "router"
+address = "10.19.3.254"
+setup = '''
+ip link set eth0 address 02:4e:41:42:4f:fe
+'''
+[[exercises.hosts]]
+name = "balcao"
+address = "10.19.3.31"
+setup = '''
+true
+'''
+[[exercises.hosts]]
+name = "impostora"
+address = "10.19.3.66"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+ip link set eth0 address 02:4e:41:42:4f:66
+cat > /srv/a.py <<'FIM'
+# So funciona dentro da rede fechada deste exercicio.
+import socket, struct, time
+s = socket.socket(socket.AF_PACKET, socket.SOCK_RAW); s.bind(("eth0", 0)); eu = bytes.fromhex("024e41424f66"); todos = b"\xff" * 6
+while True:
+    s.send(todos + eu + b"\x08\x06" + struct.pack("!HHBBH", 1, 2048, 6, 4, 2) + eu + socket.inet_aton("10.19.3.254") + todos + socket.inet_aton("10.19.3.20")); time.sleep(0.25)
+FIM
+solta python3 /srv/a.py
+'''
+[[exercises.goals]]
+name = "~/impostor.txt tem o IP certo"
+test = '''
+[ "$(xargs < /home/ops/impostor.txt)" = 10.19.3.66 ]
+'''
+[[exercises.goals]]
+name = "A tua máquina usa o MAC verdadeiro do router, e não muda"
+test = '''
+ip neigh show 10.19.3.254 | grep -i '02:4e:41:42:4f:fe' | grep -q PERMANENT && sleep 1.5 && ip neigh show 10.19.3.254 | grep -qi '02:4e:41:42:4f:fe'
+'''
+[[exercises.goals]]
+name = "O gateway continua a ser o 10.19.3.254"
+test = '''
+ip route | grep -q '^default via 10.19.3.254'
+'''
+
+[[exercises]]
+type = "order"
+prompt = '''
+O site não abre. Verifica por camadas do modelo OSI, de baixo para cima.
+'''
+items = ["O cabo está ligado (1)", "O MAC do vizinho aparece em ip neigh (2)", "O IP responde ao ping (3)", "A porta 443 aceita ligações (4)", "O servidor responde 200 (7)"]
+explanation = "Física, ligação de dados, rede, transporte e aplicação: 1, 2, 3, 4 e 7."
+teach = "A 5 (sessão) e a 6 (apresentação) quase nunca se diagnosticam à parte. Se uma camada falha, as de cima também falham."
+
+[[exercises]]
+type = "choice"
+prompt = '''
+O mesmo ataque aparece às 03:10 na firewall e às 02:47 no servidor. O que falta nestas máquinas?
+'''
+options = ["DHCP", "NTP", "Mais disco"]
+answer = 1
+evidence = '''
+firewall  03:10:22  10.0.5.137 -> 10.0.5.80:22  permitido
+servidor  02:47:05  sessao aberta a partir de 10.0.5.137
+'''
+explanation = "Os relógios não estão certos entre si. O NTP acerta-os pela rede."
+teach = "Sem a mesma hora em todo o lado, não consegues pôr os acontecimentos por ordem."

@@ -64,3 +64,43 @@ elenco = ["leonor", "amilcar", "amilcar"]
 quem = "leonor"
 fala = "Bom dia. Ou não. Senta-te, e não perguntes que cheiro é este."
 elenco = ["bibi", "leonor", "leonor"]
+[niveis.m02-n011]
+quem = "amilcar"
+fala = "Mudámos os cabos de sítio para passar o aspirador. Ficou tudo na mesma, mais ou menos."
+elenco = ["bibi", "leonor", "amilcar", "leonor"]
+[niveis.m02-n012]
+quem = "bibi"
+fala = "Batem-me à porta o dia todo. Nem sempre à certa."
+elenco = ["amilcar", "bibi", "bibi", "leonor", "leonor"]
+[niveis.m02-n013]
+quem = "amilcar"
+fala = "Eu também me esqueço de nomes. Tenho fichas para isso."
+elenco = ["bibi", "leonor", "amilcar", "leonor", "leonor"]
+[niveis.m02-n014]
+quem = "amilcar"
+fala = "O site novo tem um cadeado. Riscado, mas tem."
+elenco = ["amilcar", "amilcar", "bibi", "leonor"]
+[niveis.m02-n015]
+quem = "leonor"
+fala = "A Zuleica foi de férias e deixou um bilhete. Diz: está tudo a funcionar."
+elenco = ["bibi", "leonor", "amilcar"]
+[niveis.m02-n016]
+quem = "leonor"
+fala = "Tirei o papel do monitor. Já ninguém entra, incluindo eu."
+elenco = ["leonor", "leonor", "bibi", "amilcar"]
+[niveis.m02-n017]
+quem = "amilcar"
+fala = "A sala do mercado fica entre o peixe e as alfaces. Segue o cheiro."
+elenco = ["leonor", "bibi", "amilcar", "leonor", "leonor", "amilcar"]
+[niveis.m02-n018]
+quem = "leonor"
+fala = "A Bibi abre a porta a toda a gente. É simpática demais."
+elenco = ["bibi", "amilcar", "leonor", "leonor"]
+[niveis.m02-n019]
+quem = "bibi"
+fala = "Ouço vozes na rede. Vozes educadas, mas vozes."
+elenco = ["bibi", "leonor", "leonor", "amilcar", "leonor"]
+[niveis.m02-n020]
+quem = "leonor"
+fala = "É noite de feira, a Zuleica voltou e jura que não tocou em nada."
+elenco = ["amilcar", "leonor", "bibi"]

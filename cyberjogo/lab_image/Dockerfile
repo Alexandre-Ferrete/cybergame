@@ -1,7 +1,9 @@
 # A máquina dos laboratórios. Muda este ficheiro e o jogo volta a construí-la.
 FROM ubuntu:24.04
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      adduser bash-completion bsdextrautils curl file less lsof nano procps psmisc python3-minimal sudo tree vim-tiny \
+      adduser bash-completion bind9-dnsutils bsdextrautils ca-certificates curl dnsmasq-base file iproute2 iptables iputils-ping less lsof \
+      nano net-tools netcat-openbsd nmap openssh-client openssh-server openssl procps psmisc python3 sudo \
+      tcpdump traceroute tree vim-tiny \
     && rm -rf /var/lib/apt/lists/* \
     && (userdel -r ubuntu || true) \
     && useradd -m -s /bin/bash ops \

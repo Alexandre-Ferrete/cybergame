@@ -1,0 +1,267 @@
+id = "m02-n016"
+world = 2
+number = 16
+title = "A chave da cave"
+kind = "lesson"
+roadmap = "Redes"
+format = "case"
+ticket = 16
+minutes = 18
+hook = "O catálogo está noutro servidor, e só lá se chega por SSH. A Leonor quer que uses uma chave, porque a palavra-passe está num papel colado ao monitor."
+teaser = "Há uma chave em ~/.ssh. Não é a da porta da frente."
+reference = '''
+ssh UTILIZADOR@MÁQUINA abre um terminal lá. ssh UTILIZADOR@MÁQUINA COMANDO corre só esse comando. exit volta.
+Na primeira vez, o ssh mostra a impressão digital do servidor e pede para confirmares com yes.
+ssh-keygen -t ed25519 cria um par de chaves. ssh-copy-id UTILIZADOR@MÁQUINA instala lá a pública.
+A chave privada (id_ed25519) nunca sai da tua máquina e tem de ter permissões 600. A pública acaba em .pub.
+scp MÁQUINA:FICHEIRO . traz. scp FICHEIRO MÁQUINA: leva. sftp MÁQUINA é a versão interativa.
+ssh -J PORTA DESTINO passa por outra máquina. Com scp é igual: scp -J PORTA DESTINO:FICHEIRO .
+'''
+
+[[links]]
+label = "OpenSSH: manuais"
+url = "https://www.openssh.com/manual.html"
+
+[[cards]]
+title = "Um terminal noutra máquina"
+text = '''
+ssh rita@10.0.0.9 abre um terminal nessa máquina, cifrado do princípio ao fim. exit volta à tua.
+
+Na primeira vez pede para confirmares a impressão digital do servidor. Se um dia ela mudar sem razão, pára e pergunta.
+'''
+
+[[cards]]
+title = "Duas chaves"
+text = '''
+ssh-keygen -t ed25519 cria duas: a privada fica contigo, a pública instala-se nos servidores.
+
+ssh-copy-id rita@10.0.0.9 instala a pública. A partir daí entras sem palavra-passe.
+
+Se alguém puder ler a tua chave privada, o ssh recusa-se a usá-la. chmod 600 resolve.
+'''
+
+[[cards]]
+title = "Ficheiros e saltos"
+text = '''
+scp rita@10.0.0.9:notas.txt . traz um ficheiro pelo mesmo caminho cifrado.
+
+Alguns servidores só aceitam ligações de uma máquina de passagem, o jump server. ssh -J passagem destino faz os dois saltos de uma vez.
+'''
+
+[guess]
+prompt = "O servidor pede a tua chave privada por email. Envias?"
+options = ["Envio, é o administrador", "Nunca"]
+consequences = ["Ninguém precisa dela. Quem a tiver entra como se fosses tu.", "Certo: só a pública, a que acaba em .pub, é para dar."]
+teach = "A chave pública pode andar por aí. A privada não sai da tua máquina."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Passa a entrar no servidor 10.16.1.30, como ops, com uma chave em vez de palavra-passe. Cria o par de chaves (sem frase) e instala a pública. A palavra-passe de hoje é nabo-de-teste.
+'''
+network = "10.16.1.0/24"
+address = "10.16.1.20"
+setup = '''
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; chown ops:ops /home/ops/.ssh
+'''
+hints = ["ssh-keygen faz três perguntas. Enter em todas serve.", "ssh-copy-id leva o mesmo utilizador e a mesma máquina que o ssh.", "A palavra-passe não aparece enquanto a escreves. É normal."]
+explanation = "A chave pública ficou no servidor, e a privada só na tua máquina."
+teach = "Num servidor a sério, o passo seguinte é desligar as palavras-passe: assim deixa de haver o que adivinhar."
+[[exercises.hosts]]
+name = "servidor"
+address = "10.16.1.30"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+echo ops:nabo-de-teste | chpasswd; sshd_liga
+'''
+[[exercises.goals]]
+name = "Entras em ops@10.16.1.30 sem palavra-passe"
+test = '''
+runuser -u ops -- ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=3 ops@10.16.1.30 true
+'''
+[[exercises.goals]]
+name = "A tua chave privada não foi parar ao servidor"
+test = '''
+[ -s /home/ops/.ssh/authorized_keys ] && ! grep -rlq 'PRIVATE KEY' /home/ops
+'''
+host = "servidor"
+[[exercises.goals]]
+name = "Só tu consegues ler a tua chave privada"
+test = '''
+f=$(grep -l 'PRIVATE KEY' /home/ops/.ssh/* 2>/dev/null) && [ -n "$f" ] && [ -z "$(find $f -perm /077)" ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Ontem entravas em ops@10.16.2.30 com a tua chave; hoje o ssh recusa-a. Lê o aviso, corrige, e traz o ficheiro relatorio.txt desse servidor para a tua pasta pessoal.
+'''
+network = "10.16.2.0/24"
+address = "10.16.2.20"
+setup = '''
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+mv /tmp/par /home/ops/.ssh/id_ed25519; ssh-keygen -y -f /home/ops/.ssh/id_ed25519 > /home/ops/.ssh/id_ed25519.pub; chown -R ops:ops /home/ops/.ssh
+chmod 644 /home/ops/.ssh/id_ed25519
+'''
+hints = ["O ssh explica: o aviso fala de permissões e diz o ficheiro.", "Só o dono pode ler uma chave privada. Que número é?", "scp usa a mesma morada, com : e o nome do ficheiro. O ponto final quer dizer aqui."]
+explanation = "A chave privada estava legível por todos, e o ssh recusa-se a usar uma chave assim."
+teach = "scp e sftp vão dentro do SSH, cifrados. O FTP antigo manda tudo às claras, incluindo a palavra-passe."
+[[exercises.hosts]]
+name = "servidor"
+address = "10.16.2.30"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+seq -f 'linha %g do relatorio' 40 > /home/ops/relatorio.txt; chown ops:ops /home/ops/relatorio.txt; sshd_liga
+'''
+[[exercises.goals]]
+name = "A tua chave volta a funcionar em ops@10.16.2.30"
+test = '''
+runuser -u ops -- ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=3 ops@10.16.2.30 true
+'''
+[[exercises.goals]]
+name = "~/relatorio.txt é igual ao do servidor"
+test = '''
+[ "$(md5sum < /home/ops/relatorio.txt)" = "$(seq -f 'linha %g do relatorio' 40 | md5sum)" ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O servidor da cave, 10.16.3.60, só aceita ligações vindas da máquina de passagem, 10.16.3.40. Em ambas és ops, com a tua chave. Traz o ficheiro cofre.txt da cave para a tua pasta pessoal, sem copiares a chave privada.
+'''
+network = "10.16.3.0/24"
+address = "10.16.3.20"
+setup = '''
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+mv /tmp/par /home/ops/.ssh/id_ed25519; ssh-keygen -y -f /home/ops/.ssh/id_ed25519 > /home/ops/.ssh/id_ed25519.pub; chown -R ops:ops /home/ops/.ssh
+'''
+hints = ["ssh direto para a cave fica sem resposta. Experimenta primeiro a passagem.", "-J recebe a máquina de passagem, com utilizador, e depois vem o destino.", "O scp também aceita -J."]
+explanation = "O -J abriu um túnel pela passagem, e a chave nunca saiu da tua máquina."
+teach = "Um jump server é uma só porta para vigiar, em vez de uma por servidor."
+[[exercises.hosts]]
+name = "passagem"
+address = "10.16.3.40"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+sshd_liga
+'''
+[[exercises.hosts]]
+name = "cave"
+address = "10.16.3.60"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+echo 'primeira edicao, estante 9' > /home/ops/cofre.txt; chown ops:ops /home/ops/cofre.txt; sshd_liga; iptables -A INPUT -p tcp --dport 22 ! -s 10.16.3.40 -j DROP
+'''
+[[exercises.goals]]
+name = "~/cofre.txt é igual ao da cave"
+test = '''
+[ "$(xargs < /home/ops/cofre.txt)" = 'primeira edicao, estante 9' ]
+'''
+[[exercises.goals]]
+name = "A chave privada não ficou na máquina de passagem"
+test = '''
+! grep -rlq 'PRIVATE KEY' /home/ops
+'''
+host = "passagem"
+
+[[exercises]]
+type = "choice"
+prompt = '''
+A biblioteca quer uma pasta partilhada por todos os computadores, ligada à rede normal. NAS ou SAN?
+'''
+options = ["NAS: partilha pastas", "SAN: entrega discos a servidores"]
+answer = 0
+explanation = "Um NAS é uma caixa com discos que oferece pastas pela rede."
+teach = "Uma SAN é uma rede só para discos: o servidor vê-os como se fossem seus. É para centros de dados."

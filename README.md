@@ -2,7 +2,7 @@
 
 Jogo local, em Python, para aprender por níveis, seguindo os roadmaps do roadmap.sh. É um só jogo com várias áreas: Base (Linux e redes, comum às outras), Cibersegurança e DevOps, e lugar guardado para Back end. Um só jogador, sem ligação à internet.
 
-Estado: Cibersegurança e DevOps têm o Mundo 1 completo, com 15 níveis em 3 zonas (12 lições, 2 bosses de zona e 1 boss de mundo), um raid e a revisão de turno. A Base tem o mundo de Linux: 10 níveis em 2 zonas, feitos em [máquinas verdadeiras](docs/laboratorio.md). O que cada roadmap já tem no jogo está em [docs/roadmap.md](docs/roadmap.md).
+Estado: Cibersegurança e DevOps têm o Mundo 1 completo, com 15 níveis em 3 zonas (12 lições, 2 bosses de zona e 1 boss de mundo), um raid e a revisão de turno. A Base tem dois mundos, Linux e Redes: 20 níveis em 4 zonas, com 61 [máquinas ou redes verdadeiras](docs/laboratorio.md) para arranjar. O que cada roadmap já tem no jogo está em [docs/roadmap.md](docs/roadmap.md).
 
 ## Instalar
 
@@ -56,9 +56,9 @@ python3 -m venv ~/.venvs/cyberjogo
 
 Nesse caso, nos comandos deste ficheiro, troca `.venv/bin/` por `~/.venvs/cyberjogo/bin/`.
 
-### Docker, para as máquinas dos níveis de Linux
+### Docker, para as máquinas dos níveis de Linux e de redes
 
-Os níveis da Base acontecem numa máquina Linux que o jogo cria e apaga. Para isso é preciso o Docker; o resto do jogo funciona sem ele. No WSL2 com Ubuntu:
+Os níveis da Base acontecem em máquinas Linux que o jogo cria e apaga. Para isso é preciso o Docker; o resto do jogo funciona sem ele. No WSL2 com Ubuntu:
 
 ```bash
 sudo apt update
@@ -80,7 +80,7 @@ wsl --shutdown
 
 Confirma com `docker run --rm hello-world`. Se responder que não consegue ligar ao Docker, arranca-o com `sudo service docker start`. O Docker Desktop, com a integração com o WSL ligada, também serve.
 
-No primeiro nível, o jogo pede para preparar a máquina. É só uma vez e precisa de internet.
+No primeiro nível, o jogo pede para preparar a máquina: descarrega cerca de 100 MB e ocupa cerca de 350 MB. Volta a pedir quando uma versão nova do jogo muda a máquina.
 
 ## Jogar no browser
 

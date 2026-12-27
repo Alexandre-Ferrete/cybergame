@@ -1,0 +1,287 @@
+id = "m02-n017"
+world = 2
+number = 17
+title = "Por onde é que isto vai"
+kind = "lesson"
+roadmap = "Redes"
+format = "case"
+ticket = 17
+minutes = 18
+hook = "A câmara abriu uma sala de leitura no mercado. Os computadores estão ligados, mas os pacotes perdem-se pelo caminho. Tens de lhes ensinar a estrada."
+teaser = "Um pacote saiu às nove e ainda não chegou."
+reference = '''
+ip route: a tabela de caminhos. Ganha a linha mais específica; default é para tudo o resto.
+sudo ip route add 10.9.0.0/24 via 10.0.0.7: para essa rede, vai por esse router.
+ip route get ENDEREÇO: que caminho seria usado.
+traceroute -n ENDEREÇO: os routers do caminho, um por linha. * é quem não respondeu. (Windows: tracert.)
+Router liga redes diferentes, por IP. Switch liga máquinas da mesma rede, por MAC.
+NAT: o router troca a origem pelo seu endereço, para a resposta saber voltar.
+sudo iptables -t nat -A POSTROUTING -s REDE -j MASQUERADE liga o NAT para essa rede. sudo iptables -t nat -S mostra.
+'''
+
+[[links]]
+label = "Linux man pages: ip-route"
+url = "https://man7.org/linux/man-pages/man8/ip-route.8.html"
+
+[[links]]
+label = "Linux man pages: traceroute"
+url = "https://man7.org/linux/man-pages/man8/traceroute.8.html"
+
+[[cards]]
+title = "A tabela de caminhos"
+text = '''
+ip route mostra para onde vai cada rede. A linha mais específica ganha, e default apanha o resto.
+
+sudo ip route add 10.9.0.0/24 via 10.0.0.7 manda essa rede por outro router.
+
+Um caminho precisa de ida e de volta.
+'''
+
+[[cards]]
+title = "Onde é que pára"
+text = '''
+traceroute -n 10.9.0.5 mostra os routers do caminho, por ordem.
+
+Se a partir de certo ponto só há asteriscos, o último que respondeu é o sítio por onde começar.
+'''
+
+[[cards]]
+title = "NAT"
+text = '''
+Uma rede privada não é conhecida lá fora: a resposta não sabe voltar.
+
+Com NAT, o router troca a origem pelo seu próprio endereço e lembra-se de quem perguntou.
+
+É assim que toda a tua casa sai para a internet com um só endereço público.
+'''
+
+[guess]
+prompt = "O teu ping chega lá, mas não vês resposta. O que pode faltar?"
+options = ["O caminho de ida", "O caminho de volta"]
+consequences = ["Se chegou lá, a ida funciona.", "Certo: o destino tem de saber como te responder."]
+teach = "Cada lado tem a sua tabela. Uma ligação precisa de caminho nos dois sentidos."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A sala do mercado é a rede 10.171.70.0/24, atrás do router 10.171.1.253. O resto do mundo continua atrás do 10.171.1.254. Acrescenta o caminho para a sala sem mudares o gateway.
+'''
+network = "10.171.0.0/16"
+address = "10.171.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.171.1.20/24 10.171.1.254
+'''
+hints = ["ip route get 10.171.70.10: por onde iria agora?", "É uma linha nova na tabela, para uma rede inteira.", "sudo ip route add REDE/24 via ROUTER"]
+explanation = "Uma linha mais específica do que o default manda a sala pelo router certo."
+teach = "Em redes grandes, ninguém escreve isto à mão: os routers contam uns aos outros que redes conhecem."
+[[exercises.hosts]]
+name = "principal"
+address = "10.171.1.254"
+router = true
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.171.1.254/24; ip addr add 10.171.50.1/24 dev eth0; iptables -A FORWARD -d 10.171.70.0/24 -j DROP
+'''
+[[exercises.hosts]]
+name = "mercado"
+address = "10.171.1.253"
+router = true
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.171.1.253/24; ip addr add 10.171.70.1/24 dev eth0
+'''
+[[exercises.hosts]]
+name = "sala"
+address = "10.171.70.10"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.171.70.10/24 10.171.70.1
+'''
+[[exercises.hosts]]
+name = "camara"
+address = "10.171.50.10"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.171.50.10/24 10.171.50.1; web 80 'Camara Municipal'
+'''
+[[exercises.goals]]
+name = "O computador da sala, 10.171.70.10, responde ao ping"
+test = '''
+ping -c1 -W1 10.171.70.10
+'''
+[[exercises.goals]]
+name = "Toda a sala passa pelo router 10.171.1.253"
+test = '''
+ip route get 10.171.70.99 | grep -q 'via 10.171.1.253'
+'''
+[[exercises.goals]]
+name = "O gateway continua a ser o 10.171.1.254, e a página da câmara abre"
+test = '''
+ip route | grep -q '^default via 10.171.1.254' && curl -s -m2 http://10.171.50.10 | grep -q Camara
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O 10.172.90.10 não responde. O caminho até lá passa por vários routers. Descobre qual foi o último a responder e escreve o IP dele em ~/ultimo.txt, para a Zuleica saber onde ir.
+'''
+network = "10.172.0.0/16"
+address = "10.172.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.172.1.20/24 10.172.1.254
+'''
+hints = ["traceroute com -n não perde tempo com nomes.", "Cada linha é um router. Procura a última que tem um endereço.", "Se a espera for longa, -w 1 -m 8 encurta-a."]
+explanation = "Três routers responderam, e depois só asteriscos."
+teach = "O problema está no último que respondeu ou logo a seguir. Alguns routers não respondem de propósito: * a meio do caminho não é avaria."
+[[exercises.hosts]]
+name = "r1"
+address = "10.172.1.254"
+router = true
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.172.1.254/24; ip addr add 10.172.70.1/24 dev eth0; ip route add default via 10.172.70.2
+'''
+[[exercises.hosts]]
+name = "r2"
+address = "10.172.70.2"
+router = true
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.172.70.2/24; ip addr add 10.172.80.2/24 dev eth0; ip route add 10.172.1.0/24 via 10.172.70.1; ip route add default via 10.172.80.3
+'''
+[[exercises.hosts]]
+name = "r3"
+address = "10.172.80.3"
+router = true
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.172.80.3/24; ip route add default via 10.172.80.2; ip addr add 10.172.85.1/24 dev eth0; ip route add 10.172.90.0/24 via 10.172.85.9; iptables -A OUTPUT -p icmp --icmp-type destination-unreachable -j DROP
+'''
+[[exercises.goals]]
+name = "~/ultimo.txt tem o IP do último router que respondeu"
+test = '''
+[ "$(xargs < /home/ops/ultimo.txt)" = 10.172.80.3 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A tua máquina é o router da sala nova, 10.173.60.0/24. Os pedidos da sala chegam ao catálogo, em 10.173.1.80, mas ele não conhece essa rede e não sabe responder. Liga o NAT na tua máquina, sem mexer no catálogo.
+'''
+network = "10.173.0.0/16"
+address = "10.173.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.173.1.20/24; ip addr add 10.173.60.1/24 dev eth0
+'''
+hints = ["O NAT da saída faz-se na tabela nat, na cadeia POSTROUTING.", "A regra diz de que rede: -s 10.173.60.0/24.", "O que fazer com esses pacotes: -j MASQUERADE."]
+explanation = "O catálogo passou a ver pedidos da tua máquina, que já conhece, e as respostas voltam."
+teach = "O NAT não é uma firewall: esconde os endereços, mas quem decide o que passa são outras regras."
+[[exercises.hosts]]
+name = "sala"
+address = "10.173.60.10"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.173.60.10/24 10.173.60.1
+'''
+[[exercises.hosts]]
+name = "catalogo"
+address = "10.173.1.80"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.173.1.80/24
+cat > /srv/s.py <<'FIM'
+from http.server import *
+class H(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200); self.end_headers()
+        self.wfile.write((self.client_address[0] + "\n" if self.path == "/quem" else "<h1>Catalogo da Biblioteca</h1>\n").encode())
+    def log_message(self, *a): pass
+ThreadingHTTPServer(("", 80), H).serve_forever()
+FIM
+solta python3 /srv/s.py; espera 80
+'''
+[[exercises.goals]]
+name = "O computador da sala abre o catálogo"
+test = '''
+curl -s -m2 http://10.173.1.80 | grep -q 'Catalogo da Biblioteca'
+'''
+host = "sala"
+[[exercises.goals]]
+name = "Para o catálogo, o pedido vem do endereço da tua máquina"
+test = '''
+curl -s -m2 http://10.173.1.80/quem | grep -qx 10.173.1.20
+'''
+host = "sala"
+[[exercises.goals]]
+name = "O NAT só troca a origem da rede da sala"
+test = '''
+iptables -t nat -S POSTROUTING | grep -E 'MASQUERADE|SNAT' | grep -q -- '-s 10.173.60.0/24' && ! iptables -t nat -S POSTROUTING | grep -E 'MASQUERADE|SNAT' | grep -vq -- '-s 10.173.60.0/24'
+'''
+
+[[exercises]]
+type = "order"
+prompt = '''
+Ordena estas redes da mais pequena para a maior.
+'''
+items = ["Os computadores da sala de leitura (LAN)", "Os edifícios da câmara, ligados pela cidade (MAN)", "As bibliotecas do país, ligadas entre si (WAN)"]
+explanation = "LAN é um sítio, MAN uma cidade, WAN o que liga cidades e países. A internet é uma WAN feita de muitas redes."
+teach = "WLAN é uma LAN sem fios: muda o meio, não o tamanho."
+
+[[exercises]]
+type = "choice"
+prompt = '''
+A Leonor trabalha de casa e precisa do servidor da cave, que não está na internet. O que lhe dás?
+'''
+options = ["Uma porta do servidor aberta à internet", "Uma VPN", "Um switch maior"]
+answer = 1
+explanation = "Uma VPN cria um túnel cifrado até à rede da biblioteca, como se ela lá estivesse."
+teach = "A VPN protege o caminho e não o computador dela: se ele tiver um vírus, o vírus também entra."
+
+[[exercises]]
+type = "choice"
+prompt = '''
+O switch do centro avariou e a sala inteira ficou sem rede. Que desenho tinha a rede?
+'''
+options = ["Estrela", "Malha", "Anel"]
+answer = 0
+explanation = "Em estrela, tudo passa pelo centro. Se um cabo falha, cai só um; se falha o centro, caem todos."
+teach = "Barramento: um cabo comum. Anel: cada um liga ao seguinte. Malha: vários caminhos, a mais resistente e a mais cara."

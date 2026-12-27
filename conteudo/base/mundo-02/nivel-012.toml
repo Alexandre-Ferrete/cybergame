@@ -1,0 +1,212 @@
+id = "m02-n012"
+world = 2
+number = 12
+title = "Bate à porta certa"
+kind = "lesson"
+roadmap = "Redes"
+format = "case"
+ticket = 12
+minutes = 16
+hook = "O catálogo mudou de porta e ninguém tomou nota. Há outro que só responde a si próprio, e um terceiro que não arranca porque alguém lhe roubou o lugar."
+teaser = "65 535 portas. O Amílcar quer saber qual é a do catálogo."
+reference = '''
+Uma porta identifica o serviço dentro da máquina. Vão de 1 a 65535.
+22 SSH, 25 SMTP (correio), 53 DNS, 80 HTTP, 443 HTTPS, 445 partilhas Windows, 3306 MySQL, 3389 RDP.
+nmap ENDEREÇO: portas abertas mais comuns. -p- todas. -sV tenta dizer que programa é.
+ss -ltnp: o que esta máquina tem à escuta, e que processo. (netstat -ltnp mostra o mesmo.)
+127.0.0.1 (localhost): só a própria máquina. 0.0.0.0: todas as placas.
+curl http://ENDEREÇO:PORTA abre uma página. nc -zv ENDEREÇO PORTA diz só se a porta está aberta.
+'''
+
+[[links]]
+label = "Guia do Nmap"
+url = "https://nmap.org/book/man.html"
+
+[[links]]
+label = "Linux man pages: ss"
+url = "https://man7.org/linux/man-pages/man8/ss.8.html"
+
+[[cards]]
+title = "Portas"
+text = '''
+Uma máquina tem um endereço e muitas portas. Cada serviço fica à escuta na sua.
+
+Algumas são conhecidas: 22 é SSH, 53 é DNS, 80 é HTTP, 443 é HTTPS, 3389 é o ambiente de trabalho remoto do Windows.
+
+É só uma convenção. Um serviço pode estar noutra.
+'''
+
+[[cards]]
+title = "Ver por fora e por dentro"
+text = '''
+nmap 10.0.0.9 bate às portas de outra máquina. Só o faças a máquinas tuas ou com autorização.
+
+ss -ltnp, dentro da máquina, mostra o que está à escuta e que processo é.
+'''
+
+[[cards]]
+title = "Só para mim, ou para todos"
+text = '''
+127.0.0.1 é a própria máquina, a que também se chama localhost ou loopback.
+
+Um serviço à escuta em 127.0.0.1 só responde a quem está dentro. Em 0.0.0.0 responde a toda a rede.
+'''
+
+[guess]
+prompt = "Uma porta fechada responde a quem bate?"
+options = ["Responde que não", "Fica calada"]
+consequences = ["Certo: a máquina recusa logo. Aparece connection refused.", "Isso é uma porta filtrada: uma firewall deitou fora o pedido."]
+teach = "Recusado: chegaste lá, mas não há serviço. Sem resposta: algo no caminho deitou fora o pedido."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo está na máquina 10.12.1.30, mas já não na porta 80. Descobre em que porta está a página do catálogo e guarda essa página em ~/catalogo.html.
+'''
+network = "10.12.1.0/24"
+address = "10.12.1.20"
+setup = '''
+true
+'''
+hints = ["O nmap simples só vê as portas mais comuns. Há uma opção para todas.", "Há mais do que uma porta aberta. Experimenta-as com curl.", "curl http://ENDEREÇO:PORTA > ~/catalogo.html"]
+explanation = "Das portas abertas, só uma servia o catálogo."
+teach = "Mudar a porta não esconde um serviço: quem procurar em todas encontra-o em segundos."
+[[exercises.hosts]]
+name = "catalogo"
+address = "10.12.1.30"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+web 28087 '<h1>Catalogo da Biblioteca</h1>'; mkdir -p /srv/b; echo '<h1>Pagina de testes</h1>' > /srv/b/index.html; solta python3 -m http.server -d /srv/b 8000; espera 8000; solta nc -lk 3306; espera 3306
+'''
+[[exercises.goals]]
+name = "~/catalogo.html tem a página do catálogo"
+test = '''
+grep -q 'Catalogo da Biblioteca' /home/ops/catalogo.html
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo corre na tua máquina, na porta 8080, mas o balcão (10.12.2.40) não o consegue abrir. Tem de abrir nos dois sítios. Corrige ~/catalogo.conf e usa ~/catalogo.sh parar e ~/catalogo.sh arrancar.
+'''
+network = "10.12.2.0/24"
+address = "10.12.2.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /home/ops/pagina; echo '<h1>Catalogo da Biblioteca</h1>' > /home/ops/pagina/index.html
+cat > /home/ops/catalogo.sh <<'FIM'
+#!/bin/bash
+# Uso: ./catalogo.sh arrancar | parar
+cd "$(dirname "$0")" && source ./catalogo.conf || exit 1
+case "$1" in
+  arrancar)
+    setsid python3 -m http.server -d pagina --bind "$ESCUTA" "$PORTA" </dev/null >.catalogo.log 2>&1 &
+    pid=$!; sleep 0.7
+    if kill -0 $pid 2>/dev/null; then echo $pid > .catalogo.pid; echo "Catalogo a escuta em $ESCUTA:$PORTA"
+    else tail -n 1 .catalogo.log >&2; exit 1; fi ;;
+  parar) kill "$(cat .catalogo.pid)"; sleep 0.2 ;;
+  *) echo "Uso: ./catalogo.sh arrancar | parar" ;;
+esac
+FIM
+configura() { printf 'ESCUTA=%s\nPORTA=%s\n' "$1" "$2" > /home/ops/catalogo.conf; chown -R ops:ops /home/ops; chmod 755 /home/ops/catalogo.sh; }
+configura 127.0.0.1 8080
+runuser -u ops -- /home/ops/catalogo.sh arrancar
+'''
+hints = ["ss -ltn: em que endereço está à escuta a porta 8080?", "127.0.0.1 só atende quem está dentro da máquina.", "0.0.0.0 quer dizer todas as placas. Depois de mudares, pára e volta a arrancar."]
+explanation = "O serviço estava à escuta só em 127.0.0.1, o loopback."
+teach = "Ao contrário também serve: uma base de dados que só a própria máquina usa deve ficar em 127.0.0.1."
+[[exercises.hosts]]
+name = "balcao"
+address = "10.12.2.40"
+setup = '''
+true
+'''
+[[exercises.goals]]
+name = "O balcão abre o catálogo na porta 8080 da tua máquina"
+test = '''
+curl -s -m2 http://10.12.2.20:8080 | grep -q 'Catalogo da Biblioteca'
+'''
+host = "balcao"
+[[exercises.goals]]
+name = "Na própria máquina também continua a abrir"
+test = '''
+curl -s -m2 http://127.0.0.1:8080 | grep -q 'Catalogo da Biblioteca'
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo não arranca: ~/catalogo.sh arrancar diz que a porta 8080 está ocupada. Descobre quem a ocupa, termina esse programa e arranca o catálogo. Não mudes a porta.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /home/ops/pagina; echo '<h1>Catalogo da Biblioteca</h1>' > /home/ops/pagina/index.html
+cat > /home/ops/catalogo.sh <<'FIM'
+#!/bin/bash
+# Uso: ./catalogo.sh arrancar | parar
+cd "$(dirname "$0")" && source ./catalogo.conf || exit 1
+case "$1" in
+  arrancar)
+    setsid python3 -m http.server -d pagina --bind "$ESCUTA" "$PORTA" </dev/null >.catalogo.log 2>&1 &
+    pid=$!; sleep 0.7
+    if kill -0 $pid 2>/dev/null; then echo $pid > .catalogo.pid; echo "Catalogo a escuta em $ESCUTA:$PORTA"
+    else tail -n 1 .catalogo.log >&2; exit 1; fi ;;
+  parar) kill "$(cat .catalogo.pid)"; sleep 0.2 ;;
+  *) echo "Uso: ./catalogo.sh arrancar | parar" ;;
+esac
+FIM
+configura() { printf 'ESCUTA=%s\nPORTA=%s\n' "$1" "$2" > /home/ops/catalogo.conf; chown -R ops:ops /home/ops; chmod 755 /home/ops/catalogo.sh; }
+configura 0.0.0.0 8080
+mkdir -p /srv/antigo; echo '<h1>Teste de 2019</h1>' > /srv/antigo/index.html; chown -R ops /srv/antigo
+solta setpriv --reuid ops --regid ops --init-groups python3 -m http.server -d /srv/antigo 8080
+solta setpriv --reuid ops --regid ops --init-groups python3 -m http.server -d /srv/antigo 8081
+espera 8080 && espera 8081
+'''
+hints = ["ss tem uma opção que mostra o processo de cada porta.", "Há dois programas parecidos. Olha para a porta antes do PID.", "kill ao PID certo, e depois ~/catalogo.sh arrancar."]
+explanation = "Um teste antigo tinha ficado a correr na mesma porta."
+teach = "Address already in use quer dizer isto: cada porta só tem um dono de cada vez."
+[[exercises.goals]]
+name = "O catálogo responde na porta 8080"
+test = '''
+curl -s -m2 http://127.0.0.1:8080 | grep -q 'Catalogo da Biblioteca'
+'''
+[[exercises.goals]]
+name = "O programa da porta 8081 continua a correr"
+test = '''
+curl -s -m2 http://127.0.0.1:8081 | grep -q 2019
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Nos registos do router aparecem centenas de tentativas vindas da internet. O que procuram?
+'''
+options = ["O site da biblioteca", "O ambiente de trabalho remoto do Windows", "O servidor de nomes"]
+answer = 1
+evidence = '''
+ORIGEM          PORTA  RESULTADO
+198.51.100.23   3389   bloqueado
+203.0.113.80    3389   bloqueado
+198.51.100.23   3389   bloqueado
+'''
+explanation = "3389 é o RDP, o ambiente de trabalho remoto do Windows: quem entra fica com o ecrã à frente."
+teach = "O RDP não se abre à internet. Fica atrás de uma VPN, e com segundo fator."
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Precisas de enviar um email, abrir um site e traduzir um nome num endereço. Que protocolos trabalham, por esta ordem?
+'''
+options = ["SMTP, HTTPS, DNS", "FTP, SSH, DHCP", "DNS, SMTP, RDP"]
+answer = 0
+explanation = "SMTP leva correio, HTTPS traz páginas e DNS traduz nomes."
+teach = "Um protocolo é a língua combinada entre os dois lados. A porta habitual vem com ele: 25 ou 587, 443 e 53."

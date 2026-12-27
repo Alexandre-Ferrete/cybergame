@@ -1,5 +1,8 @@
 """O laboratório sem Docker: formato, máquina do ticket e servidor (docs/laboratorio.md)."""
 
+import ipaddress
+import itertools
+import os
 import tempfile
 import threading
 import unittest
@@ -21,6 +24,14 @@ GOOD = {"type": "lab", "prompt": "Arranja.", "setup": "true", "explanation": "Po
         "goals": [{"name": "Está arranjado", "test": "true"}]}
 
 
+NETWORK = {"network": "10.9.1.0/24", "address": "10.9.1.20",
+           "hosts": [{"name": "outra", "address": "10.9.1.30", "setup": "true"}]}
+
+
+def labs(level):
+    return [(index, exercise) for index, exercise in enumerate(level.exercises, start=1) if exercise.type == "lab"]
+
+
 class TestFormat(unittest.TestCase):
     def parse(self, case=True, **changed):
         data = {**GOOD, **changed}
@@ -33,6 +44,37 @@ class TestFormat(unittest.TestCase):
             with self.subTest(wrong), self.assertRaises(content.ContentError):
                 self.parse(**wrong)
 
+    def test_a_network_lab_describes_the_other_machines(self):
+        goals = [{"name": "Lá", "test": "true", "host": "outra"}, {"name": "Cá", "test": "true"}]
+        got = self.parse(**NETWORK, goals=goals)
+        self.assertEqual(got.network, content.Network("10.9.1.0/24", "10.9.1.20",
+                                                      (content.Host("outra", "10.9.1.30", "true", False),)))
+        self.assertEqual([goal.host for goal in got.goals], ["outra", ""])
+        self.assertIsNone(self.parse().network)
+
+    def test_a_network_that_cannot_work_is_refused(self):
+        host = NETWORK["hosts"][0]
+        for wrong in ({"network": None}, {"address": None}, {"hosts": None}, {"hosts": []},
+                      {"network": "10.9.1.5/24"}, {"network": "192.168.1.0/24"}, {"network": "x"},
+                      {"address": "10.9.2.20"}, {"address": "10.9.1.0"}, {"address": "10.9.1.1"},
+                      {"address": "10.9.1.255"}, {"address": "10.9.1.30"}, {"address": "x"},
+                      {"hosts": [host, {**host, "address": "10.9.1.31"}]}, {"hosts": [{**host, "name": "A B"}]},
+                      {"hosts": [{**host, "router": "sim"}]}, {"hosts": [{**host, "setup": ""}]},
+                      {"hosts": [{**host, "name": f"m{i}", "address": f"10.9.1.{40 + i}"} for i in range(5)]},
+                      {"goals": [{"name": "x", "test": "true", "host": "ninguem"}]}):
+            with self.subTest(wrong), self.assertRaises(content.ContentError):
+                self.parse(**{**NETWORK, **wrong})
+        with self.assertRaises(content.ContentError):
+            self.parse(goals=[{"name": "x", "test": "true", "host": "outra"}])
+
+    def test_no_two_exercises_share_a_network(self):
+        """O Docker recusa redes sobrepostas, e os laboratórios podem correr ao mesmo tempo nos testes."""
+        found = [ipaddress.ip_network(exercise.network.subnet)
+                 for level in LEVELS for _, exercise in labs(level) if exercise.network]
+        self.assertTrue(found)
+        for one, other in itertools.combinations(found, 2):
+            self.assertFalse(one.overlaps(other), (one, other))
+
     def test_only_in_case_levels(self):
         with self.assertRaisesRegex(content.ContentError, "case"):
             self.parse(case=False)
@@ -44,15 +86,15 @@ class TestFormat(unittest.TestCase):
 
     def test_every_lab_has_hints_and_a_reference_solution(self):
         for level in LEVELS:
-            for index, exercise in enumerate(level.exercises, start=1):
+            for index, exercise in labs(level):
                 with self.subTest(level=level.id, index=index):
                     self.assertTrue(exercise.hints)
-                    self.assertTrue((BASE / "mundo-01" / "solucoes" / f"{level.id}-ex{index:02d}.sh").exists())
+                    self.assertTrue((BASE / f"mundo-{level.world:02d}" / "solucoes" / f"{level.id}-ex{index:02d}.sh").exists())
 
     def test_hints_never_contain_a_line_of_the_solution(self):
         for level in LEVELS:
-            for index, exercise in enumerate(level.exercises, start=1):
-                solution = (BASE / "mundo-01" / "solucoes" / f"{level.id}-ex{index:02d}.sh").read_text(encoding="utf-8")
+            for index, exercise in labs(level):
+                solution = (BASE / f"mundo-{level.world:02d}" / "solucoes" / f"{level.id}-ex{index:02d}.sh").read_text(encoding="utf-8")
                 for line in solution.splitlines():
                     if len(line.split()) > 2:
                         self.assertNotIn(line, "\n".join(exercise.hints))
@@ -82,7 +124,7 @@ class FakeEngine:
         engine = self
 
         class Machine:
-            def __init__(self, setup):
+            def __init__(self, setup, network=None):
                 self.setup, self.open, self.terminal = setup, True, None
                 engine.machines.append(self)
 
@@ -178,10 +220,10 @@ class TestDesk(unittest.TestCase):
         started, go_on = threading.Event(), threading.Event()
         real = self.engine.Machine
 
-        def slow(setup):
+        def slow(setup, network=None):
             started.set()
             go_on.wait(5)
-            return real(setup)
+            return real(setup, network)
         self.engine.Machine = slow
         problems = []
 
@@ -220,7 +262,17 @@ class TestDesk(unittest.TestCase):
             with self.assertRaises(GameError):
                 call()
 
-    def test_solving_every_machine_finishes_the_area(self):
+    def solve(self, attempt, exercise):
+        if exercise.type == "lab":
+            self.assertEqual(self.game.lab_open(attempt, 80, 24)["status"], "ready")
+            return self.game.lab_check(attempt)
+        shown = self.game.attempt
+        if exercise.type == "choice":
+            return self.game.answer(attempt, choice=list(shown.options).index(exercise.answer))
+        self.assertEqual(exercise.type, "order")
+        return self.game.answer(attempt, order=[shown.items.index(item) for item in exercise.items])
+
+    def test_solving_everything_finishes_the_area(self):
         self.engine.passed = range(10)
         for level in LEVELS:
             self.assertEqual(self.game.hub()["header"]["levels_done"], level.number - 1)
@@ -229,9 +281,8 @@ class TestDesk(unittest.TestCase):
                 self.game.advance(attempt)
                 self.game.guess(attempt, 0)
                 self.game.advance(attempt)
-            for _ in level.exercises:
-                self.assertEqual(self.game.lab_open(attempt, 80, 24)["status"], "ready")
-                self.assertEqual(self.game.lab_check(attempt)["phase"], "feedback")
+            for exercise in level.exercises:
+                self.assertEqual(self.solve(attempt, exercise)["phase"], "feedback")
                 view = self.game.advance(attempt)
             self.assertEqual(view["phase"], "done")
             self.assertTrue(view["result"]["passed"])
@@ -239,7 +290,23 @@ class TestDesk(unittest.TestCase):
         self.assertEqual(self.engine.running(), [])
 
 
+def fake_docker(calls, fails=lambda args: False, listed=""):
+    def docker(*args, **_kwargs):
+        calls.append(args)
+        return mock.Mock(returncode=int(fails(args)), stderr="", stdout=listed if args[0] == "ps" else "")
+    return mock.patch.object(lab, "_docker", side_effect=docker)
+
+
 class TestEngine(unittest.TestCase):
+    def setUp(self):
+        swept = mock.patch.object(lab, "_swept", threading.Event())
+        swept.start()
+        self.addCleanup(swept.stop)
+        self.calls = []
+
+    def network(self):
+        return content.parse_exercise({**GOOD, **NETWORK}, "x", case=True).network
+
     def test_status_tells_each_problem_apart(self):
         done = lambda code, said="": mock.Mock(returncode=code, stderr=said)
         for outcome, expected in ((FileNotFoundError(), "missing"), ([done(1)], "stopped"),
@@ -255,26 +322,48 @@ class TestEngine(unittest.TestCase):
             self.assertNotEqual(lab.image_name(), before)
 
     def test_a_failed_setup_removes_the_machine(self):
-        calls = []
-
-        def docker(*args, **_kwargs):
-            calls.append(args[0])
-            return mock.Mock(returncode=1 if args[0] == "exec" else 0)
-        with mock.patch.object(lab, "_docker", side_effect=docker), self.assertRaises(lab.LabError):
+        with fake_docker(self.calls, lambda args: args[0] == "exec"), self.assertRaises(lab.LabError):
             lab.Machine("false")
-        self.assertEqual(calls, ["run", "exec", "rm"])
+        started = next(args for args in self.calls if args[0] == "run")
+        self.assertEqual(self.calls[-1], ("rm", "-f", started[started.index("--name") + 1]))
+
+    def test_a_failed_network_removes_every_machine_and_the_network(self):
+        with fake_docker(self.calls, lambda args: args[0] == "exec"), self.assertRaises(lab.LabError):
+            lab.Machine("true", self.network())
+        names = {args[args.index("--name") + 1] for args in self.calls if args[0] == "run"}
+        self.assertEqual(len(names), 2)
+        self.assertEqual(set(self.calls[-2][2:]), names)
+        self.assertEqual(self.calls[-1][:2], ("network", "rm"))
+
+    def test_leftovers_of_a_dead_game_are_removed_and_of_a_live_one_are_not(self):
+        with mock.patch.object(lab, "_running", side_effect=lambda pid: pid == 200), \
+                fake_docker(self.calls, listed="aaa 100\nbbb 200\nccc\n"):
+            lab.Machine("true")
+            lab.Machine("true")
+        self.assertEqual([args for args in self.calls if args[0] == "rm"], [("rm", "-f", "aaa")])
+        self.assertTrue(lab._running(os.getpid()))
 
     def test_the_machine_has_no_network_no_mounts_and_limits(self):
-        with mock.patch.object(lab, "_docker", return_value=mock.Mock(returncode=0)) as docker:
+        with fake_docker(self.calls):
             lab.Machine("true")
-        args = docker.call_args_list[0].args
-        self.assertEqual(args[args.index("--network") + 1], "none")
-        self.assertEqual(args[args.index("--cap-drop") + 1], "ALL")
-        for option in ("--memory", "--pids-limit", "--rm"):
-            self.assertIn(option, args)
-        for option in ("-v", "--volume", "--mount", "--privileged", "-p", "--publish", "--pid"):
-            self.assertNotIn(option, args)
-        self.assertNotIn("docker.sock", " ".join(args))
+            alone = len([args for args in self.calls if args[0] == "run"])
+            lab.Machine("true", self.network())
+        runs = [args for args in self.calls if args[0] == "run"]
+        self.assertEqual((alone, len(runs)), (1, 3))
+        self.assertEqual(runs[0][runs[0].index("--network") + 1], "none")
+        self.assertNotIn("NET_ADMIN", runs[0])
+        made = next(args for args in self.calls if args[:2] == ("network", "create"))
+        self.assertIn("--internal", made)
+        self.assertIn("com.docker.network.bridge.inhibit_ipv4=true", made)
+        for args in runs:
+            self.assertEqual(args[args.index("--cap-drop") + 1], "ALL")
+            for option in ("--memory", "--pids-limit", "--rm"):
+                self.assertIn(option, args)
+            for option in ("-v", "--volume", "--mount", "--privileged", "-p", "--publish", "--pid", "SYS_ADMIN"):
+                self.assertNotIn(option, args)
+            self.assertNotIn("docker.sock", " ".join(args))
+        for args in runs[1:]:
+            self.assertEqual(args[args.index("--network") + 1], made[-1])
 
 
 if __name__ == "__main__":

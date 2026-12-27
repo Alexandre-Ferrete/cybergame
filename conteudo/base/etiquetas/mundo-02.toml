@@ -1,0 +1,289 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m02-n011"
+[[levels.exercises]]
+id = "b2-mascara-errada"
+type = "lab"
+skill = "analisar"
+topics = ["endereços IP", "máscara e CIDR"]
+tools = ["ip:usar", "ping:usar"]
+[[levels.exercises]]
+id = "b2-gateway-errado"
+type = "lab"
+skill = "analisar"
+topics = ["gateway e rotas"]
+tools = ["ip:usar", "ping:usar", "curl:usar"]
+[[levels.exercises]]
+id = "b2-etiqueta-mac"
+type = "lab"
+skill = "aplicar"
+topics = ["ARP e MAC", "descobrir máquinas"]
+tools = ["nmap:usar", "ip:usar"]
+[[levels.exercises]]
+id = "b2-mesma-sub-rede"
+type = "choice"
+skill = "analisar"
+topics = ["sub-redes"]
+tools = []
+
+[[levels]]
+id = "m02-n012"
+[[levels.exercises]]
+id = "b2-porta-mudada"
+type = "lab"
+skill = "aplicar"
+topics = ["descobrir portas", "portas comuns"]
+tools = ["nmap:usar", "curl:usar"]
+[[levels.exercises]]
+id = "b2-so-para-mim"
+type = "lab"
+skill = "analisar"
+topics = ["loopback e localhost", "portas em escuta"]
+tools = ["ss:usar", "curl:usar"]
+[[levels.exercises]]
+id = "b2-porta-ocupada"
+type = "lab"
+skill = "analisar"
+topics = ["portas em escuta", "processos"]
+tools = ["ss:usar", "kill:usar"]
+[[levels.exercises]]
+id = "b2-porta-3389"
+type = "choice"
+skill = "compreender"
+topics = ["portas comuns", "RDP"]
+tools = []
+[[levels.exercises]]
+id = "b2-que-protocolo"
+type = "choice"
+skill = "compreender"
+topics = ["protocolos comuns"]
+tools = []
+
+[[levels]]
+id = "m02-n013"
+[[levels.exercises]]
+id = "b2-dns-errado"
+type = "lab"
+skill = "analisar"
+topics = ["DNS"]
+tools = ["dig:usar"]
+[[levels.exercises]]
+id = "b2-hosts-velho"
+type = "lab"
+skill = "analisar"
+topics = ["DNS", "ficheiro hosts"]
+tools = ["dig:usar", "curl:usar"]
+[[levels.exercises]]
+id = "b2-quem-recebe-correio"
+type = "lab"
+skill = "aplicar"
+topics = ["DNS", "tipos de registo DNS"]
+tools = ["dig:usar"]
+[[levels.exercises]]
+id = "b2-dhcp-dora"
+type = "order"
+skill = "compreender"
+topics = ["DHCP"]
+tools = []
+[[levels.exercises]]
+id = "b2-ip-repetido"
+type = "choice"
+skill = "aplicar"
+topics = ["IPAM", "DHCP"]
+tools = []
+
+[[levels]]
+id = "m02-n014"
+[[levels.exercises]]
+id = "b2-ligacoes-partidas"
+type = "lab"
+skill = "aplicar"
+topics = ["HTTP"]
+tools = ["curl:usar"]
+[[levels.exercises]]
+id = "b2-registar-livro"
+type = "lab"
+skill = "aplicar"
+topics = ["HTTP", "enviar pedidos a uma API"]
+tools = ["curl:usar"]
+[[levels.exercises]]
+id = "b2-cadeado-riscado"
+type = "lab"
+skill = "analisar"
+topics = ["HTTPS e certificados", "TLS"]
+tools = ["curl:usar", "openssl:usar"]
+[[levels.exercises]]
+id = "b2-certificado-expirado"
+type = "choice"
+skill = "analisar"
+topics = ["HTTPS e certificados"]
+tools = []
+
+[[levels]]
+id = "m02-n015"
+[[levels.exercises]]
+id = "b2-boss-nada-abre"
+type = "lab"
+skill = "analisar"
+topics = ["gateway e rotas", "DNS", "endereços IP"]
+tools = ["ip:usar", "dig:usar", "curl:usar"]
+[[levels.exercises]]
+id = "b2-boss-desconhecido"
+type = "lab"
+skill = "analisar"
+topics = ["descobrir máquinas", "descobrir portas"]
+tools = ["nmap:usar"]
+[[levels.exercises]]
+id = "b2-boss-proxy"
+type = "lab"
+skill = "analisar"
+topics = ["HTTP", "descobrir portas", "proxy inverso"]
+tools = ["curl:usar", "nmap:usar"]
+
+[[levels]]
+id = "m02-n016"
+[[levels.exercises]]
+id = "b2-instalar-chave"
+type = "lab"
+skill = "aplicar"
+topics = ["SSH", "chave pública e privada"]
+tools = ["ssh:usar"]
+[[levels.exercises]]
+id = "b2-chave-aberta"
+type = "lab"
+skill = "analisar"
+topics = ["SSH", "SFTP e SCP", "chave pública e privada"]
+tools = ["ssh:usar", "scp:usar", "chmod:usar"]
+[[levels.exercises]]
+id = "b2-salto"
+type = "lab"
+skill = "analisar"
+topics = ["SSH", "jump server", "SFTP e SCP"]
+tools = ["ssh:usar", "scp:usar"]
+[[levels.exercises]]
+id = "b2-nas-san"
+type = "choice"
+skill = "compreender"
+topics = ["NAS e SAN"]
+tools = []
+
+[[levels]]
+id = "m02-n017"
+[[levels.exercises]]
+id = "b2-rota-estatica"
+type = "lab"
+skill = "analisar"
+topics = ["gateway e rotas", "routers"]
+tools = ["ip:usar", "ping:usar"]
+[[levels.exercises]]
+id = "b2-onde-para"
+type = "lab"
+skill = "analisar"
+topics = ["traceroute", "routers"]
+tools = ["traceroute:usar"]
+[[levels.exercises]]
+id = "b2-nat"
+type = "lab"
+skill = "analisar"
+topics = ["NAT", "routers"]
+tools = ["iptables:usar"]
+[[levels.exercises]]
+id = "b2-tamanhos"
+type = "order"
+skill = "compreender"
+topics = ["LAN, MAN e WAN"]
+tools = []
+[[levels.exercises]]
+id = "b2-vpn"
+type = "choice"
+skill = "compreender"
+topics = ["VPN"]
+tools = []
+[[levels.exercises]]
+id = "b2-topologias"
+type = "choice"
+skill = "analisar"
+topics = ["topologias"]
+tools = []
+
+[[levels]]
+id = "m02-n018"
+[[levels.exercises]]
+id = "b2-fechar-portas"
+type = "lab"
+skill = "aplicar"
+topics = ["firewall no próprio computador", "bloquear portas", "listas de acesso (ACL)"]
+tools = ["iptables:usar"]
+[[levels.exercises]]
+id = "b2-ordem-das-regras"
+type = "lab"
+skill = "analisar"
+topics = ["firewall no próprio computador", "listas de acesso (ACL)"]
+tools = ["iptables:usar"]
+[[levels.exercises]]
+id = "b2-dmz"
+type = "lab"
+skill = "analisar"
+topics = ["DMZ e segmentação", "firewall"]
+tools = ["iptables:usar"]
+[[levels.exercises]]
+id = "b2-vlan"
+type = "choice"
+skill = "compreender"
+topics = ["VLAN", "switches"]
+tools = []
+
+[[levels]]
+id = "m02-n019"
+[[levels.exercises]]
+id = "b2-ftp-as-claras"
+type = "lab"
+skill = "analisar"
+topics = ["captura de pacotes", "FTP"]
+tools = ["tcpdump:usar"]
+[[levels.exercises]]
+id = "b2-quem-varreu"
+type = "lab"
+skill = "analisar"
+topics = ["captura de pacotes", "varrimento de portas"]
+tools = ["tcpdump:usar", "sort:usar", "uniq:usar"]
+[[levels.exercises]]
+id = "b2-falso-router"
+type = "lab"
+skill = "analisar"
+topics = ["ARP poisoning", "man-in-the-middle", "ARP e MAC"]
+tools = ["ip:usar", "tcpdump:usar"]
+[[levels.exercises]]
+id = "b2-camadas-osi"
+type = "order"
+skill = "compreender"
+topics = ["modelo OSI"]
+tools = []
+[[levels.exercises]]
+id = "b2-ntp"
+type = "choice"
+skill = "analisar"
+topics = ["NTP"]
+tools = []
+
+[[levels]]
+id = "m02-n020"
+[[levels.exercises]]
+id = "b2-boss-sala"
+type = "lab"
+skill = "analisar"
+topics = ["NAT", "listas de acesso (ACL)", "firewall"]
+tools = ["iptables:usar"]
+[[levels.exercises]]
+id = "b2-boss-infetado"
+type = "lab"
+skill = "analisar"
+topics = ["captura de pacotes", "firewall"]
+tools = ["tcpdump:usar", "iptables:usar"]
+[[levels.exercises]]
+id = "b2-boss-por-dentro"
+type = "lab"
+skill = "analisar"
+topics = ["SSH", "jump server", "portas em escuta"]
+tools = ["ssh:usar", "ss:usar"]

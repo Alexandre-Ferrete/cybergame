@@ -1,0 +1,194 @@
+id = "m02-n011"
+world = 2
+number = 11
+title = "Quem é quem"
+kind = "lesson"
+roadmap = "Redes"
+format = "case"
+ticket = 11
+minutes = 16
+hook = "A biblioteca mudou de rede no fim de semana. A impressora está ligada, o servidor da câmara também, mas a Bibi não chega a nenhum dos dois."
+teaser = "Todas as máquinas têm morada. Algumas têm a morada errada."
+reference = '''
+ip addr (ou ip a): os teus endereços. ip route (ou ip r): os caminhos. default via X é o gateway.
+10.0.0.5/24: a máscara /24 diz que os 3 primeiros números são a rede e o último é a máquina.
+/24 = 255.255.255.0 (254 máquinas). /26 = 255.255.255.192 (62). /30 = 255.255.255.252 (2).
+ping -c 3 ENDEREÇO: responde? ip neigh: que MAC corresponde a cada endereço da rede local.
+sudo ip addr add 10.0.0.5/24 dev eth0. sudo ip addr del ... tira.
+sudo ip route replace default via X muda o gateway. nmap -sn 10.0.0.0/24 mostra quem está ligado.
+'''
+
+[[links]]
+label = "Linux man pages: ip"
+url = "https://man7.org/linux/man-pages/man8/ip.8.html"
+
+[[links]]
+label = "Linux man pages: ping"
+url = "https://man7.org/linux/man-pages/man8/ping.8.html"
+
+[[cards]]
+title = "Endereço e máscara"
+text = '''
+Um endereço IP tem duas partes: a rede e a máquina. A máscara diz onde acaba uma e começa a outra.
+
+Em 10.0.0.5/24, a rede é 10.0.0 e a máquina é a 5. Fala direto com 10.0.0.1 a 10.0.0.254.
+
+ip addr mostra o teu endereço e a máscara. A placa de rede chama-se eth0.
+'''
+
+[[cards]]
+title = "Para fora da rede"
+text = '''
+Para chegar a outra rede, o pacote vai primeiro ao gateway, o router da tua rede.
+
+ip route mostra-o na linha default via.
+
+Sem gateway, ou com o gateway errado, só falas com os vizinhos.
+'''
+
+[[cards]]
+title = "Endereço e placa"
+text = '''
+Dentro da rede local, as máquinas encontram-se pelo MAC, o número da placa. O ARP pergunta: quem tem este IP?
+
+ip neigh mostra as respostas guardadas.
+
+nmap -sn 10.0.0.0/24 pergunta à rede toda quem está ligado.
+'''
+
+[guess]
+prompt = "Dois computadores no mesmo switch não se falam. O cabo está bom. Pode ser a máscara?"
+options = ["Não, o switch trata disso", "Pode"]
+consequences = ["O switch entrega, mas o computador nem chega a enviar.", "Certo: com a máscara errada, ele julga que o outro está longe."]
+teach = "A máscara decide quem é vizinho. Quem não é vizinho só se alcança pelo gateway."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A impressora está em 10.11.1.50 e a tua máquina devia ser 10.11.1.20/24. Alguém se enganou na máscara. Corrige o endereço da eth0 até a impressora responder ao ping.
+'''
+network = "10.11.1.0/24"
+address = "10.11.1.20"
+setup = '''
+ip addr flush dev eth0 && ip addr add 10.11.1.20/30 dev eth0
+'''
+hints = ["ip addr mostra o endereço com a máscara no fim.", "Acrescentar o endereço certo não tira o errado: são dois passos.", "sudo ip addr del ENDEREÇO/MÁSCARA dev eth0, e depois add."]
+explanation = "Com /30, a tua rede ia de .20 a .23. A impressora .50 ficava de fora."
+teach = "Quanto maior o número da máscara, menor a rede: /24 tem 254 máquinas, /30 tem 2."
+[[exercises.hosts]]
+name = "impressora"
+address = "10.11.1.50"
+setup = '''
+true
+'''
+[[exercises.goals]]
+name = "A impressora responde ao ping"
+test = '''
+ping -c1 -W1 10.11.1.50
+'''
+[[exercises.goals]]
+name = "A tua máquina é 10.11.1.20 com máscara /24, e só isso"
+test = '''
+[ "$(ip -4 -o addr show dev eth0 | awk '{print $4}' | xargs)" = 10.11.1.20/24 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O servidor da câmara, 10.112.50.10, está noutra rede. O router da biblioteca é o 10.112.2.254, mas a tua máquina usa outro gateway. Corrige-o.
+'''
+network = "10.112.0.0/16"
+address = "10.112.2.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.112.2.20/24 10.112.2.99
+'''
+hints = ["ip route: que endereço está na linha default?", "ping a esse endereço: há lá alguém?", "ip route replace troca o gateway num só comando, com sudo."]
+explanation = "O gateway apontava para uma máquina que não existe."
+teach = "Se os vizinhos respondem e o resto do mundo não, olha primeiro para o gateway."
+[[exercises.hosts]]
+name = "router"
+address = "10.112.2.254"
+router = true
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.112.2.254/24; ip addr add 10.112.50.1/24 dev eth0
+'''
+[[exercises.hosts]]
+name = "camara"
+address = "10.112.50.10"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.112.50.10/24 10.112.50.1; web 80 'Camara Municipal'
+'''
+[[exercises.goals]]
+name = "A página da câmara abre (curl http://10.112.50.10)"
+test = '''
+curl -s -m2 http://10.112.50.10 | grep -q Camara
+'''
+[[exercises.goals]]
+name = "O caminho para lá passa pelo router 10.112.2.254"
+test = '''
+ip route get 10.112.50.10 | grep -q 'via 10.112.2.254'
+'''
+[[exercises.goals]]
+name = "Há um só gateway"
+test = '''
+[ "$(ip route | grep -c ^default)" = 1 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A etiqueta da máquina de cobrar multas só tem o MAC: 02:4e:41:42:4f:07. Descobre que IP tem na rede 10.11.3.0/24 e escreve-o em ~/multas.txt.
+'''
+network = "10.11.3.0/24"
+address = "10.11.3.20"
+setup = '''
+true
+'''
+hints = ["Primeiro faz com que todas as máquinas te respondam: nmap -sn com a rede toda.", "Depois de falares com elas, a tabela de vizinhos tem os MAC.", "ip neigh, e procura o fim do MAC."]
+explanation = "O nmap falou com todas, e a tabela ARP ficou com o MAC de cada uma."
+teach = "O MAC só se vê dentro da rede local. Do outro lado de um router já não chega."
+[[exercises.hosts]]
+name = "balcao"
+address = "10.11.3.31"
+setup = '''
+ip link set eth0 address 02:4e:41:42:4f:01
+'''
+[[exercises.hosts]]
+name = "multas"
+address = "10.11.3.137"
+setup = '''
+ip link set eth0 address 02:4e:41:42:4f:07
+'''
+[[exercises.hosts]]
+name = "quiosque"
+address = "10.11.3.200"
+setup = '''
+ip link set eth0 address 02:4e:41:42:4f:70
+'''
+[[exercises.goals]]
+name = "~/multas.txt tem o IP certo"
+test = '''
+[ "$(xargs < /home/ops/multas.txt)" = 10.11.3.137 ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+O 192.168.1.10/26 quer falar com o 192.168.1.70/26. Fala direto ou precisa do router?
+'''
+options = ["Direto: começam pelos mesmos três números", "Precisa do router: são redes diferentes"]
+answer = 1
+explanation = "Com /26, cada rede tem 64 endereços: 0 a 63, 64 a 127, e assim por diante. O 10 e o 70 calham em redes diferentes."
+teach = "Dividir uma rede em pedaços chama-se subnetting. Separa equipas sem comprar outra gama."

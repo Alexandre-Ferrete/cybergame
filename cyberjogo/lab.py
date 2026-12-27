@@ -1,10 +1,12 @@
 """Os laboratórios: uma máquina Linux descartável, em Docker, por exercício (docs/laboratorio.md).
 
-A máquina não tem rede, não vê ficheiros do jogador, tem memória e processos limitados e apaga-se
+Alguns exercícios têm mais máquinas, numa rede privada só delas. Nenhuma máquina chega à internet
+nem ao computador do jogador, não vê ficheiros do jogador, tem memória e processos limitados e apaga-se
 no fim. O jogador é `ops`, com sudo lá dentro. Este módulo não conhece o jogo nem HTTP.
 """
 
 import codecs
+import concurrent.futures
 import hashlib
 import os
 import secrets
@@ -14,16 +16,27 @@ from dataclasses import dataclass
 from pathlib import Path
 
 IMAGE_DIR = Path(__file__).resolve().parent / "lab_image"
-LABEL = "cyberjogo.lab"
+LABEL = "cyberjogo.lab"            # o valor é o processo do jogo que criou a máquina
 USER = "ops"
 HOSTNAME = "servidor"
 LIFETIME = "4h"                    # se o jogo morrer sem arrumar, a máquina acaba sozinha
 START_TIMEOUT = 40
 GOAL_TIMEOUT = 10
 KEEP = 200_000                     # caracteres de terminal guardados para quem recarrega a página
-LIMITS = ("--network", "none", "--memory", "256m", "--cpus", "1", "--pids-limit", "200", "--cap-drop", "ALL",
+LIMITS = ("--memory", "256m", "--cpus", "1", "--pids-limit", "200", "--cap-drop", "ALL",
           *(part for cap in ("AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "SETGID", "SETUID")
             for part in ("--cap-add", cap)))
+# Só nos exercícios de rede. Valem apenas para a rede da própria máquina, nunca para a do computador.
+NETWORK_CAPS = ("--cap-add", "NET_ADMIN", "--cap-add", "NET_RAW", "--cap-add", "SYS_CHROOT")
+# --internal corta a internet; sem inhibit_ipv4 o computador do jogador tinha um endereço nesta rede.
+NETWORK_OPTIONS = ("--internal", "-o", "com.docker.network.bridge.inhibit_ipv4=true")
+# As redes de um exercício partilham o mesmo cabo: sem isto, um router ensinava as máquinas a contorná-lo.
+# E os nomes do Docker escondiam o exercício: cada montagem decide que DNS se usa.
+HOST_SETUP = """: > /etc/resolv.conf
+iptables -A INPUT -p icmp --icmp-type redirect -j DROP
+iptables -A OUTPUT -p icmp --icmp-type redirect -j DROP
+"""
+_swept = threading.Event()
 
 
 class LabError(Exception):
@@ -73,19 +86,44 @@ class GoalResult:
     passed: bool
 
 
-class Machine:
-    """Uma máquina a correr, já com a avaria montada."""
+def _sweep() -> None:
+    """Apaga o que sobrou de um jogo que foi morto à força. Uma rede esquecida impedia o exercício de abrir."""
+    if _swept.is_set():
+        return
+    _swept.set()
+    for listing, remove in ((("ps", "-a"), ("rm", "-f")), (("network", "ls"), ("network", "rm"))):
+        found = _docker(*listing, "--filter", f"label={LABEL}", "--format", f'{{{{.ID}}}} {{{{.Label "{LABEL}"}}}}')
+        dead = [line.split()[0] for line in found.stdout.splitlines()
+                if len(line.split()) == 2 and line.split()[1].isdigit() and not _running(int(line.split()[1]))]
+        if dead:
+            _docker(*remove, *dead)
 
-    def __init__(self, setup: str) -> None:
+
+def _running(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        pass
+    return True
+
+
+class Machine:
+    """A máquina do jogador, já com a avaria montada, e as outras da mesma rede, se houver (model.Network)."""
+
+    def __init__(self, setup: str, network=None) -> None:
         self.name = f"cyberjogo-lab-{secrets.token_hex(6)}"
         self.terminal: Terminal | None = None
+        self.network = network
+        self.hosts = {host.name: f"{self.name}-{host.name}" for host in network.hosts} if network else {}
         try:
-            started = _docker("run", "-d", "--rm", "--init", "--pull", "never", "--name", self.name, "--label", LABEL,
-                              "--hostname", HOSTNAME, "--add-host", f"{HOSTNAME}:127.0.1.1", *LIMITS, image_name(), "sleep", LIFETIME, timeout=START_TIMEOUT)
-            if started.returncode:
-                raise LabError("A máquina não arrancou. Confirma que o Docker está ligado e tenta outra vez.")
-            ready = self.run(setup, timeout=START_TIMEOUT)
-            if ready.returncode:
+            _sweep()
+            if network is None:
+                self._start(self.name, HOSTNAME, ("--network", "none", "--add-host", f"{HOSTNAME}:127.0.1.1"))
+            else:
+                self._start_network()
+            if self.run(setup, timeout=START_TIMEOUT).returncode:
                 raise LabError("Não foi possível montar o exercício nesta máquina.")
         except (OSError, subprocess.TimeoutExpired):
             self.close()
@@ -94,16 +132,48 @@ class Machine:
             self.close()
             raise
 
-    def run(self, script: str, user: str = "root", timeout: float = GOAL_TIMEOUT) -> subprocess.CompletedProcess:
-        return _docker("exec", "-i", "-u", user, "-w", f"/home/{USER}", self.name, "bash", "-s", timeout=timeout,
-                       text="umask 022\n" + script)
+    def _start(self, name: str, hostname: str, network: tuple[str, ...]) -> None:
+        started = _docker("run", "-d", "--rm", "--init", "--pull", "never", "--name", name, "--label",
+                          f"{LABEL}={os.getpid()}", "--hostname", hostname, *LIMITS, *network, image_name(), "sleep",
+                          LIFETIME, timeout=START_TIMEOUT)
+        if started.returncode:
+            raise LabError("A máquina não arrancou. Confirma que o Docker está ligado e tenta outra vez.")
+
+    def _start_network(self) -> None:
+        made = _docker("network", "create", *NETWORK_OPTIONS, "--subnet", self.network.subnet, "--label",
+                       f"{LABEL}={os.getpid()}", self.name)
+        if made.returncode:
+            raise LabError(f"Não foi possível criar a rede {self.network.subnet}. Se tiveres outro jogo aberto, fecha-o."
+                           if "overlap" in made.stderr else "Não foi possível criar a rede deste exercício.")
+
+        def start(name: str, hostname: str, address: str, router: bool) -> None:
+            self._start(name, hostname, ("--network", self.name, "--ip", address, *NETWORK_CAPS, "--sysctl",
+                                         f"net.ipv4.ip_forward={int(router)}"))
+
+        def start_host(host) -> None:
+            start(self.hosts[host.name], host.name, host.address, host.router)
+            if self.run(HOST_SETUP + host.setup, timeout=START_TIMEOUT, host=host.name).returncode:
+                raise LabError(f"Não foi possível montar a máquina {host.name}.")
+
+        with concurrent.futures.ThreadPoolExecutor(len(self.network.hosts) + 1) as pool:
+            jobs = [pool.submit(start_host, host) for host in self.network.hosts]
+            # A máquina do jogador reencaminha sempre: em alguns exercícios, o router é ela.
+            jobs.append(pool.submit(start, self.name, HOSTNAME, self.network.address, True))
+        for job in jobs:
+            job.result()
+        self.run(": > /etc/resolv.conf")
+
+    def run(self, script: str, user: str = "root", timeout: float = GOAL_TIMEOUT,
+            host: str = "") -> subprocess.CompletedProcess:
+        where = ("-w", f"/home/{USER}", self.hosts[host] if host else self.name)
+        return _docker("exec", "-i", "-u", user, *where, "bash", "-s", timeout=timeout, text="umask 022\n" + script)
 
     def check(self, goals) -> list[GoalResult]:
         """Um objetivo está cumprido se o seu teste terminar com código 0."""
         found = []
         for goal in goals:
             try:
-                found.append(GoalResult(goal.name, self.run(goal.test).returncode == 0))
+                found.append(GoalResult(goal.name, self.run(goal.test, host=goal.host).returncode == 0))
             except subprocess.TimeoutExpired:
                 found.append(GoalResult(goal.name, False))
             except OSError:
@@ -128,7 +198,9 @@ class Machine:
         if self.terminal is not None:
             self.terminal.close()
         try:
-            _docker("rm", "-f", self.name)
+            _docker("rm", "-f", self.name, *self.hosts.values())
+            if self.network is not None:
+                _docker("network", "rm", self.name)
         except (OSError, subprocess.TimeoutExpired):
             pass                       # acaba sozinha ao fim de LIFETIME
 

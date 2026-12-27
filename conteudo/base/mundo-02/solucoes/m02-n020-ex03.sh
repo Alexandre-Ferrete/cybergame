@@ -1,0 +1,1 @@
+ssh -o StrictHostKeyChecking=accept-new -o 'ProxyCommand=ssh -o StrictHostKeyChecking=accept-new -W %h:%p ops@10.20.3.40' ops@10.20.3.60 "ss -ltn; sed -i 's/127.0.0.1/0.0.0.0/' catalogo.conf; ./catalogo.sh parar; ./catalogo.sh arrancar"

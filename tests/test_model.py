@@ -141,6 +141,7 @@ class TestExercise(unittest.TestCase):
                 "type", "prompt", "explanation", "options", "answer", "answers", "items",
                 "function", "starter", "checks", "hints", "timeout", "target", "patterns",
                 "confirm", "teach", "diagram", "evidence", "host", "commands", "expect", "result", "setup", "goals",
+                "network",
             ],
         )
 

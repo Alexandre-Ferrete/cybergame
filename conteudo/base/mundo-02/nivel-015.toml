@@ -1,0 +1,215 @@
+id = "m02-n015"
+world = 2
+number = 15
+title = "Boss: a rede da Zuleica"
+kind = "zone_boss"
+roadmap = "Redes"
+format = "case"
+ticket = 15
+minutes = 35
+hook = "A Zuleica, da câmara, instalou a rede nova e foi de férias. A Bibi não abre o catálogo, há uma máquina que ninguém conhece e o site dá erro."
+teaser = "A Zuleica deixou um bilhete: está tudo a funcionar. Não está."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta a zona: endereços, gateway, portas, nomes e HTTP.
+
+Quando nada funciona, vai de baixo para cima: tenho endereço? chego ao gateway? os nomes respondem? o serviço está à escuta?
+
+Não há limite de tempo.
+'''
+
+[guess]
+prompt = "O nome não resolve e o gateway não responde. Por onde começas?"
+options = ["Pelo nome", "Pelo gateway"]
+consequences = ["O servidor de nomes pode estar atrás do gateway.", "Certo: sem caminho, nem a pergunta do nome chega."]
+teach = "De baixo para cima: cabo, endereço, gateway, nomes, serviço."
+
+[boss]
+tool = "Estetoscópio de redes"
+flag = "FLAG{de_baixo_para_cima}"
+emblem = ["....##....", "....##....", ".########.", ".#..##..#.", ".#..##..#.", "###.##.###", "###.##.###", "###.##.###"]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+http://catalogo.biblioteca.test não abre. O router é o 10.151.1.254. O servidor de nomes é o 10.151.30.53 e está atrás dele. Há mais do que um problema. Não escrevas em /etc/hosts.
+'''
+network = "10.151.0.0/16"
+address = "10.151.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.151.1.20/24 10.151.1.25; echo 'nameserver 10.151.20.53' > /etc/resolv.conf
+'''
+hints = ["ip route e ping ao gateway: começa por aí.", "Já chegas ao 10.151.30.53? Então compara-o com /etc/resolv.conf.", "Um problema de cada vez, e experimenta depois de cada mudança."]
+explanation = "O gateway tinha um algarismo a menos e o DNS estava noutra rede."
+teach = "Dois erros ao mesmo tempo escondem-se um ao outro. Resolver de baixo para cima mostra-os um a um."
+[[exercises.hosts]]
+name = "router"
+address = "10.151.1.254"
+router = true
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.151.1.254/24; ip addr add 10.151.30.1/24 dev eth0
+'''
+[[exercises.hosts]]
+name = "nomes"
+address = "10.151.30.53"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.151.30.53/24 10.151.30.1; solta dnsmasq -k --no-resolv --no-hosts --address=/catalogo.biblioteca.test/10.151.30.80; sleep 0.3
+'''
+[[exercises.hosts]]
+name = "catalogo"
+address = "10.151.30.80"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.151.30.80/24 10.151.30.1; web 80 '<h1>Catalogo da Biblioteca</h1>'
+'''
+[[exercises.goals]]
+name = "O caminho para outras redes passa pelo 10.151.1.254"
+test = '''
+ip route get 10.151.30.53 | grep -q 'via 10.151.1.254'
+'''
+[[exercises.goals]]
+name = "A máquina pergunta os nomes ao 10.151.30.53"
+test = '''
+grep -qE '^nameserver +10\.151\.30\.53 *$' /etc/resolv.conf
+'''
+[[exercises.goals]]
+name = "http://catalogo.biblioteca.test abre"
+test = '''
+! grep -q biblioteca /etc/hosts && curl -s -m3 http://catalogo.biblioteca.test | grep -q 'Catalogo da Biblioteca'
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/inventario.txt estão as máquinas autorizadas da rede 10.15.2.0/24. Há uma a mais. Escreve em ~/desconhecida.txt o IP dela e a porta que tem aberta, separados por um espaço.
+'''
+network = "10.15.2.0/24"
+address = "10.15.2.20"
+setup = '''
+printf '10.15.2.20 bibi\n10.15.2.31 balcao\n10.15.2.50 impressora\n10.15.2.80 catalogo\n' > /home/ops/inventario.txt; chown ops:ops /home/ops/inventario.txt
+'''
+hints = ["Quem está ligado? Uma opção do nmap pergunta à rede toda.", "Compara com o inventário. A impressora pode estar desligada.", "A porta não é das mais comuns: procura em todas, só nessa máquina."]
+explanation = "Uma máquina fora do inventário, com uma porta alta à escuta."
+teach = "O inventário é a primeira defesa: não se protege, nem se estranha, o que não se sabe que existe."
+[[exercises.hosts]]
+name = "balcao"
+address = "10.15.2.31"
+setup = '''
+true
+'''
+[[exercises.hosts]]
+name = "catalogo"
+address = "10.15.2.80"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+web 80 catalogo
+'''
+[[exercises.hosts]]
+name = "visita"
+address = "10.15.2.177"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+solta nc -lk 31337; espera 31337
+'''
+[[exercises.goals]]
+name = "~/desconhecida.txt tem o IP e a porta certos"
+test = '''
+[ "$(tr -s ' \t\n' ' ' < /home/ops/desconhecida.txt | sed 's/^ //; s/ $//')" = '10.15.2.177 31337' ]
+'''
+[[exercises.goals]]
+name = "O inventário não foi alterado"
+test = '''
+[ "$(wc -l < /home/ops/inventario.txt)" = 4 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A tua máquina recebe os leitores na porta 80 e passa os pedidos ao catálogo, em 10.15.3.80. Eles veem 502. Corrige ~/entrada.conf e usa ~/entrada.sh parar e ~/entrada.sh arrancar.
+'''
+network = "10.15.3.0/24"
+address = "10.15.3.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /srv/entrada.py <<'FIM'
+import sys, urllib.request
+from http.server import *
+destino = sys.argv[1]
+class H(BaseHTTPRequestHandler):
+    def do_GET(self):
+        try: corpo, codigo = urllib.request.urlopen(destino + self.path, timeout=2).read(), 200
+        except Exception as e: corpo, codigo = f"502 Bad Gateway: nao consigo falar com {destino}\n".encode(), 502
+        self.send_response(codigo); self.end_headers(); self.wfile.write(corpo)
+    def log_message(self, *a): pass
+ThreadingHTTPServer(("", 80), H).serve_forever()
+FIM
+echo 'DESTINO=http://10.15.3.80:8080' > /home/ops/entrada.conf
+cat > /home/ops/entrada.sh <<'FIM'
+#!/bin/bash
+# Uso: ./entrada.sh arrancar | parar
+cd "$(dirname "$0")" && source ./entrada.conf || exit 1
+case "$1" in
+  arrancar) setsid python3 /srv/entrada.py "$DESTINO" </dev/null >/dev/null 2>&1 &
+    echo $! > .entrada.pid; sleep 0.4; echo "A passar os pedidos a $DESTINO" ;;
+  parar) kill "$(cat .entrada.pid)"; sleep 0.2 ;;
+  *) echo "Uso: ./entrada.sh arrancar | parar" ;;
+esac
+FIM
+chmod 755 /home/ops/entrada.sh; chown ops:ops /home/ops/entrada.*; runuser -u ops -- /home/ops/entrada.sh arrancar; espera 80
+'''
+hints = ["curl -i à tua máquina: lê o corpo do erro.", "O catálogo está de pé? Em que porta?", "nmap ao 10.15.3.80. Depois muda a porta no .conf, pára e arranca."]
+explanation = "A entrada batia à porta 8080, e o catálogo está na 8088."
+teach = "Quem recebe os pedidos e os passa a outro chama-se proxy inverso. 502 quer dizer: eu estou bem, quem está atrás de mim não respondeu."
+[[exercises.hosts]]
+name = "catalogo"
+address = "10.15.3.80"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+web 8088 '<h1>Catalogo da Biblioteca</h1>'
+'''
+[[exercises.hosts]]
+name = "leitor"
+address = "10.15.3.90"
+setup = '''
+true
+'''
+[[exercises.goals]]
+name = "Um leitor abre o catálogo pela tua máquina"
+test = '''
+curl -s -m3 http://10.15.3.20 | grep -q 'Catalogo da Biblioteca'
+'''
+host = "leitor"
+[[exercises.goals]]
+name = "O leitor continua a entrar pela porta 80 da tua máquina"
+test = '''
+ss -ltnH 'sport = :80' | grep -q . && ! grep -q 127.0.0.1 /home/ops/entrada.conf
+'''

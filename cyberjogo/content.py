@@ -1,6 +1,7 @@
 """Carrega e valida os ficheiros de conteúdo (um TOML por nível)."""
 
 import dataclasses
+import ipaddress
 import keyword
 import re
 import tomllib
@@ -22,8 +23,10 @@ from .model import (
     Exercise,
     Goal,
     Guess,
+    Host,
     Level,
     Link,
+    Network,
     is_boss_number,
 )
 
@@ -52,6 +55,9 @@ DIAGRAM_MAX_LABELS = 6
 BOXES_MAX_LABELS = 4
 BAR_MAX_VALUE = 1000
 GOAL_MAX_WORDS = 16
+LAB_MAX_HOSTS = 4
+LAB_NETWORKS = ipaddress.ip_network("10.0.0.0/8")
+HOST_NAME = re.compile(r"[a-z][a-z0-9-]{0,19}")
 DIAGRAM_FIELDS = {
     "boxes": {"kind", "labels", "notes", "arrows", "caption"},
     "chain": {"kind", "labels", "caption"},
@@ -308,18 +314,64 @@ def _parse_shell(data: dict, where: str, prompt: str, explanation: str) -> Exerc
     )
 
 
+def _parse_network(data: dict, where: str) -> Network | None:
+    """`network`, `address` e `hosts`: as três ou nenhuma."""
+    present = [key for key in ("network", "address", "hosts") if key in data]
+    if not present:
+        return None
+    if len(present) < 3:
+        raise ContentError(f"{where}: 'network', 'address' e 'hosts' vão sempre juntos")
+    try:
+        subnet = ipaddress.ip_network(_text(data, "network", where))
+    except ValueError as exc:
+        raise ContentError(f"{where}: 'network' inválido ({exc})") from None
+    if not subnet.subnet_of(LAB_NETWORKS):
+        raise ContentError(f"{where}: 'network' tem de ficar dentro de {LAB_NETWORKS}")
+    hosts, used = [], set()
+
+    def address(raw: dict, spot: str) -> str:
+        text = _text(raw, "address", spot)
+        try:
+            place = int(ipaddress.ip_address(text)) - int(subnet.network_address)
+        except ValueError:
+            place = -1
+        # Ficam de fora a rede, o primeiro endereço (reservado pelo Docker) e o de difusão.
+        if not 1 < place < subnet.num_addresses - 1 or text in used:
+            raise ContentError(f"{spot}: 'address' repetido, reservado ou fora de {subnet}: {text!r}")
+        used.add(text)
+        return text
+
+    own = address(data, where)
+    for number, raw in enumerate(_tables(data, "hosts", where), start=1):
+        spot = f"{where}, máquina {number} de 'hosts'"
+        name = _text(raw, "name", spot)
+        if not HOST_NAME.fullmatch(name) or name in {host.name for host in hosts}:
+            raise ContentError(f"{spot}: 'name' inválido ou repetido: {name!r}")
+        router = raw.get("router", False)
+        if not isinstance(router, bool):
+            raise ContentError(f"{spot}: 'router' tem de ser true ou false")
+        hosts.append(Host(name, address(raw, spot), _text(raw, "setup", spot), router))
+    if not 1 <= len(hosts) <= LAB_MAX_HOSTS:
+        raise ContentError(f"{where}: 'hosts' tem de ter de 1 a {LAB_MAX_HOSTS} máquinas")
+    return Network(str(subnet), own, tuple(hosts))
+
+
 def _parse_lab(data: dict, where: str, prompt: str, explanation: str) -> Exercise:
     _reject(data, ("answers", "patterns", "target", "confirm"), where, "num exercício lab")
+    network = _parse_network(data, where)
     goals = []
     for number, raw in enumerate(_tables(data, "goals", where), start=1):
         spot = f"{where}, objetivo {number} de 'goals'"
         name = _text(raw, "name", spot)
         _check_words(name, "name", spot, 1, GOAL_MAX_WORDS)
-        goals.append(Goal(name, _text(raw, "test", spot)))
+        host = _optional_str(raw, "host", spot)
+        if host and host not in ({found.name for found in network.hosts} if network else ()):
+            raise ContentError(f"{spot}: 'host' não é uma das máquinas de 'hosts': {host!r}")
+        goals.append(Goal(name, _text(raw, "test", spot), host))
     if not goals:
         raise ContentError(f"{where}: um exercício lab tem de ter pelo menos 1 tabela em 'goals'")
     return Exercise("lab", prompt, explanation, hints=_optional_text_list(data, "hints", where),
-                    setup=_text(data, "setup", where), goals=tuple(goals))
+                    setup=_text(data, "setup", where), goals=tuple(goals), network=network)
 
 
 def _check_diagram_text(text: str, key: str, where: str) -> None:

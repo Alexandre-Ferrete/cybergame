@@ -1,0 +1,302 @@
+id = "m02-n020"
+world = 2
+number = 20
+title = "Boss: a noite do mercado"
+kind = "zone_boss"
+roadmap = "Redes"
+format = "case"
+ticket = 20
+minutes = 40
+hook = "É noite de feira. A sala do mercado não tem rede, um computador da equipa liga a sítios estranhos, e o catálogo só pode ser arranjado por dentro."
+teaser = "A Zuleica voltou de férias. Diz que não tocou em nada."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta tudo o que viste de redes: caminhos, NAT, firewall, capturas e SSH.
+
+Escolhe a ferramenta pela pergunta. Chega lá? ping e traceroute. O que passa? tcpdump. Quem deixa? iptables.
+
+Não há limite de tempo.
+'''
+
+[guess]
+prompt = "Bloqueaste o destino suspeito. O computador está limpo?"
+options = ["Está", "Não sei"]
+consequences = ["Só lhe cortaste o telefone. O programa continua lá.", "Certo: bloquear ganha tempo, mas falta tratar da máquina."]
+teach = "Conter vem primeiro, limpar vem depois."
+
+[boss]
+tool = "Mapa da rede de Vale de Nabos"
+flag = "FLAG{os_pacotes_nao_mentem}"
+emblem = ["##......##", "##......##", ".#......#.", "..#.##.#..", "...####...", "..#.##.#..", "##......##", "##......##"]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A tua máquina é o router da sala do mercado, 10.201.60.0/24. A sala tem de abrir o catálogo, 10.201.1.80, que não conhece a rede da sala. E não pode chegar à gestão, 10.201.1.40. O resto da rede continua a passar.
+'''
+network = "10.201.0.0/16"
+address = "10.201.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.201.1.20/24; ip addr add 10.201.60.1/24 dev eth0; iptables -A FORWARD -s 10.201.60.0/24 -j DROP
+'''
+hints = ["Vê primeiro as regras que já existem em FORWARD.", "Uma regra bloqueia a sala toda. Troca-a por uma que bloqueie só a gestão.", "Depois de o pacote passar, falta a resposta saber voltar: NAT."]
+explanation = "Uma regra larga demais e uma resposta sem caminho de volta: dois problemas com o mesmo sintoma."
+teach = "Quando corriges uma coisa e o sintoma não muda, não desfaças: pode haver um segundo problema."
+[[exercises.hosts]]
+name = "sala"
+address = "10.201.60.10"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.201.60.10/24 10.201.60.1
+'''
+[[exercises.hosts]]
+name = "catalogo"
+address = "10.201.1.80"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.201.1.80/24; web 80 '<h1>Catalogo da Biblioteca</h1>'
+'''
+[[exercises.hosts]]
+name = "gestao"
+address = "10.201.1.40"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.201.1.40/24; ip route add 10.201.60.0/24 via 10.201.1.20; web 80 gestao
+'''
+[[exercises.goals]]
+name = "A sala abre o catálogo"
+test = '''
+curl -s -m2 http://10.201.1.80 | grep -q 'Catalogo da Biblioteca'
+'''
+host = "sala"
+[[exercises.goals]]
+name = "A sala não chega à gestão"
+test = '''
+! nc -z -w1 10.201.1.40 80 && ! ping -c1 -W1 10.201.1.40
+'''
+host = "sala"
+[[exercises.goals]]
+name = "A sala chega ao resto da rede"
+test = '''
+ping -c1 -W1 10.201.1.80
+'''
+host = "sala"
+[[exercises.goals]]
+name = "A tua máquina continua a chegar à gestão"
+test = '''
+nc -z -w1 10.201.1.40 80
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A equipa (10.202.60.0/24) sai pela tua máquina. Um dos computadores liga de poucos em poucos segundos a uma porta estranha, fora da rede. Escreve em ~/infetado.txt o IP dele, o destino e a porta, separados por espaços. Depois bloqueia esse destino para todos, e só esse.
+'''
+network = "10.202.0.0/16"
+address = "10.202.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.202.1.20/24; ip addr add 10.202.60.1/24 dev eth0
+'''
+hints = ["O tráfego deles atravessa a tua máquina: o tcpdump vê-o.", "Há muitos pedidos normais à porta 80. Filtra-os: tcp and not port 80.", "Origem > destino, e a porta é o último número. Para bloquear o que atravessa, a cadeia é FORWARD."]
+explanation = "Ligações certinhas, sempre ao mesmo sítio e a uma porta rara: é assim que um programa malicioso pede ordens."
+teach = "O bloqueio contém. Falta isolar o computador, perceber como entrou e trocar as palavras-passe usadas nele."
+[[exercises.hosts]]
+name = "outro"
+address = "10.202.60.31"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.202.60.31/24 10.202.60.1; echo 'while :; do curl -s -m2 http://10.202.1.80; sleep 1; done' > /srv/c.sh; solta bash /srv/c.sh
+'''
+[[exercises.hosts]]
+name = "infetado"
+address = "10.202.60.32"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.202.60.32/24 10.202.60.1; echo 'while :; do curl -s -m2 http://10.202.1.80; nc -z -w1 10.202.1.99 4444; sleep 2; done' > /srv/c.sh; solta bash /srv/c.sh
+'''
+[[exercises.hosts]]
+name = "catalogo"
+address = "10.202.1.80"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.202.1.80/24 10.202.1.20; web 80 '<h1>Catalogo da Biblioteca</h1>'
+'''
+[[exercises.hosts]]
+name = "destino"
+address = "10.202.1.99"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+morada 10.202.1.99/24 10.202.1.20; web 80 x; solta nc -lk 4444; espera 4444
+'''
+[[exercises.goals]]
+name = "~/infetado.txt tem o IP, o destino e a porta certos"
+test = '''
+[ "$(tr -s ' \t\n' ' ' < /home/ops/infetado.txt | sed 's/^ //; s/ $//')" = '10.202.60.32 10.202.1.99 4444' ]
+'''
+[[exercises.goals]]
+name = "Ninguém da equipa chega ao destino suspeito"
+test = '''
+! nc -z -w1 10.202.1.99 4444 && ! nc -z -w1 10.202.1.99 80
+'''
+host = "infetado"
+[[exercises.goals]]
+name = "A equipa continua a abrir o catálogo"
+test = '''
+curl -s -m2 http://10.202.1.80 | grep -q 'Catalogo da Biblioteca'
+'''
+host = "outro"
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo está em 10.20.3.60 e os leitores não o abrem na porta 8080. Só lá entras por SSH a partir da passagem, 10.20.3.40. És ops nas duas, com a tua chave. Descobre porque não abre, lá dentro, e corrige.
+'''
+network = "10.20.3.0/24"
+address = "10.20.3.20"
+setup = '''
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+mv /tmp/par /home/ops/.ssh/id_ed25519; ssh-keygen -y -f /home/ops/.ssh/id_ed25519 > /home/ops/.ssh/id_ed25519.pub; chown -R ops:ops /home/ops/.ssh
+'''
+hints = ["ssh -J leva-te lá num só comando. Já dentro, ls mostra o que há.", "ss -ltn no servidor: em que endereço está à escuta?", "É o problema do nível 12, visto do outro lado da rede: .conf, parar, arrancar."]
+explanation = "O catálogo escutava só em 127.0.0.1, e a única entrada era pela passagem."
+teach = "Um serviço, três camadas: chegar lá (SSH), perceber (ss) e corrigir (.conf). É um dia normal de trabalho."
+[[exercises.hosts]]
+name = "passagem"
+address = "10.20.3.40"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+sshd_liga
+'''
+[[exercises.hosts]]
+name = "catalogo"
+address = "10.20.3.60"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+mkdir -p /home/ops/pagina; echo '<h1>Catalogo da Biblioteca</h1>' > /home/ops/pagina/index.html
+cat > /home/ops/catalogo.sh <<'FIM'
+#!/bin/bash
+# Uso: ./catalogo.sh arrancar | parar
+cd "$(dirname "$0")" && source ./catalogo.conf || exit 1
+case "$1" in
+  arrancar)
+    setsid python3 -m http.server -d pagina --bind "$ESCUTA" "$PORTA" </dev/null >.catalogo.log 2>&1 &
+    pid=$!; sleep 0.7
+    if kill -0 $pid 2>/dev/null; then echo $pid > .catalogo.pid; echo "Catalogo a escuta em $ESCUTA:$PORTA"
+    else tail -n 1 .catalogo.log >&2; exit 1; fi ;;
+  parar) kill "$(cat .catalogo.pid)"; sleep 0.2 ;;
+  *) echo "Uso: ./catalogo.sh arrancar | parar" ;;
+esac
+FIM
+configura() { printf 'ESCUTA=%s\nPORTA=%s\n' "$1" "$2" > /home/ops/catalogo.conf; chown -R ops:ops /home/ops; chmod 755 /home/ops/catalogo.sh; }
+configura 127.0.0.1 8080
+runuser -u ops -- /home/ops/catalogo.sh arrancar; sshd_liga; iptables -A INPUT -p tcp --dport 22 ! -s 10.20.3.40 -j DROP
+'''
+[[exercises.hosts]]
+name = "leitor"
+address = "10.20.3.90"
+setup = '''
+true
+'''
+[[exercises.goals]]
+name = "Um leitor abre http://10.20.3.60:8080"
+test = '''
+curl -s -m2 http://10.20.3.60:8080 | grep -q 'Catalogo da Biblioteca'
+'''
+host = "leitor"
+[[exercises.goals]]
+name = "A cave continua a recusar SSH direto"
+test = '''
+! nc -z -w1 10.20.3.60 22
+'''
+host = "leitor"
+[[exercises.goals]]
+name = "A chave privada não ficou em nenhum servidor"
+test = '''
+! grep -rlq 'PRIVATE KEY' /home/ops
+'''
+host = "passagem"

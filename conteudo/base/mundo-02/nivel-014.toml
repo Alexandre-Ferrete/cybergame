@@ -1,0 +1,243 @@
+id = "m02-n014"
+world = 2
+number = 14
+title = "Do lado de lá do ecrã"
+kind = "lesson"
+roadmap = "Redes"
+format = "case"
+ticket = 14
+minutes = 17
+hook = "O site novo está no ar. O Amílcar diz que metade das ligações não abre, que o registo de livros recusa tudo e que o cadeado aparece riscado."
+teaser = "404. O Amílcar pergunta se é o número de uma estante."
+reference = '''
+curl URL mostra a página. curl -i mostra também o código e os cabeçalhos. curl -I só pede os cabeçalhos.
+curl -s -o /dev/null -w '%{http_code}\n' URL: só o código.
+2xx correu bem. 3xx mudou de sítio (curl -L vai atrás). 4xx o pedido está mal. 5xx o servidor falhou.
+curl -X POST -H 'Content-Type: application/json' -d '{"chave": "valor"}' URL envia dados.
+HTTPS é HTTP dentro de TLS: cifra a conversa e prova quem é o servidor, com um certificado.
+O certificado vale se for assinado por uma autoridade (CA) em que a máquina confia. No Ubuntu: copiar o .crt para /usr/local/share/ca-certificates e correr sudo update-ca-certificates.
+'''
+
+[[links]]
+label = "MDN: códigos de resposta HTTP"
+url = "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status"
+
+[[links]]
+label = "MDN: TLS"
+url = "https://developer.mozilla.org/en-US/docs/Web/Security/Transport_Layer_Security"
+
+[[cards]]
+title = "Pedido e resposta"
+text = '''
+O browser envia um pedido: um método (GET para ler, POST para enviar) e um caminho.
+
+O servidor responde com um código. 200 correu bem, 301 mudou de sítio, 404 não existe, 500 o servidor falhou.
+
+curl -i mostra o código e os cabeçalhos antes da página.
+'''
+
+[[cards]]
+title = "Enviar dados"
+text = '''
+curl -d '{"cor": "azul"}' URL envia dados com POST.
+
+-H acrescenta um cabeçalho. Content-Type: application/json diz ao servidor em que formato vão os dados.
+
+Se o servidor recusar, lê o corpo da resposta: costuma dizer porquê.
+'''
+
+[[cards]]
+title = "O cadeado"
+text = '''
+HTTPS é HTTP dentro de TLS. Cifra a conversa e confirma com quem falas.
+
+A confirmação é o certificado, assinado por uma autoridade (CA) em que a tua máquina confia.
+
+curl -k ignora o aviso. Serve para ver, nunca para resolver.
+'''
+
+[guess]
+prompt = "O site responde 500. De quem é a culpa?"
+options = ["De quem pediu", "Do servidor"]
+consequences = ["Os erros de quem pede começam por 4.", "Certo: os 5xx são falhas do lado do servidor."]
+teach = "4xx: revê o pedido. 5xx: vai ver os registos do servidor."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/enderecos.txt estão as 12 páginas do site. Escreve em ~/partidas.txt as que respondem 404, uma por linha, tal como estão na lista. As que mudaram de sítio ou deram outro erro não contam.
+'''
+network = "10.14.1.0/24"
+address = "10.14.1.20"
+setup = '''
+for p in horario regras mapa eventos infantil contactos noticias catalogo multas clube sala-de-estudo ajuda; do echo http://10.14.1.80/$p; done > /home/ops/enderecos.txt; chown ops:ops /home/ops/enderecos.txt
+'''
+hints = ["curl com -w '%{http_code}' mostra só o código. Experimenta com um endereço.", "Um ciclo repete o pedido: for u in $(cat FICHEIRO); do ... done", "Escreve o código e o endereço na mesma linha, e filtra depois com grep."]
+explanation = "Doze pedidos, um código para cada, e três eram 404."
+teach = "Um 301 não está partido: diz onde a página está agora. Um 500 é uma avaria, e é outro problema."
+[[exercises.hosts]]
+name = "site"
+address = "10.14.1.80"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /srv/s.py <<'FIM'
+from http.server import *
+C = {"mapa": 404, "infantil": 404, "clube": 404, "noticias": 301, "multas": 500}
+class H(BaseHTTPRequestHandler):
+    def do_GET(self):
+        n = self.path.strip("/"); c = C.get(n, 200)
+        self.send_response(c)
+        if c == 301: self.send_header("Location", "/eventos")
+        self.end_headers(); self.wfile.write(f"{c} {n}\n".encode())
+    do_HEAD = do_GET
+    def log_message(self, *a): pass
+ThreadingHTTPServer(("", 80), H).serve_forever()
+FIM
+solta python3 /srv/s.py; espera 80
+'''
+[[exercises.goals]]
+name = "~/partidas.txt tem só os endereços que respondem 404"
+test = '''
+[ "$(tr -d '\r' < /home/ops/partidas.txt | sed 's/ *$//' | grep . | sort | xargs)" = 'http://10.14.1.80/clube http://10.14.1.80/infantil http://10.14.1.80/mapa' ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O registo de livros é um serviço em http://10.14.2.80/livros. Regista o livro com o titulo Os Nabos e o ano 1987. O serviço explica o que falta quando recusa um pedido.
+'''
+network = "10.14.2.0/24"
+address = "10.14.2.20"
+setup = '''
+true
+'''
+hints = ["Começa por curl -i ao endereço, para veres o que lá está.", "Para enviar, usa -d com JSON. O serviço quer saber o formato: falta um cabeçalho.", "Em JSON, o texto leva aspas e o número não."]
+explanation = "POST para enviar, um cabeçalho com o formato, e o ano como número."
+teach = "Um serviço que fala assim com outros programas chama-se API. Repetir um POST costuma criar outra vez: não o repitas às cegas."
+[[exercises.hosts]]
+name = "site"
+address = "10.14.2.80"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /srv/s.py <<'FIM'
+import json
+from http.server import *
+livros = [{"titulo": "A Sebe", "ano": 1974}]
+class H(BaseHTTPRequestHandler):
+    def sai(self, codigo, dados):
+        self.send_response(codigo); self.send_header("Content-Type", "application/json"); self.end_headers()
+        self.wfile.write((json.dumps(dados, ensure_ascii=False) + "\n").encode())
+    def do_GET(self):
+        if self.path != "/livros": return self.sai(404, {"erro": "caminho desconhecido"})
+        self.sai(200, livros)
+    def do_POST(self):
+        corpo = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        if self.path != "/livros": return self.sai(404, {"erro": "caminho desconhecido"})
+        if "application/json" not in self.headers.get("Content-Type", ""): return self.sai(415, {"erro": "Content-Type tem de ser application/json"})
+        try: d = json.loads(corpo)
+        except ValueError: return self.sai(400, {"erro": "o corpo nao e JSON valido"})
+        if not isinstance(d, dict) or set(d) != {"titulo", "ano"}: return self.sai(422, {"erro": "campos: titulo e ano, e mais nenhum"})
+        if type(d["ano"]) is not int: return self.sai(422, {"erro": "ano tem de ser um numero, sem aspas"})
+        if d in livros: return self.sai(409, {"erro": "esse livro ja esta registado"})
+        livros.append(d); self.sai(201, d)
+    def log_message(self, *a): pass
+ThreadingHTTPServer(("", 80), H).serve_forever()
+FIM
+solta python3 /srv/s.py; espera 80
+'''
+[[exercises.goals]]
+name = "O livro Os Nabos, de 1987, está registado"
+test = '''
+curl -s -m2 http://127.0.0.1/livros | python3 -c "import json,sys; l=json.load(sys.stdin); sys.exit({'titulo':'Os Nabos','ano':1987} not in l)"
+'''
+host = "site"
+[[exercises.goals]]
+name = "Não ficou nenhum livro repetido"
+test = '''
+curl -s -m2 http://127.0.0.1/livros | python3 -c "import json,sys; l=json.load(sys.stdin); sys.exit(len(l)!=2)"
+'''
+host = "site"
+
+[[exercises]]
+type = "lab"
+prompt = '''
+https://catalogo.biblioteca.test dá erro de certificado. É assinado pela autoridade da biblioteca, que a tua máquina não conhece. O certificado dela está em ~/ca-biblioteca.crt. Faz a máquina confiar nele, sem desligar a verificação.
+'''
+network = "10.14.3.0/24"
+address = "10.14.3.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+echo '10.14.3.80 catalogo.biblioteca.test' >> /etc/hosts; echo '10.14.3.66 falso.biblioteca.test' >> /etc/hosts
+for i in $(seq 40); do curl -s -m2 http://10.14.3.80:8000/ca.crt -o /home/ops/ca-biblioteca.crt && grep -q BEGIN /home/ops/ca-biblioteca.crt && break; sleep 0.1; done
+grep -q BEGIN /home/ops/ca-biblioteca.crt && chown ops:ops /home/ops/ca-biblioteca.crt
+'''
+hints = ["O manual diz em que pasta pôr o ficheiro e que comando correr a seguir.", "O nome do ficheiro tem de acabar em .crt.", "sudo cp para a pasta, sudo update-ca-certificates, e experimenta outra vez sem -k."]
+explanation = "Agora a máquina conhece quem assinou o certificado e confia nele."
+teach = "Confiar numa CA é confiar em tudo o que ela assinar. Só se instala a de quem conheces."
+[[exercises.hosts]]
+name = "catalogo"
+address = "10.14.3.80"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/tls && cd /srv/tls
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout ca.key -out ca.crt -days 3650 -subj '/CN=CA da Biblioteca' >/dev/null 2>&1
+assina() {
+  openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout s.key -out s.csr -subj "/CN=$1.biblioteca.test" >/dev/null 2>&1
+  printf 'subjectAltName=DNS:%s.biblioteca.test\n' "$1" > ext; openssl x509 -req -in s.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 365 -extfile ext -out s.crt >/dev/null 2>&1; }
+pagina_tls() { mkdir -p www; echo "$1" > www/index.html; printf 'import ssl\nfrom http.server import *\nfrom functools import partial\ns=ThreadingHTTPServer(("",443),partial(SimpleHTTPRequestHandler,directory="/srv/tls/www"))\nc=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain("s.crt","s.key"); s.socket=c.wrap_socket(s.socket,server_side=True); s.serve_forever()\n' > t.py; solta python3 t.py; espera 443; }
+assina catalogo; pagina_tls '<h1>Catalogo da Biblioteca</h1>'; mkdir -p /srv/ca; cp ca.crt /srv/ca/; solta python3 -m http.server -d /srv/ca 8000; espera 8000
+'''
+[[exercises.hosts]]
+name = "falso"
+address = "10.14.3.66"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/tls && cd /srv/tls
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout ca.key -out ca.crt -days 3650 -subj '/CN=CA da Biblioteca' >/dev/null 2>&1
+assina() {
+  openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout s.key -out s.csr -subj "/CN=$1.biblioteca.test" >/dev/null 2>&1
+  printf 'subjectAltName=DNS:%s.biblioteca.test\n' "$1" > ext; openssl x509 -req -in s.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 365 -extfile ext -out s.crt >/dev/null 2>&1; }
+pagina_tls() { mkdir -p www; echo "$1" > www/index.html; printf 'import ssl\nfrom http.server import *\nfrom functools import partial\ns=ThreadingHTTPServer(("",443),partial(SimpleHTTPRequestHandler,directory="/srv/tls/www"))\nc=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain("s.crt","s.key"); s.socket=c.wrap_socket(s.socket,server_side=True); s.serve_forever()\n' > t.py; solta python3 t.py; espera 443; }
+assina falso; pagina_tls 'falso'
+'''
+[[exercises.goals]]
+name = "https://catalogo.biblioteca.test abre sem erro, para qualquer utilizador"
+test = '''
+cd / && runuser -u nobody -- env -i PATH=/usr/bin:/bin curl -q -s -m3 https://catalogo.biblioteca.test | grep -q 'Catalogo da Biblioteca'
+'''
+[[exercises.goals]]
+name = "Um site com certificado de outra autoridade continua a ser recusado"
+test = '''
+cd / && curl -q -s -k -m3 https://falso.biblioteca.test | grep -q falso && ! runuser -u ops -- env HOME=/home/ops curl -s -m3 https://falso.biblioteca.test
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Hoje é 4 de maio de 2026. Porque é que o browser se queixa deste certificado?
+'''
+options = ["É de outro site", "Passou do prazo", "Ninguém o assinou"]
+answer = 1
+evidence = '''
+subject=CN = catalogo.biblioteca.test
+issuer=CN = CA da Biblioteca
+notBefore=Feb  1 00:00:00 2026 GMT
+notAfter=May  1 00:00:00 2026 GMT
+'''
+explanation = "Só valia até 1 de maio. O nome e quem assinou estão certos."
+teach = "Os certificados têm prazo curto de propósito. Renovar é trabalho de um programa, não da memória de alguém."

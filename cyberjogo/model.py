@@ -53,6 +53,26 @@ class Goal:
 
     name: str
     test: str
+    host: str = ""                   # onde corre o teste; vazio: na máquina do jogador
+
+
+@dataclass(frozen=True)
+class Host:
+    """Outra máquina na rede de um laboratório."""
+
+    name: str
+    address: str
+    setup: str
+    router: bool = False             # reencaminha pacotes
+
+
+@dataclass(frozen=True)
+class Network:
+    """A rede privada de um laboratório, sem saída."""
+
+    subnet: str
+    address: str                     # da máquina do jogador
+    hosts: tuple[Host, ...]
 
 
 @dataclass(frozen=True)
@@ -123,6 +143,7 @@ class Exercise:
     result: str = ""                 # shell: saída mostrada depois de uma resposta certa
     setup: str = ""                  # lab: script que monta a avaria, como root
     goals: tuple[Goal, ...] = ()     # lab: o que tem de ficar verdade na máquina
+    network: Network | None = None   # lab: as outras máquinas, se houver
 
 
 @dataclass(frozen=True)
