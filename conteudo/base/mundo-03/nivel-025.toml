@@ -50,7 +50,7 @@ pagina /srv/feira index.html 'Programa da Feira do Livro'
 printf 'server {\n    listen 127.0.0.1:80;\n    root /srv/feira;\n}\n' > /etc/nginx/conf.d/feira.conf
 web 80 'Site em construcao (2009)' 
 '''
-hints = ["O nginx diz porque não arranca. Quem está no lugar dele?", "sudo ss -ltnp mostra o programa que tem a porta.", "Funciona aqui e não funciona no visitante? Vê em que endereço o nginx escuta."]
+hints = ["O nginx diz porque não arranca. Quem está no lugar dele?", "O ss, com sudo, mostra o programa que tem a porta.", "Funciona aqui e não funciona no visitante? Vê em que endereço o nginx escuta."]
 explanation = "Um programa antigo tinha a porta 80 e, depois de o parares, o nginx só atendia dentro da máquina."
 teach = "Um erro pode esconder outro. Confirma sempre a partir do sítio de onde vieram as queixas."
 [[exercises.hosts]]

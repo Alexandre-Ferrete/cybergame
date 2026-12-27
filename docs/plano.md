@@ -8,14 +8,14 @@ Todos os capítulos novos vão para `conteudo/base/` (a biblioteca de capítulos
 | --- | --- | --- | --- |
 | 1 | Linux e terminal | cyber, devops, backend | feito |
 | 2 | Redes | cyber, devops, backend, frontend | feito |
-| 3 | Criptografia e autenticação | cyber, backend | a fazer |
-| 4 | Ataques | cyber | a fazer |
-| 5 | Defesa e resposta | cyber | a fazer |
-| 6 | Servidores web e correio | devops, backend | a fazer |
-| 7 | Infraestrutura como código e Kubernetes | devops | a fazer |
-| 8 | Cloud e virtualização | cyber, devops, backend | a fazer |
-| 9 | Observar e recuperar | devops | a fazer |
-| 10 | Normas, equipas e rumo | cyber | a fazer |
+| 3 | Servidores web e correio | devops, backend | feito |
+| 4 | Contentores e entrega contínua | devops, backend | a fazer |
+| 5 | Infraestrutura como código e Kubernetes | devops | a fazer |
+| 6 | Observar e recuperar | devops, cyber | a fazer |
+| 7 | Cloud e virtualização | cyber, devops, backend | a fazer |
+| 8 | Defesa e resposta | cyber | a fazer |
+| 9 | Normas, equipas e rumo | cyber | a fazer |
+| — | Criptografia e autenticação; ataques | cyber | por decidir: o assistente que escreve o jogo não os escreveu |
 
 ## Como se fecha um capítulo
 

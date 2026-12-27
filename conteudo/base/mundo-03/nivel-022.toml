@@ -143,7 +143,7 @@ app catalogo 127.0.0.1 5050; web 5001 'Isto e a impressora'
 printf 'server {\n    listen 80 default_server;\n    location / {\n        proxy_pass http://127.0.0.1:5000;\n    }\n}\n' > /etc/nginx/conf.d/biblioteca.conf; liga_nginx
 pgrep -fxo 'python3 /srv/app.py catalogo 127.0.0.1 5050' > /run/app; curl -s http://127.0.0.1/livros > /dev/null
 '''
-hints = ["O registo de erros diz a que porta o nginx tentou ligar.", "sudo ss -ltnp mostra as portas e os programas.", "Há dois programas em Python. Experimenta cada um com o curl."]
+hints = ["O registo de erros diz a que porta o nginx tentou ligar.", "O ss, com sudo, mostra as portas e os programas.", "Há dois programas em Python. Experimenta cada um com o curl."]
 explanation = "O catálogo mudou da porta 5000 para a 5050, e o nginx continuava a bater à antiga."
 teach = "Num 502, começa por falar diretamente com o programa. Se responder, o problema está no recado, e não nele."
 [[exercises.goals]]

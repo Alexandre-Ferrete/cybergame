@@ -1,0 +1,223 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m03-n021"
+[[intros.scenes]]
+kind = "flow"
+title = "Do nome ao ficheiro"
+text = "Um pedido para http://jornal.test/capa.html"
+items = [
+  { label = "Host: jornal.test", note = "escolhe o bloco server" },
+  { label = "root /srv/jornal", note = "a pasta desse site" },
+  { label = "/capa.html", note = "o ficheiro dentro da pasta" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Verificar, depois reler"
+text = "Uma configuração com erro nunca chega às visitas."
+items = [
+  { label = "sudo nginx -t", note = "está bem escrita?", output = "nginx: configuration file /etc/nginx/nginx.conf test is successful" },
+  { label = "sudo nginx -s reload", note = "usa a nova, sem parar" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "404 ou 403"
+text = "Dois erros parecidos, duas causas."
+items = [
+  { label = "404 Not Found", note = "não existe: vê o caminho" },
+  { label = "403 Forbidden", note = "existe, mas o nginx não o pode ler" },
+]
+
+[[intros]]
+level = "m03-n022"
+[[intros.scenes]]
+kind = "flow"
+title = "O recado"
+text = "O público nunca fala com o programa."
+items = [
+  { label = "Visitante", note = "pede /loja/meias na porta 80" },
+  { label = "nginx", note = "passa o recado" },
+  { label = "Programa, só em 127.0.0.1:7000", note = "responde a /meias" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "502 ou 504"
+text = "O nginx está bem nos dois casos."
+items = [
+  { label = "502 Bad Gateway", note = "o programa não atendeu" },
+  { label = "504 Gateway Timeout", note = "atendeu e nunca mais respondeu" },
+]
+
+[[intros]]
+level = "m03-n023"
+[[intros.scenes]]
+kind = "flow"
+title = "À roda"
+text = "Quatro visitas, duas máquinas."
+items = [
+  { label = "Visita 1", note = "10.0.0.1" },
+  { label = "Visita 2", note = "10.0.0.2" },
+  { label = "Visita 3", note = "10.0.0.1" },
+  { label = "Visita 4", note = "10.0.0.2" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "O grupo"
+text = "upstream loja { ... }"
+items = [
+  { label = "server 10.0.0.1:7000;", note = "uma máquina" },
+  { label = "weight=2", note = "recebe o dobro" },
+  { label = "down", note = "está na lista, mas de folga" },
+]
+
+[[intros]]
+level = "m03-n024"
+[[intros.scenes]]
+kind = "flow"
+title = "A segunda vez é grátis"
+text = "O programa só trabalha na primeira visita."
+items = [
+  { label = "Visita 1", note = "não há cópia: pergunta ao programa e guarda" },
+  { label = "Visita 2", note = "há cópia: responde logo" },
+  { label = "Passou o prazo", note = "volta a perguntar" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Dois proxies"
+text = "A pergunta é: trabalha para quem?"
+items = [
+  { label = "Proxy inverso", note = "para o site, à frente dos servidores" },
+  { label = "Proxy direto", note = "para quem navega, à saída da rede" },
+]
+
+[[intros]]
+level = "m03-n025"
+[[intros.scenes]]
+kind = "flow"
+title = "De fora para dentro"
+text = "Segue o pedido, um passo de cada vez."
+items = [
+  { label = "Porta 80", note = "quem atende?" },
+  { label = "Configuração", note = "que bloco e que location?" },
+  { label = "Programa", note = "responde se lhe perguntares?" },
+  { label = "Cache", note = "isto é de agora ou de ontem?" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Quem deu este erro?"
+text = "Compara a resposta com e sem o nginx pelo meio."
+items = [
+  { label = "curl http://localhost/", note = "o que o público vê" },
+  { label = "curl http://127.0.0.1:7000/", note = "o que o programa diz, sem intermediários" },
+]
+
+[[intros]]
+level = "m03-n026"
+[[intros.scenes]]
+kind = "flow"
+title = "A viagem de uma carta"
+text = "De ana@loja.test para rui@cafe.test"
+items = [
+  { label = "Servidor da loja", note = "recebe a carta da Ana" },
+  { label = "DNS", note = "o MX de cafe.test é mail.cafe.test" },
+  { label = "Porta 25", note = "o servidor do café atende" },
+  { label = "Caixa do Rui", note = "chegou" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "O que o servidor responde"
+text = "O primeiro algarismo diz quase tudo."
+items = [
+  { label = "250", note = "aceite" },
+  { label = "450", note = "agora não, volta mais tarde" },
+  { label = "550", note = "não, e não insistas" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "À espera"
+text = "A fila diz o que falta e porquê."
+items = [
+  { label = "mailq", note = "cartas por entregar", output = "A1B2C3  412 Mon 09:12  ana@loja.test\n  (connect to mail.cafe.test: Connection refused)\n  rui@cafe.test" },
+]
+
+[[intros]]
+level = "m03-n027"
+[[intros.scenes]]
+kind = "flow"
+title = "Escrever e ler são coisas diferentes"
+text = "Dois programas, uma caixa no meio."
+items = [
+  { label = "Postfix", note = "recebe por SMTP e guarda na pasta" },
+  { label = "Pasta da Ana", note = "as cartas moram aqui" },
+  { label = "Dovecot", note = "lê a pasta e mostra-a por IMAP" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "IMAP ou POP3"
+text = "Onde ficam as cartas?"
+items = [
+  { label = "IMAP", note = "no servidor: todos os aparelhos veem o mesmo" },
+  { label = "POP3", note = "no aparelho que as foi buscar" },
+]
+
+[[intros]]
+level = "m03-n028"
+[[intros.scenes]]
+kind = "compare"
+title = "Três perguntas"
+text = "Quem recebe pergunta ao DNS do remetente."
+items = [
+  { label = "SPF", note = "esta máquina pode enviar por loja.test?" },
+  { label = "DKIM", note = "a assinatura bate com a chave publicada?" },
+  { label = "DMARC", note = "se falhar, o que faço?" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Está tudo no DNS"
+text = "São registos TXT. Qualquer pessoa os lê."
+items = [
+  { label = "dig +short TXT loja.test", note = "SPF", output = "\"v=spf1 ip4:192.0.2.5 -all\"" },
+  { label = "dig +short TXT _dmarc.loja.test", note = "DMARC", output = "\"v=DMARC1; p=quarantine\"" },
+]
+
+[[intros]]
+level = "m03-n029"
+[[intros.scenes]]
+kind = "flow"
+title = "A lista cinzenta"
+text = "Servidor desconhecido, primeira carta."
+items = [
+  { label = "Primeira vez", note = "450: volta mais tarde" },
+  { label = "Servidor a sério", note = "guarda a carta e insiste" },
+  { label = "Segunda vez", note = "250: entra" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Três listas"
+text = "Quem liga pode estar numa delas."
+items = [
+  { label = "Branca", note = "passa sempre" },
+  { label = "Cinzenta", note = "passa se voltar" },
+  { label = "Negra", note = "não passa" },
+]
+
+[[intros]]
+level = "m03-n030"
+[[intros.scenes]]
+kind = "flow"
+title = "Onde parou a carta?"
+text = "Do remetente à caixa, um passo de cada vez."
+items = [
+  { label = "DNS", note = "para onde a mandam?" },
+  { label = "Porta 25", note = "alguém atende?" },
+  { label = "Resposta", note = "2, 4 ou 5?" },
+  { label = "Fila e registo", note = "o que ficou para trás?" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Duas pistas"
+text = "Estão sempre no mesmo sítio."
+items = [
+  { label = "/var/log/mail.log", note = "o que aconteceu a cada carta" },
+  { label = "mailq", note = "as que ainda não saíram, e porquê" },
+]

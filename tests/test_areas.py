@@ -218,7 +218,7 @@ class TestServer(unittest.TestCase):
         found = json.loads(self.ask("GET", "/api/areas")[2])["areas"]
         self.assertEqual([area["id"] for area in found], ["cyber", "devops", "backend", "frontend", "ai-engineer"])
         self.assertEqual([area["sheet"] is None for area in found], [False, False, True, True, True])
-        self.assertEqual([len(area["chapters"]) for area in found], [3, 3, 2, 1, 0])
+        self.assertEqual([len(area["chapters"]) for area in found], [len(area.chapters) for area in sorted((a for a in AREAS if not a.common), key=lambda a: a.order)])
         self.assertLessEqual({"rank", "xp", "xp_next", "next", "path", "enough", "knowledge", "tools", "reasoning",
                               "book"}, set(found[0]["sheet"]))
 

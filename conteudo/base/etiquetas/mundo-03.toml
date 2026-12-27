@@ -1,0 +1,253 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m03-n021"
+[[levels.exercises]]
+id = "b3-nginx-arranca"
+type = "lab"
+skill = "analisar"
+topics = ["servidor web"]
+tools = ["nginx:usar"]
+[[levels.exercises]]
+id = "b3-nginx-dois-sites"
+type = "lab"
+skill = "aplicar"
+topics = ["servidor web", "sites por nome"]
+tools = ["nginx:usar"]
+[[levels.exercises]]
+id = "b3-nginx-403"
+type = "lab"
+skill = "analisar"
+topics = ["servidor web", "permissões"]
+tools = ["nginx:usar", "chmod:usar"]
+[[levels.exercises]]
+id = "b3-nginx-ordem"
+type = "order"
+skill = "compreender"
+topics = ["servidor web"]
+tools = []
+
+[[levels]]
+id = "m03-n022"
+[[levels.exercises]]
+id = "b3-proxy-inverso"
+type = "lab"
+skill = "aplicar"
+topics = ["proxy inverso"]
+tools = ["nginx:usar"]
+[[levels.exercises]]
+id = "b3-proxy-502"
+type = "lab"
+skill = "analisar"
+topics = ["proxy inverso", "códigos HTTP"]
+tools = ["nginx:usar", "ss:usar"]
+[[levels.exercises]]
+id = "b3-proxy-ip-real"
+type = "lab"
+skill = "aplicar"
+topics = ["proxy inverso", "cabeçalhos HTTP"]
+tools = ["nginx:usar"]
+[[levels.exercises]]
+id = "b3-proxy-504"
+type = "choice"
+skill = "analisar"
+topics = ["códigos HTTP", "proxy inverso"]
+tools = []
+
+[[levels]]
+id = "m03-n023"
+[[levels.exercises]]
+id = "b3-balanceador"
+type = "lab"
+skill = "aplicar"
+topics = ["balanceador de carga", "disponibilidade"]
+tools = ["nginx:usar"]
+[[levels.exercises]]
+id = "b3-balanceador-erros"
+type = "lab"
+skill = "analisar"
+topics = ["balanceador de carga", "disponibilidade"]
+tools = ["nginx:usar", "curl:usar"]
+[[levels.exercises]]
+id = "b3-balanceador-pesos"
+type = "lab"
+skill = "aplicar"
+topics = ["balanceador de carga"]
+tools = ["nginx:usar"]
+[[levels.exercises]]
+id = "b3-sessao-balanceada"
+type = "choice"
+skill = "analisar"
+topics = ["balanceador de carga", "gestão de dados"]
+tools = []
+
+[[levels]]
+id = "m03-n024"
+[[levels.exercises]]
+id = "b3-cache"
+type = "lab"
+skill = "aplicar"
+topics = ["servidor de cache"]
+tools = ["nginx:usar"]
+[[levels.exercises]]
+id = "b3-cache-antiga"
+type = "lab"
+skill = "analisar"
+topics = ["servidor de cache", "disponibilidade"]
+tools = ["nginx:usar"]
+[[levels.exercises]]
+id = "b3-proxy-direto"
+type = "lab"
+skill = "aplicar"
+topics = ["proxy direto"]
+tools = ["tinyproxy:usar", "curl:usar"]
+[[levels.exercises]]
+id = "b3-proxy-qual"
+type = "choice"
+skill = "analisar"
+topics = ["proxy direto", "proxy inverso"]
+tools = []
+
+[[levels]]
+id = "m03-n025"
+[[levels.exercises]]
+id = "b3-boss-porta-ocupada"
+type = "lab"
+skill = "analisar"
+topics = ["servidor web", "portas"]
+tools = ["nginx:usar", "ss:usar"]
+[[levels.exercises]]
+id = "b3-boss-502"
+type = "lab"
+skill = "analisar"
+topics = ["proxy inverso", "balanceador de carga"]
+tools = ["nginx:usar", "nmap:usar"]
+[[levels.exercises]]
+id = "b3-boss-cache"
+type = "lab"
+skill = "analisar"
+topics = ["servidor de cache"]
+tools = ["nginx:usar", "curl:usar"]
+
+[[levels]]
+id = "m03-n026"
+[[levels.exercises]]
+id = "b3-smtp-destino"
+type = "lab"
+skill = "analisar"
+topics = ["SMTP"]
+tools = ["postfix:usar"]
+[[levels.exercises]]
+id = "b3-smtp-fila"
+type = "lab"
+skill = "analisar"
+topics = ["SMTP", "fila de correio"]
+tools = ["mailq:usar", "postfix:usar"]
+[[levels.exercises]]
+id = "b3-smtp-aliases"
+type = "lab"
+skill = "aplicar"
+topics = ["SMTP"]
+tools = ["postfix:usar"]
+[[levels.exercises]]
+id = "b3-smtp-ordem"
+type = "order"
+skill = "compreender"
+topics = ["SMTP", "DNS"]
+tools = []
+
+[[levels]]
+id = "m03-n027"
+[[levels.exercises]]
+id = "b3-imap-pasta"
+type = "lab"
+skill = "analisar"
+topics = ["IMAP e POP3"]
+tools = ["dovecot:usar", "curl:usar"]
+[[levels.exercises]]
+id = "b3-relay-aberto"
+type = "lab"
+skill = "analisar"
+topics = ["SMTP", "correio aberto a estranhos"]
+tools = ["postfix:usar"]
+[[levels.exercises]]
+id = "b3-imap-tls"
+type = "lab"
+skill = "aplicar"
+topics = ["IMAP e POP3", "TLS"]
+tools = ["dovecot:usar", "curl:usar"]
+[[levels.exercises]]
+id = "b3-pop-apagou"
+type = "choice"
+skill = "analisar"
+topics = ["IMAP e POP3"]
+tools = []
+
+[[levels]]
+id = "m03-n028"
+[[levels.exercises]]
+id = "b3-spf"
+type = "lab"
+skill = "aplicar"
+topics = ["SPF"]
+tools = ["dig:usar"]
+[[levels.exercises]]
+id = "b3-dkim"
+type = "lab"
+skill = "analisar"
+topics = ["DKIM"]
+tools = ["dig:usar", "opendkim:usar"]
+[[levels.exercises]]
+id = "b3-dmarc"
+type = "lab"
+skill = "aplicar"
+topics = ["DMARC", "SPF"]
+tools = ["dig:usar"]
+[[levels.exercises]]
+id = "b3-dmarc-ler"
+type = "choice"
+skill = "analisar"
+topics = ["DMARC", "SPF", "DKIM"]
+tools = []
+
+[[levels]]
+id = "m03-n029"
+[[levels.exercises]]
+id = "b3-greylisting"
+type = "lab"
+skill = "aplicar"
+topics = ["listas de correio"]
+tools = ["postfix:usar", "postgrey:usar"]
+[[levels.exercises]]
+id = "b3-lista-branca"
+type = "lab"
+skill = "aplicar"
+topics = ["listas de correio"]
+tools = ["postgrey:usar"]
+[[levels.exercises]]
+id = "b3-lista-negra"
+type = "lab"
+skill = "analisar"
+topics = ["listas de correio"]
+tools = ["postfix:usar", "grep:usar"]
+
+[[levels]]
+id = "m03-n030"
+[[levels.exercises]]
+id = "b3-boss-nao-entra"
+type = "lab"
+skill = "analisar"
+topics = ["SMTP", "DNS"]
+tools = ["dig:usar", "postfix:usar"]
+[[levels.exercises]]
+id = "b3-boss-nao-sai"
+type = "lab"
+skill = "analisar"
+topics = ["SPF", "DMARC"]
+tools = ["dig:usar"]
+[[levels.exercises]]
+id = "b3-boss-sai-demais"
+type = "lab"
+skill = "analisar"
+topics = ["fila de correio", "listas de correio"]
+tools = ["mailq:usar", "postfix:usar"]

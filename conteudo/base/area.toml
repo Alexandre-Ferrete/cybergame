@@ -1,5 +1,5 @@
 # Os capítulos comuns a várias áreas. Não é uma área: cada uma pede os que precisa, em `capitulos`.
-nome = "Base: Linux e redes"
+nome = "Base: capítulos comuns"
 ordem = 0
 comum = true
 # Pasta do progresso, na pasta do utilizador. Mudá-la faz recomeçar a área.
@@ -8,6 +8,7 @@ estado = ".cyberjogo-base"
 [mundos]
 1 = "Linux e terminal"
 2 = "Redes"
+3 = "Servidores web e correio"
 
 # Textos do motor que esta área diz de outra maneira.
 [textos]

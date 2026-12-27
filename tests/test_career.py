@@ -84,7 +84,8 @@ class TestOnce(CareerCase):
     def test_each_area_shows_its_chapters_in_its_own_order(self):
         keys = lambda career: [chapter["key"] for chapter in career.hub()["chapters"]]
         self.assertEqual(keys(self.cyber), ["base:1", "base:2", "cyber:1"])
-        self.assertEqual(keys(self.devops), ["base:1", "base:2", "devops:1"])
+        self.assertEqual(keys(self.devops), [key if ":" in key else f"devops:{key}" for key in AREAS["devops"].chapters])
+        self.assertEqual((keys(self.devops)[0], keys(self.devops)[-1]), ("base:1", "devops:1"))
 
     def test_a_shared_level_done_in_one_area_is_done_in_the_others(self):
         view = self.play(self.devops, "base:m01-n001")
@@ -222,7 +223,8 @@ class TestPath(CareerCase):
         self.finish("base:1")
         view = self.play(self.devops, "base:m01-n010")
         self.assertEqual(view["result"]["next"]["id"], "base:m02-n011")
-        self.finish("base:2")
+        for chapter in self.devops.chapters[1:-1]:
+            self.finish(chapter.key)
         self.assertEqual(self.devops.hub()["next"], "m01-n003")
 
     def test_a_level_left_halfway_is_resumed_from_any_area(self):
@@ -246,16 +248,17 @@ class TestPath(CareerCase):
         for level in self.games["devops"].levels:
             progress.record_result(self.games["devops"].state, level.id, 1.0, 2, NOW)
         self.assertFalse(self.devops.hub()["header"]["week"]["idle"])
-        for key in ("base:1", "base:2"):
-            self.devops.skip_chapter(key, True)
+        for chapter in self.devops.chapters[:-1]:
+            self.devops.skip_chapter(chapter.key, True)
         self.assertTrue(self.devops.hub()["header"]["week"]["idle"])
 
 
 class TestSkip(CareerCase):
     def test_skipping_moves_on_in_every_area_and_can_be_undone(self):
         self.assertEqual(self.devops.hub()["next"], "base:m01-n001")
+        total = self.devops.hub()["header"]["levels_total"]
         hub = self.devops.skip_chapter("base:1", True)
-        self.assertEqual((hub["next"], hub["header"]["levels_total"]), ("base:m02-n011", 23))
+        self.assertEqual((hub["next"], hub["header"]["levels_total"]), ("base:m02-n011", total - 10))
         self.assertEqual(self.chapter(self.cyber, "base:1")["state"], "skipped")
         self.start()
         self.assertEqual(self.chapter(self.devops, "base:1")["state"], "skipped")
@@ -264,12 +267,12 @@ class TestSkip(CareerCase):
     def test_skipping_keeps_what_was_done_and_teaches_nothing(self):
         self.play(self.devops, "base:m01-n001")
         before = json.dumps(self.games["base"].results.entries, sort_keys=True)
-        known = self.devops.sheet()["knowledge"]
+        known, total = self.devops.sheet()["knowledge"], self.devops.sheet()["path"]["total"]
         self.devops.skip_chapter("base:1", True)
         self.assertEqual(json.dumps(self.games["base"].results.entries, sort_keys=True), before)
         self.assertEqual(self.devops.sheet()["knowledge"], known)
         self.assertEqual(self.devops.hub()["header"]["levels_done"], 1)
-        self.assertEqual(self.devops.sheet()["path"], {"done": 1, "total": 24})
+        self.assertEqual(self.devops.sheet()["path"], {"done": 1, "total": total - 9})
 
     def test_a_skipped_chapter_can_still_be_played(self):
         self.devops.skip_chapter("base:1", True)
@@ -306,8 +309,9 @@ class TestSheet(CareerCase):
     def test_an_area_still_to_come_shows_what_already_counts(self):
         self.finish("base:2")
         shown = [chapter.view() for chapter in chapters_of(AREAS["backend"], self.games)]
-        self.assertEqual([(chapter["name"], chapter["state"]) for chapter in shown],
+        self.assertEqual([(chapter["name"], chapter["state"]) for chapter in shown[:2]],
                          [("Linux e terminal", "open"), ("Redes", "done")])
+        self.assertEqual({chapter["state"] for chapter in shown[2:]}, {"open"})
 
 
 if __name__ == "__main__":

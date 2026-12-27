@@ -111,7 +111,7 @@ a=$(curl -s -m2 http://127.0.0.1/conta); [ -n "$a" ] && [ "$a" != "$(curl -s -m2
 [[exercises.goals]]
 name = "As cópias duram 10 minutos"
 test = '''
-nginx -T 2>/dev/null | grep -Eq '^ *proxy_cache_valid +([^;]* )?(10m|600|600s);'
+nginx -T 2>/dev/null | grep -v '^ *#' | grep -Eq 'proxy_cache_valid +([^;]* )?(10m|600|600s);'
 '''
 
 [[exercises]]
