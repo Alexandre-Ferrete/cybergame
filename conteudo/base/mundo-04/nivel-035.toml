@@ -1,0 +1,418 @@
+id = "m04-n035"
+world = 4
+number = 35
+title = "Boss: a sala nova"
+kind = "zone_boss"
+roadmap = "Infraestrutura como código e Kubernetes"
+format = "case"
+ticket = 35
+minutes = 25
+hook = "A sala Infantil abre amanhã. O Terraform faz a lista dos balcões, o Ansible trata do resto. O Amílcar já ajudou, o que explica a hora."
+teaser = "A sala abriu. Os balcões agora chegam aos pares."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta o Ansible e o Terraform.
+
+Aqui o Terraform escreve o inventário do Ansible: um diz que máquinas há, o outro configura-as.
+
+Não há tempo limite. Se te perderes, os manuais dos níveis 31 a 34 estão no caderno.
+'''
+
+[guess]
+prompt = "O inventário vem do Terraform. Falta lá um balcão. Onde mexes?"
+options = ["No que o Terraform lê", "No hosts.ini, à mão"]
+consequences = ["Certo: o hosts.ini é um resultado. Muda-se a origem.", "No próximo apply, a tua linha desaparecia."]
+teach = "Um ficheiro gerado não se edita: muda-se o que o gera."
+
+[boss]
+tool = "Planta da biblioteca"
+flag = "FLAG{primeiro_o_plano}"
+emblem = ["##########", "#...#....#", "#...###.##", "#........#", "#####....#", "#...#....#", "#........#", "##########"]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A sala Infantil tem uma máquina nova, 10.41.1.33, que se deve chamar balcao3. Ainda não mostra página nenhuma. As outras duas estão bem.
+'''
+network = "10.41.1.0/24"
+address = "10.41.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+mv /tmp/par /home/ops/.ssh/id_ed25519; ssh-keygen -y -f /home/ops/.ssh/id_ed25519 > /home/ops/.ssh/id_ed25519.pub; chown -R ops:ops /home/ops/.ssh
+mkdir -p /home/ops/infra/files; cd /home/ops/infra
+printf '[defaults]\ninventory = hosts.ini\nhost_key_checking = False\ninterpreter_python = /usr/bin/python3\nretry_files_enabled = False\n[ssh_connection]\npipelining = True\n' > ansible.cfg
+cat > hosts.ini <<'FIM'
+
+FIM
+cat > site.yml <<'FIM'
+- name: Página dos balcões
+  hosts: balcoes
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Página inicial
+      template:
+        src: pagina.html.j2
+        dest: /srv/www/index.html
+FIM
+chown -R ops:ops /home/ops
+mkdir -p /home/ops/infra /srv/balcoes; cd /home/ops/infra
+cat > main.tf <<'FIM'
+terraform {
+  required_providers {
+    local = { source = "hashicorp/local" }
+  }
+}
+variable "salas" {
+  type = map(string)
+}
+
+resource "local_file" "inventario" {
+  filename = "/home/ops/infra/hosts.ini"
+  content  = "[balcoes]\n${join("", [for nome, morada in var.salas : "${nome} ansible_host=${morada}\n"])}"
+}
+FIM
+cat > terraform.tfvars <<'FIM'
+salas = {
+  balcao1 = "10.41.1.31"
+  balcao2 = "10.41.1.32"
+}
+FIM
+mkdir -p templates
+cat > templates/pagina.html.j2 <<'FIM'
+<h1>{{ inventory_hostname }} aberto</h1>
+FIM
+chown -R ops:ops /home/ops /srv/balcoes
+runuser -l ops -c 'cd infra && terraform init && terraform apply -auto-approve' >/dev/null || exit 1
+rm -f /home/ops/infra/hosts.ini.*
+'''
+hints = ["Quem escreve o hosts.ini?", "terraform.tfvars tem a lista. Depois do apply, falta ainda o Ansible."]
+explanation = "A máquina entrou na lista do Terraform, que escreveu o inventário, e o Ansible configurou-a."
+teach = "É a divisão habitual: um cria e diz o que existe, o outro configura."
+[[exercises.hosts]]
+name = "balcao1"
+address = "10.41.1.31"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+sshd_liga
+web 80 '<h1>balcao1 aberto</h1>'
+'''
+[[exercises.hosts]]
+name = "balcao2"
+address = "10.41.1.32"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+sshd_liga
+web 80 '<h1>balcao2 aberto</h1>'
+'''
+[[exercises.hosts]]
+name = "balcao3"
+address = "10.41.1.33"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+sshd_liga
+web 80 vazio
+'''
+[[exercises.goals]]
+name = "O balcao3 mostra a sua página"
+test = '''
+curl -s -m2 http://127.0.0.1/ | grep -q 'balcao3 aberto'
+'''
+host = "balcao3"
+[[exercises.goals]]
+name = "O balcao1 e o balcao2 mostram as suas"
+test = '''
+curl -s -m2 http://10.41.1.31/ | grep -q 'balcao1 aberto' && curl -s -m2 http://10.41.1.32/ | grep -q 'balcao2 aberto'
+'''
+[[exercises.goals]]
+name = "O inventário vem do Terraform e tem os três"
+test = '''
+grep -q 'balcao3 ansible_host=10.41.1.33' /home/ops/infra/hosts.ini && runuser -l ops -c 'cd infra && terraform plan -detailed-exitcode'
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O playbook site.yml falha a meio, e o balcao2 ficou por configurar. O balcao1 está bem. No fim, os dois respondem na porta 8080, e correr o playbook outra vez não muda nada.
+'''
+network = "10.42.1.0/24"
+address = "10.42.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+mv /tmp/par /home/ops/.ssh/id_ed25519; ssh-keygen -y -f /home/ops/.ssh/id_ed25519 > /home/ops/.ssh/id_ed25519.pub; chown -R ops:ops /home/ops/.ssh
+mkdir -p /home/ops/infra/files; cd /home/ops/infra
+printf '[defaults]\ninventory = hosts.ini\nhost_key_checking = False\ninterpreter_python = /usr/bin/python3\nretry_files_enabled = False\n[ssh_connection]\npipelining = True\n' > ansible.cfg
+cat > hosts.ini <<'FIM'
+[balcoes]
+balcao1 ansible_host=10.42.1.31
+balcao2 ansible_host=10.42.1.32
+FIM
+cat > files/site.conf <<'FIM'
+server {
+    listen 8080;
+    root /srv/biblioteca;
+}
+FIM
+cat > site.yml <<'FIM'
+- name: Site dos balcões
+  hosts: balcoes
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Pasta do site
+      command: mkdir /srv/biblioteca
+    - name: Página
+      copy:
+        content: "Biblioteca aberta\n"
+        dest: /srv/biblioteca/index.html
+    - name: Configuração do nginx
+      copy:
+        src: site.conf
+        dest: /etc/nginx/conf.d/site.conf
+      notify: reler o nginx
+  handlers:
+    - name: Reler o nginx
+      command: nginx -s reload
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["Há mais do que um erro. Lê a mensagem do Ansible, e corre outra vez depois de cada arranjo.", "mkdir falha se a pasta já existir. O módulo file garante uma pasta: path e state: directory.", "O notify tem de ser igual ao nome do handler, letra por letra."]
+explanation = "Eram dois erros: um comando que só corria uma vez, e um aviso com o nome mal escrito."
+teach = "Um playbook que só funciona em máquinas novas não serve para as que já tens."
+[[exercises.hosts]]
+name = "balcao1"
+address = "10.42.1.31"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+sshd_liga
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+pagina() { mkdir -p "$1"; echo "<h1>$3</h1>" > "$1/$2"; }
+liga_nginx() { nginx && espera 80; }
+pagina /srv/biblioteca index.html 'Biblioteca aberta'; printf 'server {\n    listen 8080;\n    root /srv/biblioteca;\n}\n' > /etc/nginx/conf.d/site.conf; nginx; espera 8080
+'''
+[[exercises.hosts]]
+name = "balcao2"
+address = "10.42.1.32"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+sshd_liga
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+pagina() { mkdir -p "$1"; echo "<h1>$3</h1>" > "$1/$2"; }
+liga_nginx() { nginx && espera 80; }
+rm -rf /srv/biblioteca; printf 'server {\n    listen 80;\n    root /srv/www;\n}\n' > /etc/nginx/conf.d/site.conf; liga_nginx
+'''
+[[exercises.goals]]
+name = "O balcao1 responde na porta 8080"
+test = '''
+curl -s -m2 http://127.0.0.1:8080/ | grep -q 'Biblioteca aberta'
+'''
+host = "balcao1"
+[[exercises.goals]]
+name = "O balcao2 responde na porta 8080"
+test = '''
+curl -s -m2 http://127.0.0.1:8080/ | grep -q 'Biblioteca aberta'
+'''
+host = "balcao2"
+[[exercises.goals]]
+name = "Correr outra vez não falha e não muda nada"
+test = '''
+r=$(runuser -l ops -c 'cd infra && ansible-playbook site.yml') && echo "$r" | grep -q changed= && ! echo "$r" | grep -Eq 'changed=[1-9]'
+'''
+[[exercises.goals]]
+name = "Uma mudança na configuração faz o nginx relê-la"
+test = '''
+runuser -l ops -c 'ssh -o StrictHostKeyChecking=no ops@10.42.1.32 "sudo sed -i s/8080/8099/ /etc/nginx/conf.d/site.conf; sudo nginx -s reload"' 2>/dev/null; sleep 0.3; runuser -l ops -c 'cd infra && ansible-playbook site.yml' >/dev/null; sleep 0.4; curl -s -m2 http://10.42.1.32:8080/ | grep -q aberta
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O plano de ~/infra quer criar três balcões que já existem. Os balcões estão a ser usados: não podem ser refeitos. Procura o que falta na pasta e devolve ao Terraform a memória dele.
+'''
+setup = '''
+mkdir -p /home/ops/infra /srv/balcoes; cd /home/ops/infra
+cat > main.tf <<'FIM'
+terraform {
+  required_providers {
+    local = { source = "hashicorp/local" }
+  }
+}
+resource "local_file" "norte" {
+  filename = "/srv/balcoes/norte.conf"
+  content  = "sala = Norte\n"
+}
+resource "local_file" "sul" {
+  filename = "/srv/balcoes/sul.conf"
+  content  = "sala = Sul\n"
+}
+resource "local_file" "infantil" {
+  filename = "/srv/balcoes/infantil.conf"
+  content  = "sala = Infantil\n"
+}
+FIM
+chown -R ops:ops /home/ops /srv/balcoes
+runuser -l ops -c 'cd infra && terraform init && terraform apply -auto-approve' >/dev/null || exit 1
+cd /home/ops/infra; mkdir arrumado; mv terraform.tfstate 'arrumado/ficheiro esquisito 1'; rm -f terraform.tfstate.backup
+python3 - <<'FIM'
+import json
+s=json.load(open('/home/ops/infra/arrumado/ficheiro esquisito 1')); s['serial']-=1; s['resources']=s['resources'][:1]
+json.dump(s,open('/home/ops/infra/arrumado/ficheiro esquisito 2','w'),indent=2)
+FIM
+touch -d '-1 hour' 'arrumado/ficheiro esquisito 1'; chown -R ops:ops arrumado; stat -c '%i %y' /srv/balcoes/*.conf > /root/i
+'''
+hints = ["O que é que o Terraform precisa de encontrar na pasta, e com que nome?", "Há dois candidatos. Compara o que cada um conhece antes de escolher."]
+explanation = "O estado tinha sido arrumado com outro nome, ao lado de uma cópia mais antiga e incompleta."
+teach = "O estado tem um serial, que sobe a cada mudança. O mais alto é o mais recente, diga o que disser a data."
+[[exercises.goals]]
+name = "O Terraform conhece os três balcões"
+test = '''
+runuser -l ops -c 'cd infra && terraform state list' | grep -c '^local_file' | grep -qx 3
+'''
+[[exercises.goals]]
+name = "Nenhum balcão foi refeito"
+test = '''
+[ "$(stat -c '%i %y' /srv/balcoes/*.conf)" = "$(cat /root/i)" ]
+'''
+[[exercises.goals]]
+name = "O plano não tem nada por fazer"
+test = '''
+runuser -l ops -c 'cd infra && terraform plan -detailed-exitcode'
+'''

@@ -9,6 +9,7 @@ estado = ".cyberjogo-base"
 1 = "Linux e terminal"
 2 = "Redes"
 3 = "Servidores web e correio"
+4 = "Infraestrutura como código e Kubernetes"
 
 # Textos do motor que esta área diz de outra maneira.
 [textos]

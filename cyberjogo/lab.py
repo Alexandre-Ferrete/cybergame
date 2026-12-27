@@ -27,6 +27,9 @@ LIMITS = ("--memory", "256m", "--cpus", "1", "--pids-limit", "200", "--cap-drop"
           *(part for cap in ("AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "SETGID", "SETUID",
                                           "SYS_PTRACE")   # sem ela, sudo ss -p não mostrava os programas dos outros
             for part in ("--cap-add", cap)))
+# Só nos exercícios de Kubernetes: cabem um servidor de API, dois nós simulados e os programas dos pods.
+CLUSTER = ("--memory", "1g", "--cpus", "2", "--pids-limit", "400", "--cap-add", "NET_ADMIN")
+CLUSTER_TIMEOUT = 90
 # Só nos exercícios de rede. Valem apenas para a rede da própria máquina, nunca para a do computador.
 NETWORK_CAPS = ("--cap-add", "NET_ADMIN", "--cap-add", "NET_RAW", "--cap-add", "SYS_CHROOT")
 # --internal corta a internet; sem inhibit_ipv4 o computador do jogador tinha um endereço nesta rede.
@@ -46,8 +49,10 @@ class LabError(Exception):
 
 
 def image_name() -> str:
-    recipe = (IMAGE_DIR / "Dockerfile").read_bytes()
-    return f"cyberjogo-lab:{hashlib.sha256(recipe).hexdigest()[:12]}"
+    recipe = hashlib.sha256()
+    for file in sorted(path for path in IMAGE_DIR.iterdir() if path.is_file()):
+        recipe.update(file.name.encode() + b"\0" + file.read_bytes())
+    return f"cyberjogo-lab:{recipe.hexdigest()[:12]}"
 
 
 def _docker(*args: str, timeout: float = 20, text: str | None = None) -> subprocess.CompletedProcess:
@@ -80,6 +85,13 @@ def build() -> None:
     if done.returncode:
         reason = (done.stderr.strip().splitlines() or ["sem detalhes"])[-1]
         raise LabError(f"Não foi possível preparar a máquina: {reason}")
+    try:                               # as de versões anteriores do jogo já não servem, e ocupam mais de 1 GB cada uma
+        name = image_name()
+        listed = _docker("images", name.partition(":")[0], "--format", "{{.Repository}}:{{.Tag}}").stdout.split()
+        if old := [image for image in listed if image != name]:
+            _docker("rmi", *old, timeout=120)      # sem -f: a que estiver a ser usada fica
+    except (OSError, subprocess.TimeoutExpired):
+        pass
 
 
 @dataclass(frozen=True)
@@ -114,7 +126,7 @@ def _running(pid: int) -> bool:
 class Machine:
     """A máquina do jogador, já com a avaria montada, e as outras da mesma rede, se houver (model.Network)."""
 
-    def __init__(self, setup: str, network=None) -> None:
+    def __init__(self, setup: str, network=None, cluster: bool = False) -> None:
         self.name = f"cyberjogo-lab-{secrets.token_hex(6)}"
         self.terminal: Terminal | None = None
         self.network = network
@@ -122,10 +134,11 @@ class Machine:
         try:
             _sweep()
             if network is None:
-                self._start(self.name, HOSTNAME, ("--network", "none", "--add-host", f"{HOSTNAME}:127.0.1.1"))
+                self._start(self.name, HOSTNAME, ("--network", "none", "--add-host", f"{HOSTNAME}:127.0.1.1",
+                                                  *(CLUSTER if cluster else ())))
             else:
                 self._start_network()
-            if self.run(setup, timeout=START_TIMEOUT).returncode:
+            if self.run(setup, timeout=CLUSTER_TIMEOUT if cluster else START_TIMEOUT).returncode:
                 raise LabError("Não foi possível montar o exercício nesta máquina.")
         except (OSError, subprocess.TimeoutExpired):
             self.close()

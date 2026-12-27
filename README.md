@@ -1,8 +1,8 @@
 # Cyberjogo
 
-Jogo local, em Python, para aprender por níveis, seguindo os roadmaps do roadmap.sh. É um só jogo com várias áreas: Cibersegurança e DevOps, e lugar guardado para Back end, Front end e AI Engineer. Cada área é feita de capítulos. Os comuns (Linux e Redes) fazem-se uma só vez, contam em todas as áreas que os pedem e podem ser saltados. Um só jogador, sem ligação à internet.
+Jogo local, em Python, para aprender por níveis, seguindo os roadmaps do roadmap.sh. É um só jogo com várias áreas: Cibersegurança e DevOps, e lugar guardado para Back end, Front end e AI Engineer. Cada área é feita de capítulos. Os comuns fazem-se uma só vez, contam em todas as áreas que os pedem e podem ser saltados. Um só jogador, sem ligação à internet.
 
-Estado: Cibersegurança e DevOps têm o Mundo 1 completo, com 15 níveis em 3 zonas (12 lições, 2 bosses de zona e 1 boss de mundo), um raid e a revisão de turno. Os capítulos comuns são dois, Linux e Redes: 20 níveis em 4 zonas, com 61 [máquinas ou redes verdadeiras](docs/laboratorio.md) para arranjar. O que cada roadmap já tem no jogo está em [docs/roadmap.md](docs/roadmap.md).
+Estado: Cibersegurança e DevOps têm o Mundo 1 completo, com 15 níveis em 3 zonas (12 lições, 2 bosses de zona e 1 boss de mundo), um raid e a revisão de turno. Os capítulos comuns são quatro (Linux, Redes, Servidores web e correio, Infraestrutura como código e Kubernetes): 40 níveis em 8 zonas, com 121 [máquinas ou redes verdadeiras](docs/laboratorio.md) para arranjar. O que cada roadmap já tem no jogo está em [docs/roadmap.md](docs/roadmap.md).
 
 ## Instalar
 
@@ -56,9 +56,9 @@ python3 -m venv ~/.venvs/cyberjogo
 
 Nesse caso, nos comandos deste ficheiro, troca `.venv/bin/` por `~/.venvs/cyberjogo/bin/`.
 
-### Docker, para as máquinas dos níveis de Linux e de redes
+### Docker, para as máquinas dos capítulos comuns
 
-Os níveis de Linux e de redes acontecem em máquinas Linux que o jogo cria e apaga. Para isso é preciso o Docker; o resto do jogo funciona sem ele. No WSL2 com Ubuntu:
+Os níveis dos capítulos comuns acontecem em máquinas Linux que o jogo cria e apaga. Para isso é preciso o Docker; o resto do jogo funciona sem ele. No WSL2 com Ubuntu:
 
 ```bash
 sudo apt update
@@ -80,7 +80,7 @@ wsl --shutdown
 
 Confirma com `docker run --rm hello-world`. Se responder que não consegue ligar ao Docker, arranca-o com `sudo service docker start`. O Docker Desktop, com a integração com o WSL ligada, também serve.
 
-No primeiro nível, o jogo pede para preparar a máquina: descarrega cerca de 100 MB e ocupa cerca de 350 MB. Volta a pedir quando uma versão nova do jogo muda a máquina.
+No primeiro nível, o jogo pede para preparar a máquina: descarrega cerca de 300 MB e ocupa cerca de 1,2 GB. Volta a pedir quando uma versão nova do jogo muda a máquina, e apaga a anterior. Os níveis de Kubernetes precisam de 1 GB de memória livre.
 
 ## Jogar no browser
 
@@ -96,7 +96,7 @@ Dentro de cada área, o jogo é um turno de trabalho: num SOC em Cibersegurança
 
 - **Manual** (tecla `M`): a teoria do nível, para consultares quando quiseres. Nos bosses traz também os cartões das lições da zona.
 - **Intro de cada nível**: 2 a 4 imagens curtas, uma ideia em cada uma. Enter ou → avança, ← volta e `S` salta tudo. Ficam no manual, em "Em imagens". Se tens um nível a meio, voltas direto ao ticket.
-- **Máquinas avariadas** (Linux e Redes): um terminal verdadeiro ao lado dos objetivos. Podes fazer o que quiseres lá dentro. F5 verifica, sem penalização; F2 dá uma pista; "Recomeçar" dá-te uma máquina nova. Ctrl+Shift+C copia e Ctrl+Shift+V cola.
+- **Máquinas avariadas** (capítulos comuns): um terminal verdadeiro ao lado dos objetivos. Podes fazer o que quiseres lá dentro. F5 verifica, sem penalização; F2 dá uma pista; "Recomeçar" dá-te uma máquina nova. Ctrl+Shift+C copia e Ctrl+Shift+V cola.
 - **Roadmap**: na ficha de cada área, o mapa dos tópicos do roadmap.sh, com os que já aprendeste, os que já praticaste e os que o jogo ainda não tem.
 - **Bosses de zona**: a barra de integridade mostra quantas falhas à primeira ainda cabem nos 70%. Não há limite de tempo.
 - **Código**: escreves no browser e o jogo grava sozinho no ficheiro do exercício. F5 testa, F2 dá uma pista, F8 adia. Se editares o mesmo ficheiro noutro editor, o jogo pergunta antes de escrever por cima.
@@ -286,7 +286,7 @@ cyberjogo/
 conteudo/
 ├── cyber/          # area.toml, narrativa.toml, mundo-01/, raids/, revisoes/, intros/ e etiquetas/
 ├── devops/         # o mesmo, para DevOps
-├── base/           # os capítulos comuns: Linux e Redes
+├── base/           # os capítulos comuns
 └── backend/, frontend/, ai-engineer/   # só area.toml: ainda sem conteúdo
 docs/               # requisitos, especificação da fase 2, direção de design e design do raid
 tests/

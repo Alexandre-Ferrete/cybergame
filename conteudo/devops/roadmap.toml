@@ -66,20 +66,20 @@ nome = "Cloud"
 [[seccoes]]
 nome = "Infraestrutura como código"
 [seccoes.topicos]
-"Aprovisionamento: Terraform (ou Pulumi, CDK, CloudFormation)" = []
-"Gestão de configuração: Ansible (ou Chef, Puppet, Salt)" = []
+"Aprovisionamento: Terraform (ou Pulumi, CDK, CloudFormation)" = ["base:Terraform", "base:estado do Terraform"]
+"Gestão de configuração: Ansible (ou Chef, Puppet, Salt)" = ["base:Ansible", "base:idempotência"]
 
 [[seccoes]]
 nome = "CI/CD e artefactos"
 [seccoes.topicos]
 "Pipelines: GitHub Actions (ou GitLab CI, Jenkins, outros)" = ["pipeline", "needs", "flaky", "rollback"]
 "Artefactos: Artifactory, Nexus ou Cloudsmith" = []
-"GitOps: Argo CD ou Flux" = []
+"GitOps: Argo CD ou Flux" = ["base:GitOps"]
 
 [[seccoes]]
 nome = "Segredos"
 [seccoes.topicos]
-"Gestão de segredos" = ["segredos/rotação", ".gitignore/rm --cached", "config por ambiente"]
+"Gestão de segredos" = ["segredos/rotação", ".gitignore/rm --cached", "config por ambiente", "base:gestão de segredos"]
 "Vault" = []
 "SOPS" = []
 "Sealed Secrets e External Secrets" = []
@@ -87,7 +87,7 @@ nome = "Segredos"
 [[seccoes]]
 nome = "Orquestração"
 [seccoes.topicos]
-"Kubernetes" = []
+"Kubernetes" = ["base:Kubernetes", "base:serviços", "base:sondas"]
 "Kubernetes gerido: GKE, EKS ou AKS" = []
 "Docker Swarm" = []
 "ECS e Fargate" = []

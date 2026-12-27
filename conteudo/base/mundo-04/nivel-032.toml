@@ -1,0 +1,453 @@
+id = "m04-n032"
+world = 4
+number = 32
+title = "Um molde para todos"
+kind = "lesson"
+roadmap = "Infraestrutura como código e Kubernetes"
+format = "case"
+ticket = 32
+minutes = 20
+hook = "Os balcões são iguais, menos no que é diferente. Copiar o ficheiro e mudar uma palavra resultou até à terceira cópia."
+teaser = "São todos iguais, tirando os outros."
+reference = '''
+Variável: um valor que muda de máquina para máquina. No inventário: loja1 ansible_host=192.0.2.5 cidade=Braga.
+{{ cidade }} mostra o valor. {{ inventory_hostname }} é o nome da máquina no inventário.
+template é como copy, mas preenche as variáveis. Procura o ficheiro na pasta templates, e a extensão costuma ser .j2.
+Para todas as máquinas: a pasta group_vars, com um ficheiro all.yml ou com o nome do grupo.
+loop: "{{ lista }}" repete a tarefa. Em cada volta, o valor chama-se {{ item }}.
+user: {name: rui, state: present} cria a conta. state: absent retira-a.
+Deriva: a máquina ficou diferente do que o ficheiro diz, em geral porque alguém lá mexeu.
+ansible-playbook site.yml --check --diff mostra o que mudaria, sem mudar nada. Um - é o que está lá, um + é o que ficaria.
+'''
+
+[[links]]
+label = "Ansible: templates"
+url = "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_templating.html"
+
+[[links]]
+label = "Ansible: ensaio e diferenças"
+url = "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_checkmode.html"
+
+[[cards]]
+title = "Um molde"
+text = '''
+templates/loja.html.j2:
+Loja de {{ cidade }}
+
+template: {src: loja.html.j2, dest: /srv/loja.html}
+
+Cada máquina recebe o seu texto.
+'''
+
+[[cards]]
+title = "Uma lista"
+text = '''
+vars:
+  pessoas: [rui, ana]
+
+- user: {name: "{{ item }}"}
+  loop: "{{ pessoas }}"
+'''
+
+[[cards]]
+title = "Ver antes de fazer"
+text = '''
+--check --diff é o ensaio: diz o que mudaria.
+
+Se mostrar mudanças que não esperavas, alguém mexeu na máquina. Descobre porquê antes de escrever por cima.
+'''
+
+[guess]
+prompt = "O ensaio mostra que o playbook vai apagar uma linha posta à mão. O que fazes?"
+options = ["Pergunto quem a pôs, e porquê", "Aplico: o ficheiro é que manda"]
+consequences = ["Certo: pode ser o arranjo de uma avaria de ontem à noite.", "Pode ser o arranjo de ontem à noite, e volta a avariar."]
+teach = "O ficheiro só manda depois de ter lá dentro tudo o que é preciso."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Cada balcão deve mostrar o seu nome e a sua sala: o balcao1 está na sala Norte, o balcao2 na sala Sul. Agora os dois mostram o texto do primeiro. Usa um só molde para ambos, com o site.yml que já existe.
+'''
+network = "10.34.1.0/24"
+address = "10.34.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+mv /tmp/par /home/ops/.ssh/id_ed25519; ssh-keygen -y -f /home/ops/.ssh/id_ed25519 > /home/ops/.ssh/id_ed25519.pub; chown -R ops:ops /home/ops/.ssh
+mkdir -p /home/ops/infra/files; cd /home/ops/infra
+printf '[defaults]\ninventory = hosts.ini\nhost_key_checking = False\ninterpreter_python = /usr/bin/python3\nretry_files_enabled = False\n[ssh_connection]\npipelining = True\n' > ansible.cfg
+cat > hosts.ini <<'FIM'
+[balcoes]
+balcao1 ansible_host=10.34.1.31
+balcao2 ansible_host=10.34.1.32
+FIM
+cat > files/pagina.html <<'FIM'
+<h1>balcao1, sala Norte</h1>
+FIM
+cat > site.yml <<'FIM'
+- name: Página dos balcões
+  hosts: balcoes
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Página inicial
+      copy:
+        src: pagina.html
+        dest: /srv/www/index.html
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["Três passos: a sala no inventário, o molde em templates/, e template em vez de copy.", "O nome da máquina já existe como variável."]
+explanation = "O molde é um só, e cada máquina preenche-o com os seus valores."
+teach = "O que é igual fica no molde. O que é diferente fica no inventário. Assim vê-se logo o que distingue cada máquina."
+[[exercises.hosts]]
+name = "balcao1"
+address = "10.34.1.31"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+sshd_liga
+web 80 'vazio'
+'''
+[[exercises.hosts]]
+name = "balcao2"
+address = "10.34.1.32"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+sshd_liga
+web 80 'vazio'
+'''
+[[exercises.goals]]
+name = "O balcao1 mostra: balcao1, sala Norte"
+test = '''
+curl -s -m2 http://127.0.0.1/ | grep -q 'balcao1, sala Norte'
+'''
+host = "balcao1"
+[[exercises.goals]]
+name = "O balcao2 mostra: balcao2, sala Sul"
+test = '''
+curl -s -m2 http://127.0.0.1/ | grep -q 'balcao2, sala Sul'
+'''
+host = "balcao2"
+[[exercises.goals]]
+name = "O playbook trata os dois balcões com a mesma tarefa"
+test = '''
+r=$(runuser -l ops -c 'cd infra && ansible-playbook site.yml') && echo "$r" | grep -q changed= && ! echo "$r" | grep -Eq 'changed=[1-9]' && [ $(echo "$r" | grep -c 'ok=1 ') = 2 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O ensaio de site.yml diz que vai mudar coisas nos balcões. No balcao1, a Leonor pôs à mão um limite que evitou uma avaria: tem de ficar, e chegar ao balcao2. A mudança do balcao2 foi um engano. No fim, playbook e máquinas dizem o mesmo.
+'''
+network = "10.35.1.0/24"
+address = "10.35.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+mv /tmp/par /home/ops/.ssh/id_ed25519; ssh-keygen -y -f /home/ops/.ssh/id_ed25519 > /home/ops/.ssh/id_ed25519.pub; chown -R ops:ops /home/ops/.ssh
+mkdir -p /home/ops/infra/files; cd /home/ops/infra
+printf '[defaults]\ninventory = hosts.ini\nhost_key_checking = False\ninterpreter_python = /usr/bin/python3\nretry_files_enabled = False\n[ssh_connection]\npipelining = True\n' > ansible.cfg
+cat > hosts.ini <<'FIM'
+[balcoes]
+balcao1 ansible_host=10.35.1.31
+balcao2 ansible_host=10.35.1.32
+FIM
+cat > files/catalogo.conf <<'FIM'
+porta = 5000
+mensagem = Bem-vindo
+FIM
+cat > site.yml <<'FIM'
+- name: Catálogo dos balcões
+  hosts: balcoes
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Configuração do catálogo
+      copy:
+        src: catalogo.conf
+        dest: /etc/catalogo.conf
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["--check --diff mostra as duas diferenças sem tocar em nada.", "O que é para ficar tem de ir para o ficheiro da pasta files.", "Só depois se corre o playbook a sério."]
+explanation = "O limite passou para o ficheiro, e o playbook levou-o às duas máquinas. O engano foi reposto."
+teach = "Uma mudança feita à mão só dura até à próxima execução. Se é boa, escreve-a no ficheiro."
+[[exercises.hosts]]
+name = "balcao1"
+address = "10.35.1.31"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+sshd_liga
+printf 'porta = 5000\nmensagem = Bem-vindo\nligacoes = 40\n' > /etc/catalogo.conf
+'''
+[[exercises.hosts]]
+name = "balcao2"
+address = "10.35.1.32"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+sshd_liga
+printf 'porta = 5005\nmensagem = Bem-vindo\n' > /etc/catalogo.conf
+'''
+[[exercises.goals]]
+name = "O limite da Leonor está no balcao1"
+test = '''
+grep -qx 'ligacoes = 40' /etc/catalogo.conf && grep -qx 'mensagem = Bem-vindo' /etc/catalogo.conf
+'''
+host = "balcao1"
+[[exercises.goals]]
+name = "O balcao2 tem o limite, e já não tem o engano"
+test = '''
+grep -qx 'ligacoes = 40' /etc/catalogo.conf && grep -qx 'porta = 5000' /etc/catalogo.conf && ! grep -q 5005 /etc/catalogo.conf
+'''
+host = "balcao2"
+[[exercises.goals]]
+name = "O playbook já não encontra nada para mudar"
+test = '''
+r=$(runuser -l ops -c 'cd infra && ansible-playbook site.yml') && echo "$r" | grep -q changed= && ! echo "$r" | grep -Eq 'changed=[1-9]'
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+contas.yml cria a conta da rita e a do rui, com tarefas copiadas. Entraram a ines e o tomas, e o rui saiu. Usa uma lista e uma só tarefa para criar contas. O rui tem de desaparecer dos dois balcões.
+'''
+network = "10.36.1.0/24"
+address = "10.36.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+mv /tmp/par /home/ops/.ssh/id_ed25519; ssh-keygen -y -f /home/ops/.ssh/id_ed25519 > /home/ops/.ssh/id_ed25519.pub; chown -R ops:ops /home/ops/.ssh
+mkdir -p /home/ops/infra/files; cd /home/ops/infra
+printf '[defaults]\ninventory = hosts.ini\nhost_key_checking = False\ninterpreter_python = /usr/bin/python3\nretry_files_enabled = False\n[ssh_connection]\npipelining = True\n' > ansible.cfg
+cat > hosts.ini <<'FIM'
+[balcoes]
+balcao1 ansible_host=10.36.1.31
+balcao2 ansible_host=10.36.1.32
+FIM
+cat > contas.yml <<'FIM'
+- name: Contas dos balcões
+  hosts: balcoes
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Conta da rita
+      user:
+        name: rita
+    - name: Conta do rui
+      user:
+        name: rui
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["vars, ao nível de tasks, guarda a lista. loop percorre-a.", "Tirar o rui da lista não o tira das máquinas: ninguém disse para o apagar.", "Outra tarefa, com state: absent."]
+explanation = "A lista diz quem existe. Para quem saiu, é preciso dizer que não deve existir."
+teach = "O Ansible só trata do que está escrito. O que tiras do ficheiro fica esquecido na máquina."
+[[exercises.hosts]]
+name = "balcao1"
+address = "10.36.1.31"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+sshd_liga
+useradd -m rita; useradd -m rui
+'''
+[[exercises.hosts]]
+name = "balcao2"
+address = "10.36.1.32"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+sshd_liga
+useradd -m rita; useradd -m rui
+'''
+[[exercises.goals]]
+name = "O balcao1 tem a rita, a ines e o tomas, e não tem o rui"
+test = '''
+id rita && id ines && id tomas && ! id rui
+'''
+host = "balcao1"
+[[exercises.goals]]
+name = "O balcao2 tem a rita, a ines e o tomas, e não tem o rui"
+test = '''
+id rita && id ines && id tomas && ! id rui
+'''
+host = "balcao2"
+[[exercises.goals]]
+name = "Uma só tarefa cria as contas todas"
+test = '''
+r=$(runuser -l ops -c 'cd infra && ansible-playbook contas.yml'); echo "$r" | grep -c '^TASK' | grep -Eqx '1|2' && [ $(echo "$r" | grep -c 'item=') -ge 6 ]
+'''
+[[exercises.goals]]
+name = "Correr outra vez não muda nada"
+test = '''
+r=$(runuser -l ops -c 'cd infra && ansible-playbook contas.yml') && echo "$r" | grep -q changed= && ! echo "$r" | grep -Eq 'changed=[1-9]'
+'''

@@ -359,6 +359,9 @@ def _parse_network(data: dict, where: str) -> Network | None:
 def _parse_lab(data: dict, where: str, prompt: str, explanation: str) -> Exercise:
     _reject(data, ("answers", "patterns", "target", "confirm"), where, "num exercício lab")
     network = _parse_network(data, where)
+    cluster = data.get("cluster", False)
+    if not isinstance(cluster, bool) or (cluster and network):
+        raise ContentError(f"{where}: 'cluster' é true ou false, e não se junta a 'network'")
     goals = []
     for number, raw in enumerate(_tables(data, "goals", where), start=1):
         spot = f"{where}, objetivo {number} de 'goals'"
@@ -371,7 +374,7 @@ def _parse_lab(data: dict, where: str, prompt: str, explanation: str) -> Exercis
     if not goals:
         raise ContentError(f"{where}: um exercício lab tem de ter pelo menos 1 tabela em 'goals'")
     return Exercise("lab", prompt, explanation, hints=_optional_text_list(data, "hints", where),
-                    setup=_text(data, "setup", where), goals=tuple(goals), network=network)
+                    setup=_text(data, "setup", where), goals=tuple(goals), network=network, cluster=cluster)
 
 
 def _check_diagram_text(text: str, key: str, where: str) -> None:

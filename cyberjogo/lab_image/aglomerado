@@ -1,0 +1,19 @@
+#!/bin/bash
+# Liga o Kubernetes dos exercícios e espera que os nós estejam prontos. As imagens vêm em /etc/cyberjogo/imagens.json.
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+ip addr add 10.10.0.1/32 dev lo && ip route add default dev lo src 10.10.0.1 || exit 1
+[ -s /etc/cyberjogo/imagens.json ] || { mkdir -p /etc/cyberjogo; echo '{}' > /etc/cyberjogo/imagens.json; }
+# Só os que os exercícios usam: arrancam um de cada vez, e todos juntos levavam seis segundos.
+CONTROLADORES=$(printf '%s-controller,' serviceaccount deployment replicaset endpoints endpointslice job cronjob node-lifecycle \
+  garbage-collector namespace disruption horizontal-pod-autoscaler resourcequota statefulset daemonset)
+setsid k3s server --disable-agent --disable=traefik,servicelb,metrics-server,local-storage,coredns --disable-cloud-controller \
+  --disable-network-policy --disable-helm-controller --flannel-backend=none --egress-selector-mode=disabled \
+  --node-ip=10.10.0.1 --advertise-address=10.10.0.1 --write-kubeconfig-mode=644 \
+  --kube-controller-manager-arg=controllers=${CONTROLADORES%,} --kube-controller-manager-arg=allocate-node-cidrs=false --kube-controller-manager-arg=node-monitor-period=1s </dev/null >/var/log/k3s.log 2>&1 &
+for i in $(seq 300); do kubectl get serviceaccount default >/dev/null 2>&1 && break; sleep 0.2; done
+setsid python3 /usr/local/lib/no.py </dev/null >/var/log/no.log 2>&1 &
+for i in $(seq 100); do
+  [ "$(kubectl get nodes --no-headers 2>/dev/null | grep -c ' Ready ')" = 2 ] && exit 0
+  sleep 0.2
+done
+exit 1

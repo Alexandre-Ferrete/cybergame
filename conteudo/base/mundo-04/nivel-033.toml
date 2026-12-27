@@ -1,0 +1,235 @@
+id = "m04-n033"
+world = 4
+number = 33
+title = "Primeiro o plano"
+kind = "lesson"
+roadmap = "Infraestrutura como código e Kubernetes"
+format = "case"
+ticket = 33
+minutes = 18
+hook = "O balcão da sala Norte foi pedido por escrito e apareceu feito. O da sala Sul foi pedido ao Amílcar, de viva voz. Apareceu um cadeirão."
+teaser = "Pede-se por escrito, e confirma-se antes de assinar."
+reference = '''
+O Ansible configura máquinas que já existem. O Terraform cria a infraestrutura: máquinas, redes, discos.
+Lê os ficheiros .tf da pasta, compara com o que já criou e propõe um plano.
+terraform init prepara a pasta. É preciso uma vez, ou quando muda um fornecedor ou um módulo.
+terraform plan mostra o que vai fazer. + cria, ~ altera, - destrói, -/+ destrói e volta a criar.
+terraform apply faz o que o plano diz, depois de escreveres yes.
+resource "TIPO" "NOME" { ... } é uma coisa a criar. Aqui o tipo é local_file: cada balcão é um ficheiro em /srv/balcoes. Na cloud seria uma máquina, e os comandos são os mesmos.
+variable "sala" {} é um valor que vem de fora, e usa-se como var.sala. Dentro de um texto: "sala ${var.sala}".
+Os valores escrevem-se em terraform.tfvars, um por linha: sala = "Norte".
+output "NOME" { value = ... } é um valor que o apply mostra no fim. terraform output volta a mostrá-lo.
+Aqui, a pasta é ~/infra.
+'''
+
+[[links]]
+label = "Terraform: comandos principais"
+url = "https://developer.hashicorp.com/terraform/cli/run"
+
+[[links]]
+label = "Terraform: variáveis"
+url = "https://developer.hashicorp.com/terraform/language/values/variables"
+
+[[cards]]
+title = "Um recurso"
+text = '''
+resource "local_file" "cartaz" {
+  filename = "/srv/cartaz.txt"
+  content  = "Aberto\n"
+}
+
+O nome do recurso, cartaz, é só para o Terraform.
+'''
+
+[[cards]]
+title = "Ler o plano"
+text = '''
+Plan: 1 to add, 0 to change, 1 to destroy.
+
+É esta a linha que se lê sempre. Se não esperavas destruir nada, para aqui.
+'''
+
+[[cards]]
+title = "Valores de fora"
+text = '''
+variable "cidade" {}
+
+content = "Loja de ${var.cidade}\n"
+
+terraform.tfvars:
+cidade = "Braga"
+'''
+
+[guess]
+prompt = "Querias mudar um texto. O plano diz: 1 to add, 0 to change, 1 to destroy. E agora?"
+options = ["Leio o que vai ser destruído", "Escrevo yes: é só um texto"]
+consequences = ["Certo: há mudanças que obrigam a deitar fora e a fazer de novo.", "Num ficheiro não se nota. Numa base de dados, nota-se."]
+teach = "O plano existe para ser lido antes de ser aceite."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/infra/main.tf está o balcão da sala Norte. Junta o da sala Sul: um ficheiro /srv/balcoes/sul.conf com a linha: sala = Sul. Quem o cria é o Terraform, e não tu.
+'''
+setup = '''
+mkdir -p /home/ops/infra /srv/balcoes; cd /home/ops/infra
+cat > main.tf <<'FIM'
+terraform {
+  required_providers {
+    local = { source = "hashicorp/local" }
+  }
+}
+resource "local_file" "norte" {
+  filename = "/srv/balcoes/norte.conf"
+  content  = "sala = Norte\n"
+}
+FIM
+chown -R ops:ops /home/ops /srv/balcoes
+runuser -l ops -c 'cd infra && terraform init && terraform apply -auto-approve' >/dev/null || exit 1
+'''
+hints = ["O recurso que já existe serve de modelo.", "Dois recursos do mesmo tipo precisam de nomes diferentes.", "\\n no fim do texto muda de linha."]
+explanation = "Escreveste o que querias, o plano mostrou 1 to add, e o apply criou-o."
+teach = "Se criasses o ficheiro à mão, o Terraform não saberia dele e não o poderia mudar nem retirar."
+[[exercises.goals]]
+name = "O balcão da sala Sul existe"
+test = '''
+grep -qx 'sala = Sul' /srv/balcoes/sul.conf
+'''
+[[exercises.goals]]
+name = "O Terraform sabe que criou os dois"
+test = '''
+runuser -l ops -c 'cd infra && terraform state list' | grep -c '^local_file' | grep -qx 2
+'''
+[[exercises.goals]]
+name = "O plano não tem nada por fazer"
+test = '''
+runuser -l ops -c 'cd infra && terraform plan -detailed-exitcode'
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O horário 9-18 está escrito em três balcões e vai mudar para 9-23. Passa-o para uma variável chamada horario, com o valor em terraform.tfvars, e aplica. Os três têm de usar a variável.
+'''
+setup = '''
+mkdir -p /home/ops/infra /srv/balcoes; cd /home/ops/infra
+cat > main.tf <<'FIM'
+terraform {
+  required_providers {
+    local = { source = "hashicorp/local" }
+  }
+}
+resource "local_file" "norte" {
+  filename = "/srv/balcoes/norte.conf"
+  content  = "sala = Norte\nhorario = 9-18\n"
+}
+resource "local_file" "sul" {
+  filename = "/srv/balcoes/sul.conf"
+  content  = "sala = Sul\nhorario = 9-18\n"
+}
+resource "local_file" "entrada" {
+  filename = "/srv/balcoes/entrada.conf"
+  content  = "sala = Entrada\nhorario = 9-18\n"
+}
+FIM
+chown -R ops:ops /home/ops /srv/balcoes
+runuser -l ops -c 'cd infra && terraform init && terraform apply -auto-approve' >/dev/null || exit 1
+'''
+hints = ["Declara-se a variável num ficheiro .tf, e o valor vai para terraform.tfvars.", "Dentro de um texto, ${...} mostra o valor."]
+explanation = "O horário está agora num só sítio. Da próxima vez, muda-se uma linha."
+teach = "Os mesmos .tf servem para testes e para produção: só mudam os valores."
+[[exercises.goals]]
+name = "Os três balcões abrem das 9 às 23"
+test = '''
+[ $(grep -lx 'horario = 9-23' /srv/balcoes/{norte,sul,entrada}.conf | wc -l) = 3 ]
+'''
+[[exercises.goals]]
+name = "O valor vem de terraform.tfvars"
+test = '''
+grep -Eq '^ *horario *= *"9-23"' /home/ops/infra/terraform.tfvars
+'''
+[[exercises.goals]]
+name = "Mudar a variável muda os três"
+test = '''
+[ $(runuser -l ops -c 'cd infra && terraform plan -no-color -var horario=1-2' | grep -c '+ horario = 1-2\|horario = 1-2$') -ge 3 ]
+'''
+[[exercises.goals]]
+name = "O plano não tem nada por fazer"
+test = '''
+runuser -l ops -c 'cd infra && terraform plan -detailed-exitcode'
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Só querias mudar o texto do balcão da entrada para: sala = Atrio. Mas o plano também destrói o balcão da sala Sul, que está a ser usado. Descobre porquê e faz só a mudança que querias.
+'''
+setup = '''
+mkdir -p /home/ops/infra /srv/balcoes; cd /home/ops/infra
+cat > main.tf <<'FIM'
+terraform {
+  required_providers {
+    local = { source = "hashicorp/local" }
+  }
+}
+resource "local_file" "norte" {
+  filename = "/srv/balcoes/norte.conf"
+  content  = "sala = Norte\n"
+}
+resource "local_file" "sul" {
+  filename = "/srv/balcoes/sul.conf"
+  content  = "sala = Sul\n"
+}
+FIM
+cat > entrada.tf <<'FIM'
+resource "local_file" "entrada" {
+  filename = "/srv/balcoes/entrada.conf"
+  content  = "sala = Entrada\n"
+}
+FIM
+chown -R ops:ops /home/ops /srv/balcoes
+runuser -l ops -c 'cd infra && terraform init && terraform apply -auto-approve' >/dev/null || exit 1
+python3 - <<'FIM'
+p='/home/ops/infra/main.tf'; s=open(p).read(); i=s.index('resource "local_file" "sul"')
+open(p,'w').write(s[:i]+'/* revisto pelo Amilcar\n'+s[i:].rstrip()+'\n*/\n')
+p='/home/ops/infra/entrada.tf'; s=open(p).read(); open(p,'w').write(s.replace('sala = Entrada','sala = Atrio'))
+FIM
+stat -c %i /srv/balcoes/sul.conf > /root/sul
+'''
+hints = ["terraform plan diz o motivo, numa linha começada por #.", "Para o Terraform, o que não está nos ficheiros é para destruir.", "/* e */ rodeiam um comentário."]
+explanation = "O recurso estava comentado. Para o Terraform, foi como se o tivessem apagado do ficheiro."
+teach = "No Ansible, o que tiras do ficheiro fica na máquina. No Terraform, desaparece. É a diferença que mais assusta."
+[[exercises.goals]]
+name = "O balcão da entrada diz: sala = Atrio"
+test = '''
+grep -qx 'sala = Atrio' /srv/balcoes/entrada.conf
+'''
+[[exercises.goals]]
+name = "O balcão da sala Sul nunca foi destruído"
+test = '''
+[ "$(stat -c %i /srv/balcoes/sul.conf)" = "$(cat /root/sul)" ] && grep -qx 'sala = Sul' /srv/balcoes/sul.conf && runuser -l ops -c 'cd infra && terraform state list' | grep -q local_file.sul
+'''
+[[exercises.goals]]
+name = "O plano não tem nada por fazer"
+test = '''
+runuser -l ops -c 'cd infra && terraform plan -detailed-exitcode'
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Alguém pediu só uma mudança de nome no servidor da base de dados. O plano é este. O que respondes?
+'''
+options = ["Não aplicar: perdia-se o servidor atual", "Aplicar: só muda o nome", "Aplicar: o disco mantém-se nos 200 GB", "Não aplicar: falta espaço no disco"]
+answer = 0
+evidence = '''
+# nuvem_servidor.dados must be replaced
+-/+ resource "nuvem_servidor" "dados" {
+      ~ nome  = "dados" -> "catalogo" # forces replacement
+        disco = "200 GB"
+    }
+
+Plan: 1 to add, 0 to change, 1 to destroy.
+'''
+explanation = "-/+ quer dizer destruir e voltar a criar. O nome novo vinha com um servidor vazio."
+teach = "Procura sempre a frase forces replacement: diz qual foi a linha que obriga a refazer tudo."

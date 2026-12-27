@@ -1,0 +1,232 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m04-n031"
+[[intros.scenes]]
+kind = "flow"
+title = "Uma receita, muitas máquinas"
+text = "ansible-playbook lojas.yml"
+items = [
+  { label = "Inventário", note = "quais são as máquinas" },
+  { label = "Playbook", note = "como devem ficar" },
+  { label = "SSH", note = "entra em cada uma e trata disso" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Correr outra vez"
+text = "À segunda, já não há nada a fazer."
+items = [
+  { label = "ansible-playbook lojas.yml", note = "na primeira vez", output = "loja1 : ok=3  changed=2  failed=0" },
+  { label = "ansible-playbook lojas.yml", note = "logo a seguir", output = "loja1 : ok=3  changed=0  failed=0" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Passos ou resultado"
+text = "O mesmo cartaz, dito de duas maneiras."
+items = [
+  { label = "shell: echo Aberto >> f", note = "faz isto, sempre" },
+  { label = "lineinfile: line: Aberto", note = "garante que está lá" },
+]
+
+[[intros]]
+level = "m04-n032"
+[[intros.scenes]]
+kind = "parts"
+title = "Um molde"
+text = "Loja de {{ cidade }}, {{ inventory_hostname }}"
+items = [
+  { label = "{{ cidade }}", note = "vem do inventário" },
+  { label = "{{ inventory_hostname }}", note = "o nome da máquina" },
+  { label = "o resto", note = "é igual para todas" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "O ensaio"
+text = "Mostra a diferença e não toca em nada."
+items = [
+  { label = "ansible-playbook lojas.yml --check --diff", note = "o que mudaria?", output = "--- before: /etc/loja.conf\n+++ after: loja.conf\n-porta = 81\n+porta = 80" },
+]
+
+[[intros]]
+level = "m04-n033"
+[[intros.scenes]]
+kind = "flow"
+title = "O ciclo"
+text = "Sempre por esta ordem."
+items = [
+  { label = "Escreves", note = "o que deve existir" },
+  { label = "terraform plan", note = "o que falta fazer" },
+  { label = "Lês", note = "é isto que eu queria?" },
+  { label = "terraform apply", note = "faz" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Os sinais do plano"
+text = "O primeiro caráter diz tudo."
+items = [
+  { label = "+", note = "cria" },
+  { label = "~", note = "altera" },
+  { label = "-", note = "destrói" },
+  { label = "-/+", note = "destrói e volta a criar" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Ansible e Terraform"
+text = "Tiras uma linha do ficheiro. E depois?"
+items = [
+  { label = "Ansible", note = "na máquina fica tudo na mesma" },
+  { label = "Terraform", note = "o que tiraste é destruído" },
+]
+
+[[intros]]
+level = "m04-n034"
+[[intros.scenes]]
+kind = "flow"
+title = "Três versões da verdade"
+text = "O plano compara-as."
+items = [
+  { label = "Ficheiros .tf", note = "o que queres" },
+  { label = "Estado", note = "o que ele se lembra de ter criado" },
+  { label = "O mundo", note = "o que lá está mesmo" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Só mudei o nome"
+text = "De cartaz para aviso."
+items = [
+  { label = "sem moved", note = "destrói o cartaz e cria o aviso" },
+  { label = "com moved", note = "é o mesmo, com outro nome" },
+]
+
+[[intros]]
+level = "m04-n035"
+[[intros.scenes]]
+kind = "flow"
+title = "Quem faz o quê"
+text = "Cada ferramenta entrega à seguinte."
+items = [
+  { label = "Terraform", note = "cria as máquinas" },
+  { label = "Inventário", note = "a lista do que existe" },
+  { label = "Ansible", note = "configura cada uma" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Antes de mexer"
+text = "Dois ensaios que não estragam nada."
+items = [
+  { label = "terraform plan", note = "o que vai ser criado ou destruído" },
+  { label = "ansible-playbook --check --diff", note = "o que vai mudar nas máquinas" },
+]
+
+[[intros]]
+level = "m04-n036"
+[[intros.scenes]]
+kind = "flow"
+title = "Pediste três"
+text = "O Kubernetes conta, sem parar."
+items = [
+  { label = "Há três", note = "não faz nada" },
+  { label = "Um cai", note = "há dois: falta um" },
+  { label = "Nasce outro", note = "com outro nome, noutro nó se for preciso" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "O nome de um pod"
+text = "bilhetes-7c9d8f-x2x4k"
+items = [
+  { label = "bilhetes", note = "o Deployment que o pediu" },
+  { label = "7c9d8f", note = "a versão do modelo" },
+  { label = "x2x4k", note = "só deste pod" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "O que se passa?"
+text = "O estado resume, o describe conta a história."
+items = [
+  { label = "kubectl get pods", note = "como estão?", output = "NAME                 READY   STATUS\nbilhetes-7c9-x2x4k   1/1     Running" },
+  { label = "kubectl describe pod bilhetes-7c9-x2x4k", note = "o que aconteceu, em Events" },
+]
+
+[[intros]]
+level = "m04-n037"
+[[intros.scenes]]
+kind = "flow"
+title = "O caminho de um pedido"
+text = "curl http://bilhetes"
+items = [
+  { label = "Serviço, porta 80", note = "o nome que não muda" },
+  { label = "Endpoints", note = "os pods com os labels certos" },
+  { label = "Pod, porta 3000", note = "o programa responde" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Há alguém atrás?"
+text = "É a primeira pergunta a fazer."
+items = [
+  { label = "kubectl get endpoints bilhetes", note = "dois pods", output = "NAME       ENDPOINTS\nbilhetes   10.42.1.4:3000,10.42.2.7:3000" },
+]
+
+[[intros]]
+level = "m04-n038"
+[[intros.scenes]]
+kind = "compare"
+title = "Três perguntas"
+text = "Se a resposta for não, o que acontece?"
+items = [
+  { label = "startupProbe", note = "espera mais um pouco" },
+  { label = "readinessProbe", note = "não lhe manda pedidos" },
+  { label = "livenessProbe", note = "reinicia-o" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Uma atualização sem sobressaltos"
+text = "Com readinessProbe, um de cada vez."
+items = [
+  { label = "Nasce um novo", note = "ainda não recebe pedidos" },
+  { label = "Diz que está pronto", note = "entra ao serviço" },
+  { label = "Sai um antigo", note = "e repete-se" },
+]
+
+[[intros]]
+level = "m04-n039"
+[[intros.scenes]]
+kind = "flow"
+title = "GitOps"
+text = "O caminho é sempre este."
+items = [
+  { label = "Commit", note = "mudas o ficheiro" },
+  { label = "Push", note = "chega ao repositório" },
+  { label = "Argo CD ou Flux", note = "vê a diferença e aplica-a" },
+  { label = "Kubernetes", note = "fica igual ao Git" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Mudar à mão"
+text = "kubectl scale, às três da manhã."
+items = [
+  { label = "Sem GitOps", note = "fica assim, e ninguém sabe porquê" },
+  { label = "Com GitOps", note = "volta atrás em segundos" },
+]
+
+[[intros]]
+level = "m04-n040"
+[[intros.scenes]]
+kind = "flow"
+title = "De fora para dentro"
+text = "Um troço de cada vez."
+items = [
+  { label = "curl", note = "o que vê o visitante?" },
+  { label = "Endpoints", note = "há pods atrás do serviço?" },
+  { label = "Pods", note = "em que estado estão?" },
+  { label = "describe e logs", note = "porquê?" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "O que o estado já diz"
+text = "Antes de abrires os registos."
+items = [
+  { label = "Pending", note = "não cabe em nenhum nó" },
+  { label = "ImagePullBackOff", note = "a imagem não existe" },
+  { label = "CreateContainerConfigError", note = "falta um Secret ou ConfigMap" },
+  { label = "CrashLoopBackOff", note = "arranca e morre" },
+]

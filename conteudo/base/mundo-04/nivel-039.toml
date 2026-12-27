@@ -1,0 +1,314 @@
+id = "m04-n039"
+world = 4
+number = 39
+title = "A pasta é que manda"
+kind = "lesson"
+roadmap = "Infraestrutura como código e Kubernetes"
+format = "case"
+ticket = 39
+minutes = 25
+hook = "A senha está num ficheiro, o horário noutro, e o Kubernetes diz uma terceira coisa. Cada um tem a sua verdade, e o Amílcar tem duas."
+teaser = "Uma só verdade, e fica no Git."
+reference = '''
+O que muda entre testes e produção não vai dentro da imagem.
+ConfigMap: valores que se podem ver. Secret: valores que não. Ambos chegam ao programa como variáveis.
+kubectl create secret generic NOME --from-literal=CHAVE=valor cria um Secret. Para um ConfigMap: create configmap.
+No contentor, envFrom traz todas as chaves; secretKeyRef e configMapKeyRef trazem uma só.
+Se faltar um deles, o pod fica em CreateContainerConfigError. describe diz qual.
+Num Secret os valores estão em base64. Isso é outra forma de escrever, e não esconde nada: quem o lê, lê a senha.
+Mudar um ConfigMap não muda as variáveis dos pods que já correm: kubectl rollout restart deployment/NOME troca-os.
+GitOps: o Git diz o que deve existir. Um programa, como o Argo CD ou o Flux, copia-o para o Kubernetes, sem parar.
+Com GitOps muda-se o Git, e não o Kubernetes. O que se faz com kubectl é desfeito.
+O ciclo: mudas o ficheiro, git commit -am "texto", git push. Voltar atrás: git revert --no-edit HEAD e git push.
+'''
+
+[[links]]
+label = "Kubernetes: Secrets"
+url = "https://kubernetes.io/docs/concepts/configuration/secret/"
+
+[[links]]
+label = "OpenGitOps: princípios"
+url = "https://opengitops.dev/"
+
+[[cards]]
+title = "Fora da imagem"
+text = '''
+env:
+  - name: SENHA
+    valueFrom:
+      secretKeyRef:
+        name: bilhetes
+        key: SENHA
+'''
+
+[[cards]]
+title = "Variáveis à nascença"
+text = '''
+Um programa recebe as variáveis quando arranca.
+
+Muda-se o ConfigMap, e os pods antigos continuam com o valor antigo. Têm de nascer outra vez.
+'''
+
+[[cards]]
+title = "O Git manda"
+text = '''
+Alguém corre: kubectl scale deployment bilhetes --replicas 9
+
+Segundos depois, volta ao número que está no Git. E o Git diz quem mudou, quando e porquê.
+'''
+
+[guess]
+prompt = "É de noite, há uma avaria e a cura é um kubectl scale. Há GitOps. O que fazes?"
+options = ["Mudo o número no Git", "kubectl scale, que é mais rápido"]
+consequences = ["Certo: um commit também se faz de noite, e fica escrito.", "Durou segundos: o Git ainda dizia o número antigo."]
+teach = "Com GitOps, o que não está no Git não existe."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo não arranca: falta-lhe uma coisa que o manifesto pede. A senha está em ~/senha.txt. Cria o que falta, sem escrever a senha em catalogo.yaml.
+'''
+cluster = true
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catalogo {versao}", "needs": ["SENHA"]}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > catalogo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: catalogo
+  template:
+    metadata:
+      labels:
+        app: catalogo
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:1.0
+          env:
+            - name: SENHA
+              valueFrom:
+                secretKeyRef:
+                  name: base-de-dados
+                  key: senha
+FIM
+cat > servico.yaml <<'FIM'
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalogo
+spec:
+  selector:
+    app: catalogo
+  ports:
+    - port: 80
+      targetPort: 5000
+FIM
+kubectl apply -f . >/dev/null || exit 1
+echo nabo-2031 > /home/ops/senha.txt; sleep 1
+chown -R ops:ops /home/ops
+'''
+hints = ["Em que estado estão os pods? describe diz o que falta, pelo nome.", "O nome e a chave têm de ser os que o manifesto pede."]
+explanation = "O pod esperava por um Secret que ninguém tinha criado. Assim que apareceu, arrancou."
+teach = "O manifesto diz onde está a senha, e não a senha. Por isso pode ir para o Git."
+[[exercises.goals]]
+name = "As 2 cópias do catálogo estão prontas"
+test = '''
+kubectl rollout status deployment/catalogo --timeout=5s >/dev/null 2>&1 && [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 2 ]
+'''
+[[exercises.goals]]
+name = "A senha está num Secret, sem nada a mais"
+test = '''
+kubectl get secrets -o json | python3 -c "import json,sys,base64; print([base64.b64decode(v).decode() for s in json.load(sys.stdin)['items'] for v in s.get('data',{}).values()])" | grep -qF "['nabo-2031']"
+'''
+[[exercises.goals]]
+name = "O manifesto não tem a senha escrita"
+test = '''
+! grep -rq nabo-2031 /home/ops/loja && ! kubectl get deployment catalogo -o yaml | grep -q nabo-2031
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A Leonor mudou o horário em ~/loja/config.yaml para 9-23 e aplicou-o. Mas http://horario continua a dizer 9-18. Põe a página certa, sem escrever o horário no Deployment.
+'''
+cluster = true
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/horario:1.0": {"port": 5000, "text": "Horario {HORARIO}", "needs": ["HORARIO"]}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > horario.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: horario
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: horario
+  template:
+    metadata:
+      labels:
+        app: horario
+    spec:
+      containers:
+        - name: horario
+          image: registo.test/horario:1.0
+          envFrom:
+            - configMapRef:
+                name: horario
+FIM
+cat > servico.yaml <<'FIM'
+apiVersion: v1
+kind: Service
+metadata:
+  name: horario
+spec:
+  selector:
+    app: horario
+  ports:
+    - port: 80
+      targetPort: 5000
+FIM
+cat > config.yaml <<'FIM'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: horario
+data:
+  HORARIO: 9-18
+FIM
+kubectl apply -f . >/dev/null || exit 1
+for i in $(seq 60); do [ "$(kubectl get deployment horario -o jsonpath='{.status.readyReplicas}')" = 2 ] && break; sleep 0.2; done
+sed -i 's/9-18/9-23/' config.yaml; kubectl apply -f config.yaml >/dev/null
+chown -R ops:ops /home/ops
+'''
+hints = ["O ConfigMap já está certo. Confirma-o.", "Quando é que um programa lê as variáveis?"]
+explanation = "O ConfigMap estava certo. Os pods é que tinham nascido antes da mudança."
+teach = "É um engano clássico: aplica-se, não há erro nenhum, e nada muda até à próxima vez que um pod nascer."
+[[exercises.goals]]
+name = "http://horario diz 9-23, em todos os pods"
+test = '''
+kubectl rollout status deployment/horario --timeout=5s >/dev/null 2>&1; sleep 0.6; for i in 1 2 3 4 5 6; do curl -s -m1 http://horario/ | grep -q 'Horario 9-23' || exit 1; done
+'''
+[[exercises.goals]]
+name = "O horário vem do ConfigMap"
+test = '''
+[ "$(kubectl get configmap horario -o jsonpath='{.data.HORARIO}')" = 9-23 ] && ! kubectl get deployment horario -o jsonpath='{.spec.template.spec}' | grep -q '9-23' && kubectl get deployment horario -o jsonpath='{.spec.template.spec.containers[0]}' | grep -q configMap
+'''
+[[exercises.goals]]
+name = "O serviço leva a 2 pods"
+test = '''
+[ $(kubectl get endpoints horario -o jsonpath='{.subsets[*].addresses[*].ip}' | wc -w) = 2 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A feira precisa de 3 cópias do catálogo, na versão 2.0. O Amílcar já tentou com kubectl, e desfez-se sozinho: há um programa que segue o Git. A tua cópia do repositório é ~/loja.
+'''
+cluster = true
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo {versao}"}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > catalogo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: catalogo
+  template:
+    metadata:
+      labels:
+        app: catalogo
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:1.0
+FIM
+cat > servico.yaml <<'FIM'
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalogo
+spec:
+  selector:
+    app: catalogo
+  ports:
+    - port: 80
+      targetPort: 5000
+FIM
+kubectl apply -f . >/dev/null || exit 1
+cat > /usr/local/sbin/jardineiro <<'FIM'
+#!/bin/bash
+# Faz o que fazem o Argo CD e o Flux: põe o Kubernetes igual ao que está no Git.
+export HOME=/root; git config --global --add safe.directory '*'; rm -rf /srv/copia; git clone -q /srv/git/loja.git /srv/copia; cd /srv/copia || exit 1
+while :; do
+  git fetch -q origin main && git reset -q --hard origin/main
+  kubectl diff -f . >/dev/null 2>&1; [ $? = 1 ] && { echo "$(date +%T) diferente do Git: $(git log -1 --format='%h %s')"; kubectl apply -f . 2>&1; }
+  sleep 1
+done
+FIM
+chmod 755 /usr/local/sbin/jardineiro
+chown -R ops:ops /home/ops; runuser -l ops -c 'git config --global user.name ops; git config --global user.email ops@biblioteca.test; git config --global init.defaultBranch main; cd loja; git init -q; git add .; git commit -qm "Catalogo 1.0"' || exit 1
+mkdir -p /srv/git; git clone -q --bare /home/ops/loja /srv/git/loja.git 2>/dev/null || { git config --global --add safe.directory '*'; git clone -q --bare /home/ops/loja /srv/git/loja.git; }
+chown -R ops:ops /srv/git; runuser -l ops -c 'cd loja; git remote add origin /srv/git/loja.git; git push -qu origin main' || exit 1
+setsid jardineiro </dev/null >/var/log/jardineiro.log 2>&1 &
+for i in $(seq 60); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 1 ] && break; sleep 0.2; done
+
+chown -R ops:ops /home/ops
+'''
+hints = ["Muda o ficheiro, e não o Kubernetes.", "Um commit fica só na tua cópia, até o enviares."]
+explanation = "Mudaste o Git, e o Kubernetes foi atrás. Quem mexer à mão é corrigido em segundos."
+teach = "Ninguém precisa da senha do Kubernetes para mudar o site: precisa de um commit que alguém possa rever."
+[[exercises.goals]]
+name = "O catálogo tem 3 cópias da versão 2.0"
+test = '''
+sleep 1; kubectl rollout status deployment/catalogo --timeout=5s >/dev/null 2>&1 && [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 3 ] && curl -s -m2 http://catalogo/ | grep -q 'Catalogo 2.0'
+'''
+[[exercises.goals]]
+name = "O repositório diz o mesmo"
+test = '''
+sudo -u ops git -C /srv/git/loja.git show main:catalogo.yaml | grep -Eq 'replicas: *3' && sudo -u ops git -C /srv/git/loja.git show main:catalogo.yaml | grep -q 'catalogo:2.0'
+'''
+[[exercises.goals]]
+name = "Se alguém mexer com kubectl, volta ao que está no Git"
+test = '''
+kubectl scale deployment/catalogo --replicas 2 >/dev/null; for i in $(seq 30); do sleep 0.2; [ "$(kubectl get deployment catalogo -o jsonpath='{.spec.replicas}')" = 3 ] && exit 0; done; exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Isto apareceu num repositório que toda a biblioteca pode ler. O Amílcar diz que não faz mal, porque a senha está baralhada. O que respondes?
+'''
+options = ["Faz mal: muda-se já a senha", "Não faz mal: sem a chave, ninguém a lê", "Faz mal, mas basta apagar o ficheiro", "Não faz mal se a base de dados estiver na rede interna"]
+answer = 0
+evidence = '''
+apiVersion: v1
+kind: Secret
+metadata:
+  name: base-de-dados
+data:
+  senha: bmFiby0yMDMx
+'''
+explanation = "base64 desfaz-se com um comando, sem chave nenhuma: base64 -d. A senha está à vista e tem de ser mudada."
+teach = "Para guardar segredos no Git há ferramentas próprias, como o SOPS e o Sealed Secrets. Ou ficam fora dele, no Vault."

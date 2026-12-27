@@ -9,8 +9,8 @@ Todos os capítulos novos vão para `conteudo/base/` (a biblioteca de capítulos
 | 1 | Linux e terminal | cyber, devops, backend | feito |
 | 2 | Redes | cyber, devops, backend, frontend | feito |
 | 3 | Servidores web e correio | devops, backend | feito |
-| 4 | Contentores e entrega contínua | devops, backend | a fazer |
-| 5 | Infraestrutura como código e Kubernetes | devops | a fazer |
+| 4 | Infraestrutura como código e Kubernetes | devops | feito |
+| 5 | Contentores e entrega contínua | devops, backend | a fazer |
 | 6 | Observar e recuperar | devops, cyber | a fazer |
 | 7 | Cloud e virtualização | cyber, devops, backend | a fazer |
 | 8 | Defesa e resposta | cyber | a fazer |

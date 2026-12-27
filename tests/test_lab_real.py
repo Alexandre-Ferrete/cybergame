@@ -25,7 +25,7 @@ def play(case) -> list[str]:
     area, level, index, exercise = case
     name = f"{area} {level.id} exercício {index}"
     path = CONTENT / area / f"mundo-{level.world:02d}" / "solucoes" / f"{level.id}-ex{index:02d}.sh"
-    machine = lab.Machine(exercise.setup, exercise.network)
+    machine = lab.Machine(exercise.setup, exercise.network, exercise.cluster)
     try:
         problems = []
         before = machine.check(exercise.goals)

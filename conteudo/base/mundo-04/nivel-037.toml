@@ -1,0 +1,326 @@
+id = "m04-n037"
+world = 4
+number = 37
+title = "Quem atende"
+kind = "lesson"
+roadmap = "Infraestrutura como código e Kubernetes"
+format = "case"
+ticket = 37
+minutes = 20
+hook = "Cada pod novo traz um número de telefone novo. O Amílcar mantém a lista atualizada num caderno. Está no terceiro caderno."
+teaser = "Um número só, atenda quem atender."
+reference = '''
+O IP de um pod muda sempre que ele nasce de novo. Ninguém deve usá-lo diretamente.
+Service: um nome e um endereço que não mudam, à frente dos pods. Escolhe-os pelos labels, e reparte os pedidos.
+selector: que labels procura. Tem de bater com os labels dos pods.
+port: a porta do serviço. targetPort: a porta em que o programa escuta dentro do pod.
+Dentro do Kubernetes, o nome do serviço serve de endereço: http://NOME:PORTA. Aqui também funciona no teu terminal.
+kubectl expose deployment NOME --port X --target-port Y cria um serviço para ele.
+kubectl get services lista. kubectl get endpoints NOME mostra a que pods leva: <none> quer dizer nenhum.
+kubectl get pods --show-labels mostra os labels.
+kubectl logs deployment/NOME mostra os registos de um dos pods. É onde se vê em que porta escuta.
+kubectl edit TIPO NOME abre o que está no Kubernetes num editor. O ficheiro da pasta fica por mudar.
+Para fora do Kubernetes há outros tipos: NodePort, LoadBalancer e Ingress, que é um proxy inverso.
+'''
+
+[[links]]
+label = "Kubernetes: serviços"
+url = "https://kubernetes.io/docs/concepts/services-networking/service/"
+
+[[links]]
+label = "Kubernetes: depurar serviços"
+url = "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+
+[[cards]]
+title = "Um número que não muda"
+text = '''
+kind: Service
+metadata:
+  name: bilhetes
+spec:
+  selector:
+    app: bilhetes
+  ports:
+    - port: 80
+      targetPort: 3000
+'''
+
+[[cards]]
+title = "Ninguém do outro lado"
+text = '''
+kubectl get endpoints bilhetes
+bilhetes   <none>
+
+O serviço existe, mas nenhum pod tem os labels que ele procura.
+'''
+
+[[cards]]
+title = "Duas portas"
+text = '''
+port é a do serviço, a que os outros usam.
+targetPort é a do programa, dentro do pod.
+
+Se a segunda estiver errada, há endpoints, e mesmo assim a ligação é recusada.
+'''
+
+[guess]
+prompt = "O serviço existe, os pods estão prontos, e ninguém responde. Por onde começas?"
+options = ["Pelos endpoints", "Por apagar os pods"]
+consequences = ["Certo: mostram logo se o serviço encontra os pods.", "Nasciam outros iguais, e ficavas na mesma."]
+teach = "Vai de fora para dentro: serviço, endpoints, pod."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O horário corre em 2 pods, e cada um escuta na porta 5000. Falta o número que não muda: um serviço chamado horario, na porta 80. Depois, http://horario deve responder.
+'''
+cluster = true
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/horario:1.0": {"port": 5000, "text": "Das 9 as 18 ({pod})"}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > horario.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: horario
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: horario
+  template:
+    metadata:
+      labels:
+        app: horario
+    spec:
+      containers:
+        - name: horario
+          image: registo.test/horario:1.0
+FIM
+kubectl apply -f . >/dev/null || exit 1
+for i in $(seq 60); do [ "$(kubectl get deployment horario -o jsonpath='{.status.readyReplicas}')" = 2 ] && break; sleep 0.2; done
+
+chown -R ops:ops /home/ops
+'''
+hints = ["Há um comando que cria um serviço para um Deployment, e também se pode escrever o YAML.", "A porta de fora é a 80. E a de dentro?"]
+explanation = "O serviço encontra os pods pelos labels. Quando nascem outros, passa a levar a esses."
+teach = "Quem chama só sabe o nome. Podes mudar o número de cópias, a versão ou o nó, sem avisar ninguém."
+[[exercises.goals]]
+name = "http://horario responde"
+test = '''
+curl -s -m2 http://horario/ | grep -q 'Das 9 as 18'
+'''
+[[exercises.goals]]
+name = "O serviço leva aos dois pods"
+test = '''
+[ $(kubectl get endpoints horario -o jsonpath='{.subsets[*].addresses[*].ip}' | wc -w) = 2 ]
+'''
+[[exercises.goals]]
+name = "Continua a responder com pods novos"
+test = '''
+kubectl delete pod -l app=horario --wait=false >/dev/null; sleep 3; curl -s -m2 http://horario/ | grep -q 'Das 9 as 18'
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Ontem alguém arrumou os labels dos pods do catálogo. Desde então, http://catalogo não responde, com os pods todos de pé. Põe-no a responder outra vez.
+'''
+cluster = true
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/montra:1.0": {"port": 5000, "text": "Montra"}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > catalogo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: catalogo-livros
+  template:
+    metadata:
+      labels:
+        app: catalogo-livros
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:1.0
+FIM
+cat > servico.yaml <<'FIM'
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalogo
+spec:
+  selector:
+    app: catalogo
+  ports:
+    - port: 80
+      targetPort: 5000
+FIM
+cat > montra.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: montra
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: montra
+  template:
+    metadata:
+      labels:
+        app: montra
+    spec:
+      containers:
+        - name: montra
+          image: registo.test/montra:1.0
+FIM
+cat > montra-servico.yaml <<'FIM'
+apiVersion: v1
+kind: Service
+metadata:
+  name: montra
+spec:
+  selector:
+    app: montra
+  ports:
+    - port: 80
+      targetPort: 5000
+FIM
+kubectl apply -f . >/dev/null || exit 1
+for i in $(seq 60); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 2 ] && break; sleep 0.2; done
+for i in $(seq 60); do [ "$(kubectl get deployment montra -o jsonpath='{.status.readyReplicas}')" = 1 ] && break; sleep 0.2; done
+
+chown -R ops:ops /home/ops
+'''
+hints = ["A que pods leva o serviço, neste momento?", "Compara o selector do serviço com os labels dos pods."]
+explanation = "O serviço procurava app: catalogo, e os pods já se chamavam catalogo-livros."
+teach = "O Kubernetes não avisa quando um selector não encontra ninguém. Os endpoints vazios são o único sinal."
+[[exercises.goals]]
+name = "http://catalogo responde sempre com o catálogo"
+test = '''
+sleep 0.7; for i in 1 2 3 4 5 6; do curl -s -m1 http://catalogo/ | grep -q '^Catalogo' || exit 1; done
+'''
+[[exercises.goals]]
+name = "O serviço leva só aos 2 pods do catálogo"
+test = '''
+[ $(kubectl get endpoints catalogo -o jsonpath='{.subsets[*].addresses[*].ip}' | wc -w) = 2 ]
+'''
+[[exercises.goals]]
+name = "A montra continua a responder"
+test = '''
+curl -s -m2 http://montra/ | grep -q Montra
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+http://montra devia mostrar também o que vem do catálogo, mas dá erro. A montra sabe onde está o catálogo pela variável CATALOGO_URL. Segue o pedido até ao fim: há mais do que uma coisa errada.
+'''
+cluster = true
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/montra:1.0": {"port": 5000, "text": "Montra", "calls": "CATALOGO_URL"}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > catalogo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: catalogo
+  template:
+    metadata:
+      labels:
+        app: catalogo
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:1.0
+FIM
+cat > catalogo-servico.yaml <<'FIM'
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalogo
+spec:
+  selector:
+    app: catalogo
+  ports:
+    - port: 80
+      targetPort: 8080
+FIM
+cat > montra.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: montra
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: montra
+  template:
+    metadata:
+      labels:
+        app: montra
+    spec:
+      containers:
+        - name: montra
+          image: registo.test/montra:1.0
+          env:
+            - name: CATALOGO_URL
+              value: http://catalogos
+FIM
+cat > montra-servico.yaml <<'FIM'
+apiVersion: v1
+kind: Service
+metadata:
+  name: montra
+spec:
+  selector:
+    app: montra
+  ports:
+    - port: 80
+      targetPort: 5000
+FIM
+kubectl apply -f . >/dev/null || exit 1
+for i in $(seq 60); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 2 ] && break; sleep 0.2; done
+for i in $(seq 60); do [ "$(kubectl get deployment montra -o jsonpath='{.status.readyReplicas}')" = 1 ] && break; sleep 0.2; done
+
+chown -R ops:ops /home/ops
+'''
+hints = ["Os registos da montra dizem a que endereço tentou chegar.", "Depois do nome, testa o serviço do catálogo sozinho.", "Em que porta escuta o programa? Os registos dele dizem."]
+explanation = "O nome estava mal escrito e, atrás dele, a targetPort era a errada."
+teach = "Testa cada troço sozinho. Um erro à frente esconde sempre o que está atrás."
+[[exercises.goals]]
+name = "http://montra mostra a montra e o catálogo"
+test = '''
+sleep 0.7; curl -s -m3 http://montra/ | grep -q 'Montra | Catalogo 1.0'
+'''
+[[exercises.goals]]
+name = "http://catalogo responde"
+test = '''
+curl -s -m2 http://catalogo/ | grep -q 'Catalogo 1.0'
+'''
+[[exercises.goals]]
+name = "A montra chega ao catálogo pelo serviço, e não por um IP"
+test = '''
+kubectl get deployment montra -o jsonpath='{.spec.template.spec.containers[0].env[0].value}' | grep -Eq '^http://catalogo([.:/]|$)'
+'''

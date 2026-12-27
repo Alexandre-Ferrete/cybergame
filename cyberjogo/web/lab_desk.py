@@ -45,7 +45,8 @@ class LabDesk:
                 state = self.engine.status()
                 if state != "ready":
                     return {"status": state, "message": WAITING[state]}
-                self.machine = self._guarded(lambda: self.engine.Machine(exercise.setup, exercise.network))
+                self.machine = self._guarded(
+                    lambda: self.engine.Machine(exercise.setup, exercise.network, exercise.cluster))
                 self.ticket = ticket
                 if self.wanted != ticket:      # saiu do ticket enquanto a máquina arrancava
                     self._drop()

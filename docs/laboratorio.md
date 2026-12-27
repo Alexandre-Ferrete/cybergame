@@ -40,6 +40,14 @@ host = "balcao"                                          # onde corre o teste; s
 - `/etc/hosts` e `/etc/resolv.conf` são montados pelo Docker: dá para escrever neles, mas `sed -i` falha.
 - Uma chave ou um certificado de exercício é criado no `setup`. Não se guarda nenhum no repositório.
 
+## Com Kubernetes
+
+`cluster = true` dá à máquina 1 GB de memória, e não se junta a `network`. O `setup` escreve as imagens em `/etc/cyberjogo/imagens.json` e corre `aglomerado`, que em cerca de 6 segundos deixa um Kubernetes com dois nós.
+
+A API, o scheduler e os controladores são os do k3s. Os nós são `lab_image/no.py`: cada pod é um processo da máquina, com o seu IP, e os serviços são regras de iptables. Não há contentores por baixo, nem `exec`, `port-forward`, volumes ou contentores de arranque.
+
+Cada imagem é uma entrada: `{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catálogo {versao}"}}`. Pode ter `needs` (variáveis sem as quais termina), `calls` (a variável com o endereço que chama), `memory` (MiB de que precisa), `start` (segundos até responder), `health` (caminho da sonda, `/saude` se não disseres), `crash` (termina com esta mensagem) e `once` (faz o trabalho em N segundos e acaba bem).
+
 ## Regras para escrever um
 
 - Tem de vir avariado: pelo menos um objetivo falha à partida.

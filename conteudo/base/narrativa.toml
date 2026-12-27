@@ -144,3 +144,43 @@ elenco = ["leonor", "amilcar", "leonor"]
 quem = "leonor"
 fala = "Um café é para mim. O outro também."
 elenco = ["leonor", "amilcar", "bibi"]
+[niveis.m04-n031]
+quem = "amilcar"
+fala = "O guardanapo está perfeitamente legível. A nódoa só tapa a parte da senha."
+elenco = ["amilcar", "leonor", "leonor", "bibi"]
+[niveis.m04-n032]
+quem = "leonor"
+fala = "Balcão um, balcão dois, balcão um outra vez. Alguém copiou e colou."
+elenco = ["leonor", "leonor", "bibi"]
+[niveis.m04-n033]
+quem = "leonor"
+fala = "Eu pedi um balcão. O cadeirão é confortável, mas não empresta livros."
+elenco = ["bibi", "bibi", "amilcar", "leonor"]
+[niveis.m04-n034]
+quem = "amilcar"
+fala = "Tinha um nome esquisito e ninguém o usava. Achei eu."
+elenco = ["bibi", "leonor", "bibi"]
+[niveis.m04-n035]
+quem = "leonor"
+fala = "O Amílcar disse que já ajudou. Vou buscar café."
+elenco = ["amilcar", "leonor", "amilcar"]
+[niveis.m04-n036]
+quem = "leonor"
+fala = "Um programa que se levanta sozinho. Em casa já não peço tanto."
+elenco = ["bibi", "amilcar", "leonor"]
+[niveis.m04-n037]
+quem = "amilcar"
+fala = "Tenho aqui o número do catálogo. Este não. Nem este. Este era ontem."
+elenco = ["bibi", "leonor", "bibi"]
+[niveis.m04-n038]
+quem = "leonor"
+fala = "Está de pé, tem os olhos abertos. Eu não lhe perguntava nada ainda."
+elenco = ["bibi", "leonor", "leonor"]
+[niveis.m04-n039]
+quem = "leonor"
+fala = "Mudei no ficheiro. O Amílcar mudou no Kubernetes. Adivinha quem ganhou."
+elenco = ["bibi", "bibi", "amilcar", "amilcar"]
+[niveis.m04-n040]
+quem = "leonor"
+fala = "Fila à porta, fila no site. A única que anda é a do café."
+elenco = ["leonor", "bibi", "leonor"]

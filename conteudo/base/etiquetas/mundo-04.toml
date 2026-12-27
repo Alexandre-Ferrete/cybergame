@@ -1,0 +1,229 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m04-n031"
+[[levels.exercises]]
+id = "b4-ansible-inventario"
+type = "lab"
+skill = "aplicar"
+topics = ["Ansible"]
+tools = ["ansible:usar"]
+[[levels.exercises]]
+id = "b4-ansible-idempotente"
+type = "lab"
+skill = "analisar"
+topics = ["Ansible", "idempotência"]
+tools = ["ansible:usar"]
+[[levels.exercises]]
+id = "b4-ansible-handler"
+type = "lab"
+skill = "analisar"
+topics = ["Ansible"]
+tools = ["ansible:usar", "nginx:usar"]
+[[levels.exercises]]
+id = "b4-ansible-changed"
+type = "choice"
+skill = "analisar"
+topics = ["idempotência", "Ansible"]
+tools = []
+
+[[levels]]
+id = "m04-n032"
+[[levels.exercises]]
+id = "b4-ansible-molde"
+type = "lab"
+skill = "aplicar"
+topics = ["Ansible"]
+tools = ["ansible:usar"]
+[[levels.exercises]]
+id = "b4-ansible-deriva"
+type = "lab"
+skill = "analisar"
+topics = ["Ansible", "deriva de configuração"]
+tools = ["ansible:usar"]
+[[levels.exercises]]
+id = "b4-ansible-contas"
+type = "lab"
+skill = "aplicar"
+topics = ["Ansible", "contas de utilizador"]
+tools = ["ansible:usar"]
+
+[[levels]]
+id = "m04-n033"
+[[levels.exercises]]
+id = "b4-terraform-recurso"
+type = "lab"
+skill = "aplicar"
+topics = ["Terraform"]
+tools = ["terraform:usar"]
+[[levels.exercises]]
+id = "b4-terraform-variavel"
+type = "lab"
+skill = "aplicar"
+topics = ["Terraform"]
+tools = ["terraform:usar"]
+[[levels.exercises]]
+id = "b4-terraform-plano"
+type = "lab"
+skill = "analisar"
+topics = ["Terraform"]
+tools = ["terraform:usar"]
+[[levels.exercises]]
+id = "b4-terraform-ler-plano"
+type = "choice"
+skill = "analisar"
+topics = ["Terraform"]
+tools = []
+
+[[levels]]
+id = "m04-n034"
+[[levels.exercises]]
+id = "b4-terraform-mover"
+type = "lab"
+skill = "aplicar"
+topics = ["Terraform", "estado do Terraform"]
+tools = ["terraform:usar"]
+[[levels.exercises]]
+id = "b4-terraform-estado-git"
+type = "lab"
+skill = "aplicar"
+topics = ["estado do Terraform", "segredos no Git"]
+tools = ["git:usar", "terraform:usar"]
+[[levels.exercises]]
+id = "b4-terraform-modulo"
+type = "lab"
+skill = "aplicar"
+topics = ["Terraform", "módulos"]
+tools = ["terraform:usar"]
+
+[[levels]]
+id = "m04-n035"
+[[levels.exercises]]
+id = "b4-boss-inventario-gerado"
+type = "lab"
+skill = "analisar"
+topics = ["Terraform", "Ansible"]
+tools = ["terraform:usar", "ansible:usar"]
+[[levels.exercises]]
+id = "b4-boss-playbook-parte"
+type = "lab"
+skill = "analisar"
+topics = ["Ansible"]
+tools = ["ansible:usar"]
+[[levels.exercises]]
+id = "b4-boss-estado-perdido"
+type = "lab"
+skill = "analisar"
+topics = ["Terraform", "estado do Terraform"]
+tools = ["terraform:usar"]
+
+[[levels]]
+id = "m04-n036"
+[[levels.exercises]]
+id = "b4-k8s-deployment"
+type = "lab"
+skill = "aplicar"
+topics = ["Kubernetes"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b4-k8s-dono"
+type = "lab"
+skill = "analisar"
+topics = ["Kubernetes"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b4-k8s-imagem"
+type = "lab"
+skill = "analisar"
+topics = ["Kubernetes"]
+tools = ["kubectl:usar"]
+
+[[levels]]
+id = "m04-n037"
+[[levels.exercises]]
+id = "b4-k8s-servico"
+type = "lab"
+skill = "aplicar"
+topics = ["Kubernetes", "serviços"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b4-k8s-selector"
+type = "lab"
+skill = "analisar"
+topics = ["Kubernetes", "serviços"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b4-k8s-portas"
+type = "lab"
+skill = "analisar"
+topics = ["Kubernetes", "serviços"]
+tools = ["kubectl:usar"]
+
+[[levels]]
+id = "m04-n038"
+[[levels.exercises]]
+id = "b4-k8s-readiness"
+type = "lab"
+skill = "aplicar"
+topics = ["Kubernetes", "sondas"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b4-k8s-memoria"
+type = "lab"
+skill = "analisar"
+topics = ["Kubernetes", "recursos"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b4-k8s-liveness"
+type = "lab"
+skill = "analisar"
+topics = ["Kubernetes", "sondas"]
+tools = ["kubectl:usar"]
+
+[[levels]]
+id = "m04-n039"
+[[levels.exercises]]
+id = "b4-k8s-secret"
+type = "lab"
+skill = "aplicar"
+topics = ["Kubernetes", "gestão de segredos"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b4-k8s-configmap"
+type = "lab"
+skill = "analisar"
+topics = ["Kubernetes", "configuração"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b4-gitops-commit"
+type = "lab"
+skill = "aplicar"
+topics = ["GitOps", "Kubernetes"]
+tools = ["git:usar", "kubectl:usar"]
+[[levels.exercises]]
+id = "b4-k8s-base64"
+type = "choice"
+skill = "analisar"
+topics = ["gestão de segredos", "Kubernetes"]
+tools = []
+
+[[levels]]
+id = "m04-n040"
+[[levels.exercises]]
+id = "b4-boss-k8s-cadeia"
+type = "lab"
+skill = "analisar"
+topics = ["Kubernetes", "serviços", "configuração"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b4-boss-k8s-atualizacao"
+type = "lab"
+skill = "analisar"
+topics = ["Kubernetes", "sondas", "recursos"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b4-boss-gitops-reverter"
+type = "lab"
+skill = "analisar"
+topics = ["GitOps", "Kubernetes"]
+tools = ["git:usar", "kubectl:usar"]

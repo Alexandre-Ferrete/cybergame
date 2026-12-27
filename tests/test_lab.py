@@ -124,7 +124,7 @@ class FakeEngine:
         engine = self
 
         class Machine:
-            def __init__(self, setup, network=None):
+            def __init__(self, setup, network=None, cluster=False):
                 self.setup, self.open, self.terminal = setup, True, None
                 engine.machines.append(self)
 
@@ -220,10 +220,10 @@ class TestDesk(unittest.TestCase):
         started, go_on = threading.Event(), threading.Event()
         real = self.engine.Machine
 
-        def slow(setup, network=None):
+        def slow(setup, network=None, cluster=False):
             started.set()
             go_on.wait(5)
-            return real(setup, network)
+            return real(setup, network, cluster)
         self.engine.Machine = slow
         problems = []
 
@@ -319,7 +319,19 @@ class TestEngine(unittest.TestCase):
         before = lab.image_name()
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(lab, "IMAGE_DIR", Path(folder)):
             (Path(folder) / "Dockerfile").write_text("FROM x\n", encoding="utf-8")
-            self.assertNotEqual(lab.image_name(), before)
+            changed = lab.image_name()
+            self.assertNotEqual(changed, before)
+            (Path(folder) / "programa.py").write_text("1\n", encoding="utf-8")       # os outros ficheiros também contam
+            self.assertNotEqual(lab.image_name(), changed)
+
+    def test_preparing_the_machine_removes_only_its_older_versions(self):
+        name = lab.image_name()
+        for listed, removed in ((f"{name}\ncyberjogo-lab:antiga\n", [("rmi", "cyberjogo-lab:antiga")]), (f"{name}\n", [])):
+            calls = []
+            answer = lambda *args, **_kwargs: (calls.append(args), mock.Mock(returncode=0, stderr="", stdout=listed))[1]
+            with self.subTest(listed), mock.patch.object(lab, "_docker", side_effect=answer):
+                lab.build()
+                self.assertEqual([args for args in calls if args[0] == "rmi"], removed)
 
     def test_a_failed_setup_removes_the_machine(self):
         with fake_docker(self.calls, lambda args: args[0] == "exec"), self.assertRaises(lab.LabError):
@@ -364,6 +376,22 @@ class TestEngine(unittest.TestCase):
             self.assertNotIn("docker.sock", " ".join(args))
         for args in runs[1:]:
             self.assertEqual(args[args.index("--network") + 1], made[-1])
+
+    def test_a_cluster_gets_more_memory_and_still_no_way_out(self):
+        exercise = content.parse_exercise({**GOOD, "cluster": True}, "x", case=True)
+        with fake_docker(self.calls):
+            lab.Machine(exercise.setup, exercise.network, exercise.cluster)
+        run = next(args for args in self.calls if args[0] == "run")
+        last = {name: run[len(run) - 1 - run[::-1].index(name) + 1] for name in ("--memory", "--network", "--cap-drop")}
+        self.assertEqual(last, {"--memory": "1g", "--network": "none", "--cap-drop": "ALL"})
+        for option in ("-v", "--mount", "--privileged", "-p", "SYS_ADMIN"):
+            self.assertNotIn(option, run)
+
+    def test_a_cluster_is_yes_or_no_and_has_no_other_machines(self):
+        self.assertFalse(content.parse_exercise(GOOD, "x", case=True).cluster)
+        for wrong in ({"cluster": "sim"}, {"cluster": 1}, {"cluster": True, **NETWORK}):
+            with self.subTest(wrong), self.assertRaises(content.ContentError):
+                content.parse_exercise({**GOOD, **wrong}, "x", case=True)
 
 
 if __name__ == "__main__":

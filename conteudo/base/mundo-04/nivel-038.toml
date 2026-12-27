@@ -1,0 +1,275 @@
+id = "m04-n038"
+world = 4
+number = 38
+title = "De pé não é pronto"
+kind = "lesson"
+roadmap = "Infraestrutura como código e Kubernetes"
+format = "case"
+ticket = 38
+minutes = 22
+hook = "O Amílcar chega às nove e está de pé. Pronto, está lá para as dez e meia. A Leonor quer que os visitantes só entrem às dez e meia."
+teaser = "Ninguém pergunta nada ao Amílcar antes do café."
+reference = '''
+Uma sonda é uma pergunta que o Kubernetes faz ao programa, de tantos em tantos segundos.
+readinessProbe: «já podes atender?» Enquanto não, o serviço não lhe manda pedidos. Não o reinicia.
+livenessProbe: «ainda estás vivo?» Se falhar várias vezes seguidas, reinicia-o.
+startupProbe: «já arrancaste?» Enquanto não, as outras duas esperam. É para programas que demoram.
+httpGet: { path: /saude, port: 5000 } é a pergunta. periodSeconds é o intervalo, e failureThreshold são as falhas toleradas.
+As sondas escrevem-se no contentor, ao lado de image.
+resources: requests é o que o pod reserva, e serve para escolher o nó. limits é o máximo que pode gastar.
+Se passar do limite de memória, é morto: OOMKilled. A memória escreve-se 64Mi, 1Gi.
+CrashLoopBackOff: já morreu várias vezes, e o Kubernetes espera cada vez mais antes de o voltar a arrancar.
+kubectl logs NOME --previous mostra os registos da vez anterior.
+kubectl rollout status deployment/NOME acompanha uma atualização. rollout restart troca todos os pods.
+'''
+
+[[links]]
+label = "Kubernetes: sondas"
+url = "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/"
+
+[[links]]
+label = "Kubernetes: memória e processador"
+url = "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+
+[[cards]]
+title = "Já podes atender?"
+text = '''
+image: registo.test/bilhetes:1.0
+readinessProbe:
+  httpGet:
+    path: /saude
+    port: 3000
+  periodSeconds: 2
+'''
+
+[[cards]]
+title = "Ainda estás vivo?"
+text = '''
+livenessProbe reinicia o programa. Serve para os que ficam presos.
+
+Com pouca tolerância, mata programas que só estavam a arrancar. E nunca acabam de arrancar.
+'''
+
+[[cards]]
+title = "Quanto gasta"
+text = '''
+resources:
+  requests: {memory: 64Mi, cpu: 100m}
+  limits: {memory: 128Mi}
+
+100m é um décimo de um processador.
+'''
+
+[guess]
+prompt = "O programa leva 5 segundos a arrancar. Sem sondas, quando é que recebe o primeiro pedido?"
+options = ["Logo, e responde com erro", "Ao fim de 5 segundos"]
+consequences = ["Certo: sem perguntar, o Kubernetes conta-o como pronto.", "Para saber isso, tinha de perguntar. E não pergunta."]
+teach = "Sem readinessProbe, um pod está pronto assim que o processo arranca."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em cada atualização do catálogo há uns segundos de erros: os pods novos recebem pedidos antes de estarem prontos. O programa responde em /saude, na porta 5000, só quando já pode atender. Faz com que o Kubernetes pergunte.
+'''
+cluster = true
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catalogo {versao}", "start": 2}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > catalogo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: catalogo
+  template:
+    metadata:
+      labels:
+        app: catalogo
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:1.0
+FIM
+cat > servico.yaml <<'FIM'
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalogo
+spec:
+  selector:
+    app: catalogo
+  ports:
+    - port: 80
+      targetPort: 5000
+FIM
+kubectl apply -f . >/dev/null || exit 1
+for i in $(seq 60); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 2 ] && break; sleep 0.2; done
+sleep 2
+chown -R ops:ops /home/ops
+'''
+hints = ["O manual tem três sondas. Qual delas decide quem recebe pedidos?", "Fica alinhada com image."]
+explanation = "Agora um pod novo só recebe pedidos depois de dizer que está pronto, e só então sai um antigo."
+teach = "A atualização passou a demorar mais, e ninguém deu por ela. É uma boa troca."
+[[exercises.goals]]
+name = "O catálogo pergunta aos pods se já podem atender"
+test = '''
+kubectl get deployment catalogo -o jsonpath='{.spec.template.spec.containers[0].readinessProbe.httpGet.path}' | grep -qx /saude && kubectl rollout status deployment/catalogo --timeout=8s >/dev/null 2>&1
+'''
+[[exercises.goals]]
+name = "Durante uma atualização, nenhum pedido falha"
+test = '''
+kubectl rollout status deployment/catalogo --timeout=3s >/dev/null 2>&1; kubectl rollout restart deployment/catalogo >/dev/null; for i in $(seq 40); do curl -s -m1 http://catalogo/ | grep -q '^Catalogo' || exit 1; sleep 0.08; done
+'''
+[[exercises.goals]]
+name = "O catálogo continua com 2 cópias"
+test = '''
+[ "$(kubectl get deployment catalogo -o jsonpath='{.spec.replicas}')" = 2 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O índice de pesquisa morre e volta a arrancar, vezes sem conta. Descobre de que morre e resolve. Tem de continuar a haver um limite, e não mais de 512Mi: o nó não é só dele.
+'''
+cluster = true
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/indice:1.4": {"port": 5000, "text": "Indice", "memory": 180}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > indice.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: indice
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: indice
+  template:
+    metadata:
+      labels:
+        app: indice
+    spec:
+      containers:
+        - name: indice
+          image: registo.test/indice:1.4
+          resources:
+            requests: {memory: 64Mi, cpu: 100m}
+            limits: {memory: 64Mi}
+FIM
+cat > servico.yaml <<'FIM'
+apiVersion: v1
+kind: Service
+metadata:
+  name: indice
+spec:
+  selector:
+    app: indice
+  ports:
+    - port: 80
+      targetPort: 5000
+FIM
+kubectl apply -f . >/dev/null || exit 1
+sleep 4
+chown -R ops:ops /home/ops
+'''
+hints = ["Last State, no describe do pod, diz de que morreu da última vez.", "Não sabes de quanto precisa? Sobe o limite, e vê se aguenta."]
+explanation = "Morria por OOMKilled: gastava mais memória do que os 64Mi que lhe davam."
+teach = "Um limite baixo demais mata o programa. Sem limite nenhum, é ele que mata os vizinhos."
+[[exercises.goals]]
+name = "O índice responde"
+test = '''
+curl -s -m2 http://indice/ | grep -q Indice
+'''
+[[exercises.goals]]
+name = "O índice já não é morto"
+test = '''
+kubectl rollout status deployment/indice --timeout=4s >/dev/null 2>&1 && [ "$(kubectl get pods -l app=indice -o jsonpath='{.items[0].status.containerStatuses[0].restartCount}')" = 0 ] && [ "$(kubectl get deployment indice -o jsonpath='{.status.readyReplicas}')" = 1 ]
+'''
+[[exercises.goals]]
+name = "Há um limite de memória, até 512Mi"
+test = '''
+l=$(kubectl get deployment indice -o jsonpath='{.spec.template.spec.containers[0].resources.limits.memory}'); case $l in *Mi) [ ${l%Mi} -le 512 ] ;; *M) [ ${l%M} -le 537 ] ;; *) false ;; esac
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O arquivo demora uns 6 segundos a arrancar, e nunca chega ao fim: é reiniciado antes. O programa está bom. Muda o manifesto, sem tirar a pergunta que deteta quando ele fica preso.
+'''
+cluster = true
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/arquivo:2.2": {"port": 5000, "text": "Arquivo", "start": 6}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > arquivo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arquivo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: arquivo
+  template:
+    metadata:
+      labels:
+        app: arquivo
+    spec:
+      containers:
+        - name: arquivo
+          image: registo.test/arquivo:2.2
+          livenessProbe:
+            httpGet:
+              path: /saude
+              port: 5000
+            periodSeconds: 1
+            failureThreshold: 2
+FIM
+cat > servico.yaml <<'FIM'
+apiVersion: v1
+kind: Service
+metadata:
+  name: arquivo
+spec:
+  selector:
+    app: arquivo
+  ports:
+    - port: 80
+      targetPort: 5000
+FIM
+kubectl apply -f . >/dev/null || exit 1
+sleep 4
+chown -R ops:ops /home/ops
+'''
+hints = ["describe conta quem o mata, e porquê.", "Ou esperas mais antes de perguntar, ou usas a sonda feita para arranques lentos."]
+explanation = "A livenessProbe desistia ao fim de 2 segundos. O programa precisava de 6."
+teach = "Uma livenessProbe apertada transforma lentidão em avaria: com o servidor carregado, reinicia tudo e piora."
+[[exercises.goals]]
+name = "O arquivo responde"
+test = '''
+curl -s -m2 http://arquivo/ | grep -q Arquivo
+'''
+[[exercises.goals]]
+name = "Arrancou à primeira, sem ser reiniciado"
+test = '''
+[ "$(kubectl get pods -l app=arquivo --field-selector status.phase=Running -o jsonpath='{.items[*].status.containerStatuses[0].restartCount}')" = 0 ] && kubectl rollout status deployment/arquivo --timeout=3s >/dev/null 2>&1
+'''
+[[exercises.goals]]
+name = "Continua a haver uma livenessProbe a /saude"
+test = '''
+kubectl get deployment arquivo -o jsonpath='{.spec.template.spec.containers[0].livenessProbe.httpGet.path}' | grep -qx /saude
+'''

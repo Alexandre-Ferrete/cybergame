@@ -1,0 +1,248 @@
+id = "m04-n036"
+world = 4
+number = 36
+title = "Um que volta sempre"
+kind = "lesson"
+roadmap = "Infraestrutura como código e Kubernetes"
+format = "case"
+ticket = 36
+minutes = 20
+hook = "O programa do catálogo cai às três da manhã e alguém tem de se levantar. O Amílcar propõe um sofá. A Leonor propõe o Kubernetes."
+teaser = "Cai um, nasce outro. O sofá fica para as visitas."
+reference = '''
+O Kubernetes mantém programas a correr em várias máquinas, chamadas nós. Dizes o que queres, e ele trata de o manter.
+Pod: um programa a correr, com IP próprio. Nasce e morre, e nunca é arranjado.
+Deployment: quantas cópias queres de um pod, e de que imagem. Se um pod morrer, nasce outro.
+Escreve-se num ficheiro YAML, o manifesto. kubectl apply -f FICHEIRO entrega-o.
+kubectl get pods lista. kubectl get deployments também. -o wide mostra mais.
+kubectl describe pod NOME conta o que lhe aconteceu: no fim, em Events.
+kubectl logs NOME mostra o que o programa escreveu.
+kubectl delete TIPO NOME apaga. kubectl set image deployment/NOME CONTENTOR=IMAGEM muda a imagem.
+kubectl rollout undo deployment/NOME volta à versão anterior.
+Dentro do Deployment, os labels do modelo (template) têm de bater com os de matchLabels.
+Neste jogo os dois nós são simulados: os programas correm, mas não há kubectl exec. A pasta é ~/loja.
+'''
+
+[[links]]
+label = "Kubernetes: Deployments"
+url = "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+
+[[links]]
+label = "kubectl: resumo"
+url = "https://kubernetes.io/docs/reference/kubectl/quick-reference/"
+
+[[cards]]
+title = "Quero três"
+text = '''
+kind: Deployment
+metadata:
+  name: bilhetes
+spec:
+  replicas: 3
+  ...
+      containers:
+        - name: bilhetes
+          image: registo.test/bilhetes:1.0
+'''
+
+[[cards]]
+title = "O pod não se arranja"
+text = '''
+kubectl delete pod bilhetes-7c9-x2x
+
+Morre esse, nasce outro com outro nome. Para acabar com todos, apaga-se quem os pediu: o Deployment.
+'''
+
+[[cards]]
+title = "Uma versão que não existe"
+text = '''
+ErrImagePull ou ImagePullBackOff: o nó não conseguiu ir buscar a imagem.
+
+O nome ou a versão está errado, ou falta permissão. describe diz qual a imagem que procurou.
+'''
+
+[guess]
+prompt = "Apagas à mão um pod de um Deployment com replicas: 2. O que acontece?"
+options = ["Nasce outro no lugar dele", "Fica só com um"]
+consequences = ["Certo: pediste dois, e ele trata de haver dois.", "Por instantes, sim. Logo a seguir, volta a haver dois."]
+teach = "O Kubernetes compara o que pediste com o que há, sem parar."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo corre a partir de ~/loja/catalogo.yaml. Faz o mesmo para o horário: um Deployment chamado horario, com 2 cópias da imagem registo.test/horario:1.0. O catálogo não se mexe.
+'''
+cluster = true
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/horario:1.0": {"port": 5000, "text": "Das 9 as 18"}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > catalogo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: catalogo
+  template:
+    metadata:
+      labels:
+        app: catalogo
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:1.0
+FIM
+kubectl apply -f . >/dev/null || exit 1
+for i in $(seq 60); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 1 ] && break; sleep 0.2; done
+
+chown -R ops:ops /home/ops
+'''
+hints = ["Copia o ficheiro do catálogo e muda o que é diferente.", "O nome aparece em mais do que um sítio, também nos labels."]
+explanation = "Descreveste o que querias, e o Kubernetes escolheu os nós e pôs os pods a correr."
+teach = "O ficheiro fica guardado. É ele que diz o que deve existir, e não o que alguém escreveu num terminal."
+[[exercises.goals]]
+name = "O horário tem 2 cópias prontas"
+test = '''
+[ "$(kubectl get deployment horario -o jsonpath='{.status.readyReplicas}')" = 2 ] && [ "$(kubectl get deployment horario -o jsonpath='{.spec.template.spec.containers[0].image}')" = registo.test/horario:1.0 ]
+'''
+[[exercises.goals]]
+name = "Os pods do horário não se confundem com os do catálogo"
+test = '''
+! kubectl get deployment horario -o jsonpath='{.spec.selector.matchLabels}' | grep -q catalogo && kubectl get deployment horario >/dev/null
+'''
+[[exercises.goals]]
+name = "O catálogo continua com a sua cópia"
+test = '''
+[ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 1 ] && [ $(kubectl get pods --no-headers | grep -c '^catalogo.*Running') = 1 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O sorteio do Natal acabou, mas o programa dele continua a correr. O Amílcar já o apagou quatro vezes, e volta sempre. Acaba com ele de vez, sem tocar no resto.
+'''
+cluster = true
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/sorteio:3.1": {"port": 5000, "text": "Sorteio"}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > catalogo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: catalogo
+  template:
+    metadata:
+      labels:
+        app: catalogo
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:1.0
+FIM
+cat > natal.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: festas
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: festas
+  template:
+    metadata:
+      labels:
+        app: festas
+    spec:
+      containers:
+        - name: festas
+          image: registo.test/sorteio:3.1
+FIM
+kubectl apply -f . >/dev/null || exit 1
+for i in $(seq 60); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 2 ] && break; sleep 0.2; done
+for i in $(seq 60); do [ "$(kubectl get deployment festas -o jsonpath='{.status.readyReplicas}')" = 1 ] && break; sleep 0.2; done
+kubectl delete pod -l app=festas --wait=false >/dev/null
+chown -R ops:ops /home/ops
+'''
+hints = ["Quem é que pede este pod? O nome dele não diz sorteio.", "Há uma opção que mostra também a imagem de cada Deployment."]
+explanation = "Apagar o pod era apagar o resultado. Apagado o Deployment, ninguém pede outro."
+teach = "O nome do pod começa pelo do Deployment. É o caminho mais curto para achar o dono."
+[[exercises.goals]]
+name = "Já não há nenhum pod com a imagem do sorteio"
+test = '''
+sleep 1; ! kubectl get pods -o jsonpath='{.items[*].spec.containers[*].image}' | grep -q sorteio
+'''
+[[exercises.goals]]
+name = "O sorteio não pode voltar a nascer"
+test = '''
+! kubectl get deployments,replicasets -o jsonpath='{.items[*].spec.template.spec.containers[*].image}' | grep -q sorteio
+'''
+[[exercises.goals]]
+name = "O catálogo continua com 2 cópias"
+test = '''
+[ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 2 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo devia ter passado da versão 1.0 para a 2.0, mas a mudança ficou a meio: há um pod novo que não arranca. Descobre porquê e acaba a mudança.
+'''
+cluster = true
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo {versao}"}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > catalogo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: catalogo
+  template:
+    metadata:
+      labels:
+        app: catalogo
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:1.0
+FIM
+kubectl apply -f . >/dev/null || exit 1
+for i in $(seq 60); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 2 ] && break; sleep 0.2; done
+sed -i 's/:1.0/:20/' catalogo.yaml; kubectl apply -f catalogo.yaml >/dev/null; sleep 1.5
+chown -R ops:ops /home/ops
+'''
+hints = ["O estado do pod novo já diz de que tipo é o problema.", "describe mostra que imagem procurou.", "Se mudares só no Kubernetes, o ficheiro continua errado."]
+explanation = "A versão 20 não existe. Os pods antigos ficaram de pé à espera, e por isso ninguém deu por nada."
+teach = "Uma atualização só retira os pods antigos quando os novos estão prontos. Um erro destes não deita o site abaixo."
+[[exercises.goals]]
+name = "As 2 cópias correm a versão 2.0"
+test = '''
+kubectl rollout status deployment/catalogo --timeout=6s >/dev/null 2>&1 && [ "$(kubectl get pods -o jsonpath='{.items[*].spec.containers[*].image}')" = 'registo.test/catalogo:2.0 registo.test/catalogo:2.0' ] && [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 2 ]
+'''
+[[exercises.goals]]
+name = "O ficheiro catalogo.yaml diz o mesmo"
+test = '''
+grep -q 'registo.test/catalogo:2.0' /home/ops/loja/catalogo.yaml && kubectl diff -f /home/ops/loja/catalogo.yaml >/dev/null
+'''

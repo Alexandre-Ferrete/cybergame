@@ -1,0 +1,215 @@
+id = "m04-n034"
+world = 4
+number = 34
+title = "A memória dele"
+kind = "lesson"
+roadmap = "Infraestrutura como código e Kubernetes"
+format = "case"
+ticket = 34
+minutes = 20
+hook = "O Terraform lembra-se de tudo o que criou. O Amílcar arrumou a pasta e apagou «um ficheiro com nomes esquisitos». O Terraform já não conhece ninguém."
+teaser = "Há um ficheiro que nunca se arruma."
+reference = '''
+Estado: o ficheiro terraform.tfstate, onde o Terraform guarda o que criou. Sem ele, não reconhece nada e quer criar tudo de novo.
+terraform state list mostra o que ele conhece.
+O estado guarda todos os valores às claras, também as senhas. Não vai para o Git. Em equipa, fica num sítio partilhado e protegido.
+git rm --cached FICHEIRO tira-o do Git e deixa-o na pasta. .gitignore diz o que o Git não deve ver, um nome por linha; * vale por qualquer texto.
+O histórico do Git guarda o que já lá esteve: uma senha que lá entrou tem de ser mudada.
+Mudar o NOME de um recurso parece-lhe um recurso apagado e outro novo.
+moved { from = TIPO.ANTIGO  to = TIPO.NOVO } diz que é o mesmo. Cada um vai na sua linha.
+Módulo: uma pasta com ficheiros .tf que se usa várias vezes, com valores diferentes.
+module "NOME" { source = "./modulos/PASTA"  sala = "Sul" } usa-o. Um módulo novo precisa de terraform init.
+'''
+
+[[links]]
+label = "Terraform: estado"
+url = "https://developer.hashicorp.com/terraform/language/state"
+
+[[links]]
+label = "Terraform: módulos"
+url = "https://developer.hashicorp.com/terraform/language/modules"
+
+[[cards]]
+title = "O mesmo, com outro nome"
+text = '''
+moved {
+  from = local_file.cartaz
+  to   = local_file.aviso
+}
+
+O plano deixa de destruir e de criar.
+'''
+
+[[cards]]
+title = "O que não vai para o Git"
+text = '''
+.gitignore:
+*.tfstate
+*.tfstate.*
+.terraform/
+
+O segundo apanha a cópia, terraform.tfstate.backup.
+'''
+
+[[cards]]
+title = "Uma pasta, muitos usos"
+text = '''
+module "braga" {
+  source = "./modulos/loja"
+  cidade = "Braga"
+}
+
+Cada uso leva outro nome e outros valores.
+'''
+
+[guess]
+prompt = "Perdeu-se o terraform.tfstate. As máquinas continuam a trabalhar. O que diz o plano?"
+options = ["Que vai criar tudo de novo", "Que não há nada a fazer"]
+consequences = ["Certo: ele não vê máquinas, vê o que está no estado.", "Ele não vê máquinas, só o que está no estado."]
+teach = "Por isso o estado guarda-se com cópias, e num sítio a que só chega quem deve."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O recurso do balcão da sala Norte chama-se b1, e ninguém sabe o que isso é. Muda-lhe o nome para norte. O balcão está a ser usado: não pode ser destruído, nem por um segundo.
+'''
+setup = '''
+mkdir -p /home/ops/infra /srv/balcoes; cd /home/ops/infra
+cat > main.tf <<'FIM'
+terraform {
+  required_providers {
+    local = { source = "hashicorp/local" }
+  }
+}
+resource "local_file" "b1" {
+  filename = "/srv/balcoes/norte.conf"
+  content  = "sala = Norte\n"
+}
+FIM
+chown -R ops:ops /home/ops /srv/balcoes
+runuser -l ops -c 'cd infra && terraform init && terraform apply -auto-approve' >/dev/null || exit 1
+stat -c %i /srv/balcoes/norte.conf > /root/i
+'''
+hints = ["Muda o nome e lê o plano, sem o aplicar.", "Falta dizer-lhe que o antigo e o novo são o mesmo."]
+explanation = "Com moved, o Terraform mudou o nome na sua memória, sem tocar no balcão."
+teach = "terraform state mv faz o mesmo, à mão. O bloco moved fica escrito e serve a toda a equipa."
+[[exercises.goals]]
+name = "O Terraform conhece-o por norte, e não por b1"
+test = '''
+e=$(runuser -l ops -c 'cd infra && terraform state list'); [ "$e" = local_file.norte ]
+'''
+[[exercises.goals]]
+name = "O balcão é o mesmo, nunca foi destruído"
+test = '''
+[ "$(stat -c %i /srv/balcoes/norte.conf)" = "$(cat /root/i)" ]
+'''
+[[exercises.goals]]
+name = "O plano não tem nada por fazer"
+test = '''
+runuser -l ops -c 'cd infra && terraform plan -detailed-exitcode'
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A pasta ~/infra está no Git, e o estado foi junto, com a senha do catálogo às claras. Tira o estado do Git sem o perder, impede que volte, e faz um commit. A Leonor já mudou a senha.
+'''
+setup = '''
+mkdir -p /home/ops/infra /srv/balcoes; cd /home/ops/infra
+cat > main.tf <<'FIM'
+terraform {
+  required_providers {
+    local = { source = "hashicorp/local" }
+  }
+}
+resource "local_file" "norte" {
+  filename = "/srv/balcoes/norte.conf"
+  content  = "senha = nabo-1987\n"
+}
+FIM
+chown -R ops:ops /home/ops /srv/balcoes
+runuser -l ops -c 'cd infra && terraform init && terraform apply -auto-approve' >/dev/null || exit 1
+cp /home/ops/infra/terraform.tfstate /home/ops/infra/terraform.tfstate.backup; chown ops:ops /home/ops/infra/*; runuser -l ops -c 'git config --global user.name ops; git config --global user.email ops@biblioteca.test; git config --global init.defaultBranch main; cd infra; git init -q; echo .terraform/ > .gitignore; git add .; git commit -qm Balcoes' || exit 1
+'''
+hints = ["São dois ficheiros: o estado e a cópia.", "git rm sem --cached apaga também o ficheiro da pasta.", "git status mostra o que falta guardar."]
+explanation = "O estado ficou na pasta e saiu do Git, e o .gitignore impede que volte."
+teach = "Os commits antigos ainda têm a senha. Mudá-la, como fez a Leonor, é o que resolve."
+[[exercises.goals]]
+name = "O último commit já não tem o estado, nem a cópia dele"
+test = '''
+f=$(runuser -l ops -c 'cd infra && git ls-tree -r --name-only HEAD'); echo "$f" | grep -qx main.tf && ! echo "$f" | grep -q tfstate
+'''
+[[exercises.goals]]
+name = "O Terraform continua a conhecer o balcão"
+test = '''
+runuser -l ops -c 'cd infra && terraform state list' | grep -qx local_file.norte
+'''
+[[exercises.goals]]
+name = "O Git não volta a apanhar o estado nem a cópia"
+test = '''
+runuser -l ops -c 'cd infra && git check-ignore -q terraform.tfstate && git check-ignore -q terraform.tfstate.backup'
+'''
+[[exercises.goals]]
+name = "Não ficou nada por guardar no Git"
+test = '''
+[ -z "$(runuser -l ops -c 'cd infra && git status --porcelain')" ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O módulo ~/infra/modulos/balcao faz um balcão completo e já serve a sala Norte. Usa-o para as salas Sul e Infantil. Não copies os recursos: cada sala é mais um uso do módulo.
+'''
+setup = '''
+mkdir -p /home/ops/infra /srv/balcoes; cd /home/ops/infra
+cat > main.tf <<'FIM'
+terraform {
+  required_providers {
+    local = { source = "hashicorp/local" }
+  }
+}
+module "norte" {
+  source = "./modulos/balcao"
+  sala   = "Norte"
+}
+FIM
+mkdir -p modulos/balcao
+cat > modulos/balcao/main.tf <<'FIM'
+terraform {
+  required_providers {
+    local = { source = "hashicorp/local" }
+  }
+}
+variable "sala" {}
+
+resource "local_file" "conf" {
+  filename = "/srv/balcoes/${lower(var.sala)}.conf"
+  content  = "sala = ${var.sala}\n"
+}
+
+resource "local_file" "aviso" {
+  filename = "/srv/balcoes/${lower(var.sala)}.aviso"
+  content  = "Silencio na sala ${var.sala}\n"
+}
+FIM
+chown -R ops:ops /home/ops /srv/balcoes
+runuser -l ops -c 'cd infra && terraform init && terraform apply -auto-approve' >/dev/null || exit 1
+'''
+hints = ["O uso que já existe serve de modelo.", "Cada uso é um módulo novo para o Terraform: há um comando a correr antes do plan."]
+explanation = "Três salas, um só sítio para mudar. Se o aviso mudar no módulo, muda em todas."
+teach = "Um módulo é como uma função: recebe valores e devolve infraestrutura."
+[[exercises.goals]]
+name = "As três salas têm balcão e aviso"
+test = '''
+cd /srv/balcoes && grep -qx 'sala = Norte' norte.conf && grep -qx 'sala = Sul' sul.conf && grep -qx 'sala = Infantil' infantil.conf && [ -s sul.aviso ] && [ -s infantil.aviso ]
+'''
+[[exercises.goals]]
+name = "Os seis ficheiros vêm do módulo"
+test = '''
+runuser -l ops -c 'cd infra && terraform state list' | grep -c '^module\.' | grep -qx 6
+'''
+[[exercises.goals]]
+name = "O plano não tem nada por fazer"
+test = '''
+runuser -l ops -c 'cd infra && terraform plan -detailed-exitcode'
+'''
