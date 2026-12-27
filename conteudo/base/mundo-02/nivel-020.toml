@@ -76,7 +76,7 @@ solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
 espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
 morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
-morada 10.201.1.40/24; ip route add 10.201.60.0/24 via 10.201.1.20; web 80 gestao
+morada 10.201.1.40/24; ip route add 10.201.60.0/24 via 10.201.1.20; web 80 gestao; solta nc -lk 22; espera 22
 '''
 [[exercises.goals]]
 name = "A sala abre o catálogo"
@@ -87,7 +87,7 @@ host = "sala"
 [[exercises.goals]]
 name = "A sala não chega à gestão"
 test = '''
-! nc -z -w1 10.201.1.40 80 && ! ping -c1 -W1 10.201.1.40
+! nc -z -w1 10.201.1.40 80 && ! nc -z -w1 10.201.1.40 22 && ! ping -c1 -W1 10.201.1.40
 '''
 host = "sala"
 [[exercises.goals]]
@@ -147,7 +147,7 @@ solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
 espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
 morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
-morada 10.202.1.80/24 10.202.1.20; web 80 '<h1>Catalogo da Biblioteca</h1>'
+morada 10.202.1.80/24 10.202.1.20; ip addr add 10.202.1.98/24 dev eth0; ip addr add 10.202.1.100/24 dev eth0; web 80 '<h1>Catalogo da Biblioteca</h1>'
 '''
 [[exercises.hosts]]
 name = "destino"
@@ -183,9 +183,9 @@ curl -s -m2 http://10.202.1.80 | grep -q 'Catalogo da Biblioteca'
 '''
 host = "infetado"
 [[exercises.goals]]
-name = "A equipa continua a abrir o catálogo"
+name = "A equipa continua a abrir o catálogo e a chegar às máquinas vizinhas do destino"
 test = '''
-curl -s -m2 http://10.202.1.80 | grep -q 'Catalogo da Biblioteca'
+curl -s -m2 http://10.202.1.80 | grep -q 'Catalogo da Biblioteca' && nc -z -w1 10.202.1.98 80 && nc -z -w1 10.202.1.100 80
 '''
 host = "outro"
 
