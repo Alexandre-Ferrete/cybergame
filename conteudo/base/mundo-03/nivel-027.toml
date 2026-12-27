@@ -1,0 +1,345 @@
+id = "m03-n027"
+world = 3
+number = 27
+title = "A caixa do correio"
+kind = "lesson"
+roadmap = "Servidores web e correio"
+format = "case"
+ticket = 27
+minutes = 20
+hook = "As cartas já chegam ao servidor. Agora é preciso lê-las no telemóvel, no portátil e no computador do balcão, sem que o senhor do café leia também."
+teaser = "Chegou, mas ninguém a vê."
+reference = '''
+SMTP leva o correio. IMAP e POP3 servem para o ler.
+IMAP (143, ou 993 com TLS): as cartas ficam no servidor, e todos os aparelhos veem o mesmo.
+POP3 (110, ou 995 com TLS): descarrega as cartas para um aparelho e, em geral, apaga-as do servidor.
+O Dovecot é um servidor IMAP e POP3: /etc/dovecot/dovecot.conf. sudo doveadm reload aplica. sudo doveconf -n mostra a configuração.
+mail_location diz em que pasta estão as cartas. Tem de ser a mesma onde o Postfix as deixa (postconf home_mailbox).
+ssl = required: sem TLS, não há senha. ssl_cert = </pasta/x.crt e ssl_key = </pasta/x.key, com o sinal < à frente.
+curl --user ana:senha imap://SERVIDOR/INBOX pergunta pela caixa. Com TLS: imaps:// e --cacert.
+mynetworks, no Postfix: as redes que podem enviar para qualquer destino sem se identificarem.
+Open relay: um servidor que leva correio de qualquer estranho para qualquer lado. Acaba nas listas negras num dia.
+'''
+
+[[links]]
+label = "Dovecot: documentação"
+url = "https://doc.dovecot.org/"
+
+[[links]]
+label = "Cloudflare: IMAP e POP3"
+url = "https://www.cloudflare.com/learning/email-security/what-is-imap/"
+
+[[cards]]
+title = "Dois programas, uma pasta"
+text = '''
+O Postfix recebe a carta e guarda-a numa pasta. O Dovecot lê a pasta e mostra-a ao teu telemóvel.
+
+Se não for a mesma pasta, a carta chegou e ninguém a vê.
+'''
+
+[[cards]]
+title = "Quem pode enviar"
+text = '''
+mynetworks = 127.0.0.0/8 192.168.7.0/24
+
+Quem está nestas redes pode enviar para qualquer lado. Os outros só podem entregar cartas para os teus domínios.
+'''
+
+[[cards]]
+title = "Portas com cadeado"
+text = '''
+993: IMAP com TLS. 995: POP3 com TLS.
+
+Nas portas antigas, 143 e 110, a senha pode passar às claras.
+'''
+
+[guess]
+prompt = "Lês o correio no telemóvel e no portátil. Queres ver o mesmo nos dois. Qual serve?"
+options = ["POP3", "IMAP"]
+consequences = ["O POP3 tira as cartas do servidor: ficam no primeiro aparelho que as pedir.", "Certo: com IMAP, as cartas moram no servidor, e os aparelhos só as mostram."]
+teach = "IMAP: o correio vive no servidor. POP3: vive no aparelho que o foi buscar."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O registo do Postfix diz que a carta da Rita foi entregue, mas a caixa da Leonor aparece vazia no telemóvel. A senha dela é nabo. Faz com que a carta apareça por IMAP.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/bin/envia <<'FIM'
+#!/usr/bin/python3
+"""envia SERVIDOR DE PARA [ASSUNTO]: fala SMTP com o servidor e mostra o que ele responde. Sem assunto, só pergunta se aceita."""
+import smtplib, sys
+if len(sys.argv) < 4: sys.exit(__doc__)
+servidor, de, para, assunto = (sys.argv[1:] + [""])[:4]
+try:
+    s = smtplib.SMTP(servidor, 25, local_hostname="teste.test", timeout=8)
+    s.ehlo(); codigo, texto = s.mail(de)
+    if codigo < 300: codigo, texto = s.rcpt(para)
+    if codigo < 300 and assunto: codigo, texto = s.data(f"From: {de}\r\nTo: {para}\r\nSubject: {assunto}\r\n\r\n{assunto}\r\n")
+    s.close()
+except OSError as erro: sys.exit(f"Sem resposta de {servidor}: {erro}")
+print(codigo, texto.decode().replace("\n", " "))
+sys.exit(codigo >= 300)
+FIM
+chmod 755 /usr/local/bin/envia
+postfix_liga() {
+  postconf -e "myhostname=mail.$1" "mydestination=$1, localhost" "myorigin=$1" "smtpd_relay_restrictions=permit_mynetworks, reject_unauth_destination" inet_protocols=ipv4 inet_interfaces=all home_mailbox=Maildir/ maillog_file=/var/log/mail.log mynetworks=127.0.0.0/8 smtputf8_enable=no alias_maps=hash:/etc/aliases alias_database=hash:/etc/aliases compatibility_level=3.6 smtpd_tls_security_level=none smtp_tls_security_level=none smtp_host_lookup=dns relayhost= "${@:2}"
+  postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
+  echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
+  postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+  printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
+  dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
+dovecot_liga() {
+  printf 'listen = *\nprotocols = imap\nssl = no\ndisable_plaintext_auth = no\nmail_location = maildir:~/Maildir\nlog_path = /var/log/dovecot.log\nservice imap-login {\n  chroot =\n}\nservice anvil {\n  chroot =\n}\npassdb {\n  driver = passwd-file\n  args = scheme=PLAIN /etc/dovecot/users\n}\nuserdb {\n  driver = passwd\n}\n' > /etc/dovecot/dovecot.conf
+  echo 'leonor:{PLAIN}nabo' > /etc/dovecot/users; }
+nomes <<'FIM'
+# nabos.test: o nosso dominio
+mx-host=nabos.test,mail.nabos.test,10
+address=/mail.nabos.test/10.0.0.20
+# jornal.test: o jornal da terra
+mx-host=jornal.test,mail.jornal.test,10
+address=/mail.jornal.test/10.0.0.30
+FIM
+useradd -m leonor; postfix_liga nabos.test; dovecot_liga; sed -i 's/Maildir/Mail/' /etc/dovecot/dovecot.conf; dovecot; espera 143; envia 127.0.0.1 rita@jornal.test leonor@nabos.test 'Entrevista na feira'; sleep 0.7
+'''
+hints = ["O Postfix deixa a carta numa pasta. O Dovecot procura onde?", "postconf home_mailbox e sudo doveconf mail_location: compara as duas."]
+explanation = "O Postfix entregava em Maildir, e o Dovecot lia a pasta Mail."
+teach = "O registo de um programa só fala da parte dele. Aqui, cada um achava que estava tudo bem."
+[[exercises.goals]]
+name = "A carta da Rita lê-se por IMAP"
+test = '''
+curl -s -m4 --user leonor:nabo 'imap://127.0.0.1/INBOX;MAILINDEX=1' | grep -q 'Entrevista na feira'
+'''
+[[exercises.goals]]
+name = "Uma carta nova também aparece"
+test = '''
+envia 127.0.0.1 rita@jornal.test leonor@nabos.test segunda >/dev/null; sleep 0.7; curl -s -m4 --user leonor:nabo 'imap://127.0.0.1/INBOX?SUBJECT%20segunda' | grep -q '[0-9]'
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Alguém de fora está a usar o nosso servidor para enviar publicidade a toda a gente. Os computadores da biblioteca, 10.249.1.0/24, têm de continuar a enviar para qualquer lado. Os estranhos só podem escrever para nabos.test.
+'''
+network = "10.249.0.0/16"
+address = "10.249.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/bin/envia <<'FIM'
+#!/usr/bin/python3
+"""envia SERVIDOR DE PARA [ASSUNTO]: fala SMTP com o servidor e mostra o que ele responde. Sem assunto, só pergunta se aceita."""
+import smtplib, sys
+if len(sys.argv) < 4: sys.exit(__doc__)
+servidor, de, para, assunto = (sys.argv[1:] + [""])[:4]
+try:
+    s = smtplib.SMTP(servidor, 25, local_hostname="teste.test", timeout=8)
+    s.ehlo(); codigo, texto = s.mail(de)
+    if codigo < 300: codigo, texto = s.rcpt(para)
+    if codigo < 300 and assunto: codigo, texto = s.data(f"From: {de}\r\nTo: {para}\r\nSubject: {assunto}\r\n\r\n{assunto}\r\n")
+    s.close()
+except OSError as erro: sys.exit(f"Sem resposta de {servidor}: {erro}")
+print(codigo, texto.decode().replace("\n", " "))
+sys.exit(codigo >= 300)
+FIM
+chmod 755 /usr/local/bin/envia
+postfix_liga() {
+  postconf -e "myhostname=mail.$1" "mydestination=$1, localhost" "myorigin=$1" "smtpd_relay_restrictions=permit_mynetworks, reject_unauth_destination" inet_protocols=ipv4 inet_interfaces=all home_mailbox=Maildir/ maillog_file=/var/log/mail.log mynetworks=127.0.0.0/8 smtputf8_enable=no alias_maps=hash:/etc/aliases alias_database=hash:/etc/aliases compatibility_level=3.6 smtpd_tls_security_level=none smtp_tls_security_level=none smtp_host_lookup=dns relayhost= "${@:2}"
+  postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
+  echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
+  postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+  printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
+  dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
+nomes <<'FIM'
+# nabos.test: o nosso dominio
+mx-host=nabos.test,mail.nabos.test,10
+address=/mail.nabos.test/10.249.1.20
+# jornal.test: o jornal da terra
+mx-host=jornal.test,mail.jornal.test,10
+address=/mail.jornal.test/10.249.1.30
+FIM
+useradd -m leonor; postfix_liga nabos.test mynetworks=0.0.0.0/0 default_transport=discard:
+'''
+hints = ["Que redes podem enviar sem se identificarem?", "postconf mynetworks. 0.0.0.0/0 quer dizer toda a gente."]
+explanation = "mynetworks passou a ter só a própria máquina e a rede da biblioteca."
+teach = "Hoje, quem está fora entra pela porta 587 com senha, e só assim envia para outros domínios."
+[[exercises.hosts]]
+name = "balcao"
+address = "10.249.1.40"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/bin/envia <<'FIM'
+#!/usr/bin/python3
+"""envia SERVIDOR DE PARA [ASSUNTO]: fala SMTP com o servidor e mostra o que ele responde. Sem assunto, só pergunta se aceita."""
+import smtplib, sys
+if len(sys.argv) < 4: sys.exit(__doc__)
+servidor, de, para, assunto = (sys.argv[1:] + [""])[:4]
+try:
+    s = smtplib.SMTP(servidor, 25, local_hostname="teste.test", timeout=8)
+    s.ehlo(); codigo, texto = s.mail(de)
+    if codigo < 300: codigo, texto = s.rcpt(para)
+    if codigo < 300 and assunto: codigo, texto = s.data(f"From: {de}\r\nTo: {para}\r\nSubject: {assunto}\r\n\r\n{assunto}\r\n")
+    s.close()
+except OSError as erro: sys.exit(f"Sem resposta de {servidor}: {erro}")
+print(codigo, texto.decode().replace("\n", " "))
+sys.exit(codigo >= 300)
+FIM
+chmod 755 /usr/local/bin/envia
+postfix_liga() {
+  postconf -e "myhostname=mail.$1" "mydestination=$1, localhost" "myorigin=$1" "smtpd_relay_restrictions=permit_mynetworks, reject_unauth_destination" inet_protocols=ipv4 inet_interfaces=all home_mailbox=Maildir/ maillog_file=/var/log/mail.log mynetworks=127.0.0.0/8 smtputf8_enable=no alias_maps=hash:/etc/aliases alias_database=hash:/etc/aliases compatibility_level=3.6 smtpd_tls_security_level=none smtp_tls_security_level=none smtp_host_lookup=dns relayhost= "${@:2}"
+  postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
+  echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
+  postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+  printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
+  dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
+'''
+[[exercises.hosts]]
+name = "estranho"
+address = "10.249.9.66"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/bin/envia <<'FIM'
+#!/usr/bin/python3
+"""envia SERVIDOR DE PARA [ASSUNTO]: fala SMTP com o servidor e mostra o que ele responde. Sem assunto, só pergunta se aceita."""
+import smtplib, sys
+if len(sys.argv) < 4: sys.exit(__doc__)
+servidor, de, para, assunto = (sys.argv[1:] + [""])[:4]
+try:
+    s = smtplib.SMTP(servidor, 25, local_hostname="teste.test", timeout=8)
+    s.ehlo(); codigo, texto = s.mail(de)
+    if codigo < 300: codigo, texto = s.rcpt(para)
+    if codigo < 300 and assunto: codigo, texto = s.data(f"From: {de}\r\nTo: {para}\r\nSubject: {assunto}\r\n\r\n{assunto}\r\n")
+    s.close()
+except OSError as erro: sys.exit(f"Sem resposta de {servidor}: {erro}")
+print(codigo, texto.decode().replace("\n", " "))
+sys.exit(codigo >= 300)
+FIM
+chmod 755 /usr/local/bin/envia
+postfix_liga() {
+  postconf -e "myhostname=mail.$1" "mydestination=$1, localhost" "myorigin=$1" "smtpd_relay_restrictions=permit_mynetworks, reject_unauth_destination" inet_protocols=ipv4 inet_interfaces=all home_mailbox=Maildir/ maillog_file=/var/log/mail.log mynetworks=127.0.0.0/8 smtputf8_enable=no alias_maps=hash:/etc/aliases alias_database=hash:/etc/aliases compatibility_level=3.6 smtpd_tls_security_level=none smtp_tls_security_level=none smtp_host_lookup=dns relayhost= "${@:2}"
+  postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
+  echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
+  postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+  printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
+  dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
+'''
+[[exercises.goals]]
+name = "Um estranho já não envia para outros domínios"
+test = '''
+envia 10.249.1.20 premio@gratis.test rita@jornal.test | grep -q '^5'
+'''
+host = "estranho"
+[[exercises.goals]]
+name = "Um computador da biblioteca envia para qualquer lado"
+test = '''
+envia 10.249.1.20 leonor@nabos.test rita@jornal.test
+'''
+host = "balcao"
+[[exercises.goals]]
+name = "Um estranho continua a poder escrever à Leonor"
+test = '''
+envia 10.249.1.20 premio@gratis.test leonor@nabos.test
+'''
+host = "estranho"
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Quem escutar a rede apanha a senha da Leonor (nabo) quando ela lê o correio. O certificado já está em /etc/correio, e o da autoridade é o ca.crt. Exige TLS no Dovecot: sem ele, ninguém entra a partir da rede.
+'''
+network = "10.9.1.0/24"
+address = "10.9.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/bin/envia <<'FIM'
+#!/usr/bin/python3
+"""envia SERVIDOR DE PARA [ASSUNTO]: fala SMTP com o servidor e mostra o que ele responde. Sem assunto, só pergunta se aceita."""
+import smtplib, sys
+if len(sys.argv) < 4: sys.exit(__doc__)
+servidor, de, para, assunto = (sys.argv[1:] + [""])[:4]
+try:
+    s = smtplib.SMTP(servidor, 25, local_hostname="teste.test", timeout=8)
+    s.ehlo(); codigo, texto = s.mail(de)
+    if codigo < 300: codigo, texto = s.rcpt(para)
+    if codigo < 300 and assunto: codigo, texto = s.data(f"From: {de}\r\nTo: {para}\r\nSubject: {assunto}\r\n\r\n{assunto}\r\n")
+    s.close()
+except OSError as erro: sys.exit(f"Sem resposta de {servidor}: {erro}")
+print(codigo, texto.decode().replace("\n", " "))
+sys.exit(codigo >= 300)
+FIM
+chmod 755 /usr/local/bin/envia
+postfix_liga() {
+  postconf -e "myhostname=mail.$1" "mydestination=$1, localhost" "myorigin=$1" "smtpd_relay_restrictions=permit_mynetworks, reject_unauth_destination" inet_protocols=ipv4 inet_interfaces=all home_mailbox=Maildir/ maillog_file=/var/log/mail.log mynetworks=127.0.0.0/8 smtputf8_enable=no alias_maps=hash:/etc/aliases alias_database=hash:/etc/aliases compatibility_level=3.6 smtpd_tls_security_level=none smtp_tls_security_level=none smtp_host_lookup=dns relayhost= "${@:2}"
+  postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
+  echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
+  postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+  printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
+  dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
+dovecot_liga() {
+  printf 'listen = *\nprotocols = imap\nssl = no\ndisable_plaintext_auth = no\nmail_location = maildir:~/Maildir\nlog_path = /var/log/dovecot.log\nservice imap-login {\n  chroot =\n}\nservice anvil {\n  chroot =\n}\npassdb {\n  driver = passwd-file\n  args = scheme=PLAIN /etc/dovecot/users\n}\nuserdb {\n  driver = passwd\n}\n' > /etc/dovecot/dovecot.conf
+  echo 'leonor:{PLAIN}nabo' > /etc/dovecot/users; }
+useradd -m leonor; mkdir -p /home/leonor/Maildir; chown leonor: /home/leonor/Maildir
+mkdir -p /srv/tls && cd /srv/tls
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout ca.key -out ca.crt -days 3650 -subj '/CN=CA da Biblioteca' >/dev/null 2>&1
+assina() {
+  openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout s.key -out s.csr -subj "/CN=$1.biblioteca.test" >/dev/null 2>&1
+  printf 'subjectAltName=DNS:%s.biblioteca.test\n' "$1" > ext; openssl x509 -req -in s.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 365 -extfile ext -out s.crt >/dev/null 2>&1; }
+pagina_tls() { mkdir -p www; echo "$1" > www/index.html; printf 'import ssl\nfrom http.server import *\nfrom functools import partial\ns=ThreadingHTTPServer(("",443),partial(SimpleHTTPRequestHandler,directory="/srv/tls/www"))\nc=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain("s.crt","s.key"); s.socket=c.wrap_socket(s.socket,server_side=True); s.serve_forever()\n' > t.py; solta python3 t.py; espera 443; }
+assina mail; mkdir -p /etc/correio; cp ca.crt /etc/correio/; cp s.crt /etc/correio/mail.crt; cp s.key /etc/correio/mail.key; chmod 600 /etc/correio/mail.key; chmod 644 /etc/correio/*.crt; cd /; rm -rf /srv/tls
+echo '127.0.0.1 mail.biblioteca.test' >> /etc/hosts; dovecot_liga; dovecot; espera 143
+'''
+hints = ["São três linhas no dovecot.conf: exigir, certificado e chave.", "Os caminhos levam um < à frente: quer dizer lê o conteúdo deste ficheiro.", "ssl = no já lá está. Muda essa linha, em vez de juntar outra."]
+explanation = "Com ssl = required, o Dovecot abre a porta 993 e recusa senhas às claras."
+teach = "Dentro da própria máquina, o Dovecot continua a aceitar senhas sem TLS: aí não há rede para escutar."
+[[exercises.hosts]]
+name = "telemovel"
+address = "10.9.1.40"
+setup = '''
+true
+'''
+[[exercises.goals]]
+name = "Por imaps://mail.biblioteca.test, a caixa abre e o certificado é válido"
+test = '''
+curl -s -m4 --cacert /etc/correio/ca.crt --user leonor:nabo imaps://mail.biblioteca.test/ | grep -q INBOX
+'''
+[[exercises.goals]]
+name = "Pela rede, sem TLS, a senha certa é recusada"
+test = '''
+curl -s -m4 -k --user leonor:nabo imaps://10.9.1.20/ | grep -q INBOX && ! curl -s -m4 --user leonor:nabo imap://10.9.1.20/ | grep -q INBOX
+'''
+host = "telemovel"
+[[exercises.goals]]
+name = "A chave privada continua a ser só do root"
+test = '''
+[ "$(stat -c '%U %a' /etc/correio/mail.key)" = 'root 600' ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+O Amílcar configurou o correio no portátil. Desde então, o telemóvel dele só mostra as cartas de hoje. As antigas estão no portátil. Porquê?
+'''
+options = ["O portátil usa POP3", "O telemóvel usa a porta 993", "O servidor ficou sem espaço", "O portátil usa SMTP para ler"]
+answer = 0
+explanation = "O POP3 descarregou as cartas para o portátil e apagou-as do servidor, como faz por omissão."
+teach = "Antes de ligar um programa de correio a uma caixa com anos de cartas, vê se ele usa IMAP."

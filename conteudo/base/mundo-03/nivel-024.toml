@@ -1,0 +1,238 @@
+id = "m03-n024"
+world = 3
+number = 24
+title = "Guarda uma cópia"
+kind = "lesson"
+roadmap = "Servidores web e correio"
+format = "case"
+ticket = 24
+minutes = 18
+hook = "O horário da biblioteca muda duas vezes por ano. O programa volta a calculá-lo de cada vez que alguém pergunta, que é de dez em dez segundos."
+teaser = "Para quê perguntar outra vez?"
+reference = '''
+Cache: guardar uma resposta e dá-la outra vez, sem incomodar o programa.
+proxy_cache_path /var/cache/loja keys_zone=loja:1m;: cria a cache, fora do bloco server.
+proxy_cache loja;: usa-a nesta location. proxy_cache_valid 200 10m;: guarda as respostas 200 durante 10 minutos.
+location /carrinho { ... }: uma location própria tem regras próprias. Sem proxy_cache lá dentro, nada é guardado.
+proxy_cache_use_stale error timeout;: se o programa não atender, dá a cópia antiga.
+Nunca guardes páginas com dados de uma pessoa: a cópia iria parar à pessoa seguinte.
+Proxy direto: fica do lado de quem navega. Recebe os pedidos dos computadores de dentro e vai à rede por eles.
+tinyproxy, em /etc/tinyproxy/tinyproxy.conf: Port é a porta, Allow diz quem o pode usar, Filter aponta para a lista de sites.
+Depois de mudar: sudo pkill -x tinyproxy; sudo tinyproxy. Para experimentar: curl -x http://PROXY:8888 http://site.
+'''
+
+[[links]]
+label = "nginx: guia da cache"
+url = "https://blog.nginx.org/blog/nginx-caching-guide"
+
+[[links]]
+label = "Tinyproxy: configuração"
+url = "https://tinyproxy.github.io/"
+
+[[cards]]
+title = "Uma cópia com prazo"
+text = '''
+proxy_cache_path /var/cache/loja keys_zone=loja:1m;
+
+location / {
+    proxy_pass http://127.0.0.1:7000;
+    proxy_cache loja;
+    proxy_cache_valid 200 10m;
+}
+'''
+
+[[cards]]
+title = "O que não se guarda"
+text = '''
+O carrinho de compras de uma pessoa não serve a mais ninguém.
+
+Dá-lhe uma location só dela, sem proxy_cache.
+'''
+
+[[cards]]
+title = "O proxy do outro lado"
+text = '''
+Proxy inverso: à frente dos servidores, em nome deles.
+
+Proxy direto: à frente dos computadores, em nome deles. Decide a que sites se pode ir.
+'''
+
+[guess]
+prompt = "O site guarda cópias durante uma hora. Mudaste o horário agora. O que veem os visitantes?"
+options = ["O horário antigo, até uma hora", "O horário novo, logo"]
+consequences = ["Certo: a cópia guardada continua a servir até passar o prazo.", "A cópia antiga ainda está dentro do prazo, e é essa que sai."]
+teach = "A cache troca frescura por rapidez. O prazo diz quanta frescura aceitas perder."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Guarda em cache, durante 10 minutos, as respostas do programa. A conta do leitor, em /conta, é pessoal e nunca pode ser guardada. Cada resposta diz quantas visitas o programa já teve: é assim que vês se veio de uma cópia.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+pagina() { mkdir -p "$1"; echo "<h1>$3</h1>" > "$1/$2"; }
+liga_nginx() { nginx && espera 80; }
+cat > /srv/app.py <<'FIM'
+import http.server, itertools, sys
+nome, onde, porta, modo = sys.argv[1], sys.argv[2], int(sys.argv[3]), (sys.argv[4:] or [""])[0]
+conta = itertools.count(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        n = next(conta)
+        texto = {"/quem": s.headers.get("X-Real-IP") or s.client_address[0], "/livros": "Catalogo: 3 livros", "/nome": nome,
+                 "/conta": f"Conta do leitor, visita {n}"}.get(s.path, f"{nome}, visita {n}" if s.path in ("/", "/horario") else None)
+        codigo = 500 if modo == "erro" else 200 if texto else 404
+        corpo = ((texto or "Nao existe") + "\n").encode() if codigo != 500 else b"Erro interno\n"
+        s.send_response(codigo); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((onde, porta), H).serve_forever()
+FIM
+app() { solta python3 /srv/app.py "$@"; espera "$3"; }
+app catalogo 127.0.0.1 5000
+printf 'proxy_cache_path /var/cache/biblioteca keys_zone=paginas:1m inactive=24h;\nserver {\n    listen 80 default_server;\n    location / {\n        proxy_pass http://127.0.0.1:5000;\n    }\n}\n' > /etc/nginx/conf.d/biblioteca.conf; mkdir -p /var/cache/biblioteca; chown www-data /var/cache/biblioteca; liga_nginx
+'''
+hints = ["A pasta da cache já está criada, e a zona chama-se paginas.", "Precisas de duas linhas na location que já existe.", "/conta precisa de uma location própria, com proxy_pass e sem cache."]
+explanation = "A location / passou a guardar respostas, e a /conta ficou de fora com uma location sua."
+teach = "Uma cópia da página de um leitor, dada ao leitor seguinte, é uma fuga de dados."
+[[exercises.goals]]
+name = "Duas visitas a /horario recebem a mesma cópia"
+test = '''
+a=$(curl -s -m2 http://127.0.0.1/horario); [ -n "$a" ] && [ "$a" = "$(curl -s -m2 http://127.0.0.1/horario)" ]
+'''
+[[exercises.goals]]
+name = "Duas visitas a /conta recebem respostas diferentes"
+test = '''
+a=$(curl -s -m2 http://127.0.0.1/conta); [ -n "$a" ] && [ "$a" != "$(curl -s -m2 http://127.0.0.1/conta)" ]
+'''
+[[exercises.goals]]
+name = "As cópias duram 10 minutos"
+test = '''
+nginx -T 2>/dev/null | grep -Eq '^ *proxy_cache_valid +([^;]* )?(10m|600|600s);'
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O programa do catálogo foi abaixo e só volta amanhã. O nginx tem cópias das páginas, mas o prazo delas acabou e o público vê um 502. Um catálogo de ontem é melhor do que nenhum: faz com que as cópias antigas sirvam enquanto o programa não atender.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+pagina() { mkdir -p "$1"; echo "<h1>$3</h1>" > "$1/$2"; }
+liga_nginx() { nginx && espera 80; }
+cat > /srv/app.py <<'FIM'
+import http.server, itertools, sys
+nome, onde, porta, modo = sys.argv[1], sys.argv[2], int(sys.argv[3]), (sys.argv[4:] or [""])[0]
+conta = itertools.count(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        n = next(conta)
+        texto = {"/quem": s.headers.get("X-Real-IP") or s.client_address[0], "/livros": "Catalogo: 3 livros", "/nome": nome,
+                 "/conta": f"Conta do leitor, visita {n}"}.get(s.path, f"{nome}, visita {n}" if s.path in ("/", "/horario") else None)
+        codigo = 500 if modo == "erro" else 200 if texto else 404
+        corpo = ((texto or "Nao existe") + "\n").encode() if codigo != 500 else b"Erro interno\n"
+        s.send_response(codigo); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((onde, porta), H).serve_forever()
+FIM
+app() { solta python3 /srv/app.py "$@"; espera "$3"; }
+app catalogo 127.0.0.1 5000
+printf 'proxy_cache_path /var/cache/biblioteca keys_zone=paginas:1m inactive=24h;\nserver {\n    listen 80 default_server;\n    location / {\n        proxy_pass http://127.0.0.1:5000;\n        proxy_cache paginas;\n        proxy_cache_valid 200 1s;\n    }\n}\n' > /etc/nginx/conf.d/biblioteca.conf; mkdir -p /var/cache/biblioteca; chown www-data /var/cache/biblioteca; liga_nginx
+curl -s -m2 http://127.0.0.1/livros >/dev/null; curl -s -m2 http://127.0.0.1/horario >/dev/null; pkill -f /srv/app.py; rm /srv/app.py; sleep 2.1
+'''
+hints = ["O nginx não usa cópias fora do prazo sem licença tua.", "No manual há uma linha sobre cópias antigas."]
+explanation = "O nginx passou a servir a cópia fora do prazo quando não consegue falar com o programa."
+teach = "Assim, uma avaria de uma hora pode nem ser notada por quem só vem ler."
+[[exercises.goals]]
+name = "/livros mostra os livros, com o programa parado"
+test = '''
+curl -s -m2 http://127.0.0.1/livros | grep -q '3 livros'
+'''
+[[exercises.goals]]
+name = "/horario também responde"
+test = '''
+[ "$(curl -s -m2 -o /dev/null -w %{http_code} http://127.0.0.1/horario)" = 200 ]
+'''
+[[exercises.goals]]
+name = "Uma página que nunca foi guardada continua a dar erro"
+test = '''
+[ "$(curl -s -m2 -o /dev/null -w %{http_code} http://127.0.0.1/nunca-vista)" = 502 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Os computadores da sala de leitura, 10.243.1.0/24, vão à internet pelo proxy desta máquina, porta 8888. Agora ele não deixa ninguém. Abre-o só a essa sala, e corta o site apostas.test. O jornal.test tem de abrir.
+'''
+network = "10.243.0.0/16"
+address = "10.243.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+printf 'User tinyproxy\nGroup tinyproxy\nPort 8888\nTimeout 10\nLogFile "/var/log/tinyproxy/tinyproxy.log"\nPidFile "/run/tinyproxy/tinyproxy.pid"\nMaxClients 20\nAllow 127.0.0.1\n# Filter "/etc/tinyproxy/filter"\n' > /etc/tinyproxy/tinyproxy.conf
+mkdir -p /run/tinyproxy /var/log/tinyproxy; chown tinyproxy: /run/tinyproxy /var/log/tinyproxy
+printf '# Um nome por linha\n' > /etc/tinyproxy/filter
+printf '10.243.9.60 jornal.test\n10.243.9.61 apostas.test\n' >> /etc/hosts; tinyproxy; espera 8888
+'''
+hints = ["São duas mudanças em /etc/tinyproxy/tinyproxy.conf e uma na lista de sites.", "Allow aceita um endereço ou uma rede inteira, com máscara.", "A linha do Filter está em comentário."]
+explanation = "O Allow deixa entrar a sala, e o Filter recusa os nomes da lista."
+teach = "Um proxy aberto a toda a gente acaba a servir estranhos, e as queixas chegam em teu nome."
+[[exercises.hosts]]
+name = "sala"
+address = "10.243.1.30"
+setup = '''
+true
+'''
+[[exercises.hosts]]
+name = "rua"
+address = "10.243.9.90"
+setup = '''
+true
+'''
+[[exercises.hosts]]
+name = "jornal"
+address = "10.243.9.60"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+ip addr add 10.243.9.61/16 dev eth0; web 80 'Jornal de Nabos'
+'''
+[[exercises.goals]]
+name = "Um computador da sala abre o jornal.test pelo proxy"
+test = '''
+curl -s -m3 -x http://10.243.1.20:8888 http://jornal.test/ | grep -q 'Jornal de Nabos'
+'''
+host = "sala"
+[[exercises.goals]]
+name = "Na sala, apostas.test é recusado pelo proxy"
+test = '''
+c=$(curl -s -m3 -o /dev/null -w "%{http_code}" -x http://10.243.1.20:8888 http://apostas.test/); [ "$c" = 403 ]
+'''
+host = "sala"
+[[exercises.goals]]
+name = "Uma máquina de fora da sala não consegue usar o proxy"
+test = '''
+! curl -s -m3 -x http://10.243.1.20:8888 http://jornal.test/ | grep -q 'Jornal de Nabos' && ss -ltnH >/dev/null
+'''
+host = "rua"
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Uma escola quer registar a que sites vão os alunos. De que precisa?
+'''
+options = ["Um proxy direto", "Um proxy inverso", "Um balanceador de carga", "Uma cache no servidor web"]
+answer = 0
+explanation = "Quem está em causa são os computadores de dentro, a sair para a rede. É o papel do proxy direto."
+teach = "Pergunta sempre de que lado está o proxy: em nome de quem pede, ou em nome de quem responde."

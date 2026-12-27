@@ -399,7 +399,7 @@ type = "choice"
 prompt = '''
 Com três máquinas, os leitores queixam-se de que o site lhes pede a senha a cada clique. Cada máquina guarda as sessões na sua memória. O que resolve de vez?
 '''
-options = ["Aumentar a memória de cada máquina", "Guardar as sessões num sítio comum às três", "Dar mais tempo a cada sessão", "Pedir a senha só à noite"]
+options = ["Aumentar a memória de cada máquina", "Guardar as sessões num sítio comum às três", "Dar mais tempo a cada sessão", "Mandar cada pedido para a máquina mais livre"]
 answer = 1
 explanation = "Se a sessão estiver num sítio que as três consultam, tanto faz qual responde."
 teach = "Prender cada visitante à mesma máquina disfarça o problema: quando essa máquina cai, as sessões dela caem também."

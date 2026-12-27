@@ -1,0 +1,339 @@
+id = "m03-n026"
+world = 3
+number = 26
+title = "O carteiro"
+kind = "lesson"
+roadmap = "Servidores web e correio"
+format = "case"
+ticket = 26
+minutes = 20
+hook = "A biblioteca vai ter correio próprio: leonor@nabos.test. O servidor recebe cartas de fora e entrega as de dentro. Para já, faz as duas coisas mal."
+teaser = "O carteiro voltou com as cartas na mão."
+reference = '''
+SMTP leva o correio de servidor em servidor, pela porta 25. As pessoas entregam o seu na porta 587, com senha.
+Para saber onde entregar, o servidor pergunta ao DNS o MX do domínio.
+Resposta 2xx: aceite. 4xx: agora não, tenta mais tarde (a carta fica na fila). 5xx: não, e não insistas.
+O Postfix guarda a configuração em /etc/postfix/main.cf. postconf NOME mostra uma linha.
+sudo postconf -e 'NOME = VALOR' muda-a. sudo postfix reload aplica.
+mydestination: os domínios cujo correio fica nesta máquina.
+relayhost: o servidor a quem se entrega tudo o que sai. Vazio: entrega diretamente a cada destino.
+mailq mostra a fila. sudo postqueue -f tenta entregá-la já. /var/log/mail.log conta tudo.
+/etc/aliases tem outros nomes para as caixas, como suporte: rui, ana. Depois de mudar: sudo newaliases.
+Nesta máquina, envia SERVIDOR DE PARA ASSUNTO manda uma carta e mostra a resposta.
+'''
+
+[[links]]
+label = "Postfix: configuração básica"
+url = "https://www.postfix.org/BASIC_CONFIGURATION_README.html"
+
+[[links]]
+label = "Cloudflare: o que é o SMTP"
+url = "https://www.cloudflare.com/learning/email-security/what-is-smtp/"
+
+[[cards]]
+title = "De servidor em servidor"
+text = '''
+ana@loja.test escreve a rui@cafe.test.
+
+O servidor de loja.test pergunta ao DNS quem recebe o correio de cafe.test, liga-lhe à porta 25 e entrega.
+'''
+
+[[cards]]
+title = "É para mim?"
+text = '''
+mydestination = loja.test, localhost
+
+O servidor só guarda cartas para os domínios desta lista. Para os outros, responde Relay access denied: não sou carteiro de estranhos.
+'''
+
+[[cards]]
+title = "A fila"
+text = '''
+Uma resposta 4xx, ou um servidor que não atende, não perde a carta. Ela espera na fila.
+
+mailq mostra porque espera. postqueue -f não espera mais.
+'''
+
+[guess]
+prompt = "O servidor de destino está desligado. O que acontece à tua mensagem?"
+options = ["Perde-se", "Espera e tenta outra vez"]
+consequences = ["O correio foi feito para redes que falhavam muito: guarda e insiste.", "Certo: fica na fila do teu servidor, durante dias se for preciso."]
+teach = "Entre servidores, uma falha temporária nunca é o fim: a carta fica na fila."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A Rita, do jornal, escreve para leonor@nabos.test e recebe um erro. O registo está em /var/log/mail.log. Faz com que esta máquina aceite o correio de nabos.test, e só o desse domínio.
+'''
+network = "10.246.1.0/24"
+address = "10.246.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/bin/envia <<'FIM'
+#!/usr/bin/python3
+"""envia SERVIDOR DE PARA [ASSUNTO]: fala SMTP com o servidor e mostra o que ele responde. Sem assunto, só pergunta se aceita."""
+import smtplib, sys
+if len(sys.argv) < 4: sys.exit(__doc__)
+servidor, de, para, assunto = (sys.argv[1:] + [""])[:4]
+try:
+    s = smtplib.SMTP(servidor, 25, local_hostname="teste.test", timeout=8)
+    s.ehlo(); codigo, texto = s.mail(de)
+    if codigo < 300: codigo, texto = s.rcpt(para)
+    if codigo < 300 and assunto: codigo, texto = s.data(f"From: {de}\r\nTo: {para}\r\nSubject: {assunto}\r\n\r\n{assunto}\r\n")
+    s.close()
+except OSError as erro: sys.exit(f"Sem resposta de {servidor}: {erro}")
+print(codigo, texto.decode().replace("\n", " "))
+sys.exit(codigo >= 300)
+FIM
+chmod 755 /usr/local/bin/envia
+postfix_liga() {
+  postconf -e "myhostname=mail.$1" "mydestination=$1, localhost" "myorigin=$1" "smtpd_relay_restrictions=permit_mynetworks, reject_unauth_destination" inet_protocols=ipv4 inet_interfaces=all home_mailbox=Maildir/ maillog_file=/var/log/mail.log mynetworks=127.0.0.0/8 smtputf8_enable=no alias_maps=hash:/etc/aliases alias_database=hash:/etc/aliases compatibility_level=3.6 smtpd_tls_security_level=none smtp_tls_security_level=none smtp_host_lookup=dns relayhost= "${@:2}"
+  postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
+  echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
+  postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+  printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
+  dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
+nomes <<'FIM'
+# nabos.test: o nosso dominio
+mx-host=nabos.test,mail.nabos.test,10
+address=/mail.nabos.test/10.246.1.20
+# jornal.test: o jornal da terra
+mx-host=jornal.test,mail.jornal.test,10
+address=/mail.jornal.test/10.246.1.30
+FIM
+useradd -m leonor; postfix_liga nabos.test 'mydestination=localhost'
+'''
+hints = ["Relay access denied: o servidor acha que a carta não é para ele.", "postconf mydestination mostra os domínios que ele reconhece."]
+explanation = "Faltava nabos.test na lista de domínios que são desta máquina."
+teach = "Um servidor que aceitasse tudo seria usado por toda a gente para enviar lixo."
+[[exercises.hosts]]
+name = "jornal"
+address = "10.246.1.30"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/bin/envia <<'FIM'
+#!/usr/bin/python3
+"""envia SERVIDOR DE PARA [ASSUNTO]: fala SMTP com o servidor e mostra o que ele responde. Sem assunto, só pergunta se aceita."""
+import smtplib, sys
+if len(sys.argv) < 4: sys.exit(__doc__)
+servidor, de, para, assunto = (sys.argv[1:] + [""])[:4]
+try:
+    s = smtplib.SMTP(servidor, 25, local_hostname="teste.test", timeout=8)
+    s.ehlo(); codigo, texto = s.mail(de)
+    if codigo < 300: codigo, texto = s.rcpt(para)
+    if codigo < 300 and assunto: codigo, texto = s.data(f"From: {de}\r\nTo: {para}\r\nSubject: {assunto}\r\n\r\n{assunto}\r\n")
+    s.close()
+except OSError as erro: sys.exit(f"Sem resposta de {servidor}: {erro}")
+print(codigo, texto.decode().replace("\n", " "))
+sys.exit(codigo >= 300)
+FIM
+chmod 755 /usr/local/bin/envia
+postfix_liga() {
+  postconf -e "myhostname=mail.$1" "mydestination=$1, localhost" "myorigin=$1" "smtpd_relay_restrictions=permit_mynetworks, reject_unauth_destination" inet_protocols=ipv4 inet_interfaces=all home_mailbox=Maildir/ maillog_file=/var/log/mail.log mynetworks=127.0.0.0/8 smtputf8_enable=no alias_maps=hash:/etc/aliases alias_database=hash:/etc/aliases compatibility_level=3.6 smtpd_tls_security_level=none smtp_tls_security_level=none smtp_host_lookup=dns relayhost= "${@:2}"
+  postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
+  echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
+  postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+  printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
+  dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
+'''
+[[exercises.goals]]
+name = "O correio do jornal para a Leonor é aceite"
+test = '''
+envia 10.246.1.20 rita@jornal.test leonor@nabos.test
+'''
+host = "jornal"
+[[exercises.goals]]
+name = "E chega à caixa dela"
+test = '''
+envia 127.0.0.1 rita@jornal.test leonor@nabos.test prova >/dev/null; sleep 0.7; [ $(cat /home/leonor/Maildir/new/* /home/leonor/Maildir/cur/* 2>/dev/null | grep -c '^Subject: prova') -ge 1 ]
+'''
+[[exercises.goals]]
+name = "O correio para outros domínios continua a ser recusado"
+test = '''
+envia 10.246.1.20 rita@jornal.test alguem@outro.test | grep -q '^5'
+'''
+host = "jornal"
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Nenhuma carta sai desde ontem. As três que a Leonor escreveu à Rita, rita@jornal.test, ainda estão nesta máquina. Descobre porquê e faz com que cheguem. São para entregar, e não para escrever outra vez.
+'''
+network = "10.247.1.0/24"
+address = "10.247.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/bin/envia <<'FIM'
+#!/usr/bin/python3
+"""envia SERVIDOR DE PARA [ASSUNTO]: fala SMTP com o servidor e mostra o que ele responde. Sem assunto, só pergunta se aceita."""
+import smtplib, sys
+if len(sys.argv) < 4: sys.exit(__doc__)
+servidor, de, para, assunto = (sys.argv[1:] + [""])[:4]
+try:
+    s = smtplib.SMTP(servidor, 25, local_hostname="teste.test", timeout=8)
+    s.ehlo(); codigo, texto = s.mail(de)
+    if codigo < 300: codigo, texto = s.rcpt(para)
+    if codigo < 300 and assunto: codigo, texto = s.data(f"From: {de}\r\nTo: {para}\r\nSubject: {assunto}\r\n\r\n{assunto}\r\n")
+    s.close()
+except OSError as erro: sys.exit(f"Sem resposta de {servidor}: {erro}")
+print(codigo, texto.decode().replace("\n", " "))
+sys.exit(codigo >= 300)
+FIM
+chmod 755 /usr/local/bin/envia
+postfix_liga() {
+  postconf -e "myhostname=mail.$1" "mydestination=$1, localhost" "myorigin=$1" "smtpd_relay_restrictions=permit_mynetworks, reject_unauth_destination" inet_protocols=ipv4 inet_interfaces=all home_mailbox=Maildir/ maillog_file=/var/log/mail.log mynetworks=127.0.0.0/8 smtputf8_enable=no alias_maps=hash:/etc/aliases alias_database=hash:/etc/aliases compatibility_level=3.6 smtpd_tls_security_level=none smtp_tls_security_level=none smtp_host_lookup=dns relayhost= "${@:2}"
+  postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
+  echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
+  postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+  printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
+  dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
+nomes <<'FIM'
+# nabos.test: o nosso dominio
+mx-host=nabos.test,mail.nabos.test,10
+address=/mail.nabos.test/10.247.1.20
+# jornal.test: o jornal da terra
+mx-host=jornal.test,mail.jornal.test,10
+address=/mail.jornal.test/10.247.1.30
+FIM
+useradd -m leonor; postfix_liga nabos.test 'relayhost=[10.247.1.99]' smtp_connect_timeout=1
+for i in 1 2 3; do envia 127.0.0.1 leonor@nabos.test rita@jornal.test "Convite $i"; done; sleep 1.8
+'''
+hints = ["mailq diz o motivo ao lado de cada carta.", "O 10.247.1.99 já não existe. Quem mandou entregar tudo a ele?", "Depois de corrigir, a fila ainda espera pela sua hora. Podes apressá-la."]
+explanation = "O relayhost apontava para um servidor desligado. Sem ele, o Postfix procura o MX de cada destino."
+teach = "Muitas empresas usam um relayhost de propósito, para o correio sair todo pelo mesmo sítio."
+[[exercises.hosts]]
+name = "jornal"
+address = "10.247.1.30"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/bin/envia <<'FIM'
+#!/usr/bin/python3
+"""envia SERVIDOR DE PARA [ASSUNTO]: fala SMTP com o servidor e mostra o que ele responde. Sem assunto, só pergunta se aceita."""
+import smtplib, sys
+if len(sys.argv) < 4: sys.exit(__doc__)
+servidor, de, para, assunto = (sys.argv[1:] + [""])[:4]
+try:
+    s = smtplib.SMTP(servidor, 25, local_hostname="teste.test", timeout=8)
+    s.ehlo(); codigo, texto = s.mail(de)
+    if codigo < 300: codigo, texto = s.rcpt(para)
+    if codigo < 300 and assunto: codigo, texto = s.data(f"From: {de}\r\nTo: {para}\r\nSubject: {assunto}\r\n\r\n{assunto}\r\n")
+    s.close()
+except OSError as erro: sys.exit(f"Sem resposta de {servidor}: {erro}")
+print(codigo, texto.decode().replace("\n", " "))
+sys.exit(codigo >= 300)
+FIM
+chmod 755 /usr/local/bin/envia
+postfix_liga() {
+  postconf -e "myhostname=mail.$1" "mydestination=$1, localhost" "myorigin=$1" "smtpd_relay_restrictions=permit_mynetworks, reject_unauth_destination" inet_protocols=ipv4 inet_interfaces=all home_mailbox=Maildir/ maillog_file=/var/log/mail.log mynetworks=127.0.0.0/8 smtputf8_enable=no alias_maps=hash:/etc/aliases alias_database=hash:/etc/aliases compatibility_level=3.6 smtpd_tls_security_level=none smtp_tls_security_level=none smtp_host_lookup=dns relayhost= "${@:2}"
+  postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
+  echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
+  postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+  printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
+  dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
+echo 'nameserver 10.247.1.20' > /etc/resolv.conf; useradd -m -s /bin/bash rita; postfix_liga jornal.test
+'''
+[[exercises.goals]]
+name = "As três cartas chegaram à caixa da Rita"
+test = '''
+for i in 1 2 3; do [ $(cat /home/rita/Maildir/new/* /home/rita/Maildir/cur/* 2>/dev/null | grep -c "^Subject: Convite $i") -ge 1 ] || exit 1; done
+'''
+host = "jornal"
+[[exercises.goals]]
+name = "A fila está vazia"
+test = '''
+mailq | grep -q 'queue is empty'
+'''
+[[exercises.goals]]
+name = "Uma carta nova sai sem ajuda"
+test = '''
+envia 127.0.0.1 leonor@nabos.test rita@jornal.test nova >/dev/null; sleep 1; mailq | grep -q 'queue is empty'
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Os cartazes da feira dizem para escrever para feira@nabos.test, e esse endereço não existe. O correio dele tem de chegar à Leonor e ao Amílcar, que já têm caixa nesta máquina, sem criar mais nenhuma.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/bin/envia <<'FIM'
+#!/usr/bin/python3
+"""envia SERVIDOR DE PARA [ASSUNTO]: fala SMTP com o servidor e mostra o que ele responde. Sem assunto, só pergunta se aceita."""
+import smtplib, sys
+if len(sys.argv) < 4: sys.exit(__doc__)
+servidor, de, para, assunto = (sys.argv[1:] + [""])[:4]
+try:
+    s = smtplib.SMTP(servidor, 25, local_hostname="teste.test", timeout=8)
+    s.ehlo(); codigo, texto = s.mail(de)
+    if codigo < 300: codigo, texto = s.rcpt(para)
+    if codigo < 300 and assunto: codigo, texto = s.data(f"From: {de}\r\nTo: {para}\r\nSubject: {assunto}\r\n\r\n{assunto}\r\n")
+    s.close()
+except OSError as erro: sys.exit(f"Sem resposta de {servidor}: {erro}")
+print(codigo, texto.decode().replace("\n", " "))
+sys.exit(codigo >= 300)
+FIM
+chmod 755 /usr/local/bin/envia
+postfix_liga() {
+  postconf -e "myhostname=mail.$1" "mydestination=$1, localhost" "myorigin=$1" "smtpd_relay_restrictions=permit_mynetworks, reject_unauth_destination" inet_protocols=ipv4 inet_interfaces=all home_mailbox=Maildir/ maillog_file=/var/log/mail.log mynetworks=127.0.0.0/8 smtputf8_enable=no alias_maps=hash:/etc/aliases alias_database=hash:/etc/aliases compatibility_level=3.6 smtpd_tls_security_level=none smtp_tls_security_level=none smtp_host_lookup=dns relayhost= "${@:2}"
+  postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
+  echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
+  postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+  printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
+  dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
+nomes <<'FIM'
+# nabos.test: o nosso dominio
+mx-host=nabos.test,mail.nabos.test,10
+address=/mail.nabos.test/10.248.1.20
+# jornal.test: o jornal da terra
+mx-host=jornal.test,mail.jornal.test,10
+address=/mail.jornal.test/10.248.1.30
+FIM
+useradd -m leonor; useradd -m amilcar; postfix_liga nabos.test
+'''
+hints = ["É mais um nome para caixas que já existem.", "Uma linha em /etc/aliases, com os dois nomes separados por vírgula.", "Mudar o ficheiro não chega: há um comando que o volta a ler."]
+explanation = "Um alias entrega a mesma carta a várias caixas."
+teach = "feira@ sobrevive às pessoas: no próximo ano muda-se a linha, e os cartazes ficam iguais."
+[[exercises.goals]]
+name = "Uma carta para feira@nabos.test chega à Leonor e ao Amílcar"
+test = '''
+envia 127.0.0.1 rita@jornal.test feira@nabos.test stand >/dev/null; sleep 0.8; [ $(cat /home/leonor/Maildir/new/* /home/leonor/Maildir/cur/* 2>/dev/null | grep -c '^Subject: stand') -ge 1 ] && [ $(cat /home/amilcar/Maildir/new/* /home/amilcar/Maildir/cur/* 2>/dev/null | grep -c '^Subject: stand') -ge 1 ]
+'''
+[[exercises.goals]]
+name = "Não foi criado nenhum utilizador feira"
+test = '''
+! id feira 2>/dev/null
+'''
+[[exercises.goals]]
+name = "Um endereço que não existe continua a ser recusado"
+test = '''
+envia 127.0.0.1 rita@jornal.test ninguem@nabos.test | grep -q '^5'
+'''
+
+[[exercises]]
+type = "order"
+prompt = '''
+Uma carta de ana@loja.test para rui@cafe.test. Por que ordem?
+'''
+items = ["A Ana entrega a carta ao servidor da loja", "O servidor da loja pergunta ao DNS o MX de cafe.test", "Liga à porta 25 do servidor do café", "O servidor do café aceita, com um 250", "A carta fica na caixa do Rui"]
+explanation = "O programa da Ana só fala com o servidor dela. É esse que procura o MX e entrega na porta 25."
+teach = "Cada passo deixa uma linha no registo de um dos servidores. É assim que se descobre onde a carta parou."

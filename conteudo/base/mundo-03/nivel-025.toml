@@ -1,0 +1,203 @@
+id = "m03-n025"
+world = 3
+number = 25
+title = "Boss: a feira do livro"
+kind = "zone_boss"
+roadmap = "Servidores web e correio"
+format = "case"
+ticket = 25
+minutes = 22
+hook = "São dez da manhã, a feira abriu e o site não. Há três queixas na secretária, todas com pontos de exclamação. Ninguém diz o que fez ontem à noite."
+teaser = "Três queixas, um site."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta o servidor web, o proxy, o balanceador e a cache.
+
+Quem atende na porta 80? O programa de trás responde? A página vem de uma cópia? Uma pergunta de cada vez.
+
+Não há limite de tempo.
+'''
+
+[guess]
+prompt = "O site não abre. Por onde começas?"
+options = ["Reinicio o servidor todo", "Vejo quem responde na porta 80"]
+consequences = ["Pode voltar igual, e perdes as pistas.", "Certo: primeiro vê-se o que está lá, depois mexe-se."]
+teach = "Olhar custa segundos. Reiniciar às cegas pode custar a manhã."
+
+[boss]
+tool = "Sineta do balcão"
+flag = "FLAG{a_copia_era_de_ontem}"
+emblem = ["....##....", "...####...", "..######..", ".########.", ".########.", "##########", "..........", "....##...."]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O nginx não arranca. Os visitantes da feira, na rede 10.244.1.0/24, deviam ver o programa da feira nesta máquina, na porta 80. O que veem é outra coisa.
+'''
+network = "10.244.1.0/24"
+address = "10.244.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+pagina() { mkdir -p "$1"; echo "<h1>$3</h1>" > "$1/$2"; }
+liga_nginx() { nginx && espera 80; }
+pagina /srv/feira index.html 'Programa da Feira do Livro'
+printf 'server {\n    listen 127.0.0.1:80;\n    root /srv/feira;\n}\n' > /etc/nginx/conf.d/feira.conf
+web 80 'Site em construcao (2009)' 
+'''
+hints = ["O nginx diz porque não arranca. Quem está no lugar dele?", "sudo ss -ltnp mostra o programa que tem a porta.", "Funciona aqui e não funciona no visitante? Vê em que endereço o nginx escuta."]
+explanation = "Um programa antigo tinha a porta 80 e, depois de o parares, o nginx só atendia dentro da máquina."
+teach = "Um erro pode esconder outro. Confirma sempre a partir do sítio de onde vieram as queixas."
+[[exercises.hosts]]
+name = "visitante"
+address = "10.244.1.30"
+setup = '''
+true
+'''
+[[exercises.goals]]
+name = "Um visitante abre http://10.244.1.20 e vê o programa da feira"
+test = '''
+curl -s -m2 http://10.244.1.20/ | grep -q 'Programa da Feira'
+'''
+host = "visitante"
+[[exercises.goals]]
+name = "Quem responde é o nginx"
+test = '''
+curl -sI -m2 http://10.244.1.20/ | grep -qi '^server: nginx'
+'''
+host = "visitante"
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo responde 502 a toda a gente. Os programas correm em duas máquinas, 10.245.1.31 e 10.245.1.32, e foram atualizados ontem. Não tens acesso a elas: só ao nginx. As duas têm de voltar a atender.
+'''
+network = "10.245.1.0/24"
+address = "10.245.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+pagina() { mkdir -p "$1"; echo "<h1>$3</h1>" > "$1/$2"; }
+liga_nginx() { nginx && espera 80; }
+printf 'upstream catalogo {\n    server 10.245.1.31:5000;\n    server 10.245.1.32:5000;\n}\nserver {\n    listen 80 default_server;\n    location / {\n        proxy_pass http://catalogo;\n    }\n}\n' > /etc/nginx/conf.d/catalogo.conf; liga_nginx
+'''
+hints = ["O registo de erros diz a que porta o nginx tentou ligar.", "Mudaram de porta. Que portas têm abertas? Isso vê-se por fora.", "Pode não ser a mesma nas duas."]
+explanation = "Cada máquina passou a atender numa porta diferente. O nmap mostrou qual."
+teach = "Quem muda a porta de um programa tem de avisar quem lhe bate à porta."
+[[exercises.hosts]]
+name = "balcao1"
+address = "10.245.1.31"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /srv/app.py <<'FIM'
+import http.server, itertools, sys
+nome, onde, porta, modo = sys.argv[1], sys.argv[2], int(sys.argv[3]), (sys.argv[4:] or [""])[0]
+conta = itertools.count(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        n = next(conta)
+        texto = {"/quem": s.headers.get("X-Real-IP") or s.client_address[0], "/livros": "Catalogo: 3 livros", "/nome": nome,
+                 "/conta": f"Conta do leitor, visita {n}"}.get(s.path, f"{nome}, visita {n}" if s.path in ("/", "/horario") else None)
+        codigo = 500 if modo == "erro" else 200 if texto else 404
+        corpo = ((texto or "Nao existe") + "\n").encode() if codigo != 500 else b"Erro interno\n"
+        s.send_response(codigo); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((onde, porta), H).serve_forever()
+FIM
+app() { solta python3 /srv/app.py "$@"; espera "$3"; }
+app balcao1 0.0.0.0 5080
+'''
+[[exercises.hosts]]
+name = "balcao2"
+address = "10.245.1.32"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /srv/app.py <<'FIM'
+import http.server, itertools, sys
+nome, onde, porta, modo = sys.argv[1], sys.argv[2], int(sys.argv[3]), (sys.argv[4:] or [""])[0]
+conta = itertools.count(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        n = next(conta)
+        texto = {"/quem": s.headers.get("X-Real-IP") or s.client_address[0], "/livros": "Catalogo: 3 livros", "/nome": nome,
+                 "/conta": f"Conta do leitor, visita {n}"}.get(s.path, f"{nome}, visita {n}" if s.path in ("/", "/horario") else None)
+        codigo = 500 if modo == "erro" else 200 if texto else 404
+        corpo = ((texto or "Nao existe") + "\n").encode() if codigo != 500 else b"Erro interno\n"
+        s.send_response(codigo); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((onde, porta), H).serve_forever()
+FIM
+app() { solta python3 /srv/app.py "$@"; espera "$3"; }
+app balcao2 0.0.0.0 5090
+'''
+[[exercises.goals]]
+name = "Em 10 visitas a /livros, todas mostram os livros"
+test = '''
+for i in $(seq 10); do curl -s -m2 http://127.0.0.1/livros | grep -q '3 livros' || exit 1; done
+'''
+[[exercises.goals]]
+name = "As duas máquinas respondem a visitantes"
+test = '''
+[ "$(for i in $(seq 10); do curl -s -m2 http://127.0.0.1/nome; done | sort -u | xargs)" = 'balcao1 balcao2' ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A dona Alzira abriu a conta dela, em /conta, e viu a de outra pessoa. E /horario mostra o de inverno, apesar de o programa já ter o da feira. Resolve as duas coisas. A página inicial tem de continuar em cache.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+pagina() { mkdir -p "$1"; echo "<h1>$3</h1>" > "$1/$2"; }
+liga_nginx() { nginx && espera 80; }
+cat > /srv/app.py <<'FIM'
+import http.server, itertools
+conta = itertools.count(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        n = next(conta)
+        texto = {"/horario": open("/srv/horario.txt").read().strip(), "/conta": f"Conta do leitor {n}"}.get(s.path, f"Biblioteca, visita {n}") + "\n"
+        s.send_response(200); s.send_header("Content-Length", str(len(texto.encode()))); s.end_headers(); s.wfile.write(texto.encode())
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", 5000), H).serve_forever()
+FIM
+echo 'Inverno: das 9 as 17' > /srv/horario.txt; solta python3 /srv/app.py; espera 5000
+printf 'proxy_cache_path /var/cache/biblioteca keys_zone=paginas:1m inactive=24h;\nserver {\n    listen 80 default_server;\n    location / {\n        proxy_pass http://127.0.0.1:5000;\n        proxy_cache paginas;\n        proxy_cache_valid 200 12h;\n    }\n}\n' > /etc/nginx/conf.d/biblioteca.conf; mkdir -p /var/cache/biblioteca; chown www-data /var/cache/biblioteca; liga_nginx
+curl -s -m2 http://127.0.0.1/horario >/dev/null; curl -s -m2 http://127.0.0.1/conta >/dev/null; echo 'Feira: das 9 as 23' > /srv/horario.txt
+'''
+hints = ["Que páginas nunca deviam ter sido guardadas?", "A cópia velha está em disco, na pasta do proxy_cache_path.", "Uma location para /conta. E apagar as cópias antigas."]
+explanation = "A conta passou a ter uma location sem cache, e as cópias antigas foram apagadas."
+teach = "Quando mudas uma página importante, apaga a cópia dela. O prazo não sabe que mudaste."
+[[exercises.goals]]
+name = "Duas visitas a /conta nunca veem a mesma conta"
+test = '''
+a=$(curl -s -m2 http://127.0.0.1/conta); [ -n "$a" ] && [ "$a" != "$(curl -s -m2 http://127.0.0.1/conta)" ]
+'''
+[[exercises.goals]]
+name = "/horario mostra o horário da feira"
+test = '''
+curl -s -m2 http://127.0.0.1/horario | grep -q 'das 9 as 23'
+'''
+[[exercises.goals]]
+name = "A página inicial continua a vir da cache"
+test = '''
+a=$(curl -s -m2 http://127.0.0.1/); [ -n "$a" ] && [ "$a" = "$(curl -s -m2 http://127.0.0.1/)" ]
+'''
