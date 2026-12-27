@@ -104,3 +104,114 @@ type = "lab"
 skill = "analisar"
 topics = ["grep", "permissões"]
 tools = ["grep:usar", "chmod:usar"]
+
+[[levels]]
+id = "m01-n006"
+[[levels.exercises]]
+id = "b1-processo-guloso"
+type = "lab"
+skill = "analisar"
+topics = ["processos"]
+tools = ["ps:usar", "kill:usar"]
+[[levels.exercises]]
+id = "b1-impressora-presa"
+type = "lab"
+skill = "analisar"
+topics = ["processos", "sinais"]
+tools = ["ps:usar", "kill:usar"]
+[[levels.exercises]]
+id = "b1-ficheiro-ocupado"
+type = "lab"
+skill = "analisar"
+topics = ["processos", "ficheiros abertos"]
+tools = ["lsof:usar", "kill:usar"]
+
+[[levels]]
+id = "m01-n007"
+[[levels.exercises]]
+id = "b1-cache-escondida"
+type = "lab"
+skill = "analisar"
+topics = ["espaço em disco"]
+tools = ["du:usar", "rm:usar"]
+[[levels.exercises]]
+id = "b1-arquivar-atas"
+type = "lab"
+skill = "aplicar"
+topics = ["arquivos tar"]
+tools = ["tar:usar", "rm:usar"]
+[[levels.exercises]]
+id = "b1-recuperar-pagina"
+type = "lab"
+skill = "aplicar"
+topics = ["arquivos tar", "recuperar de uma cópia"]
+tools = ["tar:usar"]
+[[levels.exercises]]
+id = "b1-mudar-versao"
+type = "lab"
+skill = "aplicar"
+topics = ["atalhos"]
+tools = ["ln:usar"]
+
+[[levels]]
+id = "m01-n008"
+[[levels.exercises]]
+id = "b1-contar-textos"
+type = "lab"
+skill = "aplicar"
+topics = ["scripts bash", "editor no terminal", "códigos de saída"]
+tools = ["bash:usar", "nano:usar"]
+[[levels.exercises]]
+id = "b1-mudar-nomes"
+type = "lab"
+skill = "aplicar"
+topics = ["ciclos em bash"]
+tools = ["bash:usar", "mv:usar"]
+[[levels.exercises]]
+id = "b1-limpeza-perigosa"
+type = "lab"
+skill = "analisar"
+topics = ["scripts bash", "editor no terminal", "códigos de saída"]
+tools = ["bash:usar", "nano:usar"]
+
+[[levels]]
+id = "m01-n009"
+[[levels.exercises]]
+id = "b1-entra-e-sai"
+type = "lab"
+skill = "aplicar"
+topics = ["contas de utilizador", "privilégio mínimo"]
+tools = ["useradd:usar", "usermod:usar"]
+[[levels.exercises]]
+id = "b1-path"
+type = "lab"
+skill = "aplicar"
+topics = ["PATH e variáveis", "editor no terminal"]
+tools = ["bash:usar"]
+[[levels.exercises]]
+id = "b1-pacotes"
+type = "lab"
+skill = "aplicar"
+topics = ["instalar pacotes"]
+tools = ["apt:usar"]
+
+[[levels]]
+id = "m01-n010"
+[[levels.exercises]]
+id = "b1-boss-debug"
+type = "lab"
+skill = "analisar"
+topics = ["processos", "espaço em disco", "diagnóstico no terminal"]
+tools = ["ps:usar", "kill:usar", "rm:usar"]
+[[levels.exercises]]
+id = "b1-boss-versao"
+type = "lab"
+skill = "analisar"
+topics = ["arquivos tar", "atalhos", "dono e grupo"]
+tools = ["tar:usar", "ln:usar", "chown:usar"]
+[[levels.exercises]]
+id = "b1-boss-vigia"
+type = "lab"
+skill = "aplicar"
+topics = ["scripts bash", "ciclos em bash", "códigos de saída"]
+tools = ["bash:usar", "grep:usar"]

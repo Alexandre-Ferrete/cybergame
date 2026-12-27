@@ -44,3 +44,23 @@ elenco = ["amilcar", "bibi", "leonor"]
 quem = "leonor"
 fala = "É domingo, são onze da noite e a Bibi ligou-me. Ela nunca liga."
 elenco = ["bibi", "leonor", "leonor"]
+[niveis.m01-n006]
+quem = "leonor"
+fala = "A Bibi está ofegante. E ela nem sequer tem pulmões."
+elenco = ["leonor", "amilcar", "bibi"]
+[niveis.m01-n007]
+quem = "bibi"
+fala = "Eu não sou desarrumada. Sou sentimental."
+elenco = ["bibi", "amilcar", "amilcar", "leonor"]
+[niveis.m01-n008]
+quem = "leonor"
+fala = "Faço isto todas as manhãs. Gostava de passar a fazer café."
+elenco = ["amilcar", "amilcar", "leonor"]
+[niveis.m01-n009]
+quem = "amilcar"
+fala = "O Tiago chega hoje. Já lhe reservei uma cadeira e um carimbo."
+elenco = ["leonor", "amilcar", "amilcar"]
+[niveis.m01-n010]
+quem = "leonor"
+fala = "Bom dia. Ou não. Senta-te, e não perguntes que cheiro é este."
+elenco = ["bibi", "leonor", "leonor"]

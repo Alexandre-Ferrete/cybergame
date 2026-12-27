@@ -1,0 +1,160 @@
+id = "m01-n008"
+world = 1
+number = 8
+title = "Faz tu, ó script"
+kind = "lesson"
+roadmap = "Linux"
+format = "case"
+ticket = 8
+minutes = 18
+hook = "Há tarefas que a Leonor repete todas as manhãs, sempre com os mesmos comandos. Escreves um script uma vez, e a Bibi passa a fazê-lo sozinha."
+teaser = "Se fizeste três vezes à mão, à quarta escreve um script."
+reference = '''
+nano FICHEIRO: editar. Ctrl+O e Enter gravam, Ctrl+X sai. Para procurar usa F6, porque Ctrl+W fecha o separador do browser.
+#!/bin/bash na primeira linha. chmod +x FICHEIRO e ./FICHEIRO para correr.
+nome="Ana" sem espaços à volta do =. "$nome" usa o valor. $1 é o 1.º argumento. $(COMANDO) é o resultado de um comando.
+if [ -d "$1" ]; then ... else ... fi. -d pasta, -f ficheiro, -z vazio, ! nega. -gt é maior do que, com números.
+for f in *.txt; do ... done
+${f%.txt} é o nome sem .txt no fim. basename CAMINHO dá só o nome do ficheiro.
+exit 1 termina com erro. $? é o código do último comando: 0 correu bem. echo "texto" >&2 escreve nos erros.
+'''
+
+[[links]]
+label = "Manual do Bash (GNU)"
+url = "https://www.gnu.org/software/bash/manual/bash.html"
+
+[[links]]
+label = "Linux man pages: bash"
+url = "https://man7.org/linux/man-pages/man1/bash.1.html"
+
+[[cards]]
+title = "Escrever e correr"
+text = '''
+nano script.sh abre o editor. Ctrl+O e Enter gravam, Ctrl+X sai.
+
+A primeira linha é #!/bin/bash. Depois chmod +x script.sh, e ./script.sh para correr.
+
+Um script é uma lista de comandos que já sabes usar.
+'''
+
+[[cards]]
+title = "Valores e decisões"
+text = '''
+cor="azul" guarda um valor e "$cor" usa-o. As aspas mantêm inteiros os nomes com espaços.
+
+$1 é o que escreveste a seguir ao nome do script.
+
+if [ -f "$1" ]; then echo "existe"; else echo "falta"; fi decide conforme o ficheiro exista ou não.
+'''
+
+[[cards]]
+title = "Repetir e avisar"
+text = '''
+for f in *.log; do echo "$f"; done repete para cada ficheiro.
+
+${f%.log} é o nome sem o fim .log.
+
+Um script diz se correu bem com um número: exit 0 é bem, qualquer outro é erro. As mensagens de erro vão para >&2.
+'''
+
+[guess]
+prompt = "rm $f, com f a valer 'as minhas notas.txt'. O que acontece?"
+options = ["Apaga esse ficheiro", "Tenta apagar três coisas"]
+consequences = ["Sem aspas, os espaços separam: rm recebe três nomes.", "Certo: sem aspas, cada palavra é um nome diferente."]
+teach = "Escreve sempre \"$f\", com aspas. O nome chega inteiro ao comando."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Escreve ~/contar.sh: recebe uma pasta e escreve só o número de ficheiros .txt que há lá dentro (sem contar as subpastas). Se a pasta não existir, avisa nos erros e termina com código 1.
+'''
+setup = '''
+mkdir -p /home/ops/exemplo/dentro; cd /home/ops/exemplo; touch a.txt b.txt 'com espaco.txt' foto.png dentro/c.txt; chown -R ops:ops /home/ops/exemplo
+'''
+hints = ["Começa pelo if: se $1 não for uma pasta, avisa e sai.", "find com -maxdepth 1 não entra nas subpastas, e wc -l conta as linhas.", "Não te esqueças das aspas em \"$1\" nem do chmod +x."]
+explanation = "Um if para o caso mau, e um find | wc -l para o resto."
+teach = "Trata primeiro o que pode correr mal. O resto do script fica simples, porque já sabe que a pasta existe."
+[[exercises.goals]]
+name = "Com a pasta ~/exemplo, escreve 3"
+test = '''
+[ "$(runuser -u ops -- /home/ops/contar.sh /home/ops/exemplo | xargs)" = 3 ]
+'''
+[[exercises.goals]]
+name = "Funciona com outra pasta, mesmo com espaços no nome ou sem nenhum .txt"
+test = '''
+d=$(mktemp -d) && mkdir "$d/a b" && touch "$d/a b/1.txt" "$d/a b/2.txt" "$d/a b/x.md" && chmod -R a+rX $d; a=$(runuser -u ops -- /home/ops/contar.sh "$d/a b" | xargs); rm "$d/a b"/*.txt; b=$(runuser -u ops -- /home/ops/contar.sh "$d/a b" 2>/dev/null | xargs); rm -r $d; [ "$a/$b" = 2/0 ]
+'''
+[[exercises.goals]]
+name = "Com uma pasta que não existe, termina com código 1"
+test = '''
+runuser -u ops -- /home/ops/contar.sh /nao/existe >/dev/null 2>&1; [ $? = 1 ]
+'''
+[[exercises.goals]]
+name = "Esse aviso sai pelos erros e não pela saída normal"
+test = '''
+t=$(mktemp); o=$(runuser -u ops -- /home/ops/contar.sh /nao/existe 2>$t); e=$(cat $t); rm $t; [ -x /home/ops/contar.sh ] && [ -z "$o" ] && [ -n "$e" ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+As fotografias da feira, em ~/feira, vieram com o fim .JPG em maiúsculas e o site só aceita .jpg. Muda o nome a todas. Algumas têm espaços no nome.
+'''
+setup = '''
+mkdir -p /home/ops/feira; cd /home/ops/feira
+for n in $(seq 1 24); do echo "foto $n" > "banca-$n.JPG"; done
+echo "foto 25" > "Amilcar a rir.JPG"; echo "foto 26" > "bolo de nabo.JPG"; echo "leia-me" > LEIA.txt
+chown -R ops:ops /home/ops/feira
+'''
+hints = ["Um for em cima de *.JPG, com um mv lá dentro. Podes escrevê-lo direto no terminal.", "Experimenta com echo antes do mv: mostra os comandos sem os correr.", "${f%.JPG} tira o fim. Junta-lhe .jpg e põe aspas nos dois nomes."]
+explanation = "O for repetiu o mesmo mv 26 vezes, e as aspas seguraram os espaços."
+teach = "Um echo antes do comando é um ensaio grátis. Tira-o quando a lista estiver como queres."
+[[exercises.goals]]
+name = "As 26 fotografias acabam em .jpg, com o conteúdo certo"
+test = '''
+[ "$(cat /home/ops/feira/*.jpg | sort -u | grep -c '^foto')" = 26 ]
+'''
+[[exercises.goals]]
+name = "Já não há nenhum .JPG"
+test = '''
+[ -d /home/ops/feira ] && ! ls /home/ops/feira | grep -q 'JPG$'
+'''
+[[exercises.goals]]
+name = "Os nomes só mudaram no fim"
+test = '''
+cd /home/ops/feira && [ -f 'Amilcar a rir.jpg' ] && [ -f 'bolo de nabo.jpg' ] && [ -f banca-7.jpg ] && [ -f LEIA.txt ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O script ~/limpar.sh PASTA apaga os ficheiros .tmp dessa pasta. Quando a pasta não existe, apaga os da pasta onde estás. Corrige-o: sem pasta válida, não apaga nada e termina com erro.
+'''
+setup = '''
+cat > /home/ops/limpar.sh <<'FIM'
+#!/bin/bash
+# Uso: limpar.sh PASTA
+cd $1
+rm -f *.tmp
+echo "Limpeza feita."
+FIM
+chown ops:ops /home/ops/limpar.sh; chmod 755 /home/ops/limpar.sh
+'''
+hints = ["Quando o cd falha, o script continua na linha seguinte, na pasta errada.", "Confirma a pasta antes do cd, e sai se não servir.", "Sem argumento, $1 está vazio. [ -d \"$1\" ] com aspas também apanha esse caso."]
+explanation = "O cd falhava, e o rm corria na pasta onde estavas."
+teach = "Num script, um erro não pára nada sozinho. Antes de um rm, garante que estás onde pensas."
+[[exercises.goals]]
+name = "Com uma pasta que existe, apaga os .tmp e deixa o resto"
+test = '''
+d=$(mktemp -d); mkdir "$d/a b"; touch "$d/a b/x.tmp" "$d/a b/y.txt"; chown -R ops $d; cd /; runuser -u ops -- /home/ops/limpar.sh "$d/a b" >/dev/null 2>&1; r=$?; l=$(ls "$d/a b"); rm -r $d; [ $r = 0 ] && [ "$l" = y.txt ]
+'''
+[[exercises.goals]]
+name = "Com uma pasta que não existe, não apaga nada e termina com erro"
+test = '''
+d=$(mktemp -d); touch $d/x.tmp; chown -R ops $d; cd $d; runuser -u ops -- /home/ops/limpar.sh /nao/existe >/dev/null 2>&1; r=$?; cd /; l=$(ls $d); rm -r $d; [ -x /home/ops/limpar.sh ] && [ $r != 0 ] && [ "$l" = x.tmp ]
+'''
+[[exercises.goals]]
+name = "Sem dizer a pasta, também não apaga nada e termina com erro"
+test = '''
+d=$(mktemp -d); touch $d/x.tmp; chown -R ops $d; cd $d; runuser -u ops -- env HOME=$d /home/ops/limpar.sh >/dev/null 2>&1; r=$?; cd /; l=$(ls $d); rm -r $d; [ -x /home/ops/limpar.sh ] && [ $r != 0 ] && [ "$l" = x.tmp ]
+'''

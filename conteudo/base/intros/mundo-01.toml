@@ -142,3 +142,145 @@ items = [
   { label = "Dar acesso", note = "chown e chmod" },
   { label = "Trocar texto", note = "sed -i" },
 ]
+
+[[intros]]
+level = "m01-n006"
+[[intros.scenes]]
+kind = "terminal"
+title = "Quem está a trabalhar"
+text = "Cada programa a correr tem um número, o PID."
+items = [
+  { label = "ps aux --sort=-%cpu | head -n 3", note = "os que mais gastam", output = "USER   PID %CPU COMMAND\nana    412 97.0 /opt/filme\nana    388  0.3 bash" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Terminar com calma"
+text = "Do mais suave ao mais bruto."
+items = [
+  { label = "kill 412", note = "pede para sair" },
+  { label = "esperar", note = "dá tempo para guardar" },
+  { label = "ps", note = "ainda lá está?" },
+  { label = "kill -9 412", note = "só se for preciso" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Pelo nome ou pelo ficheiro"
+text = "Duas perguntas diferentes."
+items = [
+  { label = "pgrep -a filme", note = "que processos têm este nome" },
+  { label = "lsof filme.mp4", note = "que processos têm este ficheiro aberto" },
+]
+
+[[intros]]
+level = "m01-n007"
+[[intros.scenes]]
+kind = "terminal"
+title = "Onde está o peso"
+text = "O maior fica no fim."
+items = [
+  { label = "du -h musica | sort -h", note = "tamanho de cada pasta", output = "1.2M  musica/fado\n48M   musica/ensaios\n50M   musica" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "As três letras do tar"
+text = "A primeira diz o que fazer; z e f vêm sempre."
+items = [
+  { label = "tar -czf", note = "criar" },
+  { label = "tar -tzf", note = "listar" },
+  { label = "tar -xzf", note = "tirar" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Um atalho"
+text = "Quem usa capa não sabe, nem precisa, para onde aponta."
+items = [
+  { label = "ln -sfn", note = "cria ou muda um atalho" },
+  { label = "/srv/fotos/verao", note = "para onde aponta" },
+  { label = "capa", note = "o nome do atalho" },
+]
+
+[[intros]]
+level = "m01-n008"
+[[intros.scenes]]
+kind = "flow"
+title = "De comandos a script"
+text = "O que fazes à mão, escrito num ficheiro."
+items = [
+  { label = "nano ola.sh", note = "escrever" },
+  { label = "Ctrl+O, Ctrl+X", note = "gravar e sair" },
+  { label = "chmod +x ola.sh", note = "dar permissão" },
+  { label = "./ola.sh", note = "correr" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Um ciclo"
+text = "Uma vez por cada ficheiro."
+items = [
+  { label = "for f in *.md", note = "f vale um nome de cada vez" },
+  { label = "do", note = "começa" },
+  { label = "wc -l \"$f\"", note = "o que fazer; aspas por causa dos espaços" },
+  { label = "done", note = "acaba" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "O código de saída"
+text = "Cada comando acaba com um número."
+items = [
+  { label = "0", note = "correu bem" },
+  { label = "1 ou mais", note = "algo falhou" },
+  { label = "echo $?", note = "mostra o do último comando" },
+]
+
+[[intros]]
+level = "m01-n009"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma conta nova"
+text = "Um comando, quatro decisões."
+items = [
+  { label = "useradd", note = "criar conta" },
+  { label = "-m", note = "com pasta pessoal" },
+  { label = "-s /bin/bash", note = "com este terminal" },
+  { label = "rita", note = "o nome" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Como a shell encontra um programa"
+text = "Escreves jogo e carregas em Enter."
+items = [
+  { label = "Lê o PATH", note = "uma lista de pastas" },
+  { label = "Procura jogo", note = "uma pasta de cada vez" },
+  { label = "Encontrou", note = "corre-o" },
+  { label = "Não encontrou", note = "command not found" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Este terminal, ou todos"
+text = "O que é escrito no .bashrc corre em cada terminal novo."
+items = [
+  { label = "export COR=azul", note = "só neste terminal" },
+  { label = "echo $COR", note = "o valor", output = "azul" },
+]
+
+[[intros]]
+level = "m01-n010"
+[[intros.scenes]]
+kind = "flow"
+title = "Quem volta a arrancar?"
+text = "Um processo tem sempre um pai."
+items = [
+  { label = "ps -ef", note = "mostra PID e PPID" },
+  { label = "PPID", note = "o número do pai" },
+  { label = "kill pai", note = "deixa de o arrancar" },
+  { label = "kill filho", note = "agora fica parado" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Mapa rápido"
+text = "O que já sabes fazer."
+items = [
+  { label = "Máquina lenta", note = "ps, kill, lsof" },
+  { label = "Disco cheio", note = "du, tar, rm" },
+  { label = "Tarefa repetida", note = "um script com for e if" },
+  { label = "Versão nova", note = "tar -x, chown, ln -sfn" },
+]

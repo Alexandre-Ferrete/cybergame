@@ -58,6 +58,12 @@ class TestRealMachines(unittest.TestCase):
         self.assertEqual(lab._docker("inspect", "-f", "{{len .Mounts}} {{.HostConfig.Privileged}}",
                                      machine.name).stdout.strip(), "0 false")
 
+    def test_sudo_works_without_warnings(self):
+        machine = lab.Machine("true")
+        self.addCleanup(machine.close)
+        done = machine.run("sudo id -un", user=lab.USER)
+        self.assertEqual((done.stdout, done.stderr), ("root\n", ""))
+
     def test_a_goal_that_hangs_is_just_not_met(self):
         machine = lab.Machine("true")
         self.addCleanup(machine.close)

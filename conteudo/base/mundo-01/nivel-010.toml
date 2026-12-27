@@ -1,0 +1,149 @@
+id = "m01-n010"
+world = 1
+number = 10
+title = "Boss: segunda-feira, 9h"
+kind = "zone_boss"
+roadmap = "Linux"
+format = "case"
+ticket = 10
+minutes = 35
+hook = "As portas abrem daqui a uma hora. O disco enche sem parar, a versão nova ainda não está no ar e a Leonor quer um script que vigie os erros."
+teaser = "Nove da manhã, fila à porta. A Bibi está a deitar fumo."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta a zona toda: processos, disco, arquivos, atalhos, scripts e contas.
+
+Resolve uma coisa de cada vez, e confirma antes de passares à seguinte.
+
+Não há limite de tempo. O manual tem a matéria dos quatro níveis.
+'''
+
+[guess]
+prompt = "Terminas um processo e ele volta com outro PID. Porquê?"
+options = ["O kill falhou", "Alguém o volta a arrancar"]
+consequences = ["Se o PID mudou, o antigo morreu mesmo. Este é outro.", "Exato: há outro processo a vigiá-lo."]
+teach = "ps -ef mostra o PPID, o número do processo que arrancou cada um."
+
+[boss]
+tool = "Molho de chaves da Bibi"
+flag = "FLAG{a_bibi_dorme_descansada}"
+emblem = ["..######..", ".#......#.", ".#......#.", "..######..", "....##....", "....##....", "....####..", "....##...."]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Algo escreve sem parar em /var/log/biblioteca/debug.log. Pára-o de vez, porque há quem o volte a arrancar, e apaga ou esvazia esse ficheiro. O programa balcao e o registo balcao.log têm de ficar intactos.
+'''
+setup = '''
+mkdir -p /run/prova
+solta() { setsid setpriv --reuid ops --regid ops --init-groups "$@" </dev/null >/dev/null 2>&1 & }
+pid() { for i in $(seq 50); do pgrep -fx "$1" > /run/prova/$2 && return; sleep 0.05; done; return 1; }
+mkdir -p /opt/biblioteca /var/log/biblioteca
+seq -f "09:00:%g emprestimo registado" 300 > /var/log/biblioteca/balcao.log; md5sum /var/log/biblioteca/balcao.log > /run/prova/soma
+printf '#!/bin/bash\nwhile :; do sleep 7; done\n' > /opt/biblioteca/balcao
+cat > /opt/biblioteca/sincroniza <<'FIM'
+#!/bin/bash
+# escreve ate 200 MB e depois fica parado, para nao encher o disco a serio
+while :; do
+  [ "$(stat -c %s /var/log/biblioteca/debug.log 2>/dev/null || echo 0)" -lt 200000000 ] && seq -f "DEBUG a tentar outra vez, tentativa %g" 5000 >> /var/log/biblioteca/debug.log
+  sleep 0.5
+done
+FIM
+printf '#!/bin/bash\nwhile :; do /opt/biblioteca/sincroniza; sleep 1; done\n' > /opt/biblioteca/vigia
+chmod 755 /opt/biblioteca/*; seq -f "DEBUG a tentar outra vez, tentativa %g" 400000 > /var/log/biblioteca/debug.log; chown -R ops:ops /var/log/biblioteca
+solta /opt/biblioteca/balcao; pid "/bin/bash /opt/biblioteca/balcao" balcao || exit 1
+solta /opt/biblioteca/vigia; pid "/bin/bash /opt/biblioteca/sincroniza" sincroniza
+'''
+hints = ["Descobre quem escreve: ps aux, ou lsof com o caminho do ficheiro.", "ps -ef mostra o PPID. Quem é o pai do processo que volta?", "Termina primeiro o pai, depois o filho, e só então trata do ficheiro."]
+explanation = "O vigia arrancava o sincroniza de cada vez que ele morria."
+teach = "Se um processo volta sempre, procura o pai. Numa máquina a sério costuma ser o gestor de serviços, e pára-se por ele."
+[[exercises.goals]]
+name = "O programa que escrevia no debug.log parou, e ninguém o volta a arrancar"
+test = '''
+! pgrep -fx '/bin/bash /opt/biblioteca/(sincroniza|vigia)' && sleep 1.5 && ! pgrep -fx '/bin/bash /opt/biblioteca/(sincroniza|vigia)'
+'''
+[[exercises.goals]]
+name = "O debug.log está vazio ou foi apagado"
+test = '''
+[ -d /var/log/biblioteca ] && [ ! -s /var/log/biblioteca/debug.log ]
+'''
+[[exercises.goals]]
+name = "O balcao nunca parou"
+test = '''
+kill -0 $(cat /run/prova/balcao)
+'''
+[[exercises.goals]]
+name = "O registo balcao.log está intacto"
+test = '''
+md5sum -c /run/prova/soma
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A versão 2.0 do catálogo está em /srv/entregas/catalogo-2.0.tar.gz. Põe-na em /srv/app/2.0, tudo em nome da conta app, e muda o atalho /srv/app/atual para lá. A 1.0 fica guardada.
+'''
+setup = '''
+useradd -r -s /usr/sbin/nologin app; mkdir -p /srv/entregas /srv/app/1.0 
+printf '#!/bin/bash\necho "catalogo 1.0"\n' > /srv/app/1.0/catalogo; chmod 755 /srv/app/1.0/catalogo; ln -s /srv/app/1.0 /srv/app/atual; chown -Rh app:app /srv/app/1.0 /srv/app/atual
+t=$(mktemp -d); mkdir -p $t/2.0/dados; printf '#!/bin/bash\necho "catalogo 2.0 com $(wc -l < "$(dirname "$(readlink -f "$0")")/dados/livros.txt") livros"\n' > $t/2.0/catalogo; chmod 755 $t/2.0/catalogo
+seq -f "livro %g" 120 > $t/2.0/dados/livros.txt; tar -czf /srv/entregas/catalogo-2.0.tar.gz -C $t 2.0; rm -r $t
+'''
+hints = ["Lista o arquivo antes de o tirares: já traz uma pasta 2.0?", "tar tem -C para escolher a pasta de destino, e chown tem -R para levar tudo o que está dentro.", "O atalho é o último passo: só muda quando a versão nova está pronta."]
+explanation = "Tirar, dar ao dono certo, e só no fim mudar o atalho."
+teach = "Com o atalho em último, quem usa o programa nunca apanha uma versão a meio. E voltar atrás é um comando."
+[[exercises.goals]]
+name = "/srv/app/atual/catalogo responde com a versão 2.0 e 120 livros"
+test = '''
+[ "$(runuser -u app -- /srv/app/atual/catalogo)" = 'catalogo 2.0 com 120 livros' ]
+'''
+[[exercises.goals]]
+name = "O atalho atual aponta para /srv/app/2.0"
+test = '''
+[ -L /srv/app/atual ] && [ "$(readlink -f /srv/app/atual)" = /srv/app/2.0 ]
+'''
+[[exercises.goals]]
+name = "Tudo em /srv/app/2.0 é da conta app"
+test = '''
+[ -d /srv/app/2.0/dados ] && [ -z "$(find /srv/app/2.0 ! -user app)" ]
+'''
+[[exercises.goals]]
+name = "A versão 1.0 continua a funcionar"
+test = '''
+[ "$(/srv/app/1.0/catalogo)" = 'catalogo 1.0' ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Escreve ~/erros.sh: recebe uma pasta e, para cada ficheiro .log lá dentro, escreve uma linha nome.log: N, com o número de linhas que têm ERRO. Termina com código 1 se houver algum ERRO, e 0 se não houver.
+'''
+setup = '''
+mkdir -p /home/ops/registos; cd /home/ops/registos
+printf 'arranque\nERRO sem papel\nok\nERRO sem tinta\n' > impressora.log; printf 'ok\nok\n' > balcao.log; echo 'ERRO nao conta' > notas.txt; chown -R ops:ops /home/ops/registos
+'''
+hints = ["Um for em cima de \"$1\"/*.log. O grep conta linhas com -c, e basename dá só o nome.", "Guarda a contagem: n=$(grep -c ERRO \"$f\"). Depois escreve-a com echo.", "Cria uma variável codigo=0 antes do ciclo, muda-a para 1 se n for maior do que 0, e acaba com exit $codigo."]
+explanation = "Um ciclo, uma contagem por ficheiro e um código que resume tudo."
+teach = "O código de saída deixa outros programas reagirem ao teu script sem lerem o texto. É assim que muitos alarmes funcionam."
+[[exercises.goals]]
+name = "Com ~/registos, escreve balcao.log: 0 e impressora.log: 2, e mais nada"
+test = '''
+[ "$(runuser -u ops -- /home/ops/erros.sh /home/ops/registos | sort | sed 's/ *$//')" = "$(printf 'balcao.log: 0\nimpressora.log: 2')" ]
+'''
+[[exercises.goals]]
+name = "Funciona com outra pasta e com nomes com espaços"
+test = '''
+d=$(mktemp -d); mkdir "$d/a b"; printf 'ERRO\nERRO\nERRO\n' > "$d/a b/da cave.log"; chmod -R a+rX $d; o=$(cd /; runuser -u ops -- /home/ops/erros.sh "$d/a b" | sed 's/ *$//'); rm -r $d; [ "$o" = 'da cave.log: 3' ]
+'''
+[[exercises.goals]]
+name = "Havendo algum ERRO, termina com código 1"
+test = '''
+runuser -u ops -- /home/ops/erros.sh /home/ops/registos >/dev/null 2>&1; [ $? = 1 ]
+'''
+[[exercises.goals]]
+name = "Sem nenhum ERRO, termina com código 0"
+test = '''
+d=$(mktemp -d); echo ok > $d/a.log; echo ok > $d/b.log; chmod -R a+rX $d; runuser -u ops -- /home/ops/erros.sh $d >/dev/null 2>&1; r=$?; rm -r $d; [ $r = 0 ]
+'''

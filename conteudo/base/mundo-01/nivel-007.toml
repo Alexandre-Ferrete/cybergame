@@ -1,0 +1,189 @@
+id = "m01-n007"
+world = 1
+number = 7
+title = "Não cabe mais nada"
+kind = "lesson"
+roadmap = "Linux"
+format = "case"
+ticket = 7
+minutes = 16
+hook = "O disco da Bibi está quase cheio e o Amílcar quer guardar mais atas. Dá para arrumar, comprimir e recuperar sem perder nada, se souberes onde está o peso."
+teaser = "A Bibi guarda tudo. Literalmente tudo."
+reference = '''
+df -h: espaço livre em cada disco.
+du -sh PASTA: tamanho total. du -h PASTA | sort -h: tudo por tamanho, o maior no fim.
+tar -czf ARQUIVO.tar.gz PASTA cria. tar -tzf ARQUIVO.tar.gz lista. tar -xzf ARQUIVO.tar.gz tira tudo.
+tar -xzf ARQUIVO.tar.gz CAMINHO tira só esse ficheiro. -C PASTA diz onde trabalhar.
+rm -r PASTA apaga a pasta e tudo o que tem dentro.
+ln -s DESTINO NOME cria um atalho. ln -sfn DESTINO NOME muda-o. ls -l mostra para onde aponta.
+'''
+
+[[links]]
+label = "Linux man pages: du"
+url = "https://man7.org/linux/man-pages/man1/du.1.html"
+
+[[links]]
+label = "Linux man pages: tar"
+url = "https://man7.org/linux/man-pages/man1/tar.1.html"
+
+[[links]]
+label = "Linux man pages: ln"
+url = "https://man7.org/linux/man-pages/man1/ln.1.html"
+
+[[cards]]
+title = "Onde está o peso"
+text = '''
+df -h mostra o espaço livre no disco todo.
+
+du -h PASTA | sort -h mostra cada pasta de dentro com o seu tamanho, a maior no fim.
+
+Olha primeiro, apaga depois. rm -r PASTA leva tudo o que lá está.
+'''
+
+[[cards]]
+title = "Arquivos .tar.gz"
+text = '''
+tar junta muitos ficheiros num só. z comprime, f diz o nome do arquivo.
+
+c cria, t lista, x tira: tar -czf fotos.tar.gz fotos cria, tar -tzf fotos.tar.gz mostra o que tem.
+
+Com um caminho no fim, x tira só esse ficheiro. Escreve o caminho tal como o t o mostra.
+'''
+
+[[cards]]
+title = "Atalhos"
+text = '''
+ln -s /srv/fotos/verao capa cria capa, um atalho para a pasta verao.
+
+ln -sfn muda um atalho que já existe para outro destino.
+
+Quem usa capa não precisa de saber para onde aponta.
+'''
+
+[guess]
+prompt = "Criaste um .tar.gz. Já podes apagar a pasta original?"
+options = ["Já", "Primeiro vejo o que lá está"]
+consequences = ["Se o arquivo saiu incompleto, já não há original.", "Isso: tar -tzf lista o conteúdo sem tirar nada."]
+teach = "Uma cópia só conta depois de confirmada. Lista-a antes de apagares o original."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A pasta /srv/biblioteca ocupa mais de 60 MB. Quase tudo são miniaturas, numa pasta chamada cache, que o programa volta a criar. Apaga só essa pasta. Mais nada pode desaparecer.
+'''
+setup = '''
+mkdir -p /srv/biblioteca/{fotos/{2024,2025},catalogo,som/{contos,musica}}
+for d in fotos/2024 fotos/2025 catalogo som/contos som/musica; do for n in 1 2 3; do head -c 400000 /dev/zero > /srv/biblioteca/$d/item-$n.dat; done; done
+mkdir -p /srv/biblioteca/som/contos/cache-de-historias /srv/biblioteca/fotos/2024/.oculto/cache
+echo "contos do avo" > /srv/biblioteca/som/contos/cache-de-historias/lista.txt
+for n in $(seq 30); do head -c 2000000 /dev/zero > /srv/biblioteca/fotos/2024/.oculto/cache/mini-$n.dat; done
+echo "guardar" > /srv/biblioteca/fotos/2024/.oculto/notas.txt
+chown -R ops:ops /srv/biblioteca
+'''
+hints = ["du -h /srv/biblioteca | sort -h põe as maiores no fim.", "A maior pasta está dentro de outra, que está escondida.", "Há outra pasta com cache no nome. Confirma o tamanho antes de apagares."]
+explanation = "O peso estava numa pasta escondida. O du mostra-a, porque conta tudo."
+teach = "Só se apaga sem medo o que se volta a criar sozinho. Na dúvida, muda de sítio em vez de apagar."
+[[exercises.goals]]
+name = "A pasta /srv/biblioteca ocupa menos de 10 MB"
+test = '''
+[ -d /srv/biblioteca ] && [ "$(du -sm /srv/biblioteca | cut -f1)" -lt 10 ]
+'''
+[[exercises.goals]]
+name = "Os 15 ficheiros da coleção continuam lá"
+test = '''
+[ "$(find /srv/biblioteca -name 'item-*.dat' -size +300k | wc -l)" = 15 ]
+'''
+[[exercises.goals]]
+name = "As notas e a lista de contos continuam lá"
+test = '''
+grep -q guardar /srv/biblioteca/fotos/2024/.oculto/notas.txt && grep -q avo /srv/biblioteca/som/contos/cache-de-historias/lista.txt
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+As atas de 2024 já ninguém lê. Guarda a pasta ~/atas/2024 num arquivo comprimido, ~/atas-2024.tar.gz. Depois de confirmares que lá está tudo, apaga a pasta. As de 2025 ficam como estão.
+'''
+setup = '''
+mkdir -p /home/ops/atas/{2024,2025}
+for m in 01 02 03 04 05 06 07 08 09 10 11 12; do for y in 2024 2025; do seq -f "Ata $m/$y, ponto %g" 200 > /home/ops/atas/$y/ata-$m.txt; done; done
+chown -R ops:ops /home/ops/atas
+'''
+hints = ["Primeiro o arquivo, depois a pasta. O nome do arquivo vem logo a seguir ao f.", "Lista o arquivo e conta as atas.", "Para apagar uma pasta com ficheiros, o rm precisa de uma opção."]
+explanation = "c cria, z comprime, f dá o nome. A pasta só saiu depois da confirmação."
+teach = "Se deres ao tar um caminho relativo, como atas/2024, o arquivo abre bem em qualquer sítio."
+[[exercises.goals]]
+name = "O arquivo ~/atas-2024.tar.gz está comprimido e tem as 12 atas completas"
+test = '''
+gzip -t /home/ops/atas-2024.tar.gz && [ "$(tar -xzOf /home/ops/atas-2024.tar.gz | grep -c '/2024, ponto')" = 2400 ]
+'''
+[[exercises.goals]]
+name = "A pasta ~/atas/2024 já não existe"
+test = '''
+[ -d /home/ops/atas ] && [ ! -e /home/ops/atas/2024 ]
+'''
+[[exercises.goals]]
+name = "As 12 atas de 2025 continuam em ~/atas/2025"
+test = '''
+[ "$(cat /home/ops/atas/2025/*.txt | grep -c '/2025, ponto')" = 2400 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Alguém estragou a página ~/site/index.html. A cópia de ontem está em /srv/copias/site.tar.gz. Recupera só essa página: o horario.html foi corrigido hoje e não pode voltar atrás.
+'''
+setup = '''
+mkdir -p /srv/copias /home/ops/site/textos; cd /home/ops
+echo '<h1>Biblioteca de Vale de Nabos</h1>' > site/index.html; echo 'Sabado: fechado' > site/horario.html; echo 'Silencio' > site/textos/regras.html
+tar -czf /srv/copias/site.tar.gz site
+echo 'asdfgh' > site/index.html; echo 'Sabado: 10h as 13h' > site/horario.html
+chown -R ops:ops site
+'''
+hints = ["Lista o arquivo: como está escrito o caminho da página?", "Os caminhos começam por site/. Tens de estar na pasta que contém site.", "tar -xzf, o arquivo, e no fim o caminho do ficheiro que queres."]
+explanation = "Um caminho no fim do comando fez o tar tirar só esse ficheiro."
+teach = "Tirar o arquivo todo escreve por cima do que lá está, sem perguntar. Na dúvida, tira para uma pasta vazia com -C."
+[[exercises.goals]]
+name = "O index.html voltou ao que era"
+test = '''
+grep -q 'Biblioteca de Vale de Nabos' /home/ops/site/index.html
+'''
+[[exercises.goals]]
+name = "O horario.html tem a correção de hoje"
+test = '''
+grep -q '10h as 13h' /home/ops/site/horario.html
+'''
+[[exercises.goals]]
+name = "A cópia continua em /srv/copias"
+test = '''
+tar -tzf /srv/copias/site.tar.gz
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em /srv/app há duas versões do programa, 1.0 e 2.0. O atalho /srv/app/atual aponta para a 1.0. Muda-o para a 2.0 sem apagar nenhuma versão.
+'''
+setup = '''
+mkdir -p /srv/app/1.0 /srv/app/2.0
+for v in 1.0 2.0; do echo "catalogo $v" > /srv/app/$v/versao.txt; done
+ln -s /srv/app/1.0 /srv/app/atual; chown -Rh ops:ops /srv/app
+'''
+hints = ["ls -l /srv/app mostra para onde aponta o atalho.", "Sem o n, o ln entra na pasta apontada e cria o atalho lá dentro.", "ln -sfn, o destino novo, e depois o atalho."]
+explanation = "O atalho mudou de destino e as pastas ficaram onde estavam."
+teach = "Voltar atrás é mudar o atalho outra vez. Por isso muitos programas são instalados assim: uma pasta por versão."
+[[exercises.goals]]
+name = "/srv/app/atual é um atalho para a versão 2.0"
+test = '''
+[ -L /srv/app/atual ] && [ "$(readlink -f /srv/app/atual)" = /srv/app/2.0 ]
+'''
+[[exercises.goals]]
+name = "As duas versões continuam completas"
+test = '''
+[ "$(cat /srv/app/1.0/versao.txt /srv/app/2.0/versao.txt | xargs)" = 'catalogo 1.0 catalogo 2.0' ]
+'''
+[[exercises.goals]]
+name = "Não ficou nenhum atalho perdido dentro da 1.0"
+test = '''
+[ "$(ls /srv/app/1.0)" = versao.txt ]
+'''

@@ -22,7 +22,7 @@ START_TIMEOUT = 40
 GOAL_TIMEOUT = 10
 KEEP = 200_000                     # caracteres de terminal guardados para quem recarrega a página
 LIMITS = ("--network", "none", "--memory", "256m", "--cpus", "1", "--pids-limit", "200", "--cap-drop", "ALL",
-          *(part for cap in ("CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "SETGID", "SETUID")
+          *(part for cap in ("AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "SETGID", "SETUID")
             for part in ("--cap-add", cap)))
 
 
@@ -81,7 +81,7 @@ class Machine:
         self.terminal: Terminal | None = None
         try:
             started = _docker("run", "-d", "--rm", "--init", "--pull", "never", "--name", self.name, "--label", LABEL,
-                              "--hostname", HOSTNAME, *LIMITS, image_name(), "sleep", LIFETIME, timeout=START_TIMEOUT)
+                              "--hostname", HOSTNAME, "--add-host", f"{HOSTNAME}:127.0.1.1", *LIMITS, image_name(), "sleep", LIFETIME, timeout=START_TIMEOUT)
             if started.returncode:
                 raise LabError("A máquina não arrancou. Confirma que o Docker está ligado e tenta outra vez.")
             ready = self.run(setup, timeout=START_TIMEOUT)

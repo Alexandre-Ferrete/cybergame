@@ -1,0 +1,165 @@
+id = "m01-n009"
+world = 1
+number = 9
+title = "Gente nova, casa nova"
+kind = "lesson"
+roadmap = "Linux"
+format = "case"
+ticket = 9
+minutes = 16
+hook = "Chegou uma pessoa à equipa, outra foi-se embora e há um programa que só a Leonor consegue abrir. Hoje tratas de contas, de programas e do ambiente de trabalho."
+teaser = "Entra um, sai outro. A Bibi não gosta de mudanças."
+reference = '''
+sudo useradd -m -s /bin/bash NOME: conta nova, com pasta pessoal. sudo passwd NOME define a palavra-passe.
+sudo usermod -aG GRUPO NOME junta ao grupo. Sem o a, perde os outros grupos.
+sudo usermod -L NOME bloqueia a palavra-passe. sudo usermod -s /usr/sbin/nologin NOME tira o terminal.
+echo $PATH: pastas onde a shell procura programas. which NOME: onde está um programa.
+export NOME=valor vale neste terminal. Escrito no fim de ~/.bashrc, vale em todos os novos.
+apt list --installed | grep NOME. sudo apt install ./FICHEIRO.deb. sudo apt remove NOME. dpkg -L NOME: ficheiros do programa.
+'''
+
+[[links]]
+label = "Linux man pages: useradd"
+url = "https://man7.org/linux/man-pages/man8/useradd.8.html"
+
+[[links]]
+label = "Linux man pages: usermod"
+url = "https://man7.org/linux/man-pages/man8/usermod.8.html"
+
+[[cards]]
+title = "Contas"
+text = '''
+sudo useradd -m -s /bin/bash rita cria a conta da Rita, com pasta pessoal (-m) e terminal (-s).
+
+sudo usermod -aG musica rita junta-a ao grupo musica. O a é de acrescentar.
+
+Quando alguém sai, bloqueia-se a conta em vez de a apagar: os ficheiros continuam a ter dono.
+'''
+
+[[cards]]
+title = "PATH e variáveis"
+text = '''
+Quando escreves um comando, a shell procura-o nas pastas da variável PATH.
+
+export COR=azul cria uma variável para os programas deste terminal. Ao fechar, perde-se.
+
+As linhas no fim de ~/.bashrc correm em cada terminal novo. Assim fica para sempre.
+'''
+
+[[cards]]
+title = "Instalar programas"
+text = '''
+No Ubuntu, os programas vêm em pacotes .deb. sudo apt install NOME vai buscá-los à internet.
+
+sudo apt install ./jogo.deb instala um ficheiro que já tens. O ./ é preciso.
+
+sudo apt remove NOME desinstala. apt list --installed mostra o que há.
+'''
+
+[guess]
+prompt = "Uma pessoa sai da equipa. O que fazes à conta?"
+options = ["Apago já tudo", "Bloqueio-a"]
+consequences = ["Perdes ficheiros de que a equipa pode precisar, e o rasto do que foi feito.", "Certo: ninguém entra, e nada se perde."]
+teach = "Primeiro bloqueia. Apagar é uma decisão para depois, com calma."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Cria a conta tiago, com pasta pessoal e terminal /bin/bash, no grupo leitura. A pessoa da conta estagio foi-se embora: bloqueia-lhe a palavra-passe e tira-lhe o terminal, sem apagar nada.
+'''
+setup = '''
+groupadd leitura; useradd -m -s /bin/bash -G leitura estagio; echo 'estagio:nabo-de-teste' | chpasswd
+echo "inventario a meio" > /home/estagio/inventario.txt; chown estagio:estagio /home/estagio/inventario.txt
+'''
+hints = ["useradd aceita a pasta, o terminal e o grupo (-G) no mesmo comando.", "Para mudar uma conta que já existe, usa usermod.", "-L bloqueia a palavra-passe. O terminal que não deixa entrar é /usr/sbin/nologin."]
+explanation = "Entrou uma conta com o acesso certo, e saiu outra sem perder ficheiros."
+teach = "Bloquear a palavra-passe não chega sempre: pode haver outras formas de entrar, como chaves. Por isso também se tira o terminal."
+[[exercises.goals]]
+name = "A conta tiago existe, com pasta pessoal e /bin/bash"
+test = '''
+[ "$(getent passwd tiago | cut -d: -f6,7)" = /home/tiago:/bin/bash ] && [ "$(stat -c %U /home/tiago)" = tiago ]
+'''
+[[exercises.goals]]
+name = "O tiago está no grupo leitura, e não é administrador"
+test = '''
+id -nG tiago | tr ' ' '\n' | grep -qx leitura && ! id -nG tiago | tr ' ' '\n' | grep -qxE 'sudo|root|ops'
+'''
+[[exercises.goals]]
+name = "A palavra-passe da conta estagio está bloqueada"
+test = '''
+passwd -S estagio | cut -d' ' -f2 | grep -qx L
+'''
+[[exercises.goals]]
+name = "A conta estagio não abre um terminal"
+test = '''
+getent passwd estagio | cut -d: -f7 | grep -qE '/(nologin|false)$'
+'''
+[[exercises.goals]]
+name = "Os ficheiros da conta estagio continuam lá, e são dela"
+test = '''
+[ "$(stat -c %U /home/estagio/inventario.txt)" = estagio ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O programa catalogo está em /opt/catalogo/bin, mas a shell não o encontra. Faz com que funcione escrevendo só catalogo, em qualquer terminal novo teu, com a variável CATALOGO_LINGUA a valer pt.
+'''
+setup = '''
+mkdir -p /opt/catalogo/bin
+cat > /opt/catalogo/bin/catalogo <<'FIM'
+#!/bin/bash
+if [ "$CATALOGO_LINGUA" = pt ]; then echo "Bem-vindo ao catalogo"; else echo "Falta a variavel CATALOGO_LINGUA" >&2; exit 1; fi
+FIM
+chmod 755 /opt/catalogo/bin/catalogo
+'''
+hints = ["São duas linhas export no fim de ~/.bashrc.", "Acrescenta a pasta ao PATH que já existe: \"$PATH:/pasta/nova\".", "Só vale em terminais novos. Neste, corre source ~/.bashrc e experimenta."]
+explanation = "Duas linhas export no .bashrc: uma junta a pasta ao PATH, a outra define a língua."
+teach = "Se escreveres o PATH sem o $PATH antigo lá dentro, a shell deixa de encontrar o ls. Acrescenta sempre."
+[[exercises.goals]]
+name = "Num terminal novo, catalogo é encontrado"
+test = '''
+runuser -u ops -- env -i HOME=/home/ops USER=ops TERM=dumb PATH=/usr/local/bin:/usr/bin:/bin bash -lic 'command -v catalogo' 2>/dev/null | grep -q catalogo
+'''
+[[exercises.goals]]
+name = "Num terminal novo, catalogo dá as boas-vindas em português"
+test = '''
+runuser -u ops -- env -i HOME=/home/ops USER=ops TERM=dumb PATH=/usr/local/bin:/usr/bin:/bin bash -lic catalogo 2>/dev/null | grep -q 'Bem-vindo ao catalogo'
+'''
+[[exercises.goals]]
+name = "Os comandos de sempre continuam a funcionar"
+test = '''
+runuser -u ops -- env -i HOME=/home/ops USER=ops TERM=dumb PATH=/usr/local/bin:/usr/bin:/bin bash -lic 'ls / && grep --version && sudo -n true' >/dev/null 2>&1
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O programa etiquetas está na versão 1.0, que tem um erro. A 1.2 está em ~/pacotes. Instala-a e desinstala o pacote etiquetas-jogos, que ninguém usa.
+'''
+setup = '''
+mkdir -p /home/ops/pacotes; cd $(mktemp -d)
+pacote() { mkdir -p $1-$2/DEBIAN $1-$2/usr/bin; printf 'Package: %s\nVersion: %s\nArchitecture: all\nMaintainer: Biblioteca <biblioteca@example.org>\nDescription: %s\n' $1 $2 "$3" > $1-$2/DEBIAN/control
+  printf '#!/bin/bash\necho "%s %s"\n' $1 $2 > $1-$2/usr/bin/$1; chmod 755 $1-$2/usr/bin/$1; dpkg-deb --root-owner-group -b $1-$2 $1_$2_all.deb >/dev/null; }
+pacote etiquetas 1.0 "Etiquetas para lombadas"; pacote etiquetas 1.2 "Etiquetas para lombadas"; pacote etiquetas-jogos 0.3 "Paciencias"
+dpkg -i etiquetas_1.0_all.deb etiquetas-jogos_0.3_all.deb >/dev/null 2>&1 || exit 1
+cp etiquetas_1.2_all.deb etiquetas_1.0_all.deb /home/ops/pacotes/; chown -R ops:ops /home/ops/pacotes
+'''
+hints = ["Vê o que há em ~/pacotes com ls.", "sudo apt install com o caminho do ficheiro, a começar por ./ ou por /.", "Os nomes são parecidos: ao desinstalar, escreve o nome completo do pacote."]
+explanation = "O apt trocou a 1.0 pela 1.2 e tirou o pacote que não servia."
+teach = "Instalar um .deb é dar-lhe poderes de administrador. Instala só pacotes de quem confias."
+[[exercises.goals]]
+name = "O pacote etiquetas está na versão 1.2"
+test = '''
+[ "$(dpkg-query -W -f '${Version} ${Status}' etiquetas)" = '1.2 install ok installed' ]
+'''
+[[exercises.goals]]
+name = "O comando etiquetas funciona e diz 1.2"
+test = '''
+etiquetas | grep -qx 'etiquetas 1.2'
+'''
+[[exercises.goals]]
+name = "O pacote etiquetas-jogos já não está instalado"
+test = '''
+dpkg-query -W etiquetas && ! dpkg-query -W -f '${Status}' etiquetas-jogos 2>/dev/null | grep -q 'ok installed'
+'''

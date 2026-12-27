@@ -1,0 +1,191 @@
+id = "m01-n006"
+world = 1
+number = 6
+title = "A Bibi está cansada"
+kind = "lesson"
+roadmap = "Linux"
+format = "case"
+ticket = 6
+minutes = 15
+hook = "A Bibi está lenta e a ventoinha ouve-se na sala de leitura. Há um programa a trabalhar demais, outro bloqueado e um terceiro agarrado a um ficheiro."
+teaser = "A Bibi não dorme. Alguém lá dentro também não."
+reference = '''
+ps aux: todos os processos. USER é o dono, PID o número, %CPU o esforço.
+ps aux --sort=-%cpu | head: os que mais gastam primeiro. top: ao vivo; q sai.
+pgrep -a NOME: PID e comando dos processos com esse nome.
+kill PID pede para terminar. kill -9 PID termina à força, sem despedida.
+lsof FICHEIRO: que processos têm este ficheiro aberto.
+sudo antes do kill, se o processo for de outra pessoa.
+'''
+
+[[links]]
+label = "Linux man pages: ps"
+url = "https://man7.org/linux/man-pages/man1/ps.1.html"
+
+[[links]]
+label = "Linux man pages: kill"
+url = "https://man7.org/linux/man-pages/man1/kill.1.html"
+
+[[cards]]
+title = "Quem está a correr"
+text = '''
+Um programa a correr chama-se processo e tem um número, o PID.
+
+ps aux mostra todos. Com --sort=-%cpu ficam primeiro os que mais gastam.
+
+top mostra o mesmo ao vivo. A tecla q sai.
+'''
+
+[[cards]]
+title = "Pedir ou obrigar"
+text = '''
+kill PID pede ao processo para terminar. Ele pode arrumar as coisas antes de sair.
+
+kill -9 PID termina-o à força. Fica para quando o pedido não chega: o que estava a meio pode ficar estragado.
+
+Só mandas nos teus processos. Para os de outra pessoa, precisas de sudo.
+'''
+
+[[cards]]
+title = "Quem tem o ficheiro"
+text = '''
+lsof notas.txt mostra os processos que têm notas.txt aberto, com o PID de cada um.
+
+Serve para escolher bem quando há vários processos com o mesmo nome.
+'''
+
+[guess]
+prompt = "Um programa não responde. Começas por kill -9?"
+options = ["Sim, é mais rápido", "Não, primeiro peço"]
+consequences = ["Funciona, mas o programa não tem tempo de guardar nada.", "Certo: kill sem número dá-lhe tempo de sair em ordem."]
+teach = "Tenta sempre kill primeiro, espera uns segundos e só depois usa kill -9."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Um programa está a gastar o processador quase todo. Descobre qual é e termina-o. O programa catalogo está a atender leitores: não lhe toques.
+'''
+setup = '''
+mkdir -p /run/prova
+solta() { setsid setpriv --reuid ops --regid ops --init-groups "$@" </dev/null >/dev/null 2>&1 & }
+pid() { for i in $(seq 50); do pgrep -fx "$1" > /run/prova/$2 && return; sleep 0.05; done; return 1; }
+mkdir -p /opt/biblioteca
+printf '#!/bin/bash\nwhile :; do :; done\n' > /opt/biblioteca/indexador
+for n in catalogo multas relogio; do printf '#!/bin/bash\nwhile :; do sleep 7; done\n' > /opt/biblioteca/$n; done
+chmod 755 /opt/biblioteca/*
+for n in catalogo multas relogio indexador; do solta /opt/biblioteca/$n; pid "/bin/bash /opt/biblioteca/$n" $n || exit 1; done
+'''
+hints = ["Pede a lista de processos ordenada pelo processador.", "O número que precisas está na coluna PID.", "kill seguido desse número."]
+explanation = "O indexador estava num ciclo sem descanso e ficava com o processador todo."
+teach = "Antes de terminares um processo, confirma o nome e o dono. Um PID trocado desliga o programa errado."
+[[exercises.goals]]
+name = "O programa que gastava o processador já não está a correr"
+test = '''
+! pgrep -fx '/bin/bash /opt/biblioteca/indexador'
+'''
+[[exercises.goals]]
+name = "O catalogo nunca parou"
+test = '''
+[ "$(pgrep -fx '/bin/bash /opt/biblioteca/catalogo')" = "$(cat /run/prova/catalogo)" ]
+'''
+[[exercises.goals]]
+name = "Os outros dois programas também continuam"
+test = '''
+kill -0 $(cat /run/prova/multas) && kill -0 $(cat /run/prova/relogio)
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A impressora bloqueou: o programa impressora corre como root e ignora os pedidos para parar. Termina-o e volta a arrancá-lo com sudo /opt/biblioteca/impressora iniciar. Se se recusar a arrancar, lê a mensagem.
+'''
+setup = '''
+mkdir -p /run/prova
+solta() { setsid setpriv --reuid ops --regid ops --init-groups "$@" </dev/null >/dev/null 2>&1 & }
+pid() { for i in $(seq 50); do pgrep -fx "$1" > /run/prova/$2 && return; sleep 0.05; done; return 1; }
+mkdir -p /opt/biblioteca
+cat > /opt/biblioteca/impressora <<'FIM'
+#!/bin/bash
+LOCK=/run/impressora.lock
+case "$1" in
+  iniciar)
+    if [ -e "$LOCK" ]; then
+      echo "Nao arranco: existe $LOCK. Se nao houver outra impressora a correr, apaga esse ficheiro." >&2
+      exit 1
+    fi
+    setsid "$0" trabalhar </dev/null >/dev/null 2>&1 &
+    echo "Impressora a trabalhar." ;;
+  trabalhar)
+    echo $$ > "$LOCK"
+    [ -e /run/prova/bloqueada ] && trap '' TERM INT HUP
+    trap 'rm -f "$LOCK"; exit' USR1
+    while :; do sleep 3; done ;;
+  *) echo "Uso: impressora iniciar" >&2; exit 2 ;;
+esac
+FIM
+chmod 755 /opt/biblioteca/impressora
+touch /run/prova/bloqueada; /opt/biblioteca/impressora iniciar
+pid "/bin/bash /opt/biblioteca/impressora trabalhar" impressora || exit 1
+sleep 0.2; rm /run/prova/bloqueada
+'''
+hints = ["Experimenta kill com sudo e vê com ps se o processo desapareceu.", "Este processo ignora o pedido. Existe uma forma que não pode ser ignorada.", "O programa morreu sem arrumar. A mensagem diz que ficheiro ficou para trás."]
+explanation = "kill -9 não pode ser ignorado, mas o programa não apagou o seu ficheiro .lock."
+teach = "Um .lock diz que já há alguém a trabalhar. Só o apagas depois de confirmares com ps que já não há."
+[[exercises.goals]]
+name = "O processo bloqueado terminou"
+test = '''
+! kill -0 $(cat /run/prova/impressora)
+'''
+[[exercises.goals]]
+name = "Há uma impressora nova a correr, e só uma"
+test = '''
+[ "$(pgrep -fxc '/bin/bash /opt/biblioteca/impressora trabalhar')" = 1 ] && [ "$(pgrep -fx '/bin/bash /opt/biblioteca/impressora trabalhar')" != "$(cat /run/prova/impressora)" ]
+'''
+[[exercises.goals]]
+name = "O ficheiro /run/impressora.lock é o da impressora nova"
+test = '''
+[ "$(cat /run/impressora.lock)" = "$(pgrep -fx '/bin/bash /opt/biblioteca/impressora trabalhar')" ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Há três programas chamados leitor a correr. Um deles ficou agarrado ao ficheiro /srv/catalogo/livros.db e ninguém consegue atualizar o catálogo. Termina só esse.
+'''
+setup = '''
+mkdir -p /run/prova
+solta() { setsid setpriv --reuid ops --regid ops --init-groups "$@" </dev/null >/dev/null 2>&1 & }
+pid() { for i in $(seq 50); do pgrep -fx "$1" > /run/prova/$2 && return; sleep 0.05; done; return 1; }
+mkdir -p /opt/biblioteca /srv/catalogo
+for n in livros revistas discos; do echo "$n" > /srv/catalogo/$n.db; done; chown -R ops:ops /srv/catalogo
+cat > /opt/biblioteca/leitor <<'FIM'
+#!/bin/bash
+exec 9< "$(cat /run/prova/abre)"
+echo $$ > /run/prova/leitor-$(basename "$(cat /run/prova/abre)")
+while :; do sleep 7; done
+FIM
+chmod 755 /opt/biblioteca/leitor; chown ops /run/prova
+for n in revistas livros discos; do
+  echo /srv/catalogo/$n.db > /run/prova/abre; solta /opt/biblioteca/leitor
+  for i in $(seq 50); do [ -s /run/prova/leitor-$n.db ] && break; sleep 0.05; done
+done
+rm /run/prova/abre; [ -s /run/prova/leitor-livros.db ] && [ -s /run/prova/leitor-discos.db ]
+'''
+hints = ["Pelo nome são todos iguais. Pergunta antes pelo ficheiro.", "lsof recebe o caminho do ficheiro e mostra o PID.", "Podem aparecer duas linhas: o sleep é filho do leitor. Termina a linha do leitor."]
+explanation = "O nome não chegava para distinguir. O ficheiro aberto dizia qual era."
+teach = "Quando algo está ocupado, pergunta ao lsof quem o ocupa, em vez de terminares processos às cegas."
+[[exercises.goals]]
+name = "Ninguém tem o livros.db aberto"
+test = '''
+! kill -0 $(cat /run/prova/leitor-livros.db)
+'''
+[[exercises.goals]]
+name = "Os outros dois leitores continuam a correr"
+test = '''
+kill -0 $(cat /run/prova/leitor-revistas.db) && kill -0 $(cat /run/prova/leitor-discos.db)
+'''
+[[exercises.goals]]
+name = "O ficheiro livros.db continua lá"
+test = '''
+grep -q livros /srv/catalogo/livros.db
+'''
