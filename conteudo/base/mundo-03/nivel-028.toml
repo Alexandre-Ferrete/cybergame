@@ -90,7 +90,7 @@ postfix_liga() {
   postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
   echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
   postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
-nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\nlocal=/test/\nlocal=/in-addr.arpa/\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
   printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
   dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
 nomes <<'FIM'
@@ -135,7 +135,7 @@ postfix_liga() {
   postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
   echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
   postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
-nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\nlocal=/test/\nlocal=/in-addr.arpa/\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
   printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
   dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
 echo 'nameserver 10.250.1.20' > /etc/resolv.conf; useradd -m -s /bin/bash rita; postfix_liga jornal.test
@@ -173,7 +173,7 @@ postfix_liga() {
   postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
   echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
   postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
-nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\nlocal=/test/\nlocal=/in-addr.arpa/\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
   printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
   dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
 '''
@@ -228,7 +228,7 @@ postfix_liga() {
   postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
   echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
   postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
-nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\nlocal=/test/\nlocal=/in-addr.arpa/\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
   printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
   dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
 nomes <<'FIM'
@@ -278,11 +278,20 @@ postfix_liga() {
   postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
   echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
   postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
-nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\nlocal=/test/\nlocal=/in-addr.arpa/\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
   printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
   dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
 echo 'nameserver 10.251.1.20' > /etc/resolv.conf; useradd -m -s /bin/bash rita; postfix_liga jornal.test
-printf 'Socket inet:8891@127.0.0.1\nMode v\nUserID root\nPidFile /run/od.pid\nAlwaysAddARHeader yes\nNameservers 10.251.1.20\nResolverConfiguration /etc/dkim-dns.conf\n' > /etc/opendkim.conf; printf 'server:\n  local-zone: "test." nodefault\n' > /etc/dkim-dns.conf; opendkim -x /etc/opendkim.conf; espera 8891
+cat > /srv/chaves.sh <<'FIM'
+# O opendkim nao pergunta nomes .test ao DNS: este ciclo le-os e entrega-lhos num ficheiro.
+while :; do
+  for s in natal feira; do
+    n=$s._domainkey.nabos.test; r=$(dig +short +time=1 +tries=1 TXT $n | sed 's/" "//g; s/"//g'); [ -z "$r" ] || echo "$n $r"
+  done > /srv/chaves.novo; mv /srv/chaves.novo /srv/chaves; sleep 0.4
+done
+FIM
+touch /srv/chaves; solta bash /srv/chaves.sh
+printf 'Socket inet:8891@127.0.0.1\nMode v\nUserID root\nPidFile /run/od.pid\nAlwaysAddARHeader yes\nTestPublicKeys /srv/chaves\n' > /etc/opendkim.conf; opendkim -x /etc/opendkim.conf; espera 8891
 postconf -e smtpd_milters=inet:127.0.0.1:8891; postfix reload >/dev/null 2>&1
 cat > /srv/v.py <<'FIM'
 import glob, http.server, os
@@ -341,7 +350,7 @@ postfix_liga() {
   postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
   echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
   postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
-nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\nlocal=/test/\nlocal=/in-addr.arpa/\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
   printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
   dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
 nomes <<'FIM'
@@ -387,7 +396,7 @@ postfix_liga() {
   postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
   echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
   postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
-nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\nlocal=/test/\nlocal=/in-addr.arpa/\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
   printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
   dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
 echo 'nameserver 10.252.1.20' > /etc/resolv.conf; useradd -m -s /bin/bash rita; postfix_liga jornal.test
@@ -425,7 +434,7 @@ postfix_liga() {
   postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
   echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
   postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
-nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\nlocal=/test/\nlocal=/in-addr.arpa/\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
   printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
   dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
 '''
@@ -459,7 +468,7 @@ postfix_liga() {
   postconf -F '*/*/chroot=n'; postconf -M postlog/unix-dgram="postlog unix-dgram n - n - 1 postlogd"
   echo 'postmaster: root' > /etc/aliases; newaliases; echo "$1" > /etc/mailname
   postfix start >/dev/null 2>&1; espera 25; chmod 644 /var/log/mail.log; }
-nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
+nomes() { mkdir -p /etc/dnsmasq.d; printf 'no-resolv\nno-hosts\nlocal=/test/\nlocal=/in-addr.arpa/\n' > /etc/dnsmasq.conf; cat > /etc/dnsmasq.d/nabos.conf; sed -i '$a conf-dir=/etc/dnsmasq.d,*.conf' /etc/dnsmasq.conf
   printf '#!/bin/sh\n# Verifica as zonas e volta a arrancar o servidor de nomes.\ndnsmasq --test && { pkill -x dnsmasq; sleep 0.3; dnsmasq; }\n' > /usr/local/bin/publicar; chmod 755 /usr/local/bin/publicar
   dnsmasq; echo 'nameserver 127.0.0.1' > /etc/resolv.conf; espera 53; }
 '''
