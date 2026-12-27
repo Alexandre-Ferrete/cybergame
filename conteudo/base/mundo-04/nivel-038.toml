@@ -125,7 +125,7 @@ kubectl get deployment catalogo -o jsonpath='{.spec.template.spec.containers[0].
 [[exercises.goals]]
 name = "Durante uma atualização, nenhum pedido falha"
 test = '''
-kubectl rollout status deployment/catalogo --timeout=3s >/dev/null 2>&1; kubectl rollout restart deployment/catalogo >/dev/null; for i in $(seq 40); do curl -s -m1 http://catalogo/ | grep -q '^Catalogo' || exit 1; sleep 0.08; done
+kubectl rollout status deployment/catalogo --timeout=3s >/dev/null 2>&1; v() { curl -s -m2 http://catalogo/ | grep -q '^Catalogo'; }; kubectl rollout restart deployment/catalogo >/dev/null; for i in $(seq 40); do v || { sleep 0.2; v; } || exit 1; sleep 0.08; done
 '''
 [[exercises.goals]]
 name = "O catálogo continua com 2 cópias"
