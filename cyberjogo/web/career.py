@@ -78,6 +78,7 @@ class Career:
         self.shared = list({id(c.game): c.game for c in self.chapters if c.shared}.values())
         self.own.tally = self.tally
         self.own.more_to_play = lambda: any(chapter.pending for chapter in self.chapters if chapter.shared)
+        self.own.stands_in = self._stands_in
         for game in self.shared:
             game.listeners.append(self._credit)
         if self.own.sync_week():
@@ -86,6 +87,10 @@ class Career:
     def __getattr__(self, name: str):
         # Raid, semana, revisão de turno: só existem no jogo da própria área.
         return getattr(self.own, name)
+
+    def _stands_in(self, level_id: str) -> bool:
+        owner, _, twin = self.area.replaced.get(level_id, "").partition(":")
+        return any(game.area.id == owner and progress.is_passed(game.state, twin) for game in self.shared)
 
     # --- contas ------------------------------------------------------------------------
 

@@ -1,5 +1,6 @@
 """Intros dos níveis: formato, conteúdo e o que chega ao browser (docs/formato.md)."""
 
+import dataclasses
 import random
 import tempfile
 import unittest
@@ -10,7 +11,8 @@ from cyberjogo import areas, content, intro_content, progress
 from cyberjogo.web import game as web_game
 
 CONTENT = Path(__file__).resolve().parents[2] / "conteudo" / "devops"
-AREA = areas.load_area(CONTENT)
+# Aqui prova-se o jogo, com os níveis todos: os que um capítulo comum substitui veem-se em test_career.
+AREA = dataclasses.replace(areas.load_area(CONTENT), replaced={})
 LEVELS = content.load_levels(CONTENT)
 INTROS = intro_content.load_intros(CONTENT, LEVELS)
 NOW = datetime(2026, 3, 4, 10, 0)

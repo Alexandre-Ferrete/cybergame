@@ -6,6 +6,11 @@ estado = ".devopsjogo"
 autor_revisao = "baltasar"
 raid_por_evidencias = true
 
+# Níveis próprios que um capítulo comum já ensina: saem do percurso. O que já lhes fizeste fica guardado.
+[substituidos]
+m01-n001 = "base:m01-n007"
+m01-n002 = "base:m01-n003"
+
 [mundos]
 1 = "Fundamentos de operações"
 2 = "Linux em produção"

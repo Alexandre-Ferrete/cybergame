@@ -114,7 +114,7 @@ text = "O que o HTTPS faz em milésimos de segundo."
 items = [
   { label = "O servidor mostra o certificado", note = "é o meu nome, e assinou-o esta autoridade" },
   { label = "A tua máquina verifica", note = "conheço a autoridade? o prazo? o nome?" },
-  { label = "Combinam uma chave", note = "a partir daqui, tudo vai cifrado" },
+  { label = "Conversam com uma chave só deles", note = "combinada nesta ligação, e deitada fora no fim" },
 ]
 
 [[intros]]
@@ -145,7 +145,7 @@ level = "m02-n016"
 [[intros.scenes]]
 kind = "compare"
 title = "Duas chaves, dois sítios"
-text = "São um par: o que uma abre, a outra confirma."
+text = "São um par: só quem tem a privada consegue responder ao que se pergunta com a pública."
 items = [
   { label = "id_ed25519", note = "privada: fica contigo, permissões 600" },
   { label = "id_ed25519.pub", note = "pública: vai para os servidores" },

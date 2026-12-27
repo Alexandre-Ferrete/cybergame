@@ -34,7 +34,7 @@ emblem = ["....##....", "....##....", ".########.", ".#..##..#.", ".#..##..#.", 
 [[exercises]]
 type = "lab"
 prompt = '''
-http://catalogo.biblioteca.test não abre. O router é o 10.151.1.254. O servidor de nomes é o 10.151.30.53 e está atrás dele. Há mais do que um problema. Não escrevas em /etc/hosts.
+http://catalogo.biblioteca.test não abre. A Zuleica mudou coisas de sítio e deixou um bilhete em ~/bilhete.txt. Há mais do que um problema. Não escrevas em /etc/hosts.
 '''
 network = "10.151.0.0/16"
 address = "10.151.1.20"
@@ -44,8 +44,9 @@ espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return;
 morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
 morada 10.151.1.20/24 10.151.1.25; echo 'nameserver 10.151.20.53' > /etc/resolv.conf
+printf 'Troquei o router. O novo e a unica maquina desta rede a responder, alem da tua.\nO servidor de nomes saiu da sala 20 e foi para a sala 30, atras do router. O resto do endereco ficou igual.\nBeijinhos, Zuleica\n' > /home/ops/bilhete.txt; chown ops:ops /home/ops/bilhete.txt
 '''
-hints = ["ip route e ping ao gateway: começa por aí.", "Já chegas ao 10.151.30.53? Então compara-o com /etc/resolv.conf.", "Um problema de cada vez, e experimenta depois de cada mudança."]
+hints = ["O gateway responde ao ping? Um nmap -n -sn à tua rede mostra quem lá está.", "As salas são o terceiro número do endereço. Compara com /etc/resolv.conf.", "Um problema de cada vez, e experimenta depois de cada mudança."]
 explanation = "O gateway tinha um algarismo a menos e o DNS estava noutra rede."
 teach = "Dois erros ao mesmo tempo escondem-se um ao outro. Resolver de baixo para cima mostra-os um a um."
 [[exercises.hosts]]
@@ -80,12 +81,12 @@ web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m htt
 morada 10.151.30.80/24 10.151.30.1; web 80 '<h1>Catalogo da Biblioteca</h1>'
 '''
 [[exercises.goals]]
-name = "O caminho para outras redes passa pelo 10.151.1.254"
+name = "O caminho para outras redes passa pelo router novo"
 test = '''
 ip route get 10.151.30.53 | grep -q 'via 10.151.1.254'
 '''
 [[exercises.goals]]
-name = "A máquina pergunta os nomes ao 10.151.30.53"
+name = "A máquina pergunta os nomes ao servidor da sala 30"
 test = '''
 grep -qE '^nameserver +10\.151\.30\.53 *$' /etc/resolv.conf
 '''

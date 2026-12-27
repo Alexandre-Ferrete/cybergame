@@ -14,11 +14,11 @@ ZONE_BOSS_FIRST_TRY_BONUS = 20
 WORLD_BOSS_XP = 400
 RANKS = (
     (0, "Estagiário"),
-    (1500, "Analista L1"),
-    (4000, "Analista L2"),
-    (7500, "Analista L3"),
-    (10500, "Incident Responder"),
-    (13000, "Arquiteto"),
+    (300, "Analista L1"),
+    (700, "Analista L2"),
+    (1200, "Analista L3"),
+    (1800, "Incident Responder"),
+    (2500, "Arquiteto"),
 )
 
 # Tipo de loot -> lista do inventário onde o id do nível fica guardado.

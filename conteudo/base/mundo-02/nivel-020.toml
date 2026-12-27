@@ -165,9 +165,21 @@ test = '''
 [ "$(tr -s ' \t\n' ' ' < /home/ops/infetado.txt | sed 's/^ //; s/ $//')" = '10.202.60.32 10.202.1.99 4444' ]
 '''
 [[exercises.goals]]
-name = "Ninguém da equipa chega ao destino suspeito"
+name = "O computador suspeito já não chega a esse destino"
 test = '''
 ! nc -z -w1 10.202.1.99 4444 && ! nc -z -w1 10.202.1.99 80
+'''
+host = "infetado"
+[[exercises.goals]]
+name = "Os outros computadores também não"
+test = '''
+! nc -z -w1 10.202.1.99 4444 && ! nc -z -w1 10.202.1.99 80
+'''
+host = "outro"
+[[exercises.goals]]
+name = "Só esse destino ficou bloqueado para o computador suspeito"
+test = '''
+curl -s -m2 http://10.202.1.80 | grep -q 'Catalogo da Biblioteca'
 '''
 host = "infetado"
 [[exercises.goals]]
@@ -213,7 +225,7 @@ solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
 espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
 morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
-sshd_liga() { mkdir -p /run/sshd; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
 mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
 python3 - <<'FIM'
 import base64, hashlib, os, struct, subprocess
@@ -240,7 +252,7 @@ solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
 espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
 morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
-sshd_liga() { mkdir -p /run/sshd; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
 mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
 python3 - <<'FIM'
 import base64, hashlib, os, struct, subprocess
@@ -295,8 +307,14 @@ test = '''
 '''
 host = "leitor"
 [[exercises.goals]]
-name = "A chave privada não ficou em nenhum servidor"
+name = "A chave privada não ficou na passagem"
 test = '''
 ! grep -rlq 'PRIVATE KEY' /home/ops
 '''
 host = "passagem"
+[[exercises.goals]]
+name = "Nem no servidor do catálogo"
+test = '''
+! grep -rlq 'PRIVATE KEY' /home/ops
+'''
+host = "catalogo"

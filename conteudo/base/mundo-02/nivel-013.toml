@@ -11,10 +11,11 @@ hook = "Os leitores escrevem catalogo.biblioteca.test e não acontece nada. Pelo
 teaser = "O Amílcar também se esquece de nomes, mas escreve-os em fichas."
 reference = '''
 dig NOME: pergunta ao DNS. dig +short NOME mostra só a resposta. dig @SERVIDOR NOME pergunta a esse servidor.
-dig NOME MX pede outro tipo. A: IPv4. AAAA: IPv6. CNAME: outro nome. MX: correio. TXT: texto. PTR (dig -x IP): o nome de um IP.
+dig NOME MX pede outro tipo. A: IPv4. AAAA: IPv6. CNAME: outro nome. MX: quem recebe o correio; havendo vários, ganha o número mais baixo. TXT: texto. PTR (dig -x IP): o nome de um IP.
 nslookup NOME faz o mesmo, também no Windows.
 /etc/resolv.conf: linha nameserver X, o DNS que esta máquina usa.
 /etc/hosts: nomes escritos à mão. Ganha ao DNS. getent hosts NOME mostra o que os programas recebem.
+DHCP dá um endereço por um prazo: Discover, Offer, Request, Acknowledge. Uma reserva prende um IP a um MAC, e a lista de quem tem o quê é o IPAM.
 Nestes dois ficheiros usa sudo nano: nas máquinas do jogo, o sed -i não os consegue trocar.
 '''
 
@@ -211,7 +212,7 @@ type = "choice"
 prompt = '''
 Alguém deu à mão, à impressora nova, um IP que o DHCP já tinha entregado a um portátil. Os dois falham à vez. Como evitas que volte a acontecer?
 '''
-options = ["Reservar endereços e registá-los num só sítio", "Desligar o portátil", "Usar uma máscara maior"]
+options = ["Reservar endereços e registá-los num só sítio", "Dar o mesmo IP às duas máquinas", "Encurtar o prazo dos endereços do DHCP"]
 answer = 0
 explanation = "Uma reserva dá sempre o mesmo IP àquele MAC, e o DHCP deixa de o entregar a outros."
 teach = "Saber que endereços existem, de quem são e quais estão livres chama-se IPAM. Pode ser uma folha de cálculo ou um programa."

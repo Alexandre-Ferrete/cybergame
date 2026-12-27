@@ -71,31 +71,36 @@ def _practical(tag) -> bool:
 def build(sections: tuple[Section, ...], sources: dict[str, tuple[dict, dict]]) -> dict | None:
     """Estado de cada tópico. `sources` dá, por área, as etiquetas e os resultados do jogador.
 
-    `aprendido`: acertaste em todos os temas do tópico. `praticado`: além disso, fizeste pelo menos
-    um exercício prático. As missões não contam, porque aceitam o que lá for escrito.
+    `falado`: acertaste em todos os temas do tópico, mas numa só pergunta. `aprendido`: em dois exercícios
+    ou mais. `praticado`: pelo menos um deles foi um exercício prático. As missões não contam, porque aceitam o que lá for escrito.
     """
     if not sections:
         return None
     right: set[tuple[str, str]] = set()
     done: set[tuple[str, str]] = set()
+    answers: dict[tuple[str, str], set] = {}
     for area, (tags, results) in sources.items():
         for tag in (tag for level_tags in tags.values() for tag in level_tags):
             if tag.type != "mission" and results.get(tag.id, {}).get("first_ok"):
                 themes = {(area, topic) for topic in tag.topics}
                 right |= themes
+                for theme in themes:
+                    answers.setdefault(theme, set()).add((area, tag.id))
                 if _practical(tag):
                     done |= themes
-    view, count = [], {"total": 0, "taught": 0, "learned": 0, "practised": 0}
+    view, count = [], {"total": 0, "taught": 0, "mentioned": 0, "learned": 0, "practised": 0}
     for section in sections:
         topics = []
         for topic in section.topics:
-            learned = bool(topic.themes) and all(theme in right for theme in topic.themes)
-            practised = learned and any(theme in done for theme in topic.themes)
-            state = ("praticado" if practised else "aprendido" if learned
+            known = bool(topic.themes) and all(theme in right for theme in topic.themes)
+            practised = known and any(theme in done for theme in topic.themes)
+            learned = practised or known and len(set().union(*(answers[theme] for theme in topic.themes))) > 1
+            state = ("praticado" if practised else "aprendido" if learned else "falado" if known
                      else "por ver" if topic.themes else "em falta")
             topics.append({"name": topic.name, "state": state})
             count["total"] += 1
             count["taught"] += bool(topic.themes)
+            count["mentioned"] += known and not learned
             count["learned"] += learned
             count["practised"] += practised
         view.append({"name": section.name, "topics": topics})

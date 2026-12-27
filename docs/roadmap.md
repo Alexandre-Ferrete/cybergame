@@ -14,7 +14,8 @@ nome = "Sistemas operativos"
 | Estado | Quando |
 | --- | --- |
 | praticado | aprendido, e pelo menos um dos exercícios certos foi feito a sério: máquina, código ou comando escrito |
-| aprendido | acertaste pelo menos uma vez, à primeira, num exercício de cada tema do tópico |
+| aprendido | acertaste à primeira em todos os temas do tópico, em dois exercícios ou mais |
+| falado | o mesmo, mas numa só pergunta: já ouviste falar, e não conta para a percentagem |
 | por ver | o jogo ensina, mas falta-te algum tema |
 | ainda não está no jogo | a lista está vazia |
 

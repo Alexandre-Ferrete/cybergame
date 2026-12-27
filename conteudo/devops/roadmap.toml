@@ -36,7 +36,7 @@ nome = "Redes e protocolos"
 "DNS" = ["base:DNS"]
 "HTTP" = ["HTTP/curl", "base:HTTP"]
 "HTTPS" = ["base:HTTPS e certificados"]
-"FTP e SFTP" = ["base:FTP", "base:SFTP e SCP"]
+"FTP e SFTP" = ["base:FTP"]
 "SSL e TLS" = ["base:TLS"]
 "SSH" = ["base:SSH"]
 "SMTP" = []
@@ -102,7 +102,7 @@ nome = "Observabilidade"
 "Monitorizar a infraestrutura: Prometheus e Grafana (ou Datadog, Zabbix)" = []
 "Observabilidade de aplicações: OpenTelemetry e Jaeger" = []
 "Gestão de logs: Loki ou Elastic (ou Graylog, Splunk)" = []
-"Ler logs e postmortem" = ["tail", "journalctl", "fusos", "causa vs coincidência", "postmortem"]
+"Ler logs e postmortem" = ["journalctl", "fusos", "causa vs coincidência", "postmortem"]
 
 [[seccoes]]
 nome = "Padrões de cloud"

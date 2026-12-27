@@ -15,6 +15,8 @@ sudo tcpdump -n -i eth0: os pacotes que passam nesta placa. Ctrl+C pára.
 -A mostra o texto lá dentro. -e mostra os MAC.
 -w captura.pcap grava. tcpdump -n -r captura.pcap lê. (O Wireshark abre o mesmo ficheiro, com janelas.)
 Flags [S]: pedido de ligação TCP. [S.]: aceite. [R.]: recusado. [P.]: dados.
+Modelo OSI, de baixo para cima: 1 física (cabo), 2 ligação (MAC), 3 rede (IP), 4 transporte (portas), 5 sessão, 6 apresentação, 7 aplicação (HTTP).
+NTP acerta os relógios das máquinas pela rede.
 ip neigh: MAC que esta máquina guardou para cada vizinho.
 sudo ip neigh replace IP lladdr MAC nud permanent dev eth0 fixa um à mão.
 Captura só em redes tuas ou com autorização: lá dentro há conversas de pessoas.
@@ -222,16 +224,16 @@ type = "order"
 prompt = '''
 O site não abre. Verifica por camadas do modelo OSI, de baixo para cima.
 '''
-items = ["O cabo está ligado (1)", "O MAC do vizinho aparece em ip neigh (2)", "O IP responde ao ping (3)", "A porta 443 aceita ligações (4)", "O servidor responde 200 (7)"]
+items = ["O cabo está ligado", "O MAC do vizinho aparece em ip neigh", "O IP responde ao ping", "A porta 443 aceita ligações", "O servidor responde 200"]
 explanation = "Física, ligação de dados, rede, transporte e aplicação: 1, 2, 3, 4 e 7."
 teach = "A 5 (sessão) e a 6 (apresentação) quase nunca se diagnosticam à parte. Se uma camada falha, as de cima também falham."
 
 [[exercises]]
 type = "choice"
 prompt = '''
-O mesmo ataque aparece às 03:10 na firewall e às 02:47 no servidor. O que falta nestas máquinas?
+O mesmo ataque aparece às 03:10 na firewall e às 02:47 no servidor. O que há a fazer nestas máquinas?
 '''
-options = ["DHCP", "NTP", "Mais disco"]
+options = ["Acertar o DHCP", "Acertar o NTP", "Acertar o DNS"]
 answer = 1
 evidence = '''
 firewall  03:10:22  10.0.5.137 -> 10.0.5.80:22  permitido

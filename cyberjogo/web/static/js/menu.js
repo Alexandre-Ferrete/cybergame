@@ -112,7 +112,7 @@ function roadmapLine(area) {
 }
 
 const percent = (part, total) => (part && part / total < 0.01 ? "menos de 1%" : `${Math.floor(100 * part / total)}%`);
-const STATES = { praticado: "good", aprendido: "seen", "por ver": "", "em falta": "missing" };
+const STATES = { praticado: "good", aprendido: "seen", falado: "", "por ver": "", "em falta": "missing" };
 
 function drawRoadmap(areaId) {
   const area = areas.find((item) => item.id === areaId);

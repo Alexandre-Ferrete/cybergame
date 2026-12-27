@@ -1,5 +1,6 @@
 """Revisão de turno: regras, conteúdo e ecrãs (docs/revisao-turno.md)."""
 
+import dataclasses
 import json
 import random
 import tempfile
@@ -13,7 +14,8 @@ from cyberjogo.web import game as web_game
 from cyberjogo.web import narrative, review_desk
 
 CONTENT = Path(__file__).resolve().parents[2] / "conteudo" / "devops"
-AREA = areas.load_area(CONTENT)
+# Aqui prova-se o jogo, com os níveis todos: os que um capítulo comum substitui veem-se em test_career.
+AREA = dataclasses.replace(areas.load_area(CONTENT), replaced={})
 LEVELS = content.load_levels(CONTENT)
 REPORTS = review_content.load_reviews(CONTENT, LEVELS)
 NOW = datetime(2026, 3, 4, 10, 0)

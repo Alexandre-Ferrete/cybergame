@@ -56,19 +56,19 @@ class TestConstants(unittest.TestCase):
     def test_rank_table(self):
         self.assertEqual(
             tuple(tuple(row) for row in rewards.RANKS),
-            ((0, "Estagiário"), (1500, "Analista L1"), (4000, "Analista L2"),
-             (7500, "Analista L3"), (10500, "Incident Responder"), (13000, "Arquiteto")),
+            ((0, "Estagiário"), (300, "Analista L1"), (700, "Analista L2"),
+             (1200, "Analista L3"), (1800, "Incident Responder"), (2500, "Arquiteto")),
         )
 
 
 class TestRank(unittest.TestCase):
     CASES = [
-        (0, "Estagiário"), (1, "Estagiário"), (1499, "Estagiário"),
-        (1500, "Analista L1"), (3999, "Analista L1"),
-        (4000, "Analista L2"), (7499, "Analista L2"),
-        (7500, "Analista L3"), (10499, "Analista L3"),
-        (10500, "Incident Responder"), (12999, "Incident Responder"),
-        (13000, "Arquiteto"), (13001, "Arquiteto"), (1_000_000, "Arquiteto"),
+        (0, "Estagiário"), (1, "Estagiário"), (299, "Estagiário"),
+        (300, "Analista L1"), (699, "Analista L1"),
+        (700, "Analista L2"), (1199, "Analista L2"),
+        (1200, "Analista L3"), (1799, "Analista L3"),
+        (1800, "Incident Responder"), (2499, "Incident Responder"),
+        (2500, "Arquiteto"), (2501, "Arquiteto"), (1_000_000, "Arquiteto"),
     ]
 
     def test_rank_at_each_threshold_and_one_below(self):
@@ -77,7 +77,7 @@ class TestRank(unittest.TestCase):
                 self.assertEqual(rewards.rank(xp), name)
 
     def test_rank_rejects_negative_xp(self):
-        for xp in (-1, -1500):
+        for xp in (-1, -300):
             with self.subTest(xp=xp):
                 with self.assertRaises(ValueError):
                     rewards.rank(xp)
@@ -85,11 +85,11 @@ class TestRank(unittest.TestCase):
 
 class TestNextRank(unittest.TestCase):
     CASES = [
-        (0, ("Analista L1", 1500)), (1499, ("Analista L1", 1500)),
-        (1500, ("Analista L2", 4000)), (3999, ("Analista L2", 4000)),
-        (4000, ("Analista L3", 7500)), (7499, ("Analista L3", 7500)),
-        (7500, ("Incident Responder", 10500)), (10499, ("Incident Responder", 10500)),
-        (10500, ("Arquiteto", 13000)), (12999, ("Arquiteto", 13000)),
+        (0, ("Analista L1", 300)), (299, ("Analista L1", 300)),
+        (300, ("Analista L2", 700)), (699, ("Analista L2", 700)),
+        (700, ("Analista L3", 1200)), (1199, ("Analista L3", 1200)),
+        (1200, ("Incident Responder", 1800)), (1799, ("Incident Responder", 1800)),
+        (1800, ("Arquiteto", 2500)), (2499, ("Arquiteto", 2500)),
     ]
 
     def test_next_rank_at_each_threshold_and_one_below(self):
@@ -98,7 +98,7 @@ class TestNextRank(unittest.TestCase):
                 self.assertEqual(tuple(rewards.next_rank(xp)), expected)
 
     def test_no_next_rank_at_the_last_one(self):
-        for xp in (13000, 13001, 50000):
+        for xp in (2500, 2501, 50000):
             with self.subTest(xp=xp):
                 self.assertIsNone(rewards.next_rank(xp))
 
@@ -361,7 +361,7 @@ class TestRecordWorldBoss(unittest.TestCase):
         result = rewards.record_world_boss(self.state, "w10", NOW, path="/tmp/entrega.md")
         self.assertEqual(
             result,
-            outcome(xp=400, passed=True, first_time=True, week_counted=True,
+            outcome(xp=400, passed=True, first_time=True, week_counted=True, rank_after="Analista L1",
                     loot=[{"kind": "lab_node", "ref": "w10"}, {"kind": "title", "ref": "w10"}]),
         )
         self.assertEqual(self.state["xp"], 400)
@@ -405,7 +405,7 @@ class TestRecordWorldBoss(unittest.TestCase):
     def test_later_call_updates_grade_note_and_path_only(self):
         rewards.record_world_boss(self.state, "w10", NOW, path="/tmp/a.md")
         result = rewards.record_world_boss(self.state, "w10", LATER, grade="18", note="Muito bom.", path="/tmp/b.md")
-        self.assertEqual(result, outcome(passed=True))
+        self.assertEqual(result, outcome(passed=True, rank_before="Analista L1", rank_after="Analista L1"))
         self.assertEqual(
             self.state["world_bosses"]["w10"],
             {"delivered_at": STAMP, "path": "/tmp/b.md", "grade": "18", "note": "Muito bom."},
@@ -471,30 +471,30 @@ class TestSetActiveTitle(unittest.TestCase):
 
 
 class TestRanksInOutcome(unittest.TestCase):
-    def test_lesson_crossing_1500_reports_the_rank_up(self):
-        state = make_state(xp=1490)
+    def test_lesson_crossing_300_reports_the_rank_up(self):
+        state = make_state(xp=290)
         result = rewards.record_lesson(state, "n1", 0.8, 1, NOW)
         self.assertEqual((result["rank_before"], result["rank_after"]), ("Estagiário", "Analista L1"))
-        self.assertEqual(state["xp"], 1500)
+        self.assertEqual(state["xp"], 300)
 
-    def test_lesson_stopping_one_below_1500_keeps_the_rank(self):
-        state = make_state(xp=1489)
+    def test_lesson_stopping_one_below_300_keeps_the_rank(self):
+        state = make_state(xp=289)
         result = rewards.record_lesson(state, "n1", 0.8, 1, NOW)
         self.assertEqual((result["rank_before"], result["rank_after"]), ("Estagiário", "Estagiário"))
-        self.assertEqual(state["xp"], 1499)
+        self.assertEqual(state["xp"], 299)
 
-    def test_zone_boss_crossing_1500_reports_the_rank_up(self):
-        state = make_state(xp=1420)
+    def test_zone_boss_crossing_300_reports_the_rank_up(self):
+        state = make_state(xp=220)
         result = rewards.record_zone_boss(state, "b5", 1.0, True, NOW)
         self.assertEqual((result["rank_before"], result["rank_after"]), ("Estagiário", "Analista L1"))
 
-    def test_world_boss_crossing_4000_reports_the_rank_up(self):
-        state = make_state(xp=3600)
+    def test_world_boss_crossing_700_reports_the_rank_up(self):
+        state = make_state(xp=300)
         result = rewards.record_world_boss(state, "w10", NOW)
         self.assertEqual((result["rank_before"], result["rank_after"]), ("Analista L1", "Analista L2"))
 
     def test_attempt_without_xp_reports_the_same_rank_twice(self):
-        state = make_state(xp=1500)
+        state = make_state(xp=300)
         result = rewards.record_lesson(state, "n1", 0.2, 0, NOW)
         self.assertEqual((result["rank_before"], result["rank_after"]), ("Analista L1", "Analista L1"))
 
@@ -722,10 +722,10 @@ class TestWorldOneTotalV4(unittest.TestCase):
             "titles": ["m01-n015"],
         })
 
-    def test_rec02_full_world_one_is_still_the_first_rank(self):
+    def test_rec02_the_first_world_already_moves_the_rank(self):
         state, _earned = self.play_world_one()
-        self.assertEqual(rewards.rank(state["xp"]), "Estagiário")
-        self.assertEqual(rewards.next_rank(state["xp"]), ("Analista L1", 1500))
+        self.assertEqual(rewards.rank(state["xp"]), "Analista L2")
+        self.assertEqual(rewards.next_rank(state["xp"]), ("Analista L3", 1200))
 
     def test_rec01_replaying_everything_adds_nothing(self):
         state, _earned = self.play_world_one()

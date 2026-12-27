@@ -18,8 +18,8 @@ conteudo/devops/
 | `estado` | pasta do progresso, na pasta do utilizador. Não a mudes: a área recomeçava do zero |
 | `autor_revisao` | a personagem que escreve os relatórios da revisão de turno |
 | `raid_por_evidencias` | `--validar` aplica também as regras EQ9 a EQ13 (`raid_balance.py`) |
-| `so_browser` | `true`: a área só se joga no browser (tem laboratórios) |
 | `capitulos` | ordem do percurso: `"1"` é o mundo 1 desta área, `"base:2"` é o mundo 2 da pasta `base`. Os mundos próprios que faltarem vêm no fim |
+| `[substituidos]` | níveis próprios que um capítulo comum já ensina (`m01-n013 = "base:m02-n011"`): saem do percurso e do roadmap, mas o XP que deram fica, e os relatórios deles na revisão de turno abrem com o nível comum |
 | `comum` | `true`: a pasta guarda capítulos para as outras áreas e não aparece como área |
 | `[mundos]` | nomes dos mundos, que são os capítulos |
 | `[textos]` | textos do motor que a área diz de outra maneira |
