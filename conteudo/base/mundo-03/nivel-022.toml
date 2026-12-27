@@ -62,7 +62,7 @@ teach = "Os códigos 5xx são falhas do lado do servidor. 502 e 504 falam do que
 [[exercises]]
 type = "lab"
 prompt = '''
-O programa do catálogo responde em http://127.0.0.1:5000/livros. Faz com que o público o veja em http://localhost/catalogo/livros. A página inicial fica como está, e o programa continua a atender só dentro da máquina.
+O programa do catálogo responde em http://127.0.0.1:5000/livros. Faz com que tudo o que o público pede em http://localhost/catalogo/ vá para o programa: /catalogo/livros chega lá como /livros. A página inicial fica como está, e o programa continua a atender só dentro da máquina.
 '''
 setup = '''
 solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
@@ -95,7 +95,7 @@ hints = ["Falta um bloco location dentro do server.", "O programa conhece /livro
 explanation = "A location apanha /catalogo/, e a barra no fim do proxy_pass tira esse bocado antes de passar o pedido."
 teach = "Sem a barra, o programa receberia /catalogo/livros e responderia 404."
 [[exercises.goals]]
-name = "http://localhost/catalogo/livros mostra os livros"
+name = "/catalogo/livros mostra os livros, e o resto de /catalogo/ também vai ao programa"
 test = '''
 curl -s -m2 http://127.0.0.1/catalogo/livros | grep -q '3 livros' && a=$(curl -s -m2 http://127.0.0.1/catalogo/conta) && [ -n "$a" ] && [ "$a" != "$(curl -s -m2 http://127.0.0.1/catalogo/conta)" ]
 '''

@@ -15,12 +15,17 @@ function h(tag, props, ...children) {
   return node;
 }
 
+/** Um comando curto com hífen, como txt-record=..., não se parte a meio da linha. */
+function unbroken(text) {
+  return text.split(/(\S*-\S*)/).map((part, i) => (i % 2 && part.length <= 40 ? h("span", { class: "unbroken" }, part) : part));
+}
+
 /** Um texto do manual. No resumo, cada linha é uma entrada: o termo antes dos dois pontos fica em destaque. */
 function manualText(entry) {
   if (!/^(Resumo$|Nível )/.test(entry.title)) return h("p", { class: "prose" }, entry.text);
   return h("ul", { class: "facts" }, entry.text.split("\n").filter((line) => line.trim()).map((line) => {
     const [, term, rest] = line.match(/^(.{1,60}?): (.+)$/) || [];
-    return h("li", null, term ? [h("strong", null, term), ": ", rest] : line);
+    return h("li", null, term ? [h("strong", null, term), ": ", unbroken(rest)] : unbroken(line));
   }));
 }
 
