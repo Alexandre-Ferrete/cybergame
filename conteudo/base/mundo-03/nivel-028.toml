@@ -197,7 +197,7 @@ test = '''
 [[exercises]]
 type = "lab"
 prompt = '''
-Trocaste a chave que assina o correio, e o jornal diz que as assinaturas não batem certo. O registo a publicar está em /etc/dkim/feira.txt, e o seletor é feira. Em http://10.251.1.30 o jornal mostra o que achou da última carta.
+Trocaste a chave que assina o correio, e o jornal deixou de conseguir confirmar as assinaturas. O registo a publicar está em /etc/dkim/feira.txt, e o seletor é feira. Em http://10.251.1.30 o jornal mostra o que achou da última carta.
 '''
 network = "10.251.1.0/24"
 address = "10.251.1.20"

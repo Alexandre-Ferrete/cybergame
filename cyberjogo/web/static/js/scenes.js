@@ -15,6 +15,15 @@ function h(tag, props, ...children) {
   return node;
 }
 
+/** Um texto do manual. No resumo, cada linha é uma entrada: o termo antes dos dois pontos fica em destaque. */
+function manualText(entry) {
+  if (!/^(Resumo$|Nível )/.test(entry.title)) return h("p", { class: "prose" }, entry.text);
+  return h("ul", { class: "facts" }, entry.text.split("\n").filter((line) => line.trim()).map((line) => {
+    const [, term, rest] = line.match(/^(.{1,60}?): (.+)$/) || [];
+    return h("li", null, term ? [h("strong", null, term), ": ", rest] : line);
+  }));
+}
+
 function bar(value) {
   const fill = h("i");
   fill.style.setProperty("--v", Math.max(0, Math.min(1, value)));

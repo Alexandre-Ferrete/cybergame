@@ -241,7 +241,7 @@ function indexSpread(area, pages, open) {
 }
 
 function levelSpread(page) {
-  const text = [...page.entries.map((entry) => h("section", null, h("h2", null, entry.title), h("p", { class: "prose" }, entry.text))),
+  const text = [...page.entries.map((entry) => h("section", null, h("h2", null, entry.title), manualText(entry))),
     page.links.length > 0 && h("p", { class: "small" }, "Para aprofundar: ", page.links.map((link, i) =>
       [i > 0 && " · ", h("a", { href: link.url, target: "_blank", rel: "noopener noreferrer" }, link.label)]))];
   const head = [h("h3", null, `${page.chapter} · Nível ${page.number}`), h("h1", null, page.title)];

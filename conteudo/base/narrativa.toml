@@ -91,7 +91,7 @@ elenco = ["leonor", "leonor", "bibi", "amilcar"]
 [niveis.m02-n017]
 quem = "amilcar"
 fala = "A sala do mercado fica entre o peixe e as alfaces. Segue o cheiro."
-elenco = ["leonor", "bibi", "amilcar", "leonor", "leonor", "amilcar"]
+elenco = ["leonor", "bibi", "amilcar", "leonor", "bibi", "amilcar"]
 [niveis.m02-n018]
 quem = "leonor"
 fala = "A Bibi abre a porta a toda a gente. É simpática demais."
@@ -107,7 +107,7 @@ elenco = ["amilcar", "leonor", "bibi"]
 [niveis.m03-n021]
 quem = "leonor"
 fala = "O portátil do Amílcar servia o site e fazia de base para o chá. Hoje separamos as duas funções."
-elenco = ["leonor", "amilcar", "amilcar", "leonor"]
+elenco = ["leonor", "amilcar", "leonor", "leonor"]
 [niveis.m03-n022]
 quem = "bibi"
 fala = "Eu sei tudo sobre os livros. Só não gosto de falar com estranhos."
@@ -127,23 +127,23 @@ elenco = ["leonor", "bibi", "amilcar"]
 [niveis.m03-n026]
 quem = "amilcar"
 fala = "Já posso deitar fora o pombo? É que ele ganhou afeição a isto."
-elenco = ["leonor", "leonor", "amilcar", "amilcar"]
+elenco = ["leonor", "bibi", "bibi", "amilcar"]
 [niveis.m03-n027]
 quem = "leonor"
 fala = "O senhor do café jura que não lê o correio dos outros. Contou-me isto sem eu dizer nada."
-elenco = ["leonor", "leonor", "amilcar", "amilcar"]
+elenco = ["bibi", "leonor", "amilcar", "leonor"]
 [niveis.m03-n028]
 quem = "leonor"
 fala = "Um submarino. Num concelho sem mar."
-elenco = ["leonor", "amilcar", "amilcar", "leonor"]
+elenco = ["bibi", "amilcar", "amilcar", "leonor"]
 [niveis.m03-n029]
 quem = "leonor"
 fala = "Quarenta relógios por dia. Nem a estação de comboios."
-elenco = ["leonor", "amilcar", "leonor"]
+elenco = ["leonor", "amilcar", "bibi"]
 [niveis.m03-n030]
 quem = "leonor"
 fala = "Um café é para mim. O outro também."
-elenco = ["leonor", "amilcar", "bibi"]
+elenco = ["bibi", "amilcar", "bibi"]
 [niveis.m04-n031]
 quem = "amilcar"
 fala = "O guardanapo está perfeitamente legível. A nódoa só tapa a parte da senha."
@@ -151,7 +151,7 @@ elenco = ["amilcar", "leonor", "leonor", "bibi"]
 [niveis.m04-n032]
 quem = "leonor"
 fala = "Balcão um, balcão dois, balcão um outra vez. Alguém copiou e colou."
-elenco = ["leonor", "leonor", "bibi"]
+elenco = ["leonor", "amilcar", "bibi"]
 [niveis.m04-n033]
 quem = "leonor"
 fala = "Eu pedi um balcão. O cadeirão é confortável, mas não empresta livros."
@@ -159,7 +159,7 @@ elenco = ["bibi", "bibi", "amilcar", "leonor"]
 [niveis.m04-n034]
 quem = "amilcar"
 fala = "Tinha um nome esquisito e ninguém o usava. Achei eu."
-elenco = ["bibi", "leonor", "bibi"]
+elenco = ["bibi", "amilcar", "bibi"]
 [niveis.m04-n035]
 quem = "leonor"
 fala = "O Amílcar disse que já ajudou. Vou buscar café."
@@ -167,7 +167,7 @@ elenco = ["amilcar", "leonor", "amilcar"]
 [niveis.m04-n036]
 quem = "leonor"
 fala = "Um programa que se levanta sozinho. Em casa já não peço tanto."
-elenco = ["bibi", "amilcar", "leonor"]
+elenco = ["bibi", "leonor", "amilcar"]
 [niveis.m04-n037]
 quem = "amilcar"
 fala = "Tenho aqui o número do catálogo. Este não. Nem este. Este era ontem."
@@ -179,7 +179,7 @@ elenco = ["bibi", "leonor", "leonor"]
 [niveis.m04-n039]
 quem = "leonor"
 fala = "Mudei no ficheiro. O Amílcar mudou no Kubernetes. Adivinha quem ganhou."
-elenco = ["bibi", "bibi", "amilcar", "amilcar"]
+elenco = ["bibi", "amilcar", "leonor", "leonor"]
 [niveis.m04-n040]
 quem = "leonor"
 fala = "Fila à porta, fila no site. A única que anda é a do café."

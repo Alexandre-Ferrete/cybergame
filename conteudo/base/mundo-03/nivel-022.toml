@@ -97,7 +97,7 @@ teach = "Sem a barra, o programa receberia /catalogo/livros e responderia 404."
 [[exercises.goals]]
 name = "http://localhost/catalogo/livros mostra os livros"
 test = '''
-curl -s -m2 http://127.0.0.1/catalogo/livros | grep -q '3 livros'
+curl -s -m2 http://127.0.0.1/catalogo/livros | grep -q '3 livros' && a=$(curl -s -m2 http://127.0.0.1/catalogo/conta) && [ -n "$a" ] && [ "$a" != "$(curl -s -m2 http://127.0.0.1/catalogo/conta)" ]
 '''
 [[exercises.goals]]
 name = "A página inicial continua a abrir"
@@ -152,9 +152,9 @@ test = '''
 curl -s -m2 http://127.0.0.1/livros | grep -q '3 livros'
 '''
 [[exercises.goals]]
-name = "Quem responde continua a ser o nginx"
+name = "O nginx passa os pedidos ao programa"
 test = '''
-curl -sI -m2 http://127.0.0.1/livros | grep -qi '^server: nginx'
+curl -sI -m2 http://127.0.0.1/livros | grep -qi '^server: nginx' && a=$(curl -s -m2 http://127.0.0.1/conta) && [ -n "$a" ] && [ "$a" != "$(curl -s -m2 http://127.0.0.1/conta)" ]
 '''
 [[exercises.goals]]
 name = "O programa do catálogo nunca foi reiniciado"

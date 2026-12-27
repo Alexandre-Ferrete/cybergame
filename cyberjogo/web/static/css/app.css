@@ -230,6 +230,9 @@ body.alert::after {
 @keyframes slide { from { transform: translateX(100%); } }
 #wiki details { border-top: 1px solid var(--line); padding: .7rem 0; }
 #wiki summary { cursor: pointer; font-weight: 600; }
+ul.facts { list-style: none; padding: 0; margin: .4rem 0 0; font-size: .94rem; }
+ul.facts li { padding: .35rem 0; overflow-wrap: anywhere; }
+ul.facts li + li { border-top: 1px solid var(--line); }
 #wiki details p { white-space: pre-line; margin-top: .5rem; font-size: .94rem; }
 #dialog { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #020617b3; padding: 1rem; }
 #dialog .card { max-width: 440px; }

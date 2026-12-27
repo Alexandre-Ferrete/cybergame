@@ -270,9 +270,9 @@ test = '''
 for i in $(seq 20); do [ "$(curl -s -m3 -o /dev/null -w '%{http_code}' http://127.0.0.1/livros)" = 200 ] || exit 1; done
 '''
 [[exercises.goals]]
-name = "As três máquinas continuam na lista, sem estarem marcadas como down"
+name = "As três máquinas continuam na lista, a receber pedidos por igual"
 test = '''
-for i in 1 2 3; do nginx -T 2>/dev/null | grep -E '^[^#]*server +10.212.1.3'$i':5000' | grep -vq down || exit 1; done
+for i in 1 2 3; do nginx -T 2>/dev/null | grep -E '^[^#]*server +10.212.1.3'$i':5000' | grep -Evq 'down|backup' || exit 1; done
 '''
 [[exercises.goals]]
 name = "As duas máquinas boas respondem"
@@ -389,9 +389,9 @@ test = '''
 [ "$(for i in $(seq 16); do curl -s -m2 http://127.0.0.1/nome; done | sort -u | xargs)" = 'balcao1 balcao2' ]
 '''
 [[exercises.goals]]
-name = "O balcao3 continua escrito na lista"
+name = "O balcao3 continua na lista, fora de serviço"
 test = '''
-nginx -T 2>/dev/null | grep -Eq '^[^#]*server +10.213.1.33:5000'
+nginx -T 2>/dev/null | grep -Eq '^[^#]*server +10.213.1.33:5000.*down'
 '''
 
 [[exercises]]
