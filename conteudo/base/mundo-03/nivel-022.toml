@@ -1,0 +1,229 @@
+id = "m03-n022"
+world = 3
+number = 22
+title = "O porteiro"
+kind = "lesson"
+roadmap = "Servidores web e correio"
+format = "case"
+ticket = 22
+minutes = 18
+hook = "O catálogo é um programa que só atende dentro da máquina, na porta 5000. O público entra pela porta 80. Falta alguém que leve os recados entre os dois."
+teaser = "Atende o público. Não sabe nada de livros."
+reference = '''
+Proxy inverso: recebe os pedidos do público e passa-os a um programa atrás dele.
+location /loja/ { proxy_pass http://127.0.0.1:7000/; }: o que começa por /loja/ vai para a porta 7000.
+Com a barra no fim do proxy_pass, /loja/meias chega ao programa como /meias. Sem ela, chega /loja/meias.
+proxy_set_header X-Real-IP $remote_addr;: conta ao programa quem é o visitante.
+502 Bad Gateway: o nginx não conseguiu falar com o programa, ou recebeu uma resposta sem sentido.
+504 Gateway Timeout: o programa atendeu, mas demorou demais.
+sudo ss -ltnp: em que porta escuta cada programa. sudo tail /var/log/nginx/error.log diz onde o nginx bateu.
+'''
+
+[[links]]
+label = "nginx: proxy inverso"
+url = "https://docs.nginx.com/nginx/admin-guide/web-server/reverse-proxy/"
+
+[[links]]
+label = "MDN: 502 Bad Gateway"
+url = "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/502"
+
+[[cards]]
+title = "Um recado de cada vez"
+text = '''
+location /loja/ {
+    proxy_pass http://127.0.0.1:7000/;
+}
+
+Quem pede /loja/meias recebe o que o programa da porta 7000 responde a /meias.
+'''
+
+[[cards]]
+title = "502: ninguém atendeu"
+text = '''
+O nginx está bem. Quem não atendeu foi o programa atrás dele: parou, ou escuta noutra porta.
+
+O registo de erros diz a que endereço tentou ligar.
+'''
+
+[[cards]]
+title = "Quem é o visitante?"
+text = '''
+Para o programa, todos os pedidos vêm do nginx.
+
+proxy_set_header X-Real-IP $remote_addr; junta o endereço verdadeiro ao pedido.
+'''
+
+[guess]
+prompt = "O programa atrás do nginx parou. O que vê o visitante?"
+options = ["502 Bad Gateway", "404 Not Found"]
+consequences = ["Certo: o porteiro está lá, mas quem devia responder não atende.", "404 seria a resposta de alguém que atendeu e não encontrou a página."]
+teach = "Os códigos 5xx são falhas do lado do servidor. 502 e 504 falam do que está atrás do proxy."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O programa do catálogo responde em http://127.0.0.1:5000/livros. Faz com que o público o veja em http://localhost/catalogo/livros. A página inicial fica como está, e o programa continua a atender só dentro da máquina.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+pagina() { mkdir -p "$1"; echo "<h1>$3</h1>" > "$1/$2"; }
+liga_nginx() { nginx && espera 80; }
+cat > /srv/app.py <<'FIM'
+import http.server, itertools, sys
+nome, onde, porta, modo = sys.argv[1], sys.argv[2], int(sys.argv[3]), (sys.argv[4:] or [""])[0]
+conta = itertools.count(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        n = next(conta)
+        texto = {"/quem": s.headers.get("X-Real-IP") or s.client_address[0], "/livros": "Catalogo: 3 livros", "/nome": nome,
+                 "/conta": f"Conta do leitor, visita {n}"}.get(s.path, f"{nome}, visita {n}" if s.path in ("/", "/horario") else None)
+        codigo = 500 if modo == "erro" else 200 if texto else 404
+        corpo = ((texto or "Nao existe") + "\n").encode() if codigo != 500 else b"Erro interno\n"
+        s.send_response(codigo); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((onde, porta), H).serve_forever()
+FIM
+app() { solta python3 /srv/app.py "$@"; espera "$3"; }
+pagina /srv/biblioteca index.html 'Biblioteca de Vale de Nabos'; app catalogo 127.0.0.1 5000
+printf 'server {\n    listen 80 default_server;\n    root /srv/biblioteca;\n}\n' > /etc/nginx/conf.d/biblioteca.conf; liga_nginx
+'''
+hints = ["Falta um bloco location dentro do server.", "O programa conhece /livros, e não /catalogo/livros. Repara na barra final do proxy_pass."]
+explanation = "A location apanha /catalogo/, e a barra no fim do proxy_pass tira esse bocado antes de passar o pedido."
+teach = "Sem a barra, o programa receberia /catalogo/livros e responderia 404."
+[[exercises.goals]]
+name = "http://localhost/catalogo/livros mostra os livros"
+test = '''
+curl -s -m2 http://127.0.0.1/catalogo/livros | grep -q '3 livros'
+'''
+[[exercises.goals]]
+name = "A página inicial continua a abrir"
+test = '''
+curl -s -m2 http://127.0.0.1/ | grep -q 'Vale de Nabos'
+'''
+[[exercises.goals]]
+name = "O programa continua a escutar só em 127.0.0.1:5000"
+test = '''
+ss -ltnH 'sport = :5000' | awk '{print $4}' | grep -qx '127.0.0.1:5000'
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Desde a última atualização, http://localhost/livros responde 502. O programa do catálogo está a correr e não pode ser mudado nem reiniciado. Descobre onde ele atende agora e corrige o nginx.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+pagina() { mkdir -p "$1"; echo "<h1>$3</h1>" > "$1/$2"; }
+liga_nginx() { nginx && espera 80; }
+cat > /srv/app.py <<'FIM'
+import http.server, itertools, sys
+nome, onde, porta, modo = sys.argv[1], sys.argv[2], int(sys.argv[3]), (sys.argv[4:] or [""])[0]
+conta = itertools.count(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        n = next(conta)
+        texto = {"/quem": s.headers.get("X-Real-IP") or s.client_address[0], "/livros": "Catalogo: 3 livros", "/nome": nome,
+                 "/conta": f"Conta do leitor, visita {n}"}.get(s.path, f"{nome}, visita {n}" if s.path in ("/", "/horario") else None)
+        codigo = 500 if modo == "erro" else 200 if texto else 404
+        corpo = ((texto or "Nao existe") + "\n").encode() if codigo != 500 else b"Erro interno\n"
+        s.send_response(codigo); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((onde, porta), H).serve_forever()
+FIM
+app() { solta python3 /srv/app.py "$@"; espera "$3"; }
+app catalogo 127.0.0.1 5050; web 5001 'Isto e a impressora'
+printf 'server {\n    listen 80 default_server;\n    location / {\n        proxy_pass http://127.0.0.1:5000;\n    }\n}\n' > /etc/nginx/conf.d/biblioteca.conf; liga_nginx
+pgrep -fxo 'python3 /srv/app.py catalogo 127.0.0.1 5050' > /run/app; curl -s http://127.0.0.1/livros > /dev/null
+'''
+hints = ["O registo de erros diz a que porta o nginx tentou ligar.", "sudo ss -ltnp mostra as portas e os programas.", "Há dois programas em Python. Experimenta cada um com o curl."]
+explanation = "O catálogo mudou da porta 5000 para a 5050, e o nginx continuava a bater à antiga."
+teach = "Num 502, começa por falar diretamente com o programa. Se responder, o problema está no recado, e não nele."
+[[exercises.goals]]
+name = "http://localhost/livros mostra os livros"
+test = '''
+curl -s -m2 http://127.0.0.1/livros | grep -q '3 livros'
+'''
+[[exercises.goals]]
+name = "Quem responde continua a ser o nginx"
+test = '''
+curl -sI -m2 http://127.0.0.1/livros | grep -qi '^server: nginx'
+'''
+[[exercises.goals]]
+name = "O programa do catálogo nunca foi reiniciado"
+test = '''
+kill -0 $(cat /run/app) && ss -ltnH 'sport = :5050' | grep -q .
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Para o catálogo, todas as visitas vêm de 127.0.0.1, que é o próprio nginx. Ele sabe ler o cabeçalho X-Real-IP: faz o nginx enviá-lo com o endereço do visitante. Em /quem, o catálogo diz quem acha que tu és.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+pagina() { mkdir -p "$1"; echo "<h1>$3</h1>" > "$1/$2"; }
+liga_nginx() { nginx && espera 80; }
+cat > /srv/app.py <<'FIM'
+import http.server, itertools, sys
+nome, onde, porta, modo = sys.argv[1], sys.argv[2], int(sys.argv[3]), (sys.argv[4:] or [""])[0]
+conta = itertools.count(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        n = next(conta)
+        texto = {"/quem": s.headers.get("X-Real-IP") or s.client_address[0], "/livros": "Catalogo: 3 livros", "/nome": nome,
+                 "/conta": f"Conta do leitor, visita {n}"}.get(s.path, f"{nome}, visita {n}" if s.path in ("/", "/horario") else None)
+        codigo = 500 if modo == "erro" else 200 if texto else 404
+        corpo = ((texto or "Nao existe") + "\n").encode() if codigo != 500 else b"Erro interno\n"
+        s.send_response(codigo); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((onde, porta), H).serve_forever()
+FIM
+app() { solta python3 /srv/app.py "$@"; espera "$3"; }
+app catalogo 127.0.0.1 5000
+printf 'server {\n    listen 80 default_server;\n    location / {\n        proxy_pass http://127.0.0.1:5000;\n    }\n}\n' > /etc/nginx/conf.d/biblioteca.conf; liga_nginx
+'''
+hints = ["É mais uma linha na location, ao lado do proxy_pass.", "Para experimentar com outro endereço: curl --interface 127.0.0.7 http://127.0.0.1/quem", "O nginx guarda o endereço do visitante em $remote_addr."]
+explanation = "O nginx escreve o cabeçalho por cima do que o visitante tenha enviado, e o programa passa a saber quem é."
+teach = "Um programa só deve acreditar neste cabeçalho se for impossível chegar a ele sem passar pelo proxy."
+[[exercises.goals]]
+name = "Uma visita vinda de 127.0.0.7 aparece como 127.0.0.7"
+test = '''
+[ "$(curl -s -m2 --interface 127.0.0.7 http://127.0.0.1/quem)" = 127.0.0.7 ]
+'''
+[[exercises.goals]]
+name = "Uma visita vinda de 127.0.0.8 aparece como 127.0.0.8"
+test = '''
+[ "$(curl -s -m2 --interface 127.0.0.8 http://127.0.0.1/quem)" = 127.0.0.8 ]
+'''
+[[exercises.goals]]
+name = "Um visitante que envie um X-Real-IP inventado não engana ninguém"
+test = '''
+[ "$(curl -s -m2 -H 'X-Real-IP: 9.9.9.9' --interface 127.0.0.7 http://127.0.0.1/quem)" = 127.0.0.7 ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+O registo do nginx repete esta linha. O que aconteceu?
+'''
+options = ["O programa atendeu, mas demorou demais", "O programa está parado", "O visitante desistiu do pedido", "O nginx não encontrou o ficheiro"]
+answer = 0
+evidence = '''
+upstream timed out (110: Connection timed out)
+  while reading response header from upstream,
+  request: "GET /relatorio-anual"
+'''
+explanation = "O nginx ligou-se ao programa e ficou à espera da resposta até desistir: 504."
+teach = "Se o programa estivesse parado, a linha diria Connection refused e o código seria 502."

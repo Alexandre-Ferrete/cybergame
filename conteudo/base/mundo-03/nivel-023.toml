@@ -1,0 +1,405 @@
+id = "m03-n023"
+world = 3
+number = 23
+title = "Três balcões"
+kind = "lesson"
+roadmap = "Servidores web e correio"
+format = "case"
+ticket = 23
+minutes = 18
+hook = "Começou a feira do livro, e uma máquina sozinha já não aguenta o catálogo. Chegaram mais duas, iguais. Só falta mandar os visitantes para elas."
+teaser = "Há três balcões e uma só fila."
+reference = '''
+Balanceador de carga: reparte os pedidos por várias máquinas iguais.
+upstream loja { server 10.0.0.1:7000; server 10.0.0.2:7000; }: o grupo de máquinas, fora do bloco server.
+proxy_pass http://loja;: manda os pedidos para o grupo. Por omissão, uma de cada vez, à roda.
+server 10.0.0.1:7000 weight=2;: recebe o dobro dos pedidos.
+server 10.0.0.1:7000 down;: fica na lista, mas não recebe nada.
+Se uma máquina não atende, o nginx tenta outra sozinho. Se atende e responde erro 500, o nginx entrega o erro.
+proxy_next_upstream error timeout http_500;: perante um erro 500, tenta a máquina seguinte.
+As visitas de uma pessoa podem calhar em máquinas diferentes: a sessão tem de estar num sítio comum.
+'''
+
+[[links]]
+label = "nginx: balanceamento de carga"
+url = "https://nginx.org/en/docs/http/load_balancing.html"
+
+[[cards]]
+title = "Um grupo com nome"
+text = '''
+upstream loja {
+    server 10.0.0.1:7000;
+    server 10.0.0.2:7000;
+}
+
+proxy_pass http://loja; reparte os pedidos pelas duas, à vez.
+'''
+
+[[cards]]
+title = "Nem todas são iguais"
+text = '''
+weight=2 dá a uma máquina o dobro dos pedidos.
+
+down tira-a da roda sem a apagar da lista. Serve para manutenção.
+'''
+
+[[cards]]
+title = "Quando uma falha"
+text = '''
+Se não atende, o nginx passa à seguinte.
+
+Se atende e responde 500, isso é uma resposta: chega ao visitante. proxy_next_upstream manda tentar outra máquina também nesse caso.
+'''
+
+[guess]
+prompt = "Uma de três máquinas avaria e deixa de atender. O que acontece ao site?"
+options = ["Um em cada três visitantes vê um erro", "Continua a funcionar"]
+consequences = ["O nginx dá pela falta de resposta e pergunta logo a outra.", "Certo: o nginx pergunta logo a outra, e as duas que sobram ficam com mais trabalho."]
+teach = "Repartir a carga também dá disponibilidade: perder uma máquina deixa de ser perder o site."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O nginx desta máquina manda tudo para o 10.211.1.31, porta 5000. Chegaram o 10.211.1.32 e o 10.211.1.33, com o mesmo programa na mesma porta. Reparte os pedidos pelos três. Em /nome vês quem respondeu.
+'''
+network = "10.211.1.0/24"
+address = "10.211.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+pagina() { mkdir -p "$1"; echo "<h1>$3</h1>" > "$1/$2"; }
+liga_nginx() { nginx && espera 80; }
+printf 'upstream catalogo {\n    server 10.211.1.31:5000;\n}\nserver {\n    listen 80 default_server;\n    location / {\n        proxy_pass http://catalogo;\n    }\n}\n' > /etc/nginx/conf.d/catalogo.conf; liga_nginx
+'''
+hints = ["O grupo está no bloco upstream, em /etc/nginx/conf.d/catalogo.conf.", "É uma linha server por máquina, com endereço e porta."]
+explanation = "Com três linhas no upstream, o nginx distribui os pedidos à roda."
+teach = "Só funciona bem porque as três máquinas são iguais e nenhuma guarda sozinha o que os outros precisam."
+[[exercises.hosts]]
+name = "balcao1"
+address = "10.211.1.31"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /srv/app.py <<'FIM'
+import http.server, itertools, sys
+nome, onde, porta, modo = sys.argv[1], sys.argv[2], int(sys.argv[3]), (sys.argv[4:] or [""])[0]
+conta = itertools.count(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        n = next(conta)
+        texto = {"/quem": s.headers.get("X-Real-IP") or s.client_address[0], "/livros": "Catalogo: 3 livros", "/nome": nome,
+                 "/conta": f"Conta do leitor, visita {n}"}.get(s.path, f"{nome}, visita {n}" if s.path in ("/", "/horario") else None)
+        codigo = 500 if modo == "erro" else 200 if texto else 404
+        corpo = ((texto or "Nao existe") + "\n").encode() if codigo != 500 else b"Erro interno\n"
+        s.send_response(codigo); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((onde, porta), H).serve_forever()
+FIM
+app() { solta python3 /srv/app.py "$@"; espera "$3"; }
+app balcao1 0.0.0.0 5000
+'''
+[[exercises.hosts]]
+name = "balcao2"
+address = "10.211.1.32"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /srv/app.py <<'FIM'
+import http.server, itertools, sys
+nome, onde, porta, modo = sys.argv[1], sys.argv[2], int(sys.argv[3]), (sys.argv[4:] or [""])[0]
+conta = itertools.count(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        n = next(conta)
+        texto = {"/quem": s.headers.get("X-Real-IP") or s.client_address[0], "/livros": "Catalogo: 3 livros", "/nome": nome,
+                 "/conta": f"Conta do leitor, visita {n}"}.get(s.path, f"{nome}, visita {n}" if s.path in ("/", "/horario") else None)
+        codigo = 500 if modo == "erro" else 200 if texto else 404
+        corpo = ((texto or "Nao existe") + "\n").encode() if codigo != 500 else b"Erro interno\n"
+        s.send_response(codigo); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((onde, porta), H).serve_forever()
+FIM
+app() { solta python3 /srv/app.py "$@"; espera "$3"; }
+app balcao2 0.0.0.0 5000
+'''
+[[exercises.hosts]]
+name = "balcao3"
+address = "10.211.1.33"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /srv/app.py <<'FIM'
+import http.server, itertools, sys
+nome, onde, porta, modo = sys.argv[1], sys.argv[2], int(sys.argv[3]), (sys.argv[4:] or [""])[0]
+conta = itertools.count(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        n = next(conta)
+        texto = {"/quem": s.headers.get("X-Real-IP") or s.client_address[0], "/livros": "Catalogo: 3 livros", "/nome": nome,
+                 "/conta": f"Conta do leitor, visita {n}"}.get(s.path, f"{nome}, visita {n}" if s.path in ("/", "/horario") else None)
+        codigo = 500 if modo == "erro" else 200 if texto else 404
+        corpo = ((texto or "Nao existe") + "\n").encode() if codigo != 500 else b"Erro interno\n"
+        s.send_response(codigo); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((onde, porta), H).serve_forever()
+FIM
+app() { solta python3 /srv/app.py "$@"; espera "$3"; }
+app balcao3 0.0.0.0 5000
+'''
+[[exercises.goals]]
+name = "Os três balcões respondem a visitantes"
+test = '''
+[ "$(for i in $(seq 12); do curl -s -m2 http://127.0.0.1/nome; done | sort -u | xargs)" = 'balcao1 balcao2 balcao3' ]
+'''
+[[exercises.goals]]
+name = "Nenhum recebe mais do dobro do que outro"
+test = '''
+for i in $(seq 30); do curl -s -m2 http://127.0.0.1/nome; done | sort | uniq -c | awk '{n++; if($1<6||$1>14) m=1} END{exit !(n==3&&!m)}'
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+De vez em quando, o site responde Erro interno. Uma das três máquinas atende, mas só devolve erros 500. O técnico dela vem amanhã. Até lá, nenhum visitante pode ver o erro, e a máquina tem de voltar a servir sozinha quando for arranjada.
+'''
+network = "10.212.1.0/24"
+address = "10.212.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+pagina() { mkdir -p "$1"; echo "<h1>$3</h1>" > "$1/$2"; }
+liga_nginx() { nginx && espera 80; }
+printf 'upstream catalogo {\n    server 10.212.1.31:5000;\n    server 10.212.1.32:5000;\n    server 10.212.1.33:5000;\n}\nserver {\n    listen 80 default_server;\n    location / {\n        proxy_pass http://catalogo;\n    }\n}\n' > /etc/nginx/conf.d/catalogo.conf; liga_nginx
+'''
+hints = ["curl diretamente a cada máquina mostra qual é a que falha.", "Tirá-la da lista resolvia hoje, mas amanhã ninguém se lembrava de a repor.", "Procura no manual o que fazer perante um erro 500."]
+explanation = "O nginx passou a tratar o 500 como uma falha e a pedir a outra máquina."
+teach = "Só é seguro repetir pedidos que não alteram nada. Por isso o nginx, por omissão, não repete um POST."
+[[exercises.hosts]]
+name = "balcao1"
+address = "10.212.1.31"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /srv/app.py <<'FIM'
+import http.server, itertools, sys
+nome, onde, porta, modo = sys.argv[1], sys.argv[2], int(sys.argv[3]), (sys.argv[4:] or [""])[0]
+conta = itertools.count(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        n = next(conta)
+        texto = {"/quem": s.headers.get("X-Real-IP") or s.client_address[0], "/livros": "Catalogo: 3 livros", "/nome": nome,
+                 "/conta": f"Conta do leitor, visita {n}"}.get(s.path, f"{nome}, visita {n}" if s.path in ("/", "/horario") else None)
+        codigo = 500 if modo == "erro" else 200 if texto else 404
+        corpo = ((texto or "Nao existe") + "\n").encode() if codigo != 500 else b"Erro interno\n"
+        s.send_response(codigo); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((onde, porta), H).serve_forever()
+FIM
+app() { solta python3 /srv/app.py "$@"; espera "$3"; }
+app balcao1 0.0.0.0 5000
+'''
+[[exercises.hosts]]
+name = "balcao2"
+address = "10.212.1.32"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /srv/app.py <<'FIM'
+import http.server, itertools, sys
+nome, onde, porta, modo = sys.argv[1], sys.argv[2], int(sys.argv[3]), (sys.argv[4:] or [""])[0]
+conta = itertools.count(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        n = next(conta)
+        texto = {"/quem": s.headers.get("X-Real-IP") or s.client_address[0], "/livros": "Catalogo: 3 livros", "/nome": nome,
+                 "/conta": f"Conta do leitor, visita {n}"}.get(s.path, f"{nome}, visita {n}" if s.path in ("/", "/horario") else None)
+        codigo = 500 if modo == "erro" else 200 if texto else 404
+        corpo = ((texto or "Nao existe") + "\n").encode() if codigo != 500 else b"Erro interno\n"
+        s.send_response(codigo); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((onde, porta), H).serve_forever()
+FIM
+app() { solta python3 /srv/app.py "$@"; espera "$3"; }
+app balcao2 0.0.0.0 5000 erro
+'''
+[[exercises.hosts]]
+name = "balcao3"
+address = "10.212.1.33"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /srv/app.py <<'FIM'
+import http.server, itertools, sys
+nome, onde, porta, modo = sys.argv[1], sys.argv[2], int(sys.argv[3]), (sys.argv[4:] or [""])[0]
+conta = itertools.count(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        n = next(conta)
+        texto = {"/quem": s.headers.get("X-Real-IP") or s.client_address[0], "/livros": "Catalogo: 3 livros", "/nome": nome,
+                 "/conta": f"Conta do leitor, visita {n}"}.get(s.path, f"{nome}, visita {n}" if s.path in ("/", "/horario") else None)
+        codigo = 500 if modo == "erro" else 200 if texto else 404
+        corpo = ((texto or "Nao existe") + "\n").encode() if codigo != 500 else b"Erro interno\n"
+        s.send_response(codigo); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((onde, porta), H).serve_forever()
+FIM
+app() { solta python3 /srv/app.py "$@"; espera "$3"; }
+app balcao3 0.0.0.0 5000
+'''
+[[exercises.goals]]
+name = "Em 20 visitas seguidas, nenhuma vê um erro"
+test = '''
+for i in $(seq 20); do [ "$(curl -s -m3 -o /dev/null -w '%{http_code}' http://127.0.0.1/livros)" = 200 ] || exit 1; done
+'''
+[[exercises.goals]]
+name = "As três máquinas continuam na lista, sem estarem marcadas como down"
+test = '''
+for i in 1 2 3; do nginx -T 2>/dev/null | grep -E '^[^#]*server +10.212.1.3'$i':5000' | grep -vq down || exit 1; done
+'''
+[[exercises.goals]]
+name = "As duas máquinas boas respondem"
+test = '''
+[ "$(for i in $(seq 12); do curl -s -m3 http://127.0.0.1/nome; done | sort -u | xargs)" = 'balcao1 balcao3' ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O balcao1 é uma máquina nova, três vezes mais rápida do que o balcao2: deve receber três pedidos por cada um do outro. O balcao3 vai ser limpo do pó: tira-o da roda, mas deixa-o na lista.
+'''
+network = "10.213.1.0/24"
+address = "10.213.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+pagina() { mkdir -p "$1"; echo "<h1>$3</h1>" > "$1/$2"; }
+liga_nginx() { nginx && espera 80; }
+printf 'upstream catalogo {\n    server 10.213.1.31:5000;\n    server 10.213.1.32:5000;\n    server 10.213.1.33:5000;\n}\nserver {\n    listen 80 default_server;\n    location / {\n        proxy_pass http://catalogo;\n    }\n}\n' > /etc/nginx/conf.d/catalogo.conf; liga_nginx
+'''
+hints = ["As duas coisas escrevem-se na linha da máquina, antes do ponto e vírgula.", "Uma é um peso. A outra é uma só palavra."]
+explanation = "weight=3 dá três pedidos ao balcao1 por cada um do balcao2. down tira o balcao3 da roda."
+teach = "Tirar uma máquina de cada vez é também como se atualiza um site sem o desligar."
+[[exercises.hosts]]
+name = "balcao1"
+address = "10.213.1.31"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /srv/app.py <<'FIM'
+import http.server, itertools, sys
+nome, onde, porta, modo = sys.argv[1], sys.argv[2], int(sys.argv[3]), (sys.argv[4:] or [""])[0]
+conta = itertools.count(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        n = next(conta)
+        texto = {"/quem": s.headers.get("X-Real-IP") or s.client_address[0], "/livros": "Catalogo: 3 livros", "/nome": nome,
+                 "/conta": f"Conta do leitor, visita {n}"}.get(s.path, f"{nome}, visita {n}" if s.path in ("/", "/horario") else None)
+        codigo = 500 if modo == "erro" else 200 if texto else 404
+        corpo = ((texto or "Nao existe") + "\n").encode() if codigo != 500 else b"Erro interno\n"
+        s.send_response(codigo); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((onde, porta), H).serve_forever()
+FIM
+app() { solta python3 /srv/app.py "$@"; espera "$3"; }
+app balcao1 0.0.0.0 5000
+'''
+[[exercises.hosts]]
+name = "balcao2"
+address = "10.213.1.32"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /srv/app.py <<'FIM'
+import http.server, itertools, sys
+nome, onde, porta, modo = sys.argv[1], sys.argv[2], int(sys.argv[3]), (sys.argv[4:] or [""])[0]
+conta = itertools.count(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        n = next(conta)
+        texto = {"/quem": s.headers.get("X-Real-IP") or s.client_address[0], "/livros": "Catalogo: 3 livros", "/nome": nome,
+                 "/conta": f"Conta do leitor, visita {n}"}.get(s.path, f"{nome}, visita {n}" if s.path in ("/", "/horario") else None)
+        codigo = 500 if modo == "erro" else 200 if texto else 404
+        corpo = ((texto or "Nao existe") + "\n").encode() if codigo != 500 else b"Erro interno\n"
+        s.send_response(codigo); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((onde, porta), H).serve_forever()
+FIM
+app() { solta python3 /srv/app.py "$@"; espera "$3"; }
+app balcao2 0.0.0.0 5000
+'''
+[[exercises.hosts]]
+name = "balcao3"
+address = "10.213.1.33"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /srv/app.py <<'FIM'
+import http.server, itertools, sys
+nome, onde, porta, modo = sys.argv[1], sys.argv[2], int(sys.argv[3]), (sys.argv[4:] or [""])[0]
+conta = itertools.count(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        n = next(conta)
+        texto = {"/quem": s.headers.get("X-Real-IP") or s.client_address[0], "/livros": "Catalogo: 3 livros", "/nome": nome,
+                 "/conta": f"Conta do leitor, visita {n}"}.get(s.path, f"{nome}, visita {n}" if s.path in ("/", "/horario") else None)
+        codigo = 500 if modo == "erro" else 200 if texto else 404
+        corpo = ((texto or "Nao existe") + "\n").encode() if codigo != 500 else b"Erro interno\n"
+        s.send_response(codigo); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((onde, porta), H).serve_forever()
+FIM
+app() { solta python3 /srv/app.py "$@"; espera "$3"; }
+app balcao3 0.0.0.0 5000
+'''
+[[exercises.goals]]
+name = "Em 40 pedidos, o balcao1 recebe cerca de 30"
+test = '''
+n=$(for i in $(seq 40); do curl -s -m2 http://127.0.0.1/nome; done | grep -c balcao1); [ $n -ge 28 ] && [ $n -le 32 ]
+'''
+[[exercises.goals]]
+name = "O balcao2 recebe os restantes, e o balcao3 nenhum"
+test = '''
+[ "$(for i in $(seq 16); do curl -s -m2 http://127.0.0.1/nome; done | sort -u | xargs)" = 'balcao1 balcao2' ]
+'''
+[[exercises.goals]]
+name = "O balcao3 continua escrito na lista"
+test = '''
+nginx -T 2>/dev/null | grep -Eq '^[^#]*server +10.213.1.33:5000'
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Com três máquinas, os leitores queixam-se de que o site lhes pede a senha a cada clique. Cada máquina guarda as sessões na sua memória. O que resolve de vez?
+'''
+options = ["Aumentar a memória de cada máquina", "Guardar as sessões num sítio comum às três", "Dar mais tempo a cada sessão", "Pedir a senha só à noite"]
+answer = 1
+explanation = "Se a sessão estiver num sítio que as três consultam, tanto faz qual responde."
+teach = "Prender cada visitante à mesma máquina disfarça o problema: quando essa máquina cai, as sessões dela caem também."

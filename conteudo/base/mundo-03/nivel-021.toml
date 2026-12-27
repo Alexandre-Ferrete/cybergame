@@ -1,0 +1,180 @@
+id = "m03-n021"
+world = 3
+number = 21
+title = "Uma página para servir"
+kind = "lesson"
+roadmap = "Servidores web e correio"
+format = "case"
+ticket = 21
+minutes = 18
+hook = "O site da biblioteca vai deixar o portátil do Amílcar e passar para um servidor a sério. O servidor já tem o nginx instalado. Arrancar é outra conversa."
+teaser = "O nginx queixa-se de um ponto e vírgula."
+reference = '''
+/etc/nginx/conf.d/*.conf: a configuração de cada site.
+server { ... }: um site. listen é a porta, server_name o nome, root a pasta das páginas.
+sudo nginx -t: verifica a configuração sem mexer em nada. Diz o ficheiro e a linha.
+sudo nginx: arranca. sudo nginx -s reload: lê a configuração nova sem cortar ninguém.
+Num servidor com systemd: sudo systemctl start nginx e sudo systemctl reload nginx.
+/var/log/nginx/error.log diz porquê. access.log diz quem pediu o quê.
+O nginx lê as páginas como o utilizador www-data.
+Outros servidores web com o mesmo papel: Apache, Caddy, IIS (Windows). O Tomcat corre aplicações Java.
+'''
+
+[[links]]
+label = "nginx: guia para principiantes"
+url = "https://nginx.org/en/docs/beginners_guide.html"
+
+[[links]]
+label = "nginx: a que site vai o pedido"
+url = "https://nginx.org/en/docs/http/request_processing.html"
+
+[[cards]]
+title = "Um site em quatro linhas"
+text = '''
+server {
+    listen 80;
+    server_name jornal.test;
+    root /srv/jornal;
+}
+
+Cada linha acaba em ponto e vírgula. /capa.html vem de /srv/jornal/capa.html.
+'''
+
+[[cards]]
+title = "Verificar antes de aplicar"
+text = '''
+sudo nginx -t lê a configuração e aponta a linha do erro.
+
+Só depois sudo nginx -s reload. As visitas a meio acabam em paz.
+'''
+
+[[cards]]
+title = "Vários sites, um endereço"
+text = '''
+O browser diz no pedido que nome procura: Host: jornal.test.
+
+O nginx compara esse nome com cada server_name. Sem nenhum igual, responde o default_server.
+'''
+
+[guess]
+prompt = "Mudaste a configuração do nginx e nada mudou no site. O que falta?"
+options = ["Dizer ao nginx para a ler de novo", "Limpar o disco"]
+consequences = ["Certo: ele só lê a configuração quando arranca ou quando lho pedes.", "O disco não tem culpa: o nginx ainda usa a versão antiga."]
+teach = "Um servidor lê a configuração ao arrancar. reload manda ler outra vez, sem o parar."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O nginx não arranca. A configuração do site está em /etc/nginx/conf.d/biblioteca.conf e as páginas em /srv/biblioteca. Põe o site no ar, na porta 80.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+pagina() { mkdir -p "$1"; echo "<h1>$3</h1>" > "$1/$2"; }
+liga_nginx() { nginx && espera 80; }
+pagina /srv/biblioteca index.html 'Biblioteca de Vale de Nabos'; pagina /srv/biblioteca horario.html 'Aberta das 9 as 18'
+printf 'server {\n    listen 80 default_server;\n    server_name biblioteca.test;\n    root /srv/bibloteca\n    index index.html;\n}\n' > /etc/nginx/conf.d/biblioteca.conf
+'''
+hints = ["Pede ao nginx para verificar a configuração: ele diz a linha.", "O erro costuma estar no fim da linha anterior.", "Se arrancar mas der 404, compara o root com o nome da pasta."]
+explanation = "Faltava um ponto e vírgula, e o nome da pasta tinha uma letra a menos."
+teach = "O erro de escrita impede o arranque. O nome errado não: só se nota quando alguém abre a página."
+[[exercises.goals]]
+name = "A página inicial abre em http://localhost"
+test = '''
+curl -s -m2 http://127.0.0.1/ | grep -q 'Biblioteca de Vale de Nabos'
+'''
+[[exercises.goals]]
+name = "O horário também abre, em /horario.html"
+test = '''
+curl -s -m2 http://127.0.0.1/horario.html | grep -q 'das 9 as 18'
+'''
+[[exercises.goals]]
+name = "A configuração passa na verificação do nginx"
+test = '''
+nginx -t
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A secção infantil quer um site próprio na mesma máquina: infantil.test, com as páginas em /srv/infantil. O site biblioteca.test já funciona e continua a ser o que responde a qualquer outro nome.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+pagina() { mkdir -p "$1"; echo "<h1>$3</h1>" > "$1/$2"; }
+liga_nginx() { nginx && espera 80; }
+pagina /srv/biblioteca index.html 'Biblioteca de Vale de Nabos'; pagina /srv/infantil index.html 'Hora do Conto'
+printf 'server {\n    listen 80 default_server;\n    server_name biblioteca.test;\n    root /srv/biblioteca;\n}\n' > /etc/nginx/conf.d/biblioteca.conf
+echo '127.0.0.1 biblioteca.test infantil.test' >> /etc/hosts; liga_nginx
+'''
+hints = ["Cada site é um bloco server. Podes pôr o novo noutro ficheiro da mesma pasta.", "Só um dos blocos pode ter default_server.", "Depois de gravar: verifica e manda reler."]
+explanation = "Dois blocos server partilham a porta 80, e o nome pedido escolhe entre eles."
+teach = "Um só endereço IP pode servir centenas de sites. É assim que funciona o alojamento barato."
+[[exercises.goals]]
+name = "http://infantil.test mostra a Hora do Conto"
+test = '''
+curl -s -m2 -H 'Host: infantil.test' http://127.0.0.1/ | grep -q 'Hora do Conto'
+'''
+[[exercises.goals]]
+name = "http://biblioteca.test continua a mostrar a biblioteca"
+test = '''
+curl -s -m2 -H 'Host: biblioteca.test' http://127.0.0.1/ | grep -q 'Vale de Nabos'
+'''
+[[exercises.goals]]
+name = "Um nome desconhecido mostra a biblioteca"
+test = '''
+curl -s -m2 -H 'Host: outro.test' http://127.0.0.1/ | grep -q 'Vale de Nabos'
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O Amílcar copiou o cartaz da feira para /srv/biblioteca/feira/cartaz.html, e o site responde 403. O registo de erros sabe porquê. O cartaz tem de abrir, e só o root pode alterá-lo.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+pagina() { mkdir -p "$1"; echo "<h1>$3</h1>" > "$1/$2"; }
+liga_nginx() { nginx && espera 80; }
+pagina /srv/biblioteca index.html 'Biblioteca de Vale de Nabos'; pagina /srv/biblioteca/feira cartaz.html 'Feira do Livro'
+chmod 700 /srv/biblioteca/feira; chmod 600 /srv/biblioteca/feira/cartaz.html
+printf 'server {\n    listen 80 default_server;\n    root /srv/biblioteca;\n}\n' > /etc/nginx/conf.d/biblioteca.conf
+liga_nginx; curl -s http://127.0.0.1/feira/cartaz.html >/dev/null
+'''
+hints = ["sudo tail /var/log/nginx/error.log", "O www-data tem de atravessar a pasta e de ler o ficheiro.", "Numa pasta, atravessar é a permissão x."]
+explanation = "O www-data não podia entrar na pasta nem ler o ficheiro."
+teach = "404 é não existe. 403 é existe, mas não posso. Dar tudo a todos com chmod 777 resolve o 403 e cria um problema maior."
+[[exercises.goals]]
+name = "O cartaz abre em http://localhost/feira/cartaz.html"
+test = '''
+curl -s -m2 http://127.0.0.1/feira/cartaz.html | grep -q 'Feira do Livro'
+'''
+[[exercises.goals]]
+name = "Só o root pode alterar o cartaz e a pasta"
+test = '''
+for f in /srv/biblioteca/feira /srv/biblioteca/feira/cartaz.html; do [ "$(stat -c %U $f)" = root ] && ! setpriv --reuid www-data --regid www-data --clear-groups test -w $f && ! setpriv --reuid ops --regid ops --clear-groups test -w $f || exit 1; done
+'''
+[[exercises.goals]]
+name = "O nginx continua a ler as páginas como www-data"
+test = '''
+ps -o user= -C nginx | grep -q www-data
+'''
+
+[[exercises]]
+type = "order"
+prompt = '''
+O site está cheio de visitas e tens de mudar a configuração. Por que ordem?
+'''
+items = ["Guardar uma cópia do ficheiro", "Editar o ficheiro", "Verificar com nginx -t", "Mandar reler com reload", "Abrir o site e confirmar"]
+explanation = "Verificar primeiro evita que um erro de escrita chegue às visitas."
+teach = "Se a configuração nova tiver um erro, o reload é recusado e o nginx continua com a antiga. Um restart, em geral, não perdoa."
