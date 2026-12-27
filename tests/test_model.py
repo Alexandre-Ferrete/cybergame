@@ -33,24 +33,6 @@ class TestConstants(unittest.TestCase):
     def test_zone_size_is_five(self):
         self.assertEqual(model.ZONE_SIZE, 5)
 
-    def test_world_names_has_the_ten_worlds(self):
-        self.assertEqual(
-            model.WORLD_NAMES,
-            {
-                1: "Fundamentos de TI",
-                2: "Sistemas operativos e linha de comandos",
-                3: "Redes",
-                4: "Ferramentas de rede e diagnóstico",
-                5: "Conceitos de segurança e criptografia",
-                6: "Ataques",
-                7: "Defesa, deteção e resposta",
-                8: "Cloud",
-                9: "Normas, equipas e rumo",
-                10: "Final",
-            },
-        )
-
-
 class TestBossNumber(unittest.TestCase):
     def test_prg03_multiples_of_five_are_bosses(self):
         for number in (5, 10, 15, 250):

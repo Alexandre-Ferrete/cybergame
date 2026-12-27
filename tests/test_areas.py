@@ -16,10 +16,8 @@ from unittest import mock
 import uvicorn
 
 from cyberjogo import areas, cli, content, intro_content, progress, rewards, tag_content
-from cyberjogo.ui.app import GameApp
 from cyberjogo.web import game as web_game
 from cyberjogo.web import server
-from tests import ui_helpers as ui
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / "conteudo"
@@ -99,23 +97,6 @@ class TestAreas(unittest.TestCase):
                     self.assertIn(f'id="av-{who}"', page)
 
 
-class TestTerminal(unittest.IsolatedAsyncioTestCase):
-    async def test_the_terminal_speaks_the_language_of_the_area(self):
-        area = BY_ID["devops"]
-        areas.use(area)
-        self.addCleanup(areas.use, None)
-        state = progress.new_state(NOW)
-        state["xp"] = 1500
-        with tempfile.TemporaryDirectory() as folder:
-            app = GameApp(content.load_levels(area.folder), state, Path(folder) / "p.json", None)
-            app.clock, app.animations = (lambda: NOW), False
-            async with app.run_test(size=ui.SIZE) as pilot:
-                await pilot.pause()
-                text = "\n".join("".join(part.text for part in strip) for strip in app.screen._compositor.render_strips())
-        self.assertIn("Operador L1", text)
-        self.assertNotIn("Analista", text)
-
-
 class TestCommand(unittest.TestCase):
     def run_cli(self, *argv):
         out, err = io.StringIO(), io.StringIO()
@@ -137,18 +118,25 @@ class TestCommand(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("cyber, devops", err)
 
-    def test_an_area_of_labs_only_opens_in_the_browser(self):
-        with mock.patch.object(GameApp, "run") as opened:
-            code, _out, err = self.run_cli("--area", "base")
-        self.assertEqual(code, 2)
-        self.assertIn("--web", err)
-        opened.assert_not_called()
-
-    def test_options_of_one_area_do_not_go_with_the_browser(self):
+    def test_options_of_one_area_do_not_go_with_playing(self):
         for extra in (("--area", "cyber"), ("--estado", "x"), ("--conteudo", "x")):
-            with self.subTest(extra), mock.patch.object(cli, "run_web") as opened:
-                self.assertEqual(self.run_cli("--web", *extra)[0], 2)
-                opened.assert_not_called()
+            for play in ((), ("--web",)):
+                with self.subTest(extra, play=play), mock.patch.object(cli, "run_web") as opened:
+                    self.assertEqual(self.run_cli(*play, *extra)[0], 2)
+                    opened.assert_not_called()
+
+    def test_options_for_playing_do_not_go_with_the_others(self):
+        for extra in (("--web",), ("--estados", "x")):
+            for other in ("--validar", "--resumo-registo"):
+                with self.subTest(extra, other=other), mock.patch.object(cli, "run_web") as opened:
+                    self.assertEqual(self.run_cli(other, *extra)[0], 2)
+                    opened.assert_not_called()
+
+    def test_without_options_the_game_opens_in_the_browser(self):
+        for argv, port in (((), 8765), (("--web",), 8765), (("--web", "9000"), 9000)):
+            with self.subTest(argv), mock.patch.object(cli, "run_web", return_value=0) as opened:
+                self.assertEqual(self.run_cli(*argv)[0], 0)
+                self.assertEqual(opened.call_args.args[1:], (None, port))
 
     def test_the_browser_opens_every_area_with_its_own_progress(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(server, "serve", return_value=None) as serve:

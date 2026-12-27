@@ -65,26 +65,6 @@ def _grade_shell(exercise: Exercise, answer) -> bool:
     )
 
 
-def parse_order(text: str, shown: tuple[str, ...]) -> tuple[str, ...] | None:
-    """Converte "3 1 2" nos itens correspondentes da lista mostrada.
-
-    Com 9 itens ou menos aceita também os algarismos todos juntos ("312").
-    Devolve None se o texto não for uma permutação válida de 1..n.
-    """
-    compact = text.strip()
-    if len(shown) <= 9 and len(compact) == len(shown) and compact.isascii() and compact.isdigit():
-        parts = list(compact)
-    else:
-        parts = text.replace(",", " ").split()
-    try:
-        positions = [int(part) for part in parts]
-    except ValueError:
-        return None
-    if sorted(positions) != list(range(1, len(shown) + 1)):
-        return None
-    return tuple(shown[p - 1] for p in positions)
-
-
 def correct_answer_text(exercise: Exercise) -> str:
     if exercise.type in ("code", "mission", "lab"):
         raise ValueError("o jogo nunca mostra a solução de um exercício code, mission ou lab")

@@ -174,19 +174,6 @@ class TestNormalise(unittest.TestCase):
         self.assertNotEqual(grading.normalise("mac address"), grading.normalise("ip address"))
 
 
-class TestParseOrder(unittest.TestCase):
-    def test_maps_positions_to_items(self):
-        self.assertEqual(grading.parse_order("3 1 2", ("x", "y", "z")), ("z", "x", "y"))
-
-    def test_accepts_commas(self):
-        self.assertEqual(grading.parse_order("2,1", ("x", "y")), ("y", "x"))
-
-    def test_rejects_invalid(self):
-        for text in ("1 1 2", "1 2", "1 2 4", "a b c", "", "0 1 2"):
-            with self.subTest(text=text):
-                self.assertIsNone(grading.parse_order(text, ("x", "y", "z")))
-
-
 class TestScore(unittest.TestCase):
     def test_lic05_constants(self):
         self.assertEqual(grading.PASS_RATIO, 0.7)
@@ -367,73 +354,6 @@ class TestNormaliseV4(unittest.TestCase):
         ex = Exercise("short", "?", answers=("porta",))
         self.assertIs(grading.grade(ex, "Porta! ?"), True)
         self.assertIs(grading.grade(ex, "portas! ?"), False)
-
-
-class TestParseOrderCompactV4(unittest.TestCase):
-    """[v4] Algarismos sem separadores, quando não há ambiguidade (até 9 itens)."""
-
-    FOUR = ("a", "b", "c", "d")
-
-    def test_lic03_spec_example_four_digits_without_separators(self):
-        self.assertEqual(grading.parse_order("2431", self.FOUR), ("b", "d", "c", "a"))
-
-    def test_lic03_compact_form_equals_the_separated_forms(self):
-        for text in ("2 4 3 1", "2,4,3,1"):
-            with self.subTest(text=text):
-                self.assertEqual(grading.parse_order(text, self.FOUR), ("b", "d", "c", "a"))
-                self.assertEqual(grading.parse_order("2431", self.FOUR), grading.parse_order(text, self.FOUR))
-
-    def test_lic03_identity_and_reverse_orders(self):
-        self.assertEqual(grading.parse_order("1234", self.FOUR), self.FOUR)
-        self.assertEqual(grading.parse_order("4321", self.FOUR), ("d", "c", "b", "a"))
-
-    def test_lic03_surrounding_spaces_are_ignored(self):
-        self.assertEqual(grading.parse_order("  2431 \n", self.FOUR), ("b", "d", "c", "a"))
-
-    def test_lic03_compact_text_that_is_not_a_permutation_gives_none(self):
-        for text in ("2231", "243", "0123", "24315", "1235", "1111", "5678"):
-            with self.subTest(text=text):
-                self.assertIsNone(grading.parse_order(text, self.FOUR))
-
-    def test_lic03_compact_text_with_other_characters_gives_none(self):
-        for text in ("24a1", "2.431", "-2431", "+2431", "24 31"):
-            with self.subTest(text=text):
-                self.assertIsNone(grading.parse_order(text, self.FOUR))
-
-    def test_lic03_digits_of_other_alphabets_are_not_positions(self):
-        # Só os algarismos ASCII contam: U+0662 U+0664 U+0663 U+0661 não é "2431".
-        self.assertIsNone(grading.parse_order("\u0662\u0664\u0663\u0661", self.FOUR))
-
-    def test_lic03_two_items(self):
-        self.assertEqual(grading.parse_order("21", ("x", "y")), ("y", "x"))
-        self.assertIsNone(grading.parse_order("22", ("x", "y")))
-
-    def test_lic03_nine_items_still_accept_the_compact_form(self):
-        nine = tuple("abcdefghi")
-        self.assertEqual(grading.parse_order("987654321", nine), tuple("ihgfedcba"))
-        self.assertEqual(grading.parse_order("123456789", nine), nine)
-
-    def test_lic03_ten_items_need_separators(self):
-        ten = tuple("abcdefghij")
-        for text in ("12345678910", "10987654321", "1234567890", "0123456789"):
-            with self.subTest(text=text):
-                self.assertIsNone(grading.parse_order(text, ten))
-
-    def test_lic03_ten_items_with_separators_still_work(self):
-        ten = tuple("abcdefghij")
-        self.assertEqual(grading.parse_order("10 9 8 7 6 5 4 3 2 1", ten), tuple("jihgfedcba"))
-        self.assertEqual(grading.parse_order("1,2,3,4,5,6,7,8,9,10", ten), ten)
-
-    def test_lic03_order_exercise_answered_in_compact_form_is_graded_like_the_separated_one(self):
-        ex = Exercise("order", "?", items=("um", "dois", "três"))
-        for shown in (("três", "um", "dois"), ("dois", "três", "um")):
-            with self.subTest(shown=shown):
-                positions = [shown.index(item) + 1 for item in ex.items]
-                separated = grading.parse_order(" ".join(str(n) for n in positions), shown)
-                compact = grading.parse_order("".join(str(n) for n in positions), shown)
-                self.assertEqual(separated, ex.items)
-                self.assertEqual(compact, ex.items)
-                self.assertIs(grading.grade(ex, compact), True)
 
 
 def shell_exercise(answers=("CafeLivre",), patterns=()) -> Exercise:

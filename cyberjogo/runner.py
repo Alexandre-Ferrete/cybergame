@@ -8,13 +8,11 @@ jogador imprimir consegue alterar o resultado.
 
 import json
 import pickle
-import shlex
 import subprocess
 import sys
 import tempfile
 import threading
 import time
-from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -155,18 +153,6 @@ def ensure_file(path: Path, exercise: Exercise) -> bool:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(exercise.starter.encode("utf-8"))
     return True
-
-
-def editor_command(path: Path, environ: Mapping[str, str]) -> list[str] | None:
-    """Comando para abrir o ficheiro no editor do jogador, ou None se não houver editor."""
-    for name in ("CYBERJOGO_EDITOR", "VISUAL", "EDITOR"):
-        value = environ.get(name, "").strip()
-        if value:
-            try:
-                return [*shlex.split(value), str(path)]
-            except ValueError:  # por exemplo aspas por fechar
-                return None
-    return None
 
 
 def run_checks(

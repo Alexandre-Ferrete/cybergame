@@ -5,7 +5,6 @@ Os exemplos exatos são os da especificação; o resto são propriedades de
 alinhamento verificadas para vários tamanhos de texto.
 """
 
-import unicodedata
 import unittest
 
 BOX_CHARS = "┌┐└┘│─"
@@ -458,64 +457,8 @@ class TestEmblemLines(unittest.TestCase):
                     art().emblem_lines(rows)
 
 
-# --------------------------------------------------------------------------
-# glyph_sample
-# --------------------------------------------------------------------------
-
-
-class TestGlyphSample(unittest.TestCase):
-    def setUp(self):
-        self.lines = art().glyph_sample()
-        self.text = "\n".join(self.lines)
-
-    def test_v7_contains_every_listed_character(self):
-        for ch in SAMPLE_CHARS:
-            with self.subTest(char=ch):
-                self.assertIn(ch, self.text)
-
-    def test_v7_no_line_is_longer_than_max_width(self):
-        self.assertTrue(self.lines)
-        for line in self.lines:
-            with self.subTest(line=line):
-                self.assertIsInstance(line, str)
-                self.assertLessEqual(len(line), art().MAX_WIDTH)
-
-    def test_v7_every_character_takes_one_column(self):
-        for ch in set(self.text) - {"\n"}:
-            with self.subTest(char=ch):
-                self.assertNotIn(unicodedata.east_asian_width(ch), ("W", "F"))
-                self.assertEqual(unicodedata.combining(ch), 0)
-
-    def test_v7_includes_a_chain(self):
-        markers = [line for line in self.lines if len(line) > 3 and line[3] in "●▼"]
-        self.assertTrue(any(line.strip() == "▼" for line in markers))
-        self.assertTrue(any(line[:2].strip().isdigit() and line[3:5] == "● " for line in markers))
-
-    def test_v7_includes_boxes_with_aligned_corners(self):
-        tops = [i for i, line in enumerate(self.lines) if "┌" in line and "┐" in line]
-        self.assertTrue(tops)
-        found = False
-        for i in tops:
-            lefts = columns(self.lines[i], "┌")
-            for j in range(i + 2, len(self.lines)):
-                if columns(self.lines[j], "└") == lefts:
-                    found = True
-                    break
-        self.assertTrue(found)
-
-    def test_v7_includes_a_track_line(self):
-        self.assertTrue(any("─◆" in line or "─▲" in line for line in self.lines))
-
-    def test_v7_includes_a_progress_bar(self):
-        self.assertTrue(any("█░" in line for line in self.lines))
-
-    def test_v7_includes_an_emblem(self):
-        self.assertTrue(any(("▀" in line or "▄" in line) for line in self.lines))
-
-
 class TestNoIO(unittest.TestCase):
     def test_v7_functions_are_deterministic(self):
-        self.assertEqual(art().glyph_sample(), art().glyph_sample())
         self.assertEqual(art().boxes_lines(("a", "b")), art().boxes_lines(("a", "b")))
 
 

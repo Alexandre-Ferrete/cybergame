@@ -21,8 +21,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-REAL_CONTENT = Path(__file__).resolve().parent.parent / "conteudo" / "cyber"
-
 
 def load_cli():
     return importlib.import_module("cyberjogo.cli")
@@ -263,128 +261,62 @@ class TestStateProblemWriteCheckV3(CliCase):
 
 
 class TestRunStateCheck(CliCase):
-    def run_cli(self, state_path: Path) -> tuple:
-        """Corre cli.run sem deixar abrir a interface; devolve (código, stderr, mock da UI, mock do load)."""
+    """Um progresso que não pode ser guardado é dito antes de abrir o jogo, em qualquer das áreas."""
+
+    def run_cli(self, folder: Path) -> tuple:
+        """Joga com `--estados folder`, sem abrir o servidor: (código, stderr, mock do servidor, mock do load)."""
         from cyberjogo import progress
-        from cyberjogo.ui.app import GameApp
+        from cyberjogo.web import server
 
         stderr = io.StringIO()
-        with mock.patch.object(GameApp, "run", autospec=True, return_value=None) as ui_run, \
+        with mock.patch.object(server, "serve", return_value=None) as serve, \
                 mock.patch.object(progress, "load", wraps=progress.load) as load, \
                 contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(io.StringIO()):
-            code = self.cli.run(["--conteudo", str(REAL_CONTENT), "--estado", str(state_path)])
-        return code, stderr.getvalue(), ui_run, load
+            code = self.cli.run(["--estados", str(folder)])
+        return code, stderr.getvalue(), serve, load
 
-    def state_error_lines(self, stderr: str) -> list:
-        return [line for line in stderr.splitlines() if line.startswith("Erro no estado:")]
-
-    def test_prg04_state_path_that_is_a_folder_returns_2(self):
-        folder = self.root / "estado"
-        folder.mkdir()
-        code, _stderr, _ui_run, _load = self.run_cli(folder)
+    def assert_refused(self, folder: Path, state: Path) -> None:
+        code, stderr, serve, _load = self.run_cli(folder)
         self.assertEqual(code, 2)
+        self.assertEqual(stderr.splitlines(), [f"Erro no estado: {self.cli.state_problem(state)}"])
+        serve.assert_not_called()
 
-    def test_prg04_state_path_that_is_a_folder_writes_the_error_line(self):
-        folder = self.root / "estado"
-        folder.mkdir()
-        _code, stderr, _ui_run, _load = self.run_cli(folder)
-        lines = self.state_error_lines(stderr)
-        self.assertEqual(len(lines), 1, stderr)
-        self.assertTrue(lines[0][len("Erro no estado:"):].strip())
+    def test_prg04_a_folder_in_place_of_the_state_is_refused_and_kept(self):
+        for area in ("base", "cyber", "devops"):
+            with self.subTest(area):
+                root = self.root / area
+                work = root / area / "progresso.json" / "trabalho"
+                work.mkdir(parents=True)
+                (work / "ex01_f.py").write_text("def f():\n    return 1\n", encoding="utf-8")
+                self.assert_refused(root, root / area / "progresso.json")
+                self.assertEqual((work / "ex01_f.py").read_text(encoding="utf-8"), "def f():\n    return 1\n")
 
-    def test_prg04_error_line_carries_the_sentence_of_state_problem(self):
-        folder = self.root / "estado"
-        folder.mkdir()
-        _code, stderr, _ui_run, _load = self.run_cli(folder)
-        self.assertIn(f"Erro no estado: {self.cli.state_problem(folder)}", stderr.splitlines())
-
-    def test_prg04_state_path_that_is_a_folder_does_not_start_the_ui(self):
-        folder = self.root / "estado"
-        folder.mkdir()
-        _code, _stderr, ui_run, _load = self.run_cli(folder)
-        ui_run.assert_not_called()
-
-    def test_prg04_state_problem_is_checked_before_progress_load(self):
-        folder = self.root / "estado"
-        folder.mkdir()
-        _code, _stderr, _ui_run, load = self.run_cli(folder)
-        load.assert_not_called()
-
-    def test_prg04_state_path_that_is_a_folder_gives_no_traceback(self):
-        folder = self.root / "estado"
-        folder.mkdir()
-        _code, stderr, _ui_run, _load = self.run_cli(folder)
-        self.assertNotIn("Traceback", stderr)
-
-    def test_prg04_folder_used_as_state_path_is_left_as_it_was(self):
-        folder = self.root / "estado"
-        (folder / "trabalho").mkdir(parents=True)
-        (folder / "trabalho" / "ex01_f.py").write_text("def f():\n    return 1\n", encoding="utf-8")
-        before = snapshot(self.root)
-        self.run_cli(folder)
-        self.assertEqual(snapshot(self.root), before)
-
-    def test_prg04_parent_that_is_a_regular_file_returns_2_without_ui(self):
+    def test_prg04_a_file_in_place_of_the_folder_is_refused_and_kept(self):
         blocker = self.root / "ficheiro"
         blocker.write_text("não sou uma pasta", encoding="utf-8")
-        code, stderr, ui_run, _load = self.run_cli(blocker / "progresso.json")
-        self.assertEqual(code, 2)
-        self.assertEqual(len(self.state_error_lines(stderr)), 1, stderr)
-        self.assertNotIn("Traceback", stderr)
-        ui_run.assert_not_called()
+        self.assert_refused(blocker, blocker / "base" / "progresso.json")
         self.assertEqual(blocker.read_text(encoding="utf-8"), "não sou uma pasta")
 
-    def test_prg04_usable_state_path_starts_the_ui_without_a_state_error(self):
-        # Controlo: com um caminho utilizável o jogo abre e não há erro de estado.
-        code, stderr, ui_run, load = self.run_cli(self.root / "progresso.json")
-        self.assertEqual(code, 0)
-        self.assertEqual(self.state_error_lines(stderr), [])
-        ui_run.assert_called_once()
-        load.assert_called_once()
+    def test_prg04_the_state_is_checked_before_it_is_read(self):
+        (self.root / "base" / "progresso.json").mkdir(parents=True)
+        self.run_cli(self.root)[3].assert_not_called()
 
-    def test_prg04_usable_state_path_in_a_new_folder_starts_the_ui(self):
-        code, stderr, ui_run, _load = self.run_cli(self.root / "nova" / "progresso.json")
-        self.assertEqual(code, 0)
-        self.assertEqual(self.state_error_lines(stderr), [])
-        ui_run.assert_called_once()
+    def test_prg04_a_usable_folder_opens_the_game(self):
+        for folder in (self.root, self.root / "nova" / "outra"):
+            with self.subTest(folder):
+                code, stderr, serve, load = self.run_cli(folder)
+                self.assertEqual((code, stderr), (0, ""))
+                serve.assert_called_once()
+                self.assertEqual(load.call_count, 3)
 
-
-    # [v3] Pasta sem permissão de escrita, sem depender das permissões reais.
-
-    def test_prg04_folder_without_write_access_returns_2(self):
-        with deny_write(self.root):
-            code, _stderr, _ui_run, _load = self.run_cli(self.root / "progresso.json")
-        self.assertEqual(code, 2)
-
-    def test_prg04_folder_without_write_access_writes_the_error_line(self):
-        with deny_write(self.root):
-            _code, stderr, _ui_run, _load = self.run_cli(self.root / "progresso.json")
-        lines = [line for line in stderr.splitlines() if line.startswith("Erro no estado: ")]
-        self.assertEqual(len(lines), 1, stderr)
-        self.assertTrue(lines[0][len("Erro no estado: "):].strip())
-        self.assertNotIn("Traceback", stderr)
-
-    def test_prg04_folder_without_write_access_does_not_open_the_game(self):
-        with deny_write(self.root):
-            _code, _stderr, ui_run, load = self.run_cli(self.root / "progresso.json")
-        ui_run.assert_not_called()
-        load.assert_not_called()
-
-    def test_prg04_folder_without_write_access_creates_no_state_file(self):
-        with deny_write(self.root):
-            self.run_cli(self.root / "progresso.json")
-        self.assertEqual(snapshot(self.root), {})
-
-    def test_prg04_existing_state_in_a_folder_without_write_access_returns_2_and_is_kept(self):
-        path = self.root / "progresso.json"
+    def test_prg04_a_folder_without_write_access_is_refused_and_the_state_is_kept(self):
+        # [v3] Sem depender das permissões reais.
+        path = self.root / "base" / "progresso.json"
+        path.parent.mkdir()
         path.write_bytes(b"conte\xc3\xbado antigo")
-        with deny_write(self.root):
-            code, stderr, ui_run, load = self.run_cli(path)
-        self.assertEqual(code, 2)
-        self.assertEqual(len(self.state_error_lines(stderr)), 1, stderr)
-        ui_run.assert_not_called()
-        load.assert_not_called()
-        self.assertEqual(snapshot(self.root), {"progresso.json": b"conte\xc3\xbado antigo"})
+        with deny_write(path.parent):
+            self.assert_refused(self.root, path)
+        self.assertEqual(path.read_bytes(), b"conte\xc3\xbado antigo")
 
 
 # --------------------------------------------------------------------------
@@ -464,58 +396,16 @@ class V7CliCase(CliCase):
         return path
 
     def run_cli(self, *args: str) -> tuple:
-        """Corre cli.run com a interface substituída; devolve (código, stdout, stderr, run da UI, load)."""
+        """Corre cli.run com o servidor substituído; devolve (código, stdout, stderr, servidor, load)."""
         from cyberjogo import progress
-        from cyberjogo.ui.app import GameApp
+        from cyberjogo.web import server
 
         stdout, stderr = io.StringIO(), io.StringIO()
-        with mock.patch.object(GameApp, "run", autospec=True, return_value=None) as ui_run, \
+        with mock.patch.object(server, "serve", return_value=None) as ui_run, \
                 mock.patch.object(progress, "load", wraps=progress.load) as load, \
                 contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(stdout):
             code = self.cli.run(list(args))
         return code, stdout.getvalue(), stderr.getvalue(), ui_run, load
-
-
-class TestGlyphTestV7(V7CliCase):
-    def run_glyphs(self, *extra: str) -> tuple:
-        from cyberjogo import content, progress
-        from cyberjogo.ui import glyphs
-
-        with mock.patch.object(glyphs.GlyphApp, "run", autospec=True, return_value=None) as glyph_run, \
-                mock.patch.object(progress, "load", wraps=progress.load) as load, \
-                mock.patch.object(content, "load_levels", wraps=content.load_levels) as load_levels, \
-                contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
-            code = self.cli.run(["--teste-glifos", *extra])
-        return code, glyph_run, load, load_levels
-
-    def test_v7_opens_the_glyph_app_and_returns_0(self):
-        code, glyph_run, _load, _load_levels = self.run_glyphs(
-            "--conteudo", str(REAL_CONTENT), "--estado", str(self.state_path)
-        )
-        self.assertEqual(code, 0)
-        glyph_run.assert_called_once()
-
-    def test_v7_works_with_a_broken_content_folder(self):
-        self.write_level("id = ")
-        code, glyph_run, load, load_levels = self.run_glyphs(
-            "--conteudo", str(self.content_dir), "--estado", str(self.state_path)
-        )
-        self.assertEqual(code, 0)
-        glyph_run.assert_called_once()
-        load.assert_not_called()
-        load_levels.assert_not_called()
-
-    def test_v7_does_not_read_or_create_the_state(self):
-        folder_as_state = self.data_dir / "estado"
-        folder_as_state.mkdir()
-        before = snapshot(self.root)
-        code, glyph_run, load, _load_levels = self.run_glyphs(
-            "--conteudo", str(self.content_dir), "--estado", str(folder_as_state)
-        )
-        self.assertEqual(code, 0)
-        glyph_run.assert_called_once()
-        load.assert_not_called()
-        self.assertEqual(snapshot(self.root), before)
 
 
 class TestEventSummaryV7(V7CliCase):
@@ -570,23 +460,6 @@ class TestEventSummaryV7(V7CliCase):
         )
         self.assertEqual(code, 2)
         ui_run.assert_not_called()
-
-    def test_v7_does_not_import_textual(self):
-        self.write_level(CLASSIC_LEVEL_TOML)
-        self.write_events()
-        script = (
-            "import sys\n"
-            "from cyberjogo import cli\n"
-            f"code = cli.run(['--resumo-registo', '--conteudo', {str(self.content_dir)!r}, "
-            f"'--estado', {str(self.state_path)!r}])\n"
-            "print('CODE', code)\n"
-            "print('TEXTUAL', any(n == 'textual' or n.startswith('textual.') for n in sys.modules))\n"
-        )
-        done = subprocess.run(
-            [sys.executable, "-B", "-c", script], cwd=REPO, capture_output=True, text=True, timeout=60
-        )
-        self.assertIn("CODE 0", done.stdout, done.stderr)
-        self.assertIn("TEXTUAL False", done.stdout)
 
 
 class TestEventSummaryOfADamagedLogV717(V7CliCase):
@@ -643,22 +516,6 @@ class TestEventSummaryOfADamagedLogV717(V7CliCase):
         before = snapshot(self.root)
         self.run_cli(*self.args())
         self.assertEqual(snapshot(self.root), before)
-
-
-class TestNoAnimationV7(V7CliCase):
-    def started_app(self, *extra: str):
-        code, _stdout, stderr, ui_run, _load = self.run_cli(
-            "--conteudo", str(REAL_CONTENT), "--estado", str(self.state_path), *extra
-        )
-        self.assertEqual(code, 0, stderr)
-        ui_run.assert_called_once()
-        return ui_run.call_args.args[0]
-
-    def test_v7_flag_turns_animations_off(self):
-        self.assertIs(self.started_app("--sem-animacao").animations, False)
-
-    def test_v7_animations_are_on_without_the_flag(self):
-        self.assertIs(self.started_app().animations, True)
 
 
 class TestValidateCaseLevelV7(V7CliCase):

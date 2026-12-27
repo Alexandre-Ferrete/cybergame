@@ -61,3 +61,5 @@ Há no máximo um exercício aberto por área. A máquina é apagada, com a rede
 O terminal é o xterm.js (em `static/vendor/`, licença MIT). O browser lê com um pedido que espera por texto novo e escreve com POST, pelas mesmas defesas do resto do jogo.
 
 Um contentor não é uma máquina virtual: partilha o kernel. Chega para o próprio jogador treinar, não para correr código em que não confies.
+
+Para guardar o PID de um script na preparação, usa `pgrep -fxo`: enquanto o script arranca outro programa, existem por instantes dois processos com o mesmo nome, e o mais antigo é o certo.

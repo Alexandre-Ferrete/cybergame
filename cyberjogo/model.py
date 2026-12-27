@@ -8,12 +8,6 @@ LEVEL_FORMATS = ("classic", "case")
 DIAGRAM_KINDS = ("boxes", "chain", "bars")
 SHELL_EXPECTS = ("command", "answer")
 ZONE_SIZE = 5
-WORLD_NAMES = {
-    1: "Fundamentos de TI", 2: "Sistemas operativos e linha de comandos", 3: "Redes",
-    4: "Ferramentas de rede e diagnóstico", 5: "Conceitos de segurança e criptografia",
-    6: "Ataques", 7: "Defesa, deteção e resposta", 8: "Cloud",
-    9: "Normas, equipas e rumo", 10: "Final",
-}
 
 
 def is_boss_number(number: int) -> bool:

@@ -39,7 +39,7 @@ Algo escreve sem parar em /var/log/biblioteca/debug.log. Pára-o de vez, porque 
 setup = '''
 mkdir -p /run/prova
 solta() { setsid setpriv --reuid ops --regid ops --init-groups "$@" </dev/null >/dev/null 2>&1 & }
-pid() { for i in $(seq 50); do pgrep -fx "$1" > /run/prova/$2 && return; sleep 0.05; done; return 1; }
+pid() { for i in $(seq 50); do pgrep -fxo "$1" > /run/prova/$2 && return; sleep 0.05; done; return 1; }
 mkdir -p /opt/biblioteca /var/log/biblioteca
 seq -f "09:00:%g emprestimo registado" 300 > /var/log/biblioteca/balcao.log; md5sum /var/log/biblioteca/balcao.log > /run/prova/soma
 printf '#!/bin/bash\nwhile :; do sleep 7; done\n' > /opt/biblioteca/balcao

@@ -10,7 +10,7 @@ from . import (areas, content, events, intro_content, progress, raid, raid_balan
                roadmap, tag_content, workspace)
 
 CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
-DEFAULT_AREA = "cyber"
+DEFAULT_AREA = "cyber"          # a área de --resumo-registo
 DEFAULT_WEB_PORT = 8765
 
 
@@ -66,31 +66,23 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="cyberjogo", description="Jogo local para aprender cibersegurança e DevOps."
     )
-    parser.add_argument("--area", default=None, metavar="ID",
-                        help=f"área a jogar no terminal ou a validar (por omissão: {DEFAULT_AREA})")
-    parser.add_argument("--conteudo", type=Path, default=None, help="pasta com os níveis (.toml) de uma área")
-    parser.add_argument("--estado", type=Path, default=None,
-                        help="ficheiro onde o progresso é guardado, na versão de terminal")
-    parser.add_argument("--estados", type=Path, default=None, metavar="PASTA",
-                        help="com --web, guarda o progresso das áreas nesta pasta, em vez da tua (para experimentar)")
-    parser.add_argument("--validar", action="store_true", help="valida o conteúdo e termina, sem abrir o jogo")
-    parser.add_argument(
-        "--teste-glifos", action="store_true",
-        help="mostra o ecrã de teste de caracteres e cores e termina, sem ler o conteúdo nem o progresso",
-    )
-    parser.add_argument(
-        "--resumo-registo", action="store_true",
-        help="mostra o resumo do registo de eventos e termina, sem abrir o jogo",
-    )
-    parser.add_argument("--sem-animacao", action="store_true", help="arranca o jogo sem animações")
-    parser.add_argument(
-        "--raid", nargs="?", const="", default=None, metavar="PERFIL",
-        help="arranca o jogo e abre logo o draft do raid; PERFIL escolhe o perfil do atacante",
-    )
     parser.add_argument(
         "--web", nargs="?", type=port_number, const=DEFAULT_WEB_PORT, default=None, metavar="PORTA",
-        help=f"abre o jogo no browser, com todas as áreas, só nesta máquina (porta por omissão: {DEFAULT_WEB_PORT})",
+        help=f"abre o jogo no browser, só nesta máquina; é o que acontece sem opções (porta: {DEFAULT_WEB_PORT})",
     )
+    parser.add_argument("--estados", type=Path, default=None, metavar="PASTA",
+                        help="guarda o progresso das áreas nesta pasta, em vez da tua (para experimentar)")
+    parser.add_argument("--validar", action="store_true", help="valida o conteúdo e termina, sem abrir o jogo")
+    parser.add_argument(
+        "--resumo-registo", action="store_true",
+        help="mostra o resumo do registo de eventos de uma área e termina, sem abrir o jogo",
+    )
+    parser.add_argument("--area", default=None, metavar="ID",
+                        help=f"com --validar ou --resumo-registo, a área (no resumo, por omissão: {DEFAULT_AREA})")
+    parser.add_argument("--conteudo", type=Path, default=None, metavar="PASTA",
+                        help="com --validar ou --resumo-registo, outra pasta com os níveis de uma área")
+    parser.add_argument("--estado", type=Path, default=None, metavar="FICHEIRO",
+                        help="com --resumo-registo, outro ficheiro de progresso")
     return parser
 
 
@@ -132,18 +124,6 @@ def balance_errors(raids, evidence_rules: bool = False) -> list[str]:
     ]
 
 
-def requested_round(raids, wanted: str, folder: Path) -> tuple[int, str | None]:
-    """Posição do perfil pedido com --raid no primeiro cenário, ou a linha de erro."""
-    if not raids:
-        return 0, f"Erro no conteúdo: não há raids em {folder / raid_content.RAIDS_DIR}."
-    if not wanted:
-        return 0, None
-    ids = [profile.id for profile in raids[0].profiles]
-    if wanted not in ids:
-        return 0, f"Erro: perfil de raid desconhecido: {wanted}. Perfis válidos: {', '.join(ids)}."
-    return ids.index(wanted), None
-
-
 def validate(folder: Path, evidence_rules: bool) -> int:
     levels, raids, reviews, intros, tags = load_content(folder)
     errors = balance_errors(raids, evidence_rules)
@@ -166,23 +146,20 @@ def validate(folder: Path, evidence_rules: bool) -> int:
 def run(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.teste_glifos:
-        from .ui.glyphs import GlyphApp  # só aqui: não lê o conteúdo nem o estado
-
-        GlyphApp().run()
-        return 0
-    if args.web is not None and (args.area or args.conteudo or args.estado):
-        parser.error("--web abre todas as áreas: não se usa com --area, --conteudo ou --estado (vê --estados)")
-    if args.estados is not None and args.web is None:
-        parser.error("--estados só se usa com --web")
+    playing = not (args.validar or args.resumo_registo)
+    if playing and (args.area or args.conteudo or args.estado):
+        parser.error("o jogo abre todas as áreas: --area, --conteudo e --estado só se usam com --validar ou "
+                     "--resumo-registo (vê --estados)")
+    if not playing and (args.web is not None or args.estados is not None):
+        parser.error("--web e --estados são para jogar: não se usam com --validar nem com --resumo-registo")
     try:
         found = areas.load_areas(CONTENT)
+        if playing:
+            return run_web(found, args.estados, args.web or DEFAULT_WEB_PORT)
         playable = {area.id: area for area in found if not area.soon}
         area = playable.get(args.area or DEFAULT_AREA)
         if area is None:
             parser.error(f"área desconhecida: {args.area}. Áreas: {', '.join(playable)}")
-        if args.web is not None:
-            return run_web(found, args.estados, args.web)
         if args.validar and args.conteudo is None and args.area is None:
             code = 0
             for each in playable.values():
@@ -197,40 +174,9 @@ def run(argv: list[str] | None = None) -> int:
         folder = args.conteudo or area.folder
         if args.validar:
             return validate(folder, area.evidence_rules)
-        levels, raids, _reviews, _intros, tags = load_content(folder)
+        levels = load_content(folder)[0]
     except (content.ContentError, areas.AreaError) as exc:
         print(f"Erro no conteúdo: {exc}", file=sys.stderr)
         return 2
-    state_path = args.estado or area.state_path
-    if area.browser_only and args.conteudo is None and not args.resumo_registo:
-        print(f"Erro: {area.name} usa laboratórios e só se joga no browser. Corre: python -m cyberjogo --web",
-              file=sys.stderr)
-        return 2
-    if args.resumo_registo:
-        print_event_summary(levels, state_path)
-        return 0
-
-    start_round = 0
-    if args.raid is not None:
-        start_round, error = requested_round(raids, args.raid, folder)
-        if error is not None:
-            print(error, file=sys.stderr)
-            return 2
-
-    problem = state_problem(state_path)
-    if problem is not None:
-        print(f"Erro no estado: {problem}", file=sys.stderr)
-        return 2
-    state, warning = progress.load(state_path, datetime.now())
-
-    from .ui.app import GameApp  # só aqui, para --validar não precisar do Textual
-
-    areas.use(area)
-    app = GameApp(levels, state, state_path, warning, tags)
-    if args.sem_animacao:
-        app.animations = False
-    app.raids = raids
-    app.start_raid = args.raid is not None
-    app.raid_round = start_round
-    app.run()
+    print_event_summary(levels, args.estado or area.state_path)
     return 0

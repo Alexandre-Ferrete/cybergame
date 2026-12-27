@@ -8,9 +8,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from cyberjogo import content, intro_content, progress, results, sheet, tag_content
-from cyberjogo.ui.app import GameApp
 from cyberjogo.web import game as web_game
-from tests import ui_helpers as ui
 
 CONTENT = Path(__file__).resolve().parent.parent / "conteudo" / "cyber"
 LEVELS = content.load_levels(CONTENT)
@@ -235,25 +233,6 @@ class TestGame(unittest.TestCase):
         self.assertNotIn("xyzzy", results.results_file(self.path).read_text(encoding="utf-8"))
         for entry in self.saved().values():
             self.assertEqual(set(entry), {"first", "hints", "first_at", "first_ok", "last_ok"})
-
-
-class TestTerminal(unittest.IsolatedAsyncioTestCase):
-    async def test_the_terminal_version_saves_the_same_results(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "progresso.json"
-            app = GameApp(LEVELS, progress.new_state(NOW), path, None, TAGS)
-            app.clock, app.animations = (lambda: NOW), False
-            async with app.run_test(size=ui.SIZE) as pilot:
-                await ui.open_level(pilot, app, FIRST.id)
-                screen = app.screen
-                screen.start(None)
-                screen.resolve(False)
-                while screen.queue[0] != 0:
-                    screen.resolve(True)
-                screen.resolve(True)             # repetição: não conta
-            saved = results.read(results.results_file(path))
-        self.assertEqual([saved[tag.id]["first"] for tag in TAGS[FIRST.id]], [False] + [True] * (len(TAGS[FIRST.id]) - 1))
-        self.assertIsNone(saved[TAGS[FIRST.id][0].id]["last_ok"])
 
 
 if __name__ == "__main__":

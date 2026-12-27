@@ -35,7 +35,6 @@ Um tema, um capítulo. Se mais do que uma área precisar dele, vai para `conteud
 - Qualquer capítulo pode ser saltado, e retomado. Saltar vale em todas as áreas, não apaga nada e não conta como aprendido no roadmap.
 - Uma área `em_breve` também pode ter `capitulos`: a ficha mostra o que já conta para ela.
 - Nos pedidos, um nível comum leva o nome da pasta: `base:m02-n011`.
-- A versão de terminal não tem capítulos: joga só os mundos da própria área.
 
 ## Acrescentar uma área
 

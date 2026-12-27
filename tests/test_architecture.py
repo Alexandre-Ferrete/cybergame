@@ -1,16 +1,16 @@
 """Regras de arquitetura (especificação da fase 2, versão 4, secção 0, V7.1 e V8.1).
 
 O código-fonte é lido com `ast`, sem importar nem executar nenhum módulo do jogo:
-dependências entre módulos, onde o Textual pode ser importado e a proibição de
+dependências entre módulos, que bibliotecas de fora se usam e a proibição de
 ler o relógio nos módulos de lógica.
 """
 
 import ast
+import sys
 import unittest
 from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parent.parent / "cyberjogo"
-UI_DIR = PACKAGE / "ui"
 
 # Secção 0, V7.1 e V8.1: módulos do jogo que cada módulo de lógica pode importar.
 ALLOWED = {
@@ -40,7 +40,6 @@ ALLOWED = {
 }
 LOGIC_MODULES = tuple(ALLOWED)
 FREE_MODULES = ("cli", "__main__")          # podem importar tudo
-UI_ONLY_LIBRARIES = {"textual", "rich"}
 CLOCK_ATTRIBUTES = {"now", "today", "utcnow"}
 TIME_FUNCTIONS = {"time", "localtime"}
 DYNAMIC_IMPORTERS = {"import_module", "__import__"}
@@ -78,7 +77,7 @@ def absolute_imports(tree: ast.AST) -> list:
 def game_imports(tree: ast.AST) -> set:
     """Módulos do jogo importados por um ficheiro que está diretamente em `cyberjogo/`.
 
-    Devolve o primeiro nome depois de `cyberjogo` (por exemplo `model`, `ui`). Os
+    Devolve o primeiro nome depois de `cyberjogo` (por exemplo `model`, `web`). Os
     imports relativos (`from . import x`, `from .x import y`) contam da mesma forma.
     """
     found = set()
@@ -119,18 +118,13 @@ def clock_calls(tree: ast.AST) -> list:
     return found
 
 
-def logic_sources() -> list:
-    """Ficheiros Python do jogo fora de `ui/`."""
-    return sorted(path for path in PACKAGE.rglob("*.py") if UI_DIR not in path.parents)
-
-
 class TestCheckers(unittest.TestCase):
     """Os próprios verificadores apanham o que devem (senão os testes de baixo passavam sempre)."""
 
     def test_game_imports_finds_every_form_of_import(self):
         cases = {
             "import cyberjogo.model": {"model"},
-            "import cyberjogo.ui.app as app": {"ui"},
+            "import cyberjogo.web.game as g": {"web"},
             "from cyberjogo import weekly, rewards": {"weekly", "rewards"},
             "from cyberjogo.model import Level": {"model"},
             "from . import progress": {"progress"},
@@ -238,7 +232,7 @@ class TestModuleDependencies(unittest.TestCase):
     def test_no_logic_module_imports_the_interface(self):
         for name in LOGIC_MODULES:
             with self.subTest(module=name):
-                self.assertNotIn("ui", game_imports(parse(PACKAGE / f"{name}.py")))
+                self.assertNotIn("web", game_imports(parse(PACKAGE / f"{name}.py")))
 
     def test_allowed_dependencies_have_no_cycles(self):
         # Controlo da própria tabela: seguir as dependências permitidas nunca volta ao início.
@@ -256,19 +250,13 @@ class TestModuleDependencies(unittest.TestCase):
                 self.assertNotIn(name, reachable(name))
 
 
-class TestTextualOnlyInTheInterface(unittest.TestCase):
-    def test_files_outside_ui_import_neither_textual_nor_rich(self):
-        sources = logic_sources()
-        self.assertGreaterEqual(len(sources), len(LOGIC_MODULES))
-        for path in sources:
+class TestLibraries(unittest.TestCase):
+    def test_only_the_server_uses_libraries_from_outside(self):
+        for path in sorted(PACKAGE.rglob("*.py")):
+            if path == PACKAGE / "web" / "server.py":
+                continue
             with self.subTest(file=str(path.relative_to(PACKAGE))):
-                self.assertEqual(top_level_libraries(parse(path)) & UI_ONLY_LIBRARIES, set())
-
-    def test_the_interface_is_where_textual_is_imported(self):
-        # Controlo: a pasta ui existe e é de facto lida como código que importa o Textual.
-        ui_files = sorted(UI_DIR.glob("*.py"))
-        self.assertGreaterEqual(len(ui_files), 1)
-        self.assertTrue(any("textual" in top_level_libraries(parse(path)) for path in ui_files))
+                self.assertEqual(top_level_libraries(parse(path)) - sys.stdlib_module_names - {"cyberjogo"}, set())
 
 
 class TestLogicDoesNotReadTheClock(unittest.TestCase):

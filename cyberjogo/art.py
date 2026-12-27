@@ -129,25 +129,3 @@ def emblem_lines(rows) -> tuple[str, ...]:
         "".join(_HALF_BLOCKS[pair] for pair in zip(upper, lower))
         for upper, lower in zip(rows[::2], rows[1::2])
     )
-
-
-def glyph_sample() -> tuple[str, ...]:
-    """Linhas do ecrã de teste de caracteres: todos os símbolos e um exemplo de cada desenho."""
-    return (
-        "Molduras:  ┌─┐  ╭─╮",
-        "           │ │  │ │",
-        "           └─┘  ╰─╯",
-        "Blocos:    █ ▓ ▒ ░ ▀ ▄ ▌ ▐",
-        "Símbolos:  ▶ ▼ ● ◉ ○ ◆ ◇ ▲ × · ✔ ✘ ★ ☆",
-        "",
-        *boxes_lines(("RAM", "Disco"), ("volátil", "persistente")),
-        "",
-        *chain_lines(("Botão de ligar", "Firmware", "Bootloader")),
-        "",
-        *bars_lines(("NFC", "Bluetooth", "WiFi"), (1, 10, 50), ("cm", "", "dezenas de m")),
-        "",
-        "Progresso: " + progress_bar(3, 5, 20),
-        "Intruso:   " + track_line(2, 3),
-        "",
-        *emblem_lines(("#..##..#", "########", ".######.", "..####..")),
-    )

@@ -1,6 +1,6 @@
-"""Testes das opções do raid em cyberjogo.cli (especificação da fase 2, V8.8).
+"""Testes dos raids em `--validar` e `--resumo-registo` (especificação da fase 2, V8.8).
 
-A interface nunca abre: `GameApp.run` é substituído. Os cenários de raid são escritos
+O servidor nunca abre: `server.serve` é substituído. Os cenários de raid são escritos
 como TOML numa pasta de conteúdo temporária (`raids/`, V8.4).
 """
 
@@ -8,8 +8,6 @@ import contextlib
 import importlib
 import io
 import json
-import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -281,24 +279,17 @@ class RaidCliCase(unittest.TestCase):
         return path
 
     def run_cli(self, *args: str) -> tuple:
-        """Corre cli.run com a interface substituída; devolve (código, stdout, stderr, mock de GameApp.run)."""
-        from cyberjogo.ui.app import GameApp
+        """Corre cli.run com o servidor substituído; devolve (código, stdout, stderr, servidor)."""
+        from cyberjogo.web import server
 
         stdout, stderr = io.StringIO(), io.StringIO()
-        with mock.patch.object(GameApp, "run", autospec=True, return_value=None) as ui_run, \
+        with mock.patch.object(server, "serve", return_value=None) as ui_run, \
                 contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(stdout):
             code = self.cli.run(list(args))
         return code, stdout.getvalue(), stderr.getvalue(), ui_run
 
     def start(self, *extra: str) -> tuple:
         return self.run_cli("--conteudo", str(self.content_dir), "--estado", str(self.state_path), *extra)
-
-    def started_app(self, *extra: str):
-        """Arranca o jogo (sem interface) e devolve a aplicação que ia correr."""
-        code, _stdout, stderr, ui_run = self.start(*extra)
-        self.assertEqual(code, 0, stderr)
-        ui_run.assert_called_once()
-        return ui_run.call_args.args[0]
 
     def content_errors(self, stderr: str) -> list:
         return [line for line in stderr.splitlines() if line.startswith("Erro no conteúdo:")]
@@ -313,12 +304,6 @@ class TestBrokenRaidFileV88(RaidCliCase):
         super().setUp()
         self.write_raid("id = ", name="mau.toml")
 
-    def test_v8_normal_start_reports_a_content_error_and_returns_2(self):
-        code, _stdout, stderr, ui_run = self.start()
-        self.assertEqual(code, 2)
-        self.assertTrue(self.content_errors(stderr), stderr)
-        ui_run.assert_not_called()
-
     def test_v8_validate_reports_a_content_error_and_returns_2(self):
         code, stdout, stderr, ui_run = self.run_cli("--validar", "--conteudo", str(self.content_dir))
         self.assertEqual(code, 2)
@@ -331,22 +316,6 @@ class TestBrokenRaidFileV88(RaidCliCase):
         self.assertEqual(code, 2)
         self.assertTrue(self.content_errors(stderr), stderr)
         ui_run.assert_not_called()
-
-    def test_v8_raid_option_reports_a_content_error_and_returns_2(self):
-        code, _stdout, stderr, ui_run = self.start("--raid")
-        self.assertEqual(code, 2)
-        self.assertTrue(self.content_errors(stderr), stderr)
-        ui_run.assert_not_called()
-
-    def test_v8_glyph_test_ignores_the_broken_raid(self):
-        from cyberjogo.ui import glyphs
-
-        with mock.patch.object(glyphs.GlyphApp, "run", autospec=True, return_value=None) as glyph_run, \
-                contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
-            code = self.cli.run(["--teste-glifos", "--conteudo", str(self.content_dir),
-                                 "--estado", str(self.state_path)])
-        self.assertEqual(code, 0)
-        glyph_run.assert_called_once()
 
 
 # =============================================================================
@@ -410,22 +379,6 @@ class TestValidateRaidsV88(RaidCliCase):
         _code, stdout, stderr, _ui_run = self.run_cli("--validar", "--conteudo", str(self.content_dir))
         self.assertNotIn("Conteúdo válido", stdout + stderr)
         self.assertNotIn("Raids válidos", stdout + stderr)
-
-    def test_v8_validate_does_not_import_textual(self):
-        script = (
-            "import sys\n"
-            "from cyberjogo import cli\n"
-            f"code = cli.run(['--validar', '--conteudo', {str(REAL_CONTENT)!r}])\n"
-            "print('CODE', code)\n"
-            "print('TEXTUAL', any(n == 'textual' or n.startswith('textual.') for n in sys.modules))\n"
-        )
-        done = subprocess.run(
-            [sys.executable, "-B", "-c", script], cwd=REPO, capture_output=True, text=True, timeout=120,
-            stdin=subprocess.DEVNULL,
-        )
-        self.assertIn("CODE 0", done.stdout, done.stderr[-2000:])
-        self.assertIn("Raids válidos", done.stdout)
-        self.assertIn("TEXTUAL False", done.stdout)
 
 
 # =============================================================================
@@ -498,113 +451,6 @@ class TestEventSummaryWithRaidsV88(RaidCliCase):
         before = snapshot(self.root)
         self.start("--resumo-registo")
         self.assertEqual(snapshot(self.root), before)
-
-
-# =============================================================================
-# --raid e arranque normal
-# =============================================================================
-
-class TestRaidOptionV88(RaidCliCase):
-    def setUp(self):
-        super().setUp()
-        self.write_raid(example_toml("vizinho", "intruso"))
-
-    def test_v8_raid_sets_the_scenarios_on_the_app(self):
-        from cyberjogo import raid_content
-
-        app = self.started_app("--raid")
-        self.assertEqual(list(app.raids), raid_content.load_raids(self.content_dir))
-        self.assertEqual([scenario.id for scenario in app.raids], ["exemplo"])
-
-    def test_v8_raid_sets_start_raid(self):
-        self.assertIs(self.started_app("--raid").start_raid, True)
-
-    def test_v8_raid_without_profile_starts_the_rotation_at_0(self):
-        self.assertEqual(self.started_app("--raid").raid_round, 0)
-
-    def test_v8_raid_with_the_first_profile_gives_round_0(self):
-        app = self.started_app("--raid", "vizinho")
-        self.assertEqual(app.raid_round, 0)
-        self.assertIs(app.start_raid, True)
-
-    def test_v8_raid_with_the_second_profile_gives_its_position(self):
-        app = self.started_app("--raid", "intruso")
-        self.assertEqual(app.raid_round, 1)
-        self.assertIs(app.start_raid, True)
-
-    def test_v8_raid_profile_before_the_other_options(self):
-        code, _stdout, stderr, ui_run = self.run_cli(
-            "--raid", "intruso", "--conteudo", str(self.content_dir), "--estado", str(self.state_path))
-        self.assertEqual(code, 0, stderr)
-        self.assertEqual(ui_run.call_args.args[0].raid_round, 1)
-
-    def test_v8_unknown_profile_returns_2_and_lists_the_valid_ids(self):
-        code, _stdout, stderr, ui_run = self.start("--raid", "fantasma")
-        self.assertEqual(code, 2)
-        self.assertIn("vizinho", stderr)
-        self.assertIn("intruso", stderr)
-        ui_run.assert_not_called()
-
-    def test_v8_normal_start_sets_the_scenarios_and_not_start_raid(self):
-        app = self.started_app()
-        self.assertEqual([scenario.id for scenario in app.raids], ["exemplo"])
-        self.assertIs(app.start_raid, False)
-        self.assertEqual(app.raid_round, 0)
-
-
-class TestRaidOptionRealContentV88(RaidCliCase):
-    """`--raid PERFIL` com o conteúdo entregue; os ids válidos vêm do cenário carregado."""
-
-    def real_profile_ids(self) -> list:
-        from cyberjogo import raid_content
-
-        scenarios = raid_content.load_raids(REAL_CONTENT)
-        self.assertTrue(scenarios, "o conteúdo entregue não tem cenários de raid")
-        return [profile.id for profile in scenarios[0].profiles]
-
-    def start_real(self, *extra: str) -> tuple:
-        return self.run_cli("--conteudo", str(REAL_CONTENT), "--estado", str(self.state_path), *extra)
-
-    def test_v8_each_real_profile_gives_its_position(self):
-        ids = self.real_profile_ids()
-        self.assertGreaterEqual(len(ids), 2)
-        for position, profile_id in enumerate(ids):
-            with self.subTest(profile=profile_id):
-                code, _stdout, stderr, ui_run = self.start_real("--raid", profile_id)
-                self.assertEqual(code, 0, stderr)
-                app = ui_run.call_args.args[0]
-                self.assertEqual(app.raid_round, position)
-                self.assertIs(app.start_raid, True)
-
-    def test_v8_unknown_profile_lists_every_real_id(self):
-        ids = self.real_profile_ids()
-        code, _stdout, stderr, ui_run = self.start_real("--raid", "zz_desconhecido")
-        self.assertEqual(code, 2)
-        for profile_id in ids:
-            self.assertIn(profile_id, stderr)
-        ui_run.assert_not_called()
-
-
-class TestRaidOptionWithoutRaidsV88(RaidCliCase):
-    def test_v8_raid_without_scenarios_returns_2_with_the_message(self):
-        code, _stdout, stderr, ui_run = self.start("--raid")
-        self.assertEqual(code, 2)
-        self.assertTrue(any(line.startswith("Erro no conteúdo:") and "não há raids" in line
-                            for line in stderr.splitlines()), stderr)
-        self.assertIn(str(self.content_dir), stderr)
-        ui_run.assert_not_called()
-
-    def test_v8_normal_start_without_scenarios_sets_an_empty_list(self):
-        app = self.started_app()
-        self.assertEqual(list(app.raids), [])
-        self.assertIs(app.start_raid, False)
-
-    def test_v8_empty_raids_folder_counts_as_no_scenarios(self):
-        (self.content_dir / "raids").mkdir()
-        code, _stdout, stderr, ui_run = self.start("--raid")
-        self.assertEqual(code, 2)
-        self.assertIn("não há raids", stderr)
-        ui_run.assert_not_called()
 
 
 if __name__ == "__main__":

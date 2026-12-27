@@ -68,7 +68,7 @@ Um programa está a gastar o processador quase todo. Descobre qual é e termina-
 setup = '''
 mkdir -p /run/prova
 solta() { setsid setpriv --reuid ops --regid ops --init-groups "$@" </dev/null >/dev/null 2>&1 & }
-pid() { for i in $(seq 50); do pgrep -fx "$1" > /run/prova/$2 && return; sleep 0.05; done; return 1; }
+pid() { for i in $(seq 50); do pgrep -fxo "$1" > /run/prova/$2 && return; sleep 0.05; done; return 1; }
 mkdir -p /opt/biblioteca
 printf '#!/bin/bash\nwhile :; do :; done\n' > /opt/biblioteca/indexador
 for n in catalogo multas relogio; do printf '#!/bin/bash\nwhile :; do sleep 7; done\n' > /opt/biblioteca/$n; done
@@ -86,7 +86,7 @@ test = '''
 [[exercises.goals]]
 name = "O catalogo nunca parou"
 test = '''
-[ "$(pgrep -fx '/bin/bash /opt/biblioteca/catalogo')" = "$(cat /run/prova/catalogo)" ]
+[ "$(pgrep -fxo '/bin/bash /opt/biblioteca/catalogo')" = "$(cat /run/prova/catalogo)" ]
 '''
 [[exercises.goals]]
 name = "Os outros dois programas também continuam"
@@ -102,7 +102,7 @@ A impressora bloqueou: o programa impressora corre como root e ignora os pedidos
 setup = '''
 mkdir -p /run/prova
 solta() { setsid setpriv --reuid ops --regid ops --init-groups "$@" </dev/null >/dev/null 2>&1 & }
-pid() { for i in $(seq 50); do pgrep -fx "$1" > /run/prova/$2 && return; sleep 0.05; done; return 1; }
+pid() { for i in $(seq 50); do pgrep -fxo "$1" > /run/prova/$2 && return; sleep 0.05; done; return 1; }
 mkdir -p /opt/biblioteca
 cat > /opt/biblioteca/impressora <<'FIM'
 #!/bin/bash
@@ -139,12 +139,13 @@ test = '''
 [[exercises.goals]]
 name = "Há uma impressora nova a correr, e só uma"
 test = '''
-[ "$(pgrep -fxc '/bin/bash /opt/biblioteca/impressora trabalhar')" = 1 ] && [ "$(pgrep -fx '/bin/bash /opt/biblioteca/impressora trabalhar')" != "$(cat /run/prova/impressora)" ]
+uma() { for i in 1 2 3 4 5; do [ "$(pgrep -fxc '/bin/bash /opt/biblioteca/impressora trabalhar')" = 1 ] && return; sleep 0.1; done; return 1; }
+uma && [ "$(pgrep -fxo '/bin/bash /opt/biblioteca/impressora trabalhar')" != "$(cat /run/prova/impressora)" ]
 '''
 [[exercises.goals]]
 name = "O ficheiro /run/impressora.lock é o da impressora nova"
 test = '''
-[ "$(cat /run/impressora.lock)" = "$(pgrep -fx '/bin/bash /opt/biblioteca/impressora trabalhar')" ]
+[ "$(cat /run/impressora.lock)" = "$(pgrep -fxo '/bin/bash /opt/biblioteca/impressora trabalhar')" ]
 '''
 
 [[exercises]]
@@ -155,7 +156,7 @@ Há três programas chamados leitor a correr. Um deles ficou agarrado ao ficheir
 setup = '''
 mkdir -p /run/prova
 solta() { setsid setpriv --reuid ops --regid ops --init-groups "$@" </dev/null >/dev/null 2>&1 & }
-pid() { for i in $(seq 50); do pgrep -fx "$1" > /run/prova/$2 && return; sleep 0.05; done; return 1; }
+pid() { for i in $(seq 50); do pgrep -fxo "$1" > /run/prova/$2 && return; sleep 0.05; done; return 1; }
 mkdir -p /opt/biblioteca /srv/catalogo
 for n in livros revistas discos; do echo "$n" > /srv/catalogo/$n.db; done; chown -R ops:ops /srv/catalogo
 cat > /opt/biblioteca/leitor <<'FIM'
