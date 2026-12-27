@@ -65,9 +65,9 @@ class Attempt:
         self.missed: set[int] = set(session["missed"]) if session else set()
         self.postponed: set[int] = set()  # máquinas adiadas uma vez: ainda não é falhar
         self.kept: list[int] = []         # máquinas já resolvidas numa tentativa anterior
-        if level.guess is not None:       # ordem fixa por nível: a certa não está sempre no mesmo sítio
+        if level.guess is not None:       # baralhadas em cada abertura, para não se decorar o sítio
             count = len(level.guess.options)
-            self.guess_order = random.Random(level.id).sample(range(count), count)
+            self.guess_order = random.sample(range(count), count)
         self.resumed = session is not None
         self.phase = "ticket"             # intro, guess, ticket, feedback ou done
         self.options: tuple[int, ...] = ()

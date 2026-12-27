@@ -91,7 +91,7 @@ true
 name = "leitor"
 address = "10.18.1.90"
 setup = '''
-ip addr add 10.18.1.91/24 dev eth0
+ip addr add 10.18.1.200/24 dev eth0
 '''
 [[exercises.goals]]
 name = "Um leitor abre o site"
@@ -102,7 +102,7 @@ host = "leitor"
 [[exercises.goals]]
 name = "Nenhum leitor chega ao SSH nem à base de dados"
 test = '''
-for s in 10.18.1.90 10.18.1.91; do for p in 22 3306; do ! nc -z -w1 -s $s 10.18.1.20 $p || exit 1; done; done
+for s in 10.18.1.90 10.18.1.200; do for p in 22 3306; do ! nc -z -w1 -s $s 10.18.1.20 $p || exit 1; done; done
 '''
 host = "leitor"
 [[exercises.goals]]
@@ -197,7 +197,7 @@ solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
 espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
 morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
-morada 10.183.1.90/24 10.183.1.20
+morada 10.183.1.90/24 10.183.1.20; solta nc -lk 80; solta nc -lk 9100; espera 80; espera 9100
 '''
 [[exercises.hosts]]
 name = "site"
@@ -217,7 +217,7 @@ solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
 espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
 morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
-morada 10.183.90.20/24 10.183.90.1; solta nc -lk 5432; solta nc -lk 22; espera 5432; espera 22
+morada 10.183.90.20/24 10.183.90.1; solta nc -lk 5432; espera 5432; solta nc -lk 22; solta nc -lk 80; solta nc -lk 9999; espera 22; espera 80; espera 9999
 '''
 [[exercises.goals]]
 name = "De fora, abre-se o site"
@@ -228,13 +228,15 @@ host = "fora"
 [[exercises.goals]]
 name = "De fora, não se chega à porta 8000 do site nem à base de dados"
 test = '''
-! nc -z -w1 10.183.80.20 8000 && ! nc -z -w1 10.183.90.20 5432
+f() { l=; for p in "${@:2}"; do nc -z -w1 $1 $p & l="$l $!"; done; for x in $l; do ! wait $x || return 1; done; }
+f 10.183.80.20 8000 && f 10.183.90.20 22 80 5432 9999
 '''
 host = "fora"
 [[exercises.goals]]
 name = "O site chega à base de dados na porta 5432, e a mais nenhuma"
 test = '''
-nc -z -w2 10.183.90.20 5432 && ! nc -z -w1 10.183.90.20 22
+f() { l=; for p in "${@:2}"; do nc -z -w1 $1 $p & l="$l $!"; done; for x in $l; do ! wait $x || return 1; done; }
+nc -z -w2 10.183.90.20 5432 && f 10.183.90.20 22 80 9999
 '''
 host = "site"
 [[exercises.goals]]
@@ -246,13 +248,15 @@ host = "fora"
 [[exercises.goals]]
 name = "O site não começa conversas com mais ninguém"
 test = '''
-! ping -c1 -W1 10.183.90.20 && ! ping -c1 -W1 10.183.1.90
+f() { l=; for p in "${@:2}"; do nc -z -w1 $1 $p & l="$l $!"; done; for x in $l; do ! wait $x || return 1; done; }
+! ping -c1 -W1 10.183.90.20 && ! ping -c1 -W1 10.183.1.90 && f 10.183.1.90 80 9100
 '''
 host = "site"
 [[exercises.goals]]
-name = "Nem um ping sai da base de dados"
+name = "A base de dados não começa conversas com o exterior"
 test = '''
-! ping -c1 -W1 10.183.80.20 && ! ping -c1 -W1 10.183.1.90
+f() { l=; for p in "${@:2}"; do nc -z -w1 $1 $p & l="$l $!"; done; for x in $l; do ! wait $x || return 1; done; }
+! ping -c1 -W1 10.183.80.20 && ! ping -c1 -W1 10.183.1.90 && f 10.183.1.90 80 9100
 '''
 host = "dados"
 
