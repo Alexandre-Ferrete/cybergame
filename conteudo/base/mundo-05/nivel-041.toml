@@ -125,7 +125,7 @@ teach = "O programa não envia nada: o Prometheus é que vai lá. Por isso tamb�
 [[exercises.goals]]
 name = "O Prometheus recolhe a montra"
 test = '''
-for i in $(seq 40); do [ "$(consulta 'up{job="montra"}' | grep -oE '=> [^ ]+' | cut -c4-)" = 1 ] && exit 0; sleep 0.2; done; exit 1
+grep -q montra /etc/prometheus/prometheus.yml || exit 1; for i in $(seq 40); do [ "$(consulta 'up{job="montra"}' | grep -oE '=> [^ ]+' | cut -c4-)" = 1 ] && exit 0; sleep 0.2; done; exit 1
 '''
 [[exercises.goals]]
 name = "O Prometheus continua a recolher o catálogo"
@@ -202,7 +202,7 @@ teach = "up a 0 quer dizer que o Prometheus não chega lá. Pode ser o programa,
 [[exercises.goals]]
 name = "O Prometheus recolhe a impressora"
 test = '''
-for i in $(seq 40); do [ "$(consulta 'up{job="impressora"}' | grep -oE '=> [^ ]+' | cut -c4-)" = 1 ] && [ -n "$(consulta 'folhas_total' | grep -oE '=> [^ ]+' | cut -c4-)" ] && exit 0; sleep 0.2; done; exit 1
+grep -q 7003 /etc/prometheus/prometheus.yml || exit 1; for i in $(seq 40); do [ "$(consulta 'up{job="impressora"}' | grep -oE '=> [^ ]+' | cut -c4-)" = 1 ] && [ -n "$(consulta 'folhas_total' | grep -oE '=> [^ ]+' | cut -c4-)" ] && exit 0; sleep 0.2; done; exit 1
 '''
 [[exercises.goals]]
 name = "O Prometheus continua a recolher o catálogo"

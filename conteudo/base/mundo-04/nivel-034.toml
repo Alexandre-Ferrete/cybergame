@@ -16,9 +16,10 @@ O estado guarda todos os valores às claras, também as senhas. Não vai para o 
 git rm --cached FICHEIRO tira-o do Git e deixa-o na pasta. .gitignore diz o que o Git não deve ver, um nome por linha; * vale por qualquer texto.
 O histórico do Git guarda o que já lá esteve: uma senha que lá entrou tem de ser mudada.
 Mudar o NOME de um recurso parece-lhe um recurso apagado e outro novo.
-moved { from = TIPO.ANTIGO  to = TIPO.NOVO } diz que é o mesmo. Cada um vai na sua linha.
+Um bloco moved, com from = TIPO.ANTIGO numa linha e to = TIPO.NOVO noutra, diz que é o mesmo.
 Módulo: uma pasta com ficheiros .tf que se usa várias vezes, com valores diferentes.
-module "NOME" { source = "./modulos/PASTA"  sala = "Sul" } usa-o. Um módulo novo precisa de terraform init.
+Um bloco module "NOME" usa-o: source diz a pasta, e os valores vêm a seguir, um por linha.
+Um módulo novo precisa de terraform init.
 '''
 
 [[links]]
@@ -158,7 +159,7 @@ test = '''
 [[exercises]]
 type = "lab"
 prompt = '''
-O módulo ~/infra/modulos/balcao faz um balcão completo e já serve a sala Norte. Usa-o para as salas Sul e Infantil. Não copies os recursos: cada sala é mais um uso do módulo.
+O módulo ~/infra/modulos/balcao faz um balcão completo e já serve a sala Norte. Usa-o para as salas Sul e Infantil, sem copiar os recursos. O aviso também muda, nas três: Fale baixo na sala Norte, e assim por diante.
 '''
 setup = '''
 mkdir -p /home/ops/infra /srv/balcoes; cd /home/ops/infra
@@ -195,13 +196,18 @@ FIM
 chown -R ops:ops /home/ops /srv/balcoes
 runuser -l ops -c 'cd infra && terraform init && terraform apply -auto-approve' >/dev/null || exit 1
 '''
-hints = ["O uso que já existe serve de modelo.", "Cada uso é um módulo novo para o Terraform: há um comando a correr antes do plan."]
-explanation = "Três salas, um só sítio para mudar. Se o aviso mudar no módulo, muda em todas."
+hints = ["O uso que já existe serve de modelo.", "Cada uso é um módulo novo para o Terraform: há um comando a correr antes do plan.", "O texto do aviso está num só sítio."]
+explanation = "Três salas, e o aviso mudou nas três com uma só linha: a do módulo."
 teach = "Um módulo é como uma função: recebe valores e devolve infraestrutura."
 [[exercises.goals]]
 name = "As três salas têm balcão e aviso"
 test = '''
 cd /srv/balcoes && grep -qx 'sala = Norte' norte.conf && grep -qx 'sala = Sul' sul.conf && grep -qx 'sala = Infantil' infantil.conf && [ -s sul.aviso ] && [ -s infantil.aviso ]
+'''
+[[exercises.goals]]
+name = "Os três avisos têm o texto novo"
+test = '''
+cd /srv/balcoes && grep -qx 'Fale baixo na sala Norte' norte.aviso && grep -qx 'Fale baixo na sala Sul' sul.aviso && grep -qx 'Fale baixo na sala Infantil' infantil.aviso
 '''
 [[exercises.goals]]
 name = "Os seis ficheiros vêm do módulo"

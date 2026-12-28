@@ -134,7 +134,7 @@ grep -q 'codigo' /home/ops/erros.promql && grep -Eq 'rate|increase' /home/ops/er
 [[exercises]]
 type = "lab"
 prompt = '''
-A média da pesquisa é boa, e há quem se queixe todos os dias. Em ~/media.promql está a expressão da média. Escreve em ~/p95.promql a do percentil 95.
+A média da pesquisa parece boa, e há quem se queixe todos os dias. Em ~/media.promql está a expressão da média. Escreve em ~/p95.promql a do percentil 95.
 '''
 setup = '''
 solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
@@ -172,7 +172,7 @@ FIM
 chmod 755 /usr/local/bin/consulta /usr/local/bin/recarrega
 liga_prom() { chown -R ops:ops /etc/prometheus; chown -R prometheus: /var/lib/prometheus; solta runuser -u prometheus -- prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=60d --web.listen-address=127.0.0.1:9090; espera 9090
   for i in $(seq 100); do [ -n "$(consulta "count(up)" 2>/dev/null)" ] && break; sleep 0.1; done; }
-servico '{"nome": "pesquisa", "porta": 7001, "series": [["duracao_segundos_bucket{le=\"0.1\"}", "c", 300000, 60], ["duracao_segundos_bucket{le=\"0.5\"}", "c", 440000, 88], ["duracao_segundos_bucket{le=\"1\"}", "c", 450000, 90], ["duracao_segundos_bucket{le=\"2\"}", "c", 465000, 93], ["duracao_segundos_bucket{le=\"4\"}", "c", 495000, 99], ["duracao_segundos_bucket{le=\"+Inf\"}", "c", 500000, 100], ["duracao_segundos_count", "c", 500000, 100], ["duracao_segundos_sum", "c", 9000, 5.2]]}'
+servico '{"nome": "pesquisa", "porta": 7001, "series": [["duracao_segundos_bucket{le=\"0.1\"}", "c", 500000, 60], ["duracao_segundos_bucket{le=\"0.5\"}", "c", 500000, 88], ["duracao_segundos_bucket{le=\"1\"}", "c", 500000, 90], ["duracao_segundos_bucket{le=\"2\"}", "c", 500000, 93], ["duracao_segundos_bucket{le=\"4\"}", "c", 500000, 99], ["duracao_segundos_bucket{le=\"+Inf\"}", "c", 500000, 100], ["duracao_segundos_count", "c", 500000, 100], ["duracao_segundos_sum", "c", 25000, 41.4]]}'
 espera 7001
 cat > /etc/prometheus/prometheus.yml <<'FIM'
 global:
@@ -187,7 +187,7 @@ liga_prom; sleep 2
 echo 'rate(duracao_segundos_sum[10s]) / rate(duracao_segundos_count[10s])' > /home/ops/media.promql; chown ops: /home/ops/media.promql
 '''
 hints = ["O manual tem a expressão quase pronta.", "O nome da métrica acaba em _bucket."]
-explanation = "A média são 0,05 segundos. Mas 5 em cada 100 pedidos demoram mais de 2,6."
+explanation = "A média são 0,4 segundos. Mas 5 em cada 100 pedidos demoram mais de 2,6."
 teach = "Quem se queixa está sempre na cauda. A média nunca lhes dá razão."
 [[exercises.goals]]
 name = "A expressão dá um só número, o do percentil 95"

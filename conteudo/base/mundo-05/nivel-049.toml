@@ -13,9 +13,10 @@ reference = '''
 Ponto único de falha: a peça que, se cair, leva tudo com ela. Procura-as uma a uma.
 Redundância: ter duas de cada. Só serve se a segunda entrar sozinha, e se já a tiveres experimentado.
 VRRP: duas máquinas partilham um endereço IP. Quem tem maior priority fica com ele. Se se calar, a outra assume-o.
-O keepalived faz isso, em /etc/keepalived/keepalived.conf. sudo keepalived arranca-o, sudo pkill -x keepalived pára-o.
+O keepalived faz isso, em /etc/keepalived/keepalived.conf. sudo keepalived -t vê se está bem escrita: se não estiver, ele não se queixa ao arrancar. sudo keepalived arranca-o, sudo pkill -x keepalived pára-o. Entre um e outro, espera um segundo.
 As duas têm de concordar no virtual_router_id e no virtual_ipaddress. A priority é que tem de ser diferente.
 Por omissão falam em multicast, que muitas redes não deixam passar. unicast_src_ip é o endereço próprio, e unicast_peer o da outra máquina.
+Assim só se nota a queda da máquina ou do keepalived. Para vigiar também o programa, há track_script.
 ip addr show eth0 mostra se o endereço partilhado está nesta máquina.
 Quem depende de outro serviço tem de decidir quanto espera por ele (timeout), e o que faz se não vier.
 Degradar: mostrar a página sem uma parte, em vez de não mostrar nada.
@@ -164,12 +165,12 @@ for i in $(seq 40); do curl -s -m1 http://10.52.1.100/ | grep -q 'porteiro 1' &&
 [[exercises.goals]]
 name = "Quando ele cai, esta máquina fica com o endereço"
 test = '''
-for i in $(seq 40); do curl -s -m1 http://10.52.1.100/ | grep -q 'porteiro 1' && break; sleep 0.2; done; curl -s -m2 http://10.52.1.11:9000/cai >/dev/null; for i in $(seq 25); do ip -4 addr show eth0 | grep -q 10.52.1.100 && exit 0; sleep 0.2; done; exit 1
+pgrep -x keepalived >/dev/null || exit 1; for i in $(seq 40); do curl -s -m1 http://10.52.1.100/ | grep -q 'porteiro 1' && break; sleep 0.2; done; curl -s -m2 http://10.52.1.11:9000/cai >/dev/null; for i in $(seq 25); do ip -4 addr show eth0 | grep -q 10.52.1.100 && exit 0; sleep 0.2; done; exit 1
 '''
 [[exercises.goals]]
 name = "Quando ele volta, o endereço é dele outra vez"
 test = '''
-for i in $(seq 60); do curl -s -m1 http://10.52.1.11:9000/estado | grep -q 'de pe' && curl -s -m1 http://10.52.1.100/ | grep -q 'porteiro 1' && ! ip -4 addr show eth0 | grep -q 10.52.1.100 && pgrep -x keepalived >/dev/null && exit 0; sleep 0.2; done; exit 1
+pgrep -x keepalived >/dev/null || exit 1; for i in $(seq 60); do curl -s -m1 http://10.52.1.11:9000/estado | grep -q 'de pe' && curl -s -m1 http://10.52.1.100/ | grep -q 'porteiro 1' && ! ip -4 addr show eth0 | grep -q 10.52.1.100 && pgrep -x keepalived >/dev/null && exit 0; sleep 0.2; done; exit 1
 '''
 
 [[exercises]]

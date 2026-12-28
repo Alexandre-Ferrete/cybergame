@@ -16,7 +16,7 @@ selector: que labels procura. Tem de bater com os labels dos pods.
 port: a porta do serviço. targetPort: a porta em que o programa escuta dentro do pod.
 Dentro do Kubernetes, o nome do serviço serve de endereço: http://NOME:PORTA. Aqui também funciona no teu terminal.
 kubectl expose deployment NOME --port X --target-port Y cria um serviço para ele.
-kubectl get services lista. kubectl get endpoints NOME mostra a que pods leva: <none> quer dizer nenhum.
+kubectl get services lista. kubectl get endpoints NOME mostra a que pods leva: <none> quer dizer nenhum. Nas versões novas chama-se endpointslices.
 kubectl get pods --show-labels mostra os labels.
 kubectl logs deployment/NOME mostra os registos de um dos pods. É onde se vê em que porta escuta.
 kubectl edit TIPO NOME abre o que está no Kubernetes num editor. O ficheiro da pasta fica por mudar.
@@ -64,10 +64,10 @@ Se a segunda estiver errada, há endpoints, e mesmo assim a ligação é recusad
 '''
 
 [guess]
-prompt = "O serviço existe, os pods estão prontos, e ninguém responde. Por onde começas?"
-options = ["Pelos endpoints", "Por apagar os pods"]
-consequences = ["Certo: mostram logo se o serviço encontra os pods.", "Nasciam outros iguais, e ficavas na mesma."]
-teach = "Vai de fora para dentro: serviço, endpoints, pod."
+prompt = "Apagas um pod e nasce outro, com outro IP. O que tens de mudar no serviço?"
+options = ["Nada", "O IP do pod"]
+consequences = ["Certo: ele procura labels, e o pod novo tem os mesmos.", "O serviço não guarda IPs: procura labels, e o pod novo tem os mesmos."]
+teach = "É por isso que se fala com o serviço, e nunca com um pod."
 
 [[exercises]]
 type = "lab"
@@ -213,9 +213,9 @@ test = '''
 sleep 0.7; for i in 1 2 3 4 5 6; do curl -s -m1 http://catalogo/ | grep -q '^Catalogo' || exit 1; done
 '''
 [[exercises.goals]]
-name = "O serviço leva só aos 2 pods do catálogo"
+name = "O serviço leva só aos 2 pods do catálogo, e aos que vierem a nascer"
 test = '''
-[ $(kubectl get endpoints catalogo -o jsonpath='{.subsets[*].addresses[*].ip}' | wc -w) = 2 ]
+python3 -c 'import json,subprocess as s; g=lambda t: json.loads(s.check_output(["kubectl","get",t,"catalogo","-o","json"]))["spec"]; assert g("service")["selector"].items() <= g("deployment")["template"]["metadata"]["labels"].items()' && [ $(kubectl get endpoints catalogo -o jsonpath='{.subsets[*].addresses[*].ip}' | wc -w) = 2 ]
 '''
 [[exercises.goals]]
 name = "A montra continua a responder"

@@ -84,7 +84,7 @@ hints = ["O exemplo do manual tem a forma toda: muda-lhe o nome, a expressão e 
 explanation = "Cinco minutos chegam para separar um soluço de uma avaria."
 teach = "O que não testas não sabes se toca. O promtool testa alertas como se testa código."
 [[exercises.goals]]
-name = "Dispara com o catálogo em baixo há mais de 5 minutos"
+name = "Dispara aos 5 minutos em baixo, e não antes"
 test = '''
 d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
 rule_files: [a.yml]
@@ -96,7 +96,15 @@ tests:
         values: '1x5 0x20'
     promql_expr_test:
       - expr: 'count(ALERTS{alertname="CatalogoEmBaixo",alertstate="firing"}) or vector(0)'
-        eval_time: 14m
+        eval_time: 10m
+        exp_samples: [{value: 0}]
+  - interval: 1m
+    input_series:
+      - series: 'up{job="catalogo",instance="a"}'
+        values: '1x5 0x20'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="CatalogoEmBaixo",alertstate="firing"}) or vector(0)'
+        eval_time: 11m
         exp_samples: [{value: 1}]
 FIM
 promtool test rules $d/t.yml
@@ -158,7 +166,7 @@ promtool test rules $d/t.yml && grep -q CatalogoEmBaixo /home/ops/alertas.yml
 [[exercises.goals]]
 name = "Acorda alguém: tem severity page"
 test = '''
-promtool check rules /home/ops/alertas.yml && grep -Eq 'severity"?: *"?page' /home/ops/alertas.yml
+promtool check rules /home/ops/alertas.yml && grep -Eq '^[^#]*severity"?: *"?page' /home/ops/alertas.yml
 '''
 
 [[exercises]]
@@ -257,7 +265,7 @@ FIM
 promtool test rules $d/t.yml
 '''
 [[exercises.goals]]
-name = "Não dispara com 3% de falhas"
+name = "Não dispara com 4,9% de falhas"
 test = '''
 d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
 rule_files: [a.yml]
@@ -266,12 +274,52 @@ tests:
   - interval: 1m
     input_series:
       - series: 'pedidos_total{codigo="200"}'
-        values: '0+970x60'
+        values: '0+951x60'
       - series: 'pedidos_total{codigo="500"}'
-        values: '0+30x60'
+        values: '0+49x60'
     promql_expr_test:
       - expr: 'count(ALERTS{alertname="MuitosErros",alertstate="firing"}) or vector(0)'
         eval_time: 40m
+        exp_samples: [{value: 0}]
+FIM
+promtool test rules $d/t.yml && grep -q MuitosErros /home/ops/alertas.yml
+'''
+[[exercises.goals]]
+name = "Conta o que se passa agora, e não o passado"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+1000x300 300900+900x60'
+      - series: 'pedidos_total{codigo="500"}'
+        values: '0x300 100+100x60'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="MuitosErros",alertstate="firing"}) or vector(0)'
+        eval_time: 307m
+        exp_samples: [{value: 0}]
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+1000x300 300900+900x60'
+      - series: 'pedidos_total{codigo="500"}'
+        values: '0x300 100+100x60'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="MuitosErros",alertstate="firing"}) or vector(0)'
+        eval_time: 318m
+        exp_samples: [{value: 1}]
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+900x100 91000+1000x60'
+      - series: 'pedidos_total{codigo="500"}'
+        values: '0+100x100 10000x60'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="MuitosErros",alertstate="firing"}) or vector(0)'
+        eval_time: 130m
         exp_samples: [{value: 0}]
 FIM
 promtool test rules $d/t.yml

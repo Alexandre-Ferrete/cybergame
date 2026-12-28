@@ -68,7 +68,7 @@ COPY --from=k3s /k3s /usr/local/bin/k3s
 RUN k3s kubectl version --client >/dev/null && chmod -R a+rX /var/lib/rancher \
     && ln -s /var/lib/rancher/k3s/data/current/bin/kubectl /usr/local/bin/kubectl \
     && kubectl completion bash > /etc/bash_completion.d/kubectl \
-    && echo 'export KUBECONFIG=/etc/rancher/k3s/k3s.yaml' > /etc/profile.d/kubectl.sh
+    && printf 'export KUBECONFIG=/etc/rancher/k3s/k3s.yaml\nexport KUBE_EDITOR=nano\n' > /etc/profile.d/kubectl.sh
 COPY --chmod=755 aglomerado /usr/local/bin/aglomerado
 COPY no.py /usr/local/lib/no.py
 

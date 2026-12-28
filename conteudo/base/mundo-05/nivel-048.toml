@@ -17,7 +17,7 @@ RTO: quanto tempo aceitas ficar parado enquanto recuperas.
 restic guarda cópias num repositório, sem repetir o que já lá está. Nesta máquina, a pasta e a senha dele já estão definidas.
 restic backup PASTA faz uma cópia. --exclude PASTA deixa uma parte de fora. restic snapshots mostra-as, com o código (ID) e a data.
 restic ls ID lista o que está lá dentro. restic restore ID --target PASTA põe tudo nessa pasta, com o caminho completo. latest é a última.
-restic forget --keep-daily 30 --prune: fica com uma cópia por dia dos últimos 30 dias em que as há, e apaga o resto.
+restic forget --keep-within 30d --prune: fica com as dos últimos 30 dias, e apaga o resto.
 sqlite3 FICHEIRO 'PRAGMA integrity_check' vê se uma base SQLite está inteira: responde ok.
 Um comando que corre bem acaba com o código 0. Um script devolve o do último comando: um echo no fim esconde a falha.
 set -e, no início, pára o script na primeira falha.
@@ -47,6 +47,17 @@ restic backup ~/fotos > /dev/null 2>&1
 echo "Tudo bem"
 
 Se a cópia falhar, diz «Tudo bem» na mesma.
+'''
+
+[[cards]]
+title = "Juntar duas bases"
+text = '''
+sqlite3 hoje.db
+  ATTACH 'ontem.db' AS velha;
+  INSERT OR IGNORE INTO socios
+    SELECT * FROM velha.socios;
+
+IGNORE salta as linhas cujo id já existe.
 '''
 
 [[cards]]
@@ -85,17 +96,17 @@ teach = "Deixar de fora o que se volta a criar poupa espaço e, mais importante,
 [[exercises.goals]]
 name = "A última cópia tem o catálogo, sem a cache"
 test = '''
-export RESTIC_REPOSITORY=/srv/copias RESTIC_PASSWORD_FILE=/home/ops/.senha-copias RESTIC_CACHE_DIR=/tmp/rc-teste; l=$(restic ls latest --no-lock) && echo "$l" | grep -q 'catalogo/livros.csv$' && ! echo "$l" | grep -q miniaturas
+export RESTIC_REPOSITORY=/srv/copias RESTIC_PASSWORD_FILE=/home/ops/.senha-copias RESTIC_CACHE_DIR=/tmp/rc-teste; l=$(restic ls latest --no-lock) && echo "$l" | grep -q '/livros.csv$' && ! echo "$l" | grep -q miniaturas
 '''
 [[exercises.goals]]
 name = "Restaurada, a cópia é igual ao original"
 test = '''
-export RESTIC_REPOSITORY=/srv/copias RESTIC_PASSWORD_FILE=/home/ops/.senha-copias RESTIC_CACHE_DIR=/tmp/rc-teste; d=$(mktemp -d); restic restore latest --no-lock --target $d >/dev/null && p=$(find $d -type d -name catalogo | head -1) && [ -n "$p" ] && diff -r --exclude cache $p /home/ops/catalogo
+export RESTIC_REPOSITORY=/srv/copias RESTIC_PASSWORD_FILE=/home/ops/.senha-copias RESTIC_CACHE_DIR=/tmp/rc-teste; d=$(mktemp -d); restic restore latest --no-lock --target $d >/dev/null && p=$(dirname $(find $d -name livros.csv | head -1)) && [ -f $p/livros.csv ] && diff -r --exclude cache $p /home/ops/catalogo
 '''
 [[exercises.goals]]
 name = "Tu também a abriste: ~/ensaio tem as capas e os livros"
 test = '''
-p=$(find /home/ops/ensaio -type d -name catalogo | head -1); [ -n "$p" ] && cmp $p/livros.csv /home/ops/catalogo/livros.csv && diff -r $p/capas /home/ops/catalogo/capas
+p=$(dirname $(find /home/ops/ensaio -name livros.csv | head -1)); [ -z "$(find /home/ops/ensaio -name miniaturas.bin)" ] && cmp $p/livros.csv /home/ops/catalogo/livros.csv && diff -r $p/capas /home/ops/catalogo/capas
 '''
 
 [[exercises]]
@@ -182,7 +193,7 @@ grep -q restic /home/ops/copia.sh; mv /home/ops/catalogo /home/ops/.fora; runuse
 [[exercises.goals]]
 name = "Depois de correr, ficam só as dos últimos 7 dias"
 test = '''
-export RESTIC_REPOSITORY=/srv/copias RESTIC_PASSWORD_FILE=/home/ops/.senha-copias RESTIC_CACHE_DIR=/tmp/rc-teste; runuser -l ops -c '~/copia.sh'; n=$(restic snapshots --no-lock --json | jq length); [ $n -ge 5 ] && [ $n -le 8 ]
+export RESTIC_REPOSITORY=/srv/copias RESTIC_PASSWORD_FILE=/home/ops/.senha-copias RESTIC_CACHE_DIR=/tmp/rc-teste; runuser -l ops -c '~/copia.sh'; restic snapshots --no-lock --json | jq -e --arg d "$(date -d '9 days ago' +%F)" '(map(.time[:10]) | unique | length) >= 4 and (map(.time[:10]) | min) > $d'
 '''
 
 [[exercises]]
