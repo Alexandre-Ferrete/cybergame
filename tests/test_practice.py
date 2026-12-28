@@ -27,11 +27,30 @@ class TestTerminal(unittest.TestCase):
                              ("cat avisos", f"cat: avisos: {missing}"), ("cat Avisos.txt", f"cat: Avisos.txt: {missing}"),
                              ("cat livros", "cat: livros: Is a directory"), ("cd avisos.txt", "bash: cd: avisos.txt: Not a directory"),
                              ("cd Livros", f"bash: cd: Livros: {missing}"), ("ls nada", f"ls: cannot access 'nada': {missing}"),
-                             ("cat avisos.txt/", f"cat: avisos.txt/: {missing}"), ("ls -l", ""), ("cat", ""), ("cat 'a", "")):
+                             ("cat avisos.txt/", "cat: avisos.txt/: Not a directory"), ("ls -l", ""), ("cat", ""), ("cat 'a", ""),
+                             ("cat nada/../avisos.txt", f"cat: nada/../avisos.txt: {missing}"), ("pwd -x", ""), ("cat ''", ""),
+                             ("cat *.txt", ""), ("cd $HOME", ""), ("ls; pwd", ""), ("ls avisos.txt livros", "")):
             with self.subTest(line):
                 reply = run(line)
                 self.assertEqual((reply.output, reply.did, reply.folder), (output, (), practice.HOME))
                 self.assertTrue(reply.tip)
+
+    def test_the_tip_talks_about_what_went_wrong(self):
+        for line, part in (("LS", "minúsculas"), ("cdlivros", "espaço a seguir a cd"), ("catavisos.txt", "espaço a seguir a cat"),
+                           ("cd..", "espaço a seguir a cd"), ("cat *.txt", "sinal *"), ("ls;", "sinal ;"), ("cat a b", "um só nome"),
+                           ("lss", "não conhece esse comando"), ("lsblk", "não conhece esse comando"), ("cat livros", "é uma pasta"),
+                           ("cat avisos", "Repara nas letras")):
+            with self.subTest(line):
+                self.assertIn(part, run(line).tip)
+        self.assertEqual(run("cat avisos.txt", "/home/tu/livros").tip, practice.NOT_HERE)
+        self.assertEqual(run("ls avisos.txt").output, "avisos.txt")
+
+    def test_away_from_home_the_tip_is_always_how_to_come_back(self):
+        for folder in ("/home/tu/livros", "/home", "/"):
+            for tries in (1, practice.TRIES_BEFORE_ANSWER, 9):
+                self.assertEqual(practice.tip("ls", run("ls", folder), tries), practice.BACK)
+        self.assertEqual(practice.tip("ls", run("cat avisos.txt"), 1), practice.ELSEWHERE)
+        self.assertEqual(practice.tip("ls", run("cat avisos.txt"), practice.TRIES_BEFORE_ANSWER), "O comando é: ls")
 
     def test_the_prompt_says_where_you_are(self):
         for line, shown in (("cd livros", "tu@bibi:~/livros$"), ("cd ..", "tu@bibi:/home$"), ("cd /", "tu@bibi:/$"), ("cd", "tu@bibi:~$")):
@@ -69,8 +88,11 @@ class TestInTheGame(CareerCase):
     def test_the_terminal_remembers_where_you_went(self):
         view = self.cyber.answer(self.attempt, text="cd livros")
         self.assertEqual(view["ticket"]["shell"]["host"], "tu@bibi:~/livros$")
-        self.assertEqual(self.cyber.answer(self.attempt, text="ls")["phase"], "ticket")       # não é a pasta pedida
+        lost = self.cyber.answer(self.attempt, text="ls")                                     # não é a pasta pedida
+        self.assertEqual((lost["phase"], lost["ticket"]["shell"]["commands"][-1]["tip"]), ("ticket", practice.BACK))
         self.assertEqual(self.cyber.answer(self.attempt, text="ls ~")["phase"], "feedback")
+        shell = self.cyber.advance(self.attempt)["ticket"]["shell"]
+        self.assertEqual((shell["host"], len(shell["commands"])), ("tu@bibi:~$", 1))         # cada pedido começa em casa
 
     def test_nobody_gets_stuck(self):
         for _try in range(practice.TRIES_BEFORE_ANSWER):

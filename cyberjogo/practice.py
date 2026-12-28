@@ -9,8 +9,11 @@ from dataclasses import dataclass
 
 HOME = "/home/tu"
 COMMANDS = ("ls", "cat", "cd", "pwd")
+NOT_A_FOLDER = "Not a directory"
 TRIES_BEFORE_ANSWER = 4            # enganos até a dica dizer o comando
 ELSEWHERE = "Correu bem, mas o pedido é outro. Lê-o outra vez."
+BACK = "Correu bem, mas saíste da tua pasta. Escreve só cd e carrega em Enter, para voltares."
+SPECIAL = "*?[]{}$;|&<>()`\\!#"      # num Linux querem dizer alguma coisa; aqui não
 NOT_HERE = "Não está nesta pasta. Escreve só cd e carrega em Enter, para voltares à tua."
 
 
@@ -40,6 +43,9 @@ def _folders(files: dict) -> set[str]:
 
 def run(files: dict, folder: str, line: str) -> Reply:
     """Corre uma linha. `files` são os ficheiros da pasta pessoal: nome (ou pasta/nome) -> texto."""
+    special = next((char for char in line if char in SPECIAL), None)
+    if special:
+        return Reply(folder, "", f"Este terminal é pequeno e não conhece o sinal {special}. Aqui não faz falta.")
     try:
         words = shlex.split(line)
     except ValueError:
@@ -48,11 +54,13 @@ def run(files: dict, folder: str, line: str) -> Reply:
         return Reply(folder)
     name, places = words[0], words[1:]
     if name not in COMMANDS:
-        return Reply(folder, f"{name}: command not found", _unknown(name))
-    if name == "pwd":
-        return Reply(folder, folder, ELSEWHERE, ("pwd", folder))
+        return Reply(folder, f"{name}: command not found", _unknown(files, folder, name))
     if any(place.startswith("-") for place in places):
         return Reply(folder, "", f"Aqui, o {name} usa-se sem opções (o que começa por -).")
+    if name == "pwd":
+        return Reply(folder, folder, ELSEWHERE, ("pwd", folder))
+    if "" in places:
+        return Reply(folder, "", "Entre as aspas não há nome nenhum.")
     if len(places) > 1:
         return Reply(folder, "", f"Aqui, o {name} recebe um só nome de cada vez.")
     if name == "cat" and not places:
@@ -62,11 +70,13 @@ def run(files: dict, folder: str, line: str) -> Reply:
     path = posixpath.normpath(posixpath.join(folder, full))
     texts = {posixpath.join(HOME, file): text for file, text in files.items()}
     folders = _folders(files)
-    is_file = path in texts and not where.endswith("/")
-    if not is_file and path not in folders:
+    is_file = path in texts
+    broken = _broken(texts, folders, posixpath.join(folder, full))
+    if broken:
         begin = {"ls": f"ls: cannot access '{where}'", "cat": f"cat: {where}", "cd": f"bash: cd: {where}"}[name]
-        return Reply(folder, begin + ": No such file or directory",
-                     NOT_HERE if folder != HOME else "Não há nada com esse nome. Repara nas letras, nas maiúsculas e no fim do nome.")
+        return Reply(folder, begin + ": " + broken,
+                     "Isso é um ficheiro. A barra (/) no fim é só para pastas." if broken == NOT_A_FOLDER
+                     else NOT_HERE if folder != HOME else "Não há nada com esse nome. Repara nas letras, nas maiúsculas e no fim do nome.")
     if name == "cat":
         if not is_file:
             return Reply(folder, f"cat: {where}: Is a directory", "Isso é uma pasta. O cat lê ficheiros.")
@@ -81,10 +91,30 @@ def run(files: dict, folder: str, line: str) -> Reply:
     return Reply(folder, "\n".join(inside), ELSEWHERE, ("ls", path))
 
 
-def _unknown(name: str) -> str:
+def _broken(texts: dict, folders: set, full: str) -> str:
+    """O erro do Linux para um caminho que não se consegue seguir, passo a passo; vazio se der."""
+    at, steps = "/", full.split("/")[1:]
+    for step in steps:
+        if at in texts:
+            return NOT_A_FOLDER
+        at = posixpath.normpath(posixpath.join(at, step))
+        if at not in texts and at not in folders:
+            return "No such file or directory"
+    return ""
+
+
+def tip(answer: str, reply: Reply, tries: int) -> str:
+    """A dica de uma linha que não resolveu o pedido. `tries` conta com esta."""
+    if reply.folder != HOME:
+        return BACK if reply.did else reply.tip
+    return f"O comando é: {answer}" if tries >= TRIES_BEFORE_ANSWER else reply.tip
+
+
+def _unknown(files: dict, folder: str, name: str) -> str:
     if name.lower() in COMMANDS:
         return "As maiúsculas contam. Experimenta em minúsculas."
-    glued = next((command for command in COMMANDS if name.startswith(command)), None)
+    glued = next((command for command in COMMANDS if name.startswith(command)
+                 and run(files, folder, f"{command} {name[len(command):]}").did and name[len(command):]), None)
     if glued:
         return f"Falta um espaço a seguir a {glued}."
     return "Este terminal não conhece esse comando. Aqui há ls, cat, cd e pwd."

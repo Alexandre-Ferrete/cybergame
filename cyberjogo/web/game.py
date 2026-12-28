@@ -402,8 +402,7 @@ class WebGame:
         solved = practice.solves(exercise.files, exercise.answers[0], reply)
         if not solved:
             before, attempt.folder = attempt.folder, reply.folder
-            enough = len(attempt.lines) + 1 >= practice.TRIES_BEFORE_ANSWER
-            tip = f"O comando é: {exercise.answers[0]}" if enough and reply.folder == practice.HOME else reply.tip
+            tip = practice.tip(exercise.answers[0], reply, len(attempt.lines) + 1)
             attempt.lines.append({"host": practice.prompt(exercise.host, before), "input": line, "output": reply.output, "tip": tip})
         return solved
 
