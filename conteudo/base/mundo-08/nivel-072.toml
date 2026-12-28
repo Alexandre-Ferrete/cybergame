@@ -176,7 +176,7 @@ alert dns any any -> any any (msg:"nome do toner"; dns.query; content:"toner"; s
 FIM
 chown -R ops: /home/ops/minhas.rules
 '''
-hints = ["vigia-rede ~/minhas.rules ~/captura.pcap: que máquinas perguntaram o quê? tcpdump -nr ~/captura.pcap port 53 | grep toner", "O nome tem de acabar assim. E antes tem de haver um ponto, ou nada.", "O último cartão tem as duas palavras que faltam."]
+hints = ["Que máquinas perguntaram o quê? tcpdump -nr ~/captura.pcap port 53 | grep toner", "O nome tem de acabar assim. E antes tem de haver um ponto, ou nada.", "O último cartão tem as duas palavras que faltam."]
 explanation = "endswith prende o fim do nome, e dotprefix trata do princípio. A loja de cartão já pode trabalhar."
 teach = "Um alerta que toca por engano ensina as pessoas a não olhar."
 [[exercises.goals]]

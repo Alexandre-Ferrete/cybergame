@@ -105,7 +105,7 @@ Sempre com dois fatores. Trabalha-se de casa como se trabalha cá.
 FIM
 chown -R ops: /home/ops/politica.toml /home/ops/quem-precisa.txt
 '''
-hints = ["São três regras, uma por recurso. A antiga sai.", "Se a rede não prova nada, não precisa de aparecer nas regras.", "fatores = 2 tem de estar em todas."]
+hints = ["São três regras, uma por recurso. A antiga sai.", "Se a rede não prova nada, não precisa de aparecer nas regras.", "«Sempre com dois fatores»: há um campo para isso, e vale para as três."]
 explanation = "A Rosa trabalha de casa, e o portátil da sala de leitura já não vê salários."
 teach = "Nem a Leonor vê os salários. Ser da informática não é razão para ver tudo."
 [[exercises.goals]]

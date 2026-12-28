@@ -84,7 +84,7 @@ open("/home/ops/dominios.txt", "w").write("\n".join(D) + "\n")
 FIM
 chown -R ops: /home/ops
 '''
-hints = ["for d in $(cat ~/dominios.txt); do whois $d; echo; done", "A empresa de registo é a mesma de muita gente. O email e os servidores de DNS, não.", "Um deles é recente e assusta, mas foi registado pela própria autarquia."]
+hints = ["whois DOMINIO, um a um, ou com um ciclo: for d in ...; do ...; done", "A empresa de registo é a mesma de muita gente. O email e os servidores de DNS, não.", "Um deles é recente e assusta, mas foi registado pela própria autarquia."]
 explanation = "O mesmo email e os mesmos servidores de DNS. A empresa de registo, sozinha, não prova nada."
 teach = "Um dos inocentes tem toner no nome, e o outro é novo. O nome e a idade são só um começo."
 [[exercises.goals]]
