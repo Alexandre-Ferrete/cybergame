@@ -202,7 +202,7 @@ function levelCard(level) {
   return h("button", { class: `level ${level.status} ${level.kind === "lesson" ? "" : "boss"}`,
     disabled: level.status === "locked", onclick: () => openLevel(level.id) },
   h("span", { class: "top" }, h("span", null, "#" + String(level.number).padStart(3, "0")), h("span", null, mark)),
-  h("span", { class: "name" }, level.title), h("span", { class: "tag" }, KINDS[level.kind]));
+  h("span", { class: "name" }, level.title), h("span", { class: "tag" }, level.status === "locked" && level.kind === "world_boss" ? "Abre com os outros níveis concluídos" : KINDS[level.kind]));
 }
 
 function weekDialog(header) {
@@ -284,7 +284,7 @@ function deskHeader(data) {
 
 const safely = (action) => (unsaved ? unsaved.saved(action) : action());
 const leaveLevel = () => safely(() => go("level/leave", { attempt: view.attempt }));
-const moveOn = () => ask("Seguir em frente?", "Este turno fica por concluir, sem estrelas nem XP, e o seguinte abre. "
+const moveOn = () => ask("Seguir em frente?", "Este turno fica por concluir, sem estrelas nem XP" + (view.opens_next ? ", e o seguinte abre. " : ". ")
   + "Podes voltar a ele quando quiseres: recomeça do início, mas não repete as máquinas que já resolveste.",
 "Seguir em frente", () => safely(() => go("level/move-on", { attempt: view.attempt })));
 const nextStep = () => go("level/next", { attempt: view.attempt });
@@ -444,9 +444,10 @@ function practiceTools(body, data) {
   const ticket = data.ticket;
   const hints = h("div", { class: "stack" }), example = h("div", { "aria-live": "polite" });
   const button = h("button", { onclick: async () => {
+    const focused = document.activeElement === button;
     const got = await request("level/hint", { attempt: data.attempt });
     if (got) { Object.assign(ticket, got); paint(); }
-    if (ticket.example && document.activeElement === document.body) example.querySelector("pre").focus({ preventScroll: true });
+    if (ticket.example && focused) example.querySelector("pre").focus({ preventScroll: true });
   } });
   keys.F2 = () => { if (!button.disabled) button.click(); };
   const paint = () => {

@@ -259,6 +259,18 @@ class TestMoveOn(GameCase):
                 self.game.move_on(view["attempt"])
                 self.assertEqual(self.play(boss.id)["result"]["xp"], xp)
 
+    def test_a_boss_lost_to_another_level_after_mistakes_also_counts_as_an_attempt(self):
+        boss = LEVELS[4]
+        self.pass_until(boss.number)
+        self.reply(self.to_ticket(self.game.open_level(boss.id)), right=False)
+        self.reply(self.to_ticket(self.game.open_level(LEVELS[0].id)))
+        self.assertEqual(self.play(boss.id)["result"]["xp"], 60)
+
+    def test_only_a_level_followed_by_an_ordinary_one_promises_to_open_it(self):
+        self.pass_until(len(LEVELS))
+        opens = {level.number: self.game.open_level(level.id)["opens_next"] for level in LEVELS[:-1]}
+        self.assertEqual([number for number, value in opens.items() if not value], [len(LEVELS) - 1])
+
     def test_coming_back_to_a_left_level_points_to_the_first_one_undone(self):
         self.game.move_on(self.game.open_level(LEVELS[0].id)["attempt"])
         self.play(LEVELS[1].id)

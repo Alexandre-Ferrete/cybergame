@@ -175,6 +175,11 @@ class WebGame:
                 if level.kind == "world_boss" else
                 "Esse ticket ainda está bloqueado: resolve primeiro o anterior, ou segue em frente a partir dele.")
 
+    def _opens_next(self, level: Level) -> bool:
+        """Seguir em frente a partir daqui abre outro nível? No fim do capítulo, ou antes do projeto final, não."""
+        after = [other for other in self.levels[self.levels.index(level) + 1:] if other.world == level.world]
+        return bool(after) and after[0].kind != "world_boss"
+
     def _tally(self) -> tuple[int, int, int]:
         return (self.state["xp"], sum(progress.is_passed(self.state, level.id) for level in self.levels),
                 len(self.levels))
@@ -545,10 +550,21 @@ class WebGame:
             "speaker": self.narrative.reaction(level.id, index, correct),
             "index": index,
         }
-        progress.save_session(self.state, level.id, attempt.queue, sorted(attempt.missed), self.clock(),
-                              sorted(attempt.dropped))
+        self._save_session(attempt)
         self.save()
         self.record_event("screen", level.id, name="feedback", index=index)
+
+    def _save_session(self, attempt: Attempt) -> None:
+        """Só há uma sessão guardada: a de outro nível perde-se. Um boss perdido assim já teve a primeira tentativa."""
+        old = self._session_level()
+        if old is not None and old.id != attempt.level.id:
+            self._count_abandoned(old, self.state["session"]["missed"])
+        progress.save_session(self.state, attempt.level.id, attempt.queue, sorted(attempt.missed), self.clock(),
+                              sorted(attempt.dropped))
+
+    def _count_abandoned(self, level: Level, missed) -> None:
+        if level.kind == "zone_boss" and missed:
+            rewards.entry_of(self.state, level.id)["attempts"] += 1
 
     def _postpone(self, attempt: Attempt, index: int) -> None:
         """Adiar uma máquina não é falhar: ela volta no fim, e só conta se for adiada outra vez."""
@@ -559,8 +575,7 @@ class WebGame:
                             "note": "Volta no fim e ainda não conta como falhado. Se o adiares outra vez, já conta.",
                             "diagram": None, "shell_result": "", "index": index,
                             "speaker": self.narrative.reaction(attempt.level.id, index, False)}
-        progress.save_session(self.state, attempt.level.id, attempt.queue, sorted(attempt.missed), self.clock(),
-                              sorted(attempt.dropped))
+        self._save_session(attempt)
         self.save()
 
     @staticmethod
@@ -617,8 +632,7 @@ class WebGame:
             progress.leave_behind(self.state, attempt.level.id)
             if attempt.phase != "done":
                 progress.clear_session(self.state)
-                if attempt.level.kind == "zone_boss" and attempt.missed:     # já não é a primeira tentativa
-                    self.state["levels"][attempt.level.id]["attempts"] += 1
+                self._count_abandoned(attempt.level, attempt.missed)
             self.save()
             return self.leave(attempt_id)
 
@@ -664,7 +678,7 @@ class WebGame:
             "level": {"id": level.id, "number": level.number, "title": level.title, "kind": level.kind},
             "total": total, "remaining": len(attempt.queue), "first_try_missed": missed,
             "resumed": attempt.resumed, "wiki": self.wiki(level), "integrity": None,
-            "can_move_on": not progress.is_passed(self.state, level.id),
+            "can_move_on": not progress.is_passed(self.state, level.id), "opens_next": self._opens_next(level),
         }
         if level.kind == "zone_boss":
             view["integrity"] = {"percent": round(100 * max(0, allowed + 1 - missed) / (allowed + 1)),
