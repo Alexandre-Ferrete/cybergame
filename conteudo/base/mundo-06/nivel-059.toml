@@ -1,0 +1,244 @@
+id = "m06-n059"
+world = 6
+number = 59
+title = "Se a zona for abaixo"
+kind = "lesson"
+roadmap = "Cloud e virtualização"
+format = "case"
+ticket = 59
+minutes = 22
+hook = "O Amílcar pôs os dois servidores do site lado a lado, para fazerem companhia um ao outro. A luz foi abaixo, e continuaram juntos."
+teaser = "Separados, aguentam-se melhor."
+reference = '''
+Zona de disponibilidade (AZ): um edifício, com luz e rede próprias. Uma região tem várias, como eu-west-1a e eu-west-1b.
+Multi-AZ: ter máquinas em mais do que uma zona. Se uma cair, a outra continua a servir.
+Cada sub-rede está numa só zona. aws ec2 describe-subnets diz qual.
+aws ec2 run-instances --image-id AMI --instance-type TIPO --subnet-id SUB --security-group-ids SG cria uma máquina. --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=NOME}]' dá-lhe nome.
+aws ec2 terminate-instances --instance-ids ID apaga-a.
+Fila (SQS): quem pede deixa uma mensagem, e quem trata vai buscá-la quando pode. Se o segundo cair, os pedidos esperam.
+Uma mensagem recebida fica escondida uns segundos (visibility timeout). Só desaparece quando a apagas. Se não a apagares, volta a aparecer.
+Por isso a mesma mensagem pode ser tratada duas vezes.
+Fila de falhadas (dead-letter queue): para onde vão as que falharam demasiadas vezes.
+Aqui, ~/trabalhador.py trata a fila etiquetas. Corre-o com: trabalha.
+Recuperar de um desastre, do mais barato e lento ao mais caro e rápido: só cópias; o mínimo ligado (pilot light); uma versão pequena sempre a correr (warm standby); duas regiões a servir.
+Híbrido: parte na cloud, parte na tua cave, ligadas por VPN ou por uma linha dedicada (Direct Connect).
+'''
+
+[[links]]
+label = "AWS: recuperação de desastres"
+url = "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+
+[[links]]
+label = "AWS: SQS"
+url = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+
+[[cards]]
+title = "Duas zonas"
+text = '''
+loja-1  eu-west-3a
+loja-2  eu-west-3b
+
+Cai a 3a: metade da capacidade, mas a loja está aberta.
+'''
+
+[[cards]]
+title = "A vida de uma mensagem"
+text = '''
+recebida    escondida durante 30 s
+apagada     acabou
+não apagada volta à fila, para outra tentativa
+'''
+
+[[cards]]
+title = "Quanto custa voltar"
+text = '''
+só cópias          horas ou dias
+pilot light        dezenas de minutos
+warm standby       minutos
+duas regiões       segundos, e paga-se a dobrar
+'''
+
+[guess]
+prompt = "Tens três servidores numa zona e nenhum nas outras. A zona fica sem luz. Quantos te sobram?"
+options = ["Nenhum", "Dois, só cai um de cada vez"]
+consequences = ["Certo: três máquinas, mas uma só tomada.", "Caem os três: a luz é a mesma."]
+teach = "Conta as falhas que aguentas, e não as máquinas que tens."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O site corre em duas máquinas, ambas na mesma zona. Deixa-o com duas máquinas em zonas diferentes, com o mesmo SG, o mesmo tipo e a etiqueta Name=site. Nunca pode haver menos de duas a correr.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+e = cliente("ec2")
+def nome(n): return [{"Key": "Name", "Value": n}]
+def rede(cidr="10.0.0.0/16"):
+    v = e.create_vpc(CidrBlock=cidr)["Vpc"]["VpcId"]; e.create_tags(Resources=[v], Tags=nome("biblioteca"))
+    i = e.create_internet_gateway()["InternetGateway"]["InternetGatewayId"]; e.create_tags(Resources=[i], Tags=nome("internet")); e.attach_internet_gateway(InternetGatewayId=i, VpcId=v)
+    return v, i
+def subrede(v, n, cidr, i=None, zona="eu-west-1a"):
+    s = e.create_subnet(VpcId=v, CidrBlock=cidr, AvailabilityZone=zona)["Subnet"]["SubnetId"]; r = e.create_route_table(VpcId=v)["RouteTable"]["RouteTableId"]
+    e.create_tags(Resources=[s, r], Tags=nome(n)); e.associate_route_table(SubnetId=s, RouteTableId=r)
+    if i: e.create_route(RouteTableId=r, DestinationCidrBlock="0.0.0.0/0", GatewayId=i)
+    return s, r
+def porta(p, cidr=None, grupo=None):
+    d = {"IpProtocol": "tcp", "FromPort": p, "ToPort": p}
+    if cidr: d["IpRanges"] = [{"CidrIp": cidr}]
+    if grupo: d["UserIdGroupPairs"] = [{"GroupId": grupo}]
+    return d
+def grupo(v, n, *portas):
+    g = e.create_security_group(GroupName=n, Description=n, VpcId=v)["GroupId"]
+    if portas: e.authorize_security_group_ingress(GroupId=g, IpPermissions=list(portas))
+    return g
+def maquina(n, s, g, publica=False, **k):
+    e.modify_subnet_attribute(SubnetId=s, MapPublicIpOnLaunch={"Value": publica})
+    m = e.run_instances(ImageId="ami-12345678", MinCount=1, MaxCount=1, InstanceType="t3.small", SubnetId=s, SecurityGroupIds=[g], TagSpecifications=[{"ResourceType": "instance", "Tags": nome(n)}], **k)
+    return m["Instances"][0]["InstanceId"]
+
+v, i = rede(); a, _ = subrede(v, "publica-a", "10.0.1.0/24", i, "eu-west-1a"); b, _ = subrede(v, "publica-b", "10.0.2.0/24", i, "eu-west-1b"); d, _ = subrede(v, "privada", "10.0.3.0/24", None, "eu-west-1c")
+w = grupo(v, "web", porta(443, "0.0.0.0/0")); g = grupo(v, "dados", porta(5432, grupo=w))
+m = [maquina("site", a, w), maquina("site", a, w)]; maquina("dados", d, g); json.dump(m, open("/run/site", "w"))
+FIM
+'''
+hints = ["describe-instances mostra a imagem, o tipo e o SG das que já lá estão.", "A sub-rede escolhe a zona. São públicas a publica-a e a publica-b.", "Cria primeiro, apaga depois."]
+explanation = "Uma máquina em cada zona. Se um edifício ficar sem luz, o outro continua a atender."
+teach = "Na vida real, um grupo de escala (Auto Scaling) faz isto sozinho, e um balanceador reparte os pedidos."
+[[exercises.goals]]
+name = "Há duas máquinas site a correr, em duas zonas públicas"
+test = '''
+nuvem prova <<'FIM'
+e = cliente("ec2"); m = [x for r in e.describe_instances()["Reservations"] for x in r["Instances"] if x["State"]["Name"] == "running" and {"Key": "Name", "Value": "site"} in x.get("Tags", [])]
+z = {s["SubnetId"]: (s["AvailabilityZone"], {t["Key"]: t["Value"] for t in s.get("Tags", [])}.get("Name", "")) for s in e.describe_subnets()["Subnets"]}
+assert len(m) == 2 and {z[x["SubnetId"]] for x in m} == {("eu-west-1a", "publica-a"), ("eu-west-1b", "publica-b")}
+FIM
+'''
+[[exercises.goals]]
+name = "A nova é igual: mesmo SG e mesmo tipo"
+test = '''
+nuvem prova <<'FIM'
+e = cliente("ec2"); m = [x for r in e.describe_instances()["Reservations"] for x in r["Instances"] if x["State"]["Name"] == "running" and {"Key": "Name", "Value": "site"} in x.get("Tags", [])]
+assert any(x["InstanceId"] not in json.load(open("/run/site")) for x in m) and all(x["InstanceType"] == "t3.small" and [g["GroupName"] for g in x["SecurityGroups"]] == ["web"] for x in m)
+FIM
+'''
+[[exercises.goals]]
+name = "A máquina dados não foi tocada"
+test = '''
+nuvem prova <<'FIM'
+e = cliente("ec2"); m = [x for r in e.describe_instances()["Reservations"] for x in r["Instances"] if x["State"]["Name"] == "running" and {"Key": "Name", "Value": "dados"} in x.get("Tags", [])]
+assert len(m) == 1
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Quando o trabalhador das etiquetas falha a meio de um livro, esse livro perde-se: não há etiqueta, nem mensagem na fila. Corrige ~/trabalhador.py para que uma mensagem que falhou volte a aparecer. As que correm bem têm de sair da fila.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+balde("etiquetas-nabos"); q = cliente("sqs"); u = q.create_queue(QueueName="etiquetas", Attributes={"VisibilityTimeout": "20"})["QueueUrl"]
+for n, (t, e) in enumerate((("Os Maias", 4), ("Mensagem", 7)), 1): q.send_message(QueueUrl=u, MessageBody=json.dumps({"id": n, "titulo": t, "estante": e}))
+q.send_message(QueueUrl=u, MessageBody=json.dumps({"id": 3, "titulo": None, "estante": 9}))
+FIM
+mkdir -p $(dirname /home/ops/trabalhador.py); cat > /home/ops/trabalhador.py <<'FIM'
+"""Faz as etiquetas dos livros novos. Cada mensagem da fila é um livro."""
+import json
+
+import boto3
+
+sqs = boto3.client("sqs")
+s3 = boto3.client("s3")
+FILA = sqs.get_queue_url(QueueName="etiquetas")["QueueUrl"]
+
+
+def apaga(mensagem):
+    sqs.delete_message(QueueUrl=FILA, ReceiptHandle=mensagem["ReceiptHandle"])
+
+
+def trata(mensagem):
+    livro = json.loads(mensagem["Body"])
+    texto = f"{livro['titulo'].upper()} - estante {livro['estante']}"
+    s3.put_object(Bucket="etiquetas-nabos", Key=f"{livro['id']}.txt", Body=texto.encode())
+
+
+while True:
+    mensagens = sqs.receive_message(QueueUrl=FILA, MaxNumberOfMessages=1).get("Messages", [])
+    if not mensagens:
+        break
+    mensagem = mensagens[0]
+    apaga(mensagem)
+    try:
+        trata(mensagem)
+        print("feita:", mensagem["Body"])
+    except Exception as erro:
+        print("FALHOU:", mensagem["Body"], repr(erro))
+FIM
+chown -R ops: /home/ops
+printf '#!/bin/sh\nexport PYTHONPATH=/opt/nuvem/lib/python3.12/site-packages\nexec python3 ~/trabalhador.py\n' > /usr/local/bin/trabalha; chmod 755 /usr/local/bin/trabalha
+'''
+hints = ["Em que momento é que a mensagem é apagada?", "Se apagares só depois de tratar, uma falha deixa-a na fila.", "A linha apaga(mensagem) muda de sítio. Atenção ao except."]
+explanation = "Agora só se apaga o que ficou feito. O que falha volta a aparecer passados uns segundos."
+teach = "A mensagem com o título vazio vai falhar para sempre. É para essas que existe a fila de falhadas."
+[[exercises.goals]]
+name = "Uma mensagem que falha continua na fila"
+test = '''
+nuvem prova <<'FIM'
+import subprocess, uuid
+q = cliente("sqs"); s = cliente("s3"); u = q.get_queue_url(QueueName="etiquetas")["QueueUrl"]; i = "p" + uuid.uuid4().hex[:6]
+def corre(): return subprocess.run(["runuser", "-l", "ops", "-c", "cd; PYTHONPATH=/opt/nuvem/lib/python3.12/site-packages python3 ~/trabalhador.py"], capture_output=True, text=True, timeout=7)
+def envia(**k): q.send_message(QueueUrl=u, MessageBody=json.dumps({"id": i} | k))
+def quantas():
+    a = q.get_queue_attributes(QueueUrl=u, AttributeNames=["All"])["Attributes"]
+    return int(a["ApproximateNumberOfMessages"]) + int(a["ApproximateNumberOfMessagesNotVisible"])
+antes = quantas()
+envia(titulo=None, estante=1); corre(); assert quantas() >= 1 and quantas() > 0
+m = "".join(x["Body"] for x in q.receive_message(QueueUrl=u, MaxNumberOfMessages=10, VisibilityTimeout=0).get("Messages", []))
+assert i in m or quantas() >= antes + 1
+FIM
+'''
+[[exercises.goals]]
+name = "Uma que corre bem dá uma etiqueta e sai da fila"
+test = '''
+nuvem prova <<'FIM'
+import subprocess, uuid
+q = cliente("sqs"); s = cliente("s3"); u = q.get_queue_url(QueueName="etiquetas")["QueueUrl"]; i = "p" + uuid.uuid4().hex[:6]
+def corre(): return subprocess.run(["runuser", "-l", "ops", "-c", "cd; PYTHONPATH=/opt/nuvem/lib/python3.12/site-packages python3 ~/trabalhador.py"], capture_output=True, text=True, timeout=7)
+def envia(**k): q.send_message(QueueUrl=u, MessageBody=json.dumps({"id": i} | k))
+def quantas():
+    a = q.get_queue_attributes(QueueUrl=u, AttributeNames=["All"])["Attributes"]
+    return int(a["ApproximateNumberOfMessages"]) + int(a["ApproximateNumberOfMessagesNotVisible"])
+antes = quantas()
+corre(); antes = quantas(); envia(titulo="Prova", estante=2); corre()
+assert s.get_object(Bucket="etiquetas-nabos", Key=f"{i}.txt")["Body"].read() == b"PROVA - estante 2" and quantas() <= antes
+s.delete_object(Bucket="etiquetas-nabos", Key=f"{i}.txt")
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Se a região inteira cair, a loja aceita estar parada uns 15 minutos, e perder até um minuto de vendas. Não quer pagar tudo a dobrar. O que escolhes?
+'''
+options = ["Uma versão pequena sempre a correr noutra região", "Só cópias diárias, noutra região", "Duas regiões completas, ambas a servir", "Mais uma zona, na mesma região"]
+answer = 0
+explanation = "Uma versão pequena, já a correr e com os dados copiados sem parar, só tem de crescer. Leva minutos."
+teach = "Só com cópias, seriam horas. Com duas regiões a servir, segundos, mas pagas sempre as duas."
+
+[[exercises]]
+type = "choice"
+prompt = '''
+O programa das finanças tem de ficar na cave, por contrato. O site está na cloud e precisa de o consultar, com poucos dados e sem passar às claras na internet. O que montas?
+'''
+options = ["Uma VPN entre a cave e a VPC", "Uma linha dedicada", "A porta do programa aberta à internet", "Uma cópia do programa na cloud"]
+answer = 0
+explanation = "Uma VPN junta as duas redes por um túnel cifrado, e chega bem para poucos dados."
+teach = "A linha dedicada é mais rápida e estável, mas demora semanas a instalar e custa muito mais."

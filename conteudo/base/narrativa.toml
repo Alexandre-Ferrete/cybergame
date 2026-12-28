@@ -224,3 +224,43 @@ elenco = ["bibi", "leonor", "amilcar"]
 quem = "leonor"
 fala = "Já tenho os sapatos calçados. Um de cada par, mas calçados."
 elenco = ["bibi", "amilcar", "leonor"]
+[niveis.m06-n051]
+quem = "amilcar"
+fala = "Então é um computador dentro de um computador. E dentro desse, há outro? Não me respondas."
+elenco = ["leonor", "amilcar", "bibi", "amilcar"]
+[niveis.m06-n052]
+quem = "bibi"
+fala = "Os meus ficheiros estão na Irlanda. Eu nunca passei de Badajoz."
+elenco = ["leonor", "amilcar", "leonor", "bibi"]
+[niveis.m06-n053]
+quem = "leonor"
+fala = "Dei a chave de casa ao canalizador. Mas só abre a torneira."
+elenco = ["leonor", "bibi", "leonor", "amilcar"]
+[niveis.m06-n054]
+quem = "amilcar"
+fala = "Procurei o cabo da rede nova. Dizem que é uma regra. Tropecei nela na mesma."
+elenco = ["leonor", "bibi", "leonor", "amilcar"]
+[niveis.m06-n055]
+quem = "leonor"
+fala = "A Dona Alzira quer saber quem leu a multa. Eu também."
+elenco = ["bibi", "amilcar", "leonor"]
+[niveis.m06-n056]
+quem = "bibi"
+fala = "Experimentei uma coisa em fevereiro. Era grátis, no primeiro dia."
+elenco = ["leonor", "bibi", "amilcar", "leonor"]
+[niveis.m06-n057]
+quem = "amilcar"
+fala = "Também eu só funciono quando me chamam. E o primeiro pedido demora sempre mais."
+elenco = ["bibi", "amilcar", "leonor", "bibi"]
+[niveis.m06-n058]
+quem = "leonor"
+fala = "No meu computador funciona. E o meu computador não vai para produção."
+elenco = ["amilcar", "bibi", "leonor", "amilcar"]
+[niveis.m06-n059]
+quem = "amilcar"
+fala = "Pus os dois juntos para não se sentirem sós. Na escuridão, fizeram companhia um ao outro."
+elenco = ["leonor", "bibi", "amilcar", "leonor"]
+[niveis.m06-n060]
+quem = "leonor"
+fala = "Novecentos euros numa noite. Nem o jantar de Natal."
+elenco = ["bibi", "leonor", "amilcar"]

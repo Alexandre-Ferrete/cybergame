@@ -1,0 +1,215 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m06-n051"
+[[intros.scenes]]
+kind = "compare"
+title = "Quem manda no hardware"
+text = "De baixo para cima."
+items = [
+  { label = "Tipo 1", note = "hardware, hipervisor, VMs" },
+  { label = "Tipo 2", note = "hardware, o teu sistema, VirtualBox, VMs" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "VM ou contentor"
+text = "Os dois isolam, mas não da mesma maneira."
+items = [
+  { label = "VM", note = "traz o seu próprio sistema: minutos e gigabytes" },
+  { label = "Contentor", note = "usa o núcleo do anfitrião: segundos e megabytes" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "O disco é um ficheiro"
+text = "Pode copiar-se, converter-se e fotografar-se."
+items = [
+  { label = "qemu-img info loja.vdi", note = "o que é isto?", output = "file format: vdi\nvirtual size: 40 GiB\ndisk size: 3.1 GiB" },
+]
+
+[[intros]]
+level = "m06-n052"
+[[intros.scenes]]
+kind = "flow"
+title = "Quanto queres tratar?"
+text = "Do que dá mais trabalho ao que dá menos."
+items = [
+  { label = "Na tua cave", note = "tudo, até à tomada" },
+  { label = "IaaS", note = "do sistema para cima" },
+  { label = "PaaS", note = "o código e os dados" },
+  { label = "SaaS", note = "as contas e os dados" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Um endereço no S3"
+text = "s3://fotos-da-feira/2026/palco.jpg"
+items = [
+  { label = "fotos-da-feira", note = "o bucket, com nome único no mundo" },
+  { label = "2026/palco.jpg", note = "o nome do objeto, barra incluída" },
+]
+
+[[intros]]
+level = "m06-n053"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma regra do IAM"
+text = "Quatro perguntas."
+items = [
+  { label = "Quem?", note = "o utilizador, grupo ou role" },
+  { label = "Effect", note = "deixa ou proíbe" },
+  { label = "Action", note = "fazer o quê" },
+  { label = "Resource", note = "em que coisa" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Como decide a AWS"
+text = "A cada pedido, por esta ordem."
+items = [
+  { label = "Há um Deny?", note = "recusa" },
+  { label = "Há um Allow?", note = "aceita" },
+  { label = "Não há nada?", note = "recusa" },
+]
+
+[[intros]]
+level = "m06-n054"
+[[intros.scenes]]
+kind = "flow"
+title = "Da internet até uma máquina"
+text = "Se faltar um, não passa."
+items = [
+  { label = "Internet gateway", note = "a porta da VPC" },
+  { label = "Rota da sub-rede", note = "0.0.0.0/0 para o gateway" },
+  { label = "IP público", note = "para onde ir" },
+  { label = "Security group", note = "deixa entrar nesta porta" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "De quem vem?"
+text = "Duas maneiras de dizer a origem."
+items = [
+  { label = "10.0.1.0/24", note = "estes endereços, seja quem for" },
+  { label = "sg-loja", note = "as máquinas da loja, tenham o IP que tiverem" },
+]
+
+[[intros]]
+level = "m06-n055"
+[[intros.scenes]]
+kind = "compare"
+title = "Duas respostas da AWS"
+text = "Não querem dizer o mesmo."
+items = [
+  { label = "AccessDenied", note = "chegou lá, e foi recusado" },
+  { label = "Ficou à espera", note = "nem chegou lá: é a rede" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Três camadas"
+text = "Cada uma decide sozinha."
+items = [
+  { label = "Bucket policy", note = "quem lê os ficheiros" },
+  { label = "IAM", note = "o que cada utilizador pode" },
+  { label = "Security groups", note = "que máquinas se falam" },
+]
+
+[[intros]]
+level = "m06-n056"
+[[intros.scenes]]
+kind = "flow"
+title = "Para onde vai o dinheiro"
+text = "Os suspeitos do costume."
+items = [
+  { label = "Máquinas", note = "à hora, mesmo sem fazer nada" },
+  { label = "Discos", note = "mesmo sem máquina" },
+  { label = "Tráfego", note = "o que sai para a internet" },
+  { label = "Registos", note = "os que ninguém apaga" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Duas perguntas à fatura"
+text = "Dão respostas diferentes."
+items = [
+  { label = "O que é caro?", note = "costuma ser o que dá valor" },
+  { label = "O que mudou?", note = "costuma ser um engano" },
+]
+
+[[intros]]
+level = "m06-n057"
+[[intros.scenes]]
+kind = "compare"
+title = "Servidor ou função"
+text = "A mesma tarefa, duas vezes por semana."
+items = [
+  { label = "Servidor", note = "ligado 168 horas, trabalha 2 minutos" },
+  { label = "Função", note = "ligada 2 minutos" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "A vida de uma instância"
+text = "Tu não decides quando acaba."
+items = [
+  { label = "Arranque a frio", note = "carrega o programa" },
+  { label = "Evento", note = "corre o handler" },
+  { label = "Outro evento", note = "corre o handler, já quente" },
+  { label = "Silêncio", note = "é deitada fora" },
+]
+
+[[intros]]
+level = "m06-n058"
+[[intros.scenes]]
+kind = "flow"
+title = "Publicar"
+text = "O que a plataforma faz por ti."
+items = [
+  { label = "Copia o código", note = "para uma máquina limpa" },
+  { label = "Arranca-o", note = "numa porta à escolha dela" },
+  { label = "Experimenta", note = "responde?" },
+  { label = "Troca", note = "os pedidos vão para o novo" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Que plataforma?"
+text = "Depende do que tens para publicar."
+items = [
+  { label = "Páginas e frontend", note = "Vercel, Netlify, Cloudflare Pages" },
+  { label = "Uma API ou um site", note = "Render, Railway, Heroku" },
+  { label = "Dezenas de serviços", note = "EKS, GKE, AKS" },
+]
+
+[[intros]]
+level = "m06-n059"
+[[intros.scenes]]
+kind = "compare"
+title = "Dois servidores"
+text = "Parece o mesmo, até faltar a luz."
+items = [
+  { label = "Mesma zona", note = "aguentam a avaria de um servidor" },
+  { label = "Zonas diferentes", note = "aguentam a avaria de um edifício" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Com uma fila no meio"
+text = "Quem pede não espera por quem faz."
+items = [
+  { label = "O site", note = "deixa uma mensagem" },
+  { label = "A fila", note = "guarda-a" },
+  { label = "O trabalhador", note = "vai buscá-la quando pode" },
+]
+
+[[intros]]
+level = "m06-n060"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma linha do CloudTrail"
+text = "Cada pedido registado deixa uma."
+items = [
+  { label = "eventTime", note = "quando, em UTC" },
+  { label = "userIdentity", note = "quem, e com que chave" },
+  { label = "sourceIPAddress", note = "de onde" },
+  { label = "eventName", note = "o que pediu" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Contar quem faz o quê"
+text = "Os hábitos vêem-se em números."
+items = [
+  { label = "jq -r .Records[].eventName hoje.json | sort | uniq -c", note = "o que mais se pediu?", output = "  812 GetObject\n   96 PutObject\n    3 ListBuckets" },
+]

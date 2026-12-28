@@ -36,6 +36,9 @@ RUN --mount=type=secret,id=ca,required=false \
     && for pasta in awscli/botocore/data/*/ botocore/data/*/; do case " $(basename "$pasta") " in \
          *' s3 '*|*' ec2 '*|*' iam '*|*' sts '*|*' sqs '*|*' sdb '*|*' emr '*|*' cloudfront '*|*' sso '*|*' sso-oidc '*|*' signin '*|*' codedeploy '*|*' config '*|*' sagemaker-runtime '*|*' sms-voice '*) ;; \
          *) rm -rf "$pasta" ;; esac; done \
+    && python3 -c 'import gzip,json,pathlib; r=pathlib.Path("moto/ec2/resources"); usa=lambda n: n.startswith(("t3.","m5.","p3.")); \
+f=r/"instance_types.json.gz"; f.write_bytes(gzip.compress(json.dumps({k:v for k,v in json.loads(gzip.decompress(f.read_bytes())).items() if usa(k)}).encode())); \
+[f.write_bytes(gzip.compress(json.dumps([x for x in json.loads(gzip.decompress(f.read_bytes())) if usa(x["InstanceType"])]).encode())) for f in r.glob("instance_type_offerings/*/*.json.gz")]' \
     && (python3 -m compileall -q . || true)
 
 # A máquina dos laboratórios. Muda este ficheiro e o jogo volta a construí-la.

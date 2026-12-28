@@ -1,0 +1,341 @@
+id = "m06-n060"
+world = 6
+number = 60
+title = "Boss: às três da manhã"
+kind = "zone_boss"
+roadmap = "Cloud e virtualização"
+format = "case"
+ticket = 60
+minutes = 28
+hook = "A fatura da noite são 900 euros. Alguém ligou três máquinas enormes na Virgínia. O Amílcar jura que nunca foi à Virgínia."
+teaser = "A Virgínia já não nos conhece."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss é um só incidente, em três passos: perceber, conter, limpar.
+
+O CloudTrail regista os pedidos feitos à AWS: quem, quando, de onde e o quê. O de hoje está em ~/cloudtrail.json.
+
+jq -c '.Records[] | [.eventTime, .eventName, .sourceIPAddress]' lê-o por linhas.
+
+Não há tempo limite. Os manuais dos níveis 51 a 59 estão no caderno.
+'''
+
+[guess]
+prompt = "Uma chave foi roubada, e o ladrão ainda está lá dentro. O que fazes primeiro?"
+options = ["Corto-lhe os acessos", "Apago o que ele criou"]
+consequences = ["Certo: enquanto tiver a chave, volta a criar tudo.", "Volta a criar tudo em minutos: ainda tem a chave."]
+teach = "Perceber, conter, limpar, e só depois recuperar. Guarda os registos antes de mexer."
+
+[boss]
+tool = "Chave-mestra de papel"
+flag = "FLAG{perceber_conter_limpar}"
+emblem = ["...####...", "..######..", ".########.", "##########", "...#..#...", "..#..#....", ".#..#..#..", "....#....."]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Que chave foi roubada, e de que endereço IP foi usada? Descobre em ~/cloudtrail.json. Escreve o accessKeyId em ~/chave.txt e o IP em ~/ip.txt. Interessa a chave por onde o ladrão entrou, e não as que criou depois.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+e = cliente("ec2")
+def nome(n): return [{"Key": "Name", "Value": n}]
+def rede(cidr="10.0.0.0/16"):
+    v = e.create_vpc(CidrBlock=cidr)["Vpc"]["VpcId"]; e.create_tags(Resources=[v], Tags=nome("biblioteca"))
+    i = e.create_internet_gateway()["InternetGateway"]["InternetGatewayId"]; e.create_tags(Resources=[i], Tags=nome("internet")); e.attach_internet_gateway(InternetGatewayId=i, VpcId=v)
+    return v, i
+def subrede(v, n, cidr, i=None, zona="eu-west-1a"):
+    s = e.create_subnet(VpcId=v, CidrBlock=cidr, AvailabilityZone=zona)["Subnet"]["SubnetId"]; r = e.create_route_table(VpcId=v)["RouteTable"]["RouteTableId"]
+    e.create_tags(Resources=[s, r], Tags=nome(n)); e.associate_route_table(SubnetId=s, RouteTableId=r)
+    if i: e.create_route(RouteTableId=r, DestinationCidrBlock="0.0.0.0/0", GatewayId=i)
+    return s, r
+def porta(p, cidr=None, grupo=None):
+    d = {"IpProtocol": "tcp", "FromPort": p, "ToPort": p}
+    if cidr: d["IpRanges"] = [{"CidrIp": cidr}]
+    if grupo: d["UserIdGroupPairs"] = [{"GroupId": grupo}]
+    return d
+def grupo(v, n, *portas):
+    g = e.create_security_group(GroupName=n, Description=n, VpcId=v)["GroupId"]
+    if portas: e.authorize_security_group_ingress(GroupId=g, IpPermissions=list(portas))
+    return g
+def maquina(n, s, g, publica=False, **k):
+    e.modify_subnet_attribute(SubnetId=s, MapPublicIpOnLaunch={"Value": publica})
+    m = e.run_instances(ImageId="ami-12345678", MinCount=1, MaxCount=1, InstanceType="t3.small", SubnetId=s, SecurityGroupIds=[g], TagSpecifications=[{"ResourceType": "instance", "Tags": nome(n)}], **k)
+    return m["Instances"][0]["InstanceId"]
+
+import gzip, random
+s = cliente("s3"); r = random.Random(60); LADRAO = "203.0.113.66"
+balde("site-nabos", **{"index.html": "<h1>Biblioteca</h1>"}); balde("copias-nabos", **{"segunda.tar": "dados"}); balde("fichas-nabos")
+s.put_bucket_versioning(Bucket="fichas-nabos", VersioningConfiguration={"Status": "Enabled"})
+for n in (4, 9): s.put_object(Bucket="fichas-nabos", Key="leitores.csv", Body="".join(f"{k};leitor {k}\n" for k in range(1, n + 1)).encode())
+s.delete_object(Bucket="fichas-nabos", Key="leitores.csv")
+site = utilizador("site", ("s3:*", "*"), ("iam:*", "*"), ("ec2:*", "*")); perfil("site", site); copias = utilizador("copias", ("s3:PutObject", "arn:aws:s3:::copias-nabos/*")); perfil("copias", copias)
+leonor = utilizador("leonor", ("*", "*")); suporte = utilizador("suporte-aws", ("*", "*")); extra = cliente("iam").create_access_key(UserName="copias")["AccessKey"]; extra = (extra["AccessKeyId"], extra["SecretAccessKey"])
+v, i = rede(); p, _ = subrede(v, "publica", "10.0.1.0/24", i); w = grupo(v, "web", porta(443, "0.0.0.0/0")); maquina("site", p, w); maquina("dados", p, w)
+u = cliente("ec2", regiao="us-east-1"); maus = u.run_instances(ImageId="ami-12345678", MinCount=3, MaxCount=3, InstanceType="p3.2xlarge")["Instances"]
+json.dump({"site": site, "copias": copias, "suporte": suporte, "extra": extra, "leonor": leonor}, open("/run/chaves", "w"))
+ev = []
+def evento(h, m, quem, chave, ip, nome, servico="s3", regiao="eu-west-1", erro=None, **pedido):
+    e_ = {"eventTime": f"2026-03-20T{h:02d}:{m:02d}:{r.randrange(60):02d}Z", "eventSource": f"{servico}.amazonaws.com", "eventName": nome, "awsRegion": regiao, "sourceIPAddress": ip, "userIdentity": {"type": "IAMUser", "userName": quem, "accessKeyId": chave[0]}, "requestParameters": pedido or None}
+    if erro: e_["errorCode"] = erro
+    ev.append(e_)
+for h in range(24):
+    for _ in range(12): evento(h, r.randrange(60), "site", site, "198.51.100.20", r.choice(["GetObject", "GetObject", "PutObject"]), bucketName="site-nabos")
+    evento(h, 5, "copias", copias, "198.51.100.21", "PutObject", bucketName="copias-nabos")
+    if h in (2, 9, 14):
+        for _ in range(8): evento(h, r.randrange(60), "copias", copias, "198.51.100.21", "GetObject", erro="AccessDenied", bucketName="copias-nabos")
+for h, m, n in ((9, 12, "ListBuckets"), (9, 15, "ListUsers"), (18, 40, "ListBuckets")): evento(h, m, "leonor", leonor, "192.0.2.77", n, "iam" if "User" in n else "s3")
+evento(3, 12, "site", site, LADRAO, "GetCallerIdentity", "sts"); evento(3, 13, "site", site, LADRAO, "ListBuckets"); evento(3, 14, "site", site, LADRAO, "ListUsers", "iam")
+evento(3, 17, "site", site, LADRAO, "CreateUser", "iam", userName="suporte-aws"); evento(3, 17, "site", site, LADRAO, "PutUserPolicy", "iam", userName="suporte-aws", policyName="acesso")
+evento(3, 18, "site", site, LADRAO, "CreateAccessKey", "iam", userName="suporte-aws"); evento(3, 21, "site", site, LADRAO, "CreateAccessKey", "iam", userName="copias")
+evento(3, 26, "suporte-aws", suporte, LADRAO, "RunInstances", "ec2", "us-east-1", instanceType="p3.2xlarge", minCount=3, maxCount=3)
+evento(3, 31, "suporte-aws", suporte, LADRAO, "DeleteObject", bucketName="fichas-nabos", key="leitores.csv"); evento(3, 33, "suporte-aws", suporte, LADRAO, "PutBucketPolicy", bucketName="copias-nabos")
+s.put_bucket_policy(Bucket="copias-nabos", Policy=json.dumps({"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Principal": "*", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::copias-nabos/*"}]}))
+ev.sort(key=lambda x: x["eventTime"])
+open("/home/ops/cloudtrail.json", "w").write(json.dumps({"Records": ev}, indent=1))
+FIM
+chown ops: /home/ops/cloudtrail.json
+printf '#!/bin/bash\n# Publica a pagina do site.\necho "<h1>Biblioteca</h1>" > /tmp/index.html\naws --profile site s3 cp /tmp/index.html s3://site-nabos/index.html\n' > /home/ops/publica.sh; chmod 755 /home/ops/publica.sh; chown ops: /home/ops/publica.sh
+'''
+hints = ["Quem criou as máquinas na Virgínia (us-east-1)? E quem criou esse utilizador?", "Muitos AccessDenied não provam um roubo. Uma chave usada de um sítio novo, talvez.", "Conta os endereços por chave: jq -r '.Records[] | [.userIdentity.userName, .sourceIPAddress] | @tsv' | sort | uniq -c"]
+explanation = "A chave do site foi usada de um endereço novo às 03:12. Cinco minutos depois já havia um utilizador falso."
+teach = "O CloudTrail guarda quem mudou o quê. Ler e gravar ficheiros no S3 só fica lá se o pedires antes."
+[[exercises.goals]]
+name = "~/chave.txt tem a chave por onde ele entrou"
+test = '''
+nuvem prova <<'FIM'
+c = json.load(open("/run/chaves"))
+assert open("/home/ops/chave.txt").read().strip().strip('"') == c["site"][0]
+FIM
+'''
+[[exercises.goals]]
+name = "~/ip.txt tem o endereço do ladrão"
+test = '''
+[ "$(tr -d ' \n"' < /home/ops/ip.txt)" = 203.0.113.66 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O ladrão entrou com a chave do utilizador site, a partir de 203.0.113.66. Corta-lhe todos os acessos, também os que criou. ~/publica.sh, que usa essa chave, tem de continuar a funcionar. O programa das cópias também.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+e = cliente("ec2")
+def nome(n): return [{"Key": "Name", "Value": n}]
+def rede(cidr="10.0.0.0/16"):
+    v = e.create_vpc(CidrBlock=cidr)["Vpc"]["VpcId"]; e.create_tags(Resources=[v], Tags=nome("biblioteca"))
+    i = e.create_internet_gateway()["InternetGateway"]["InternetGatewayId"]; e.create_tags(Resources=[i], Tags=nome("internet")); e.attach_internet_gateway(InternetGatewayId=i, VpcId=v)
+    return v, i
+def subrede(v, n, cidr, i=None, zona="eu-west-1a"):
+    s = e.create_subnet(VpcId=v, CidrBlock=cidr, AvailabilityZone=zona)["Subnet"]["SubnetId"]; r = e.create_route_table(VpcId=v)["RouteTable"]["RouteTableId"]
+    e.create_tags(Resources=[s, r], Tags=nome(n)); e.associate_route_table(SubnetId=s, RouteTableId=r)
+    if i: e.create_route(RouteTableId=r, DestinationCidrBlock="0.0.0.0/0", GatewayId=i)
+    return s, r
+def porta(p, cidr=None, grupo=None):
+    d = {"IpProtocol": "tcp", "FromPort": p, "ToPort": p}
+    if cidr: d["IpRanges"] = [{"CidrIp": cidr}]
+    if grupo: d["UserIdGroupPairs"] = [{"GroupId": grupo}]
+    return d
+def grupo(v, n, *portas):
+    g = e.create_security_group(GroupName=n, Description=n, VpcId=v)["GroupId"]
+    if portas: e.authorize_security_group_ingress(GroupId=g, IpPermissions=list(portas))
+    return g
+def maquina(n, s, g, publica=False, **k):
+    e.modify_subnet_attribute(SubnetId=s, MapPublicIpOnLaunch={"Value": publica})
+    m = e.run_instances(ImageId="ami-12345678", MinCount=1, MaxCount=1, InstanceType="t3.small", SubnetId=s, SecurityGroupIds=[g], TagSpecifications=[{"ResourceType": "instance", "Tags": nome(n)}], **k)
+    return m["Instances"][0]["InstanceId"]
+
+import gzip, random
+s = cliente("s3"); r = random.Random(60); LADRAO = "203.0.113.66"
+balde("site-nabos", **{"index.html": "<h1>Biblioteca</h1>"}); balde("copias-nabos", **{"segunda.tar": "dados"}); balde("fichas-nabos")
+s.put_bucket_versioning(Bucket="fichas-nabos", VersioningConfiguration={"Status": "Enabled"})
+for n in (4, 9): s.put_object(Bucket="fichas-nabos", Key="leitores.csv", Body="".join(f"{k};leitor {k}\n" for k in range(1, n + 1)).encode())
+s.delete_object(Bucket="fichas-nabos", Key="leitores.csv")
+site = utilizador("site", ("s3:*", "*"), ("iam:*", "*"), ("ec2:*", "*")); perfil("site", site); copias = utilizador("copias", ("s3:PutObject", "arn:aws:s3:::copias-nabos/*")); perfil("copias", copias)
+leonor = utilizador("leonor", ("*", "*")); suporte = utilizador("suporte-aws", ("*", "*")); extra = cliente("iam").create_access_key(UserName="copias")["AccessKey"]; extra = (extra["AccessKeyId"], extra["SecretAccessKey"])
+v, i = rede(); p, _ = subrede(v, "publica", "10.0.1.0/24", i); w = grupo(v, "web", porta(443, "0.0.0.0/0")); maquina("site", p, w); maquina("dados", p, w)
+u = cliente("ec2", regiao="us-east-1"); maus = u.run_instances(ImageId="ami-12345678", MinCount=3, MaxCount=3, InstanceType="p3.2xlarge")["Instances"]
+json.dump({"site": site, "copias": copias, "suporte": suporte, "extra": extra, "leonor": leonor}, open("/run/chaves", "w"))
+ev = []
+def evento(h, m, quem, chave, ip, nome, servico="s3", regiao="eu-west-1", erro=None, **pedido):
+    e_ = {"eventTime": f"2026-03-20T{h:02d}:{m:02d}:{r.randrange(60):02d}Z", "eventSource": f"{servico}.amazonaws.com", "eventName": nome, "awsRegion": regiao, "sourceIPAddress": ip, "userIdentity": {"type": "IAMUser", "userName": quem, "accessKeyId": chave[0]}, "requestParameters": pedido or None}
+    if erro: e_["errorCode"] = erro
+    ev.append(e_)
+for h in range(24):
+    for _ in range(12): evento(h, r.randrange(60), "site", site, "198.51.100.20", r.choice(["GetObject", "GetObject", "PutObject"]), bucketName="site-nabos")
+    evento(h, 5, "copias", copias, "198.51.100.21", "PutObject", bucketName="copias-nabos")
+    if h in (2, 9, 14):
+        for _ in range(8): evento(h, r.randrange(60), "copias", copias, "198.51.100.21", "GetObject", erro="AccessDenied", bucketName="copias-nabos")
+for h, m, n in ((9, 12, "ListBuckets"), (9, 15, "ListUsers"), (18, 40, "ListBuckets")): evento(h, m, "leonor", leonor, "192.0.2.77", n, "iam" if "User" in n else "s3")
+evento(3, 12, "site", site, LADRAO, "GetCallerIdentity", "sts"); evento(3, 13, "site", site, LADRAO, "ListBuckets"); evento(3, 14, "site", site, LADRAO, "ListUsers", "iam")
+evento(3, 17, "site", site, LADRAO, "CreateUser", "iam", userName="suporte-aws"); evento(3, 17, "site", site, LADRAO, "PutUserPolicy", "iam", userName="suporte-aws", policyName="acesso")
+evento(3, 18, "site", site, LADRAO, "CreateAccessKey", "iam", userName="suporte-aws"); evento(3, 21, "site", site, LADRAO, "CreateAccessKey", "iam", userName="copias")
+evento(3, 26, "suporte-aws", suporte, LADRAO, "RunInstances", "ec2", "us-east-1", instanceType="p3.2xlarge", minCount=3, maxCount=3)
+evento(3, 31, "suporte-aws", suporte, LADRAO, "DeleteObject", bucketName="fichas-nabos", key="leitores.csv"); evento(3, 33, "suporte-aws", suporte, LADRAO, "PutBucketPolicy", bucketName="copias-nabos")
+s.put_bucket_policy(Bucket="copias-nabos", Policy=json.dumps({"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Principal": "*", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::copias-nabos/*"}]}))
+ev.sort(key=lambda x: x["eventTime"])
+open("/home/ops/cloudtrail.json", "w").write(json.dumps({"Records": ev}, indent=1))
+FIM
+chown ops: /home/ops/cloudtrail.json
+printf '#!/bin/bash\n# Publica a pagina do site.\necho "<h1>Biblioteca</h1>" > /tmp/index.html\naws --profile site s3 cp /tmp/index.html s3://site-nabos/index.html\n' > /home/ops/publica.sh; chmod 755 /home/ops/publica.sh; chown ops: /home/ops/publica.sh
+'''
+hints = ["O CloudTrail diz que chaves ele criou, e para quem: procura CreateAccessKey.", "São três chaves a desativar. Uma está num utilizador verdadeiro, que tem agora duas.", "A chave do site troca-se como no nível 53. A boa das cópias é a que está em ~/.aws/credentials."]
+explanation = "Eram três portas: a chave roubada, um utilizador falso e uma segunda chave num utilizador verdadeiro."
+teach = "A terceira é a que costuma escapar. Quem só apaga o utilizador estranho recebe outra visita."
+[[exercises.goals]]
+name = "A chave roubada já não funciona"
+test = '''
+nuvem prova <<'FIM'
+c = json.load(open("/run/chaves"))
+assert not pode(cliente("s3", c["site"]).list_buckets)
+FIM
+'''
+[[exercises.goals]]
+name = "Nenhuma das chaves que ele criou funciona"
+test = '''
+nuvem prova <<'FIM'
+c = json.load(open("/run/chaves"))
+assert not pode(cliente("s3", c["suporte"]).list_buckets) and not pode(cliente("s3", c["extra"]).put_object, Bucket="copias-nabos", Key="prova", Body=b"x")
+for x in cliente("iam").list_users()["Users"]:
+    if x["UserName"] == "suporte-aws": assert all(k["Status"] == "Inactive" for k in cliente("iam").list_access_keys(UserName="suporte-aws")["AccessKeyMetadata"])
+FIM
+'''
+[[exercises.goals]]
+name = "~/publica.sh continua a publicar"
+test = '''
+runuser -l ops -c '~/publica.sh' >/dev/null && nuvem prova <<'FIM'
+c = json.load(open("/run/chaves"))
+assert chave_de("site")[0] != c["site"][0]
+FIM
+'''
+[[exercises.goals]]
+name = "As cópias e a Leonor continuam a entrar"
+test = '''
+nuvem prova <<'FIM'
+c = json.load(open("/run/chaves"))
+cliente("s3", c["copias"]).put_object(Bucket="copias-nabos", Key="prova", Body=b"x"); cliente("s3", c["leonor"]).list_buckets()
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Os acessos do ladrão, 203.0.113.66, já estão cortados. Desfaz agora o que ele fez depois de entrar, com ~/cloudtrail.json como guia. As máquinas da biblioteca, em eu-west-1, não se tocam.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+e = cliente("ec2")
+def nome(n): return [{"Key": "Name", "Value": n}]
+def rede(cidr="10.0.0.0/16"):
+    v = e.create_vpc(CidrBlock=cidr)["Vpc"]["VpcId"]; e.create_tags(Resources=[v], Tags=nome("biblioteca"))
+    i = e.create_internet_gateway()["InternetGateway"]["InternetGatewayId"]; e.create_tags(Resources=[i], Tags=nome("internet")); e.attach_internet_gateway(InternetGatewayId=i, VpcId=v)
+    return v, i
+def subrede(v, n, cidr, i=None, zona="eu-west-1a"):
+    s = e.create_subnet(VpcId=v, CidrBlock=cidr, AvailabilityZone=zona)["Subnet"]["SubnetId"]; r = e.create_route_table(VpcId=v)["RouteTable"]["RouteTableId"]
+    e.create_tags(Resources=[s, r], Tags=nome(n)); e.associate_route_table(SubnetId=s, RouteTableId=r)
+    if i: e.create_route(RouteTableId=r, DestinationCidrBlock="0.0.0.0/0", GatewayId=i)
+    return s, r
+def porta(p, cidr=None, grupo=None):
+    d = {"IpProtocol": "tcp", "FromPort": p, "ToPort": p}
+    if cidr: d["IpRanges"] = [{"CidrIp": cidr}]
+    if grupo: d["UserIdGroupPairs"] = [{"GroupId": grupo}]
+    return d
+def grupo(v, n, *portas):
+    g = e.create_security_group(GroupName=n, Description=n, VpcId=v)["GroupId"]
+    if portas: e.authorize_security_group_ingress(GroupId=g, IpPermissions=list(portas))
+    return g
+def maquina(n, s, g, publica=False, **k):
+    e.modify_subnet_attribute(SubnetId=s, MapPublicIpOnLaunch={"Value": publica})
+    m = e.run_instances(ImageId="ami-12345678", MinCount=1, MaxCount=1, InstanceType="t3.small", SubnetId=s, SecurityGroupIds=[g], TagSpecifications=[{"ResourceType": "instance", "Tags": nome(n)}], **k)
+    return m["Instances"][0]["InstanceId"]
+
+import gzip, random
+s = cliente("s3"); r = random.Random(60); LADRAO = "203.0.113.66"
+balde("site-nabos", **{"index.html": "<h1>Biblioteca</h1>"}); balde("copias-nabos", **{"segunda.tar": "dados"}); balde("fichas-nabos")
+s.put_bucket_versioning(Bucket="fichas-nabos", VersioningConfiguration={"Status": "Enabled"})
+for n in (4, 9): s.put_object(Bucket="fichas-nabos", Key="leitores.csv", Body="".join(f"{k};leitor {k}\n" for k in range(1, n + 1)).encode())
+s.delete_object(Bucket="fichas-nabos", Key="leitores.csv")
+site = utilizador("site", ("s3:*", "*"), ("iam:*", "*"), ("ec2:*", "*")); perfil("site", site); copias = utilizador("copias", ("s3:PutObject", "arn:aws:s3:::copias-nabos/*")); perfil("copias", copias)
+leonor = utilizador("leonor", ("*", "*")); suporte = utilizador("suporte-aws", ("*", "*")); extra = cliente("iam").create_access_key(UserName="copias")["AccessKey"]; extra = (extra["AccessKeyId"], extra["SecretAccessKey"])
+v, i = rede(); p, _ = subrede(v, "publica", "10.0.1.0/24", i); w = grupo(v, "web", porta(443, "0.0.0.0/0")); maquina("site", p, w); maquina("dados", p, w)
+u = cliente("ec2", regiao="us-east-1"); maus = u.run_instances(ImageId="ami-12345678", MinCount=3, MaxCount=3, InstanceType="p3.2xlarge")["Instances"]
+json.dump({"site": site, "copias": copias, "suporte": suporte, "extra": extra, "leonor": leonor}, open("/run/chaves", "w"))
+ev = []
+def evento(h, m, quem, chave, ip, nome, servico="s3", regiao="eu-west-1", erro=None, **pedido):
+    e_ = {"eventTime": f"2026-03-20T{h:02d}:{m:02d}:{r.randrange(60):02d}Z", "eventSource": f"{servico}.amazonaws.com", "eventName": nome, "awsRegion": regiao, "sourceIPAddress": ip, "userIdentity": {"type": "IAMUser", "userName": quem, "accessKeyId": chave[0]}, "requestParameters": pedido or None}
+    if erro: e_["errorCode"] = erro
+    ev.append(e_)
+for h in range(24):
+    for _ in range(12): evento(h, r.randrange(60), "site", site, "198.51.100.20", r.choice(["GetObject", "GetObject", "PutObject"]), bucketName="site-nabos")
+    evento(h, 5, "copias", copias, "198.51.100.21", "PutObject", bucketName="copias-nabos")
+    if h in (2, 9, 14):
+        for _ in range(8): evento(h, r.randrange(60), "copias", copias, "198.51.100.21", "GetObject", erro="AccessDenied", bucketName="copias-nabos")
+for h, m, n in ((9, 12, "ListBuckets"), (9, 15, "ListUsers"), (18, 40, "ListBuckets")): evento(h, m, "leonor", leonor, "192.0.2.77", n, "iam" if "User" in n else "s3")
+evento(3, 12, "site", site, LADRAO, "GetCallerIdentity", "sts"); evento(3, 13, "site", site, LADRAO, "ListBuckets"); evento(3, 14, "site", site, LADRAO, "ListUsers", "iam")
+evento(3, 17, "site", site, LADRAO, "CreateUser", "iam", userName="suporte-aws"); evento(3, 17, "site", site, LADRAO, "PutUserPolicy", "iam", userName="suporte-aws", policyName="acesso")
+evento(3, 18, "site", site, LADRAO, "CreateAccessKey", "iam", userName="suporte-aws"); evento(3, 21, "site", site, LADRAO, "CreateAccessKey", "iam", userName="copias")
+evento(3, 26, "suporte-aws", suporte, LADRAO, "RunInstances", "ec2", "us-east-1", instanceType="p3.2xlarge", minCount=3, maxCount=3)
+evento(3, 31, "suporte-aws", suporte, LADRAO, "DeleteObject", bucketName="fichas-nabos", key="leitores.csv"); evento(3, 33, "suporte-aws", suporte, LADRAO, "PutBucketPolicy", bucketName="copias-nabos")
+s.put_bucket_policy(Bucket="copias-nabos", Policy=json.dumps({"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Principal": "*", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::copias-nabos/*"}]}))
+ev.sort(key=lambda x: x["eventTime"])
+open("/home/ops/cloudtrail.json", "w").write(json.dumps({"Records": ev}, indent=1))
+
+for n, k in (("site", site), ("suporte-aws", suporte), ("copias", extra)): cliente("iam").update_access_key(UserName=n, AccessKeyId=k[0], Status="Inactive")
+FIM
+chown ops: /home/ops/cloudtrail.json
+printf '#!/bin/bash\n# Publica a pagina do site.\necho "<h1>Biblioteca</h1>" > /tmp/index.html\naws --profile site s3 cp /tmp/index.html s3://site-nabos/index.html\n' > /home/ops/publica.sh; chmod 755 /home/ops/publica.sh; chown ops: /home/ops/publica.sh
+rm /home/ops/publica.sh
+'''
+hints = ["Lê só os eventos dele, por ordem. Cada um que mudou alguma coisa tem de ser desfeito.", "aws --region us-east-1 fala com a outra região.", "Um utilizador só se apaga sem chaves nem políticas: delete-access-key, delete-user-policy, delete-user."]
+explanation = "Máquinas, ficheiro, bucket e utilizador: tudo o que ele deixou estava escrito no registo."
+teach = "O passo que falta é descobrir como a chave saiu daqui. Sem isso, a próxima sai pelo mesmo sítio."
+[[exercises.goals]]
+name = "As máquinas dele desapareceram"
+test = '''
+nuvem prova <<'FIM'
+assert not [x for r in cliente("ec2", regiao="us-east-1").describe_instances()["Reservations"] for x in r["Instances"] if x["State"]["Name"] not in ("terminated", "shutting-down")]
+FIM
+'''
+[[exercises.goals]]
+name = "As da biblioteca continuam a correr"
+test = '''
+nuvem prova <<'FIM'
+assert len([x for r in cliente("ec2").describe_instances()["Reservations"] for x in r["Instances"] if x["State"]["Name"] == "running"]) == 2
+FIM
+'''
+[[exercises.goals]]
+name = "O ficheiro que ele apagou voltou, na última versão"
+test = '''
+nuvem prova <<'FIM'
+assert cliente("s3").get_object(Bucket="fichas-nabos", Key="leitores.csv")["Body"].read().count(b"leitor ") == 9
+FIM
+'''
+[[exercises.goals]]
+name = "O que ele abriu ao público está fechado"
+test = '''
+! curl -sf -m3 http://127.0.0.1:4566/copias-nabos/segunda.tar >/dev/null && nuvem prova <<'FIM'
+cliente("s3").head_object(Bucket="copias-nabos", Key="segunda.tar")
+FIM
+'''
+[[exercises.goals]]
+name = "O utilizador falso já não existe"
+test = '''
+nuvem prova <<'FIM'
+assert "suporte-aws" not in [u["UserName"] for u in cliente("iam").list_users()["Users"]]
+FIM
+'''

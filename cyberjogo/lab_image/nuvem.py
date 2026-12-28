@@ -21,6 +21,7 @@ sys.path.insert(0, BIBLIOTECAS)
 
 def servidor():
     """O moto, com três regras da AWS verdadeira que ele não cumpre."""
+    os.environ["MOTO_EC2_LOAD_DEFAULT_AMIS"] = "false"   # são milhares, e a máquina tem pouca memória
     from moto.iam import access_control
     from moto.moto_server.werkzeug_app import DomainDispatcherApplication, create_backend_app
     from moto.s3.models import s3_backends

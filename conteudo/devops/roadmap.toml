@@ -59,9 +59,9 @@ nome = "À frente da aplicação"
 [[seccoes]]
 nome = "Cloud"
 [seccoes.topicos]
-"Fornecedor: AWS (ou Azure, Google Cloud, outros)" = []
-"Serverless" = []
-"Plataformas de publicação: Vercel, Netlify, Cloudflare e semelhantes" = []
+"Fornecedor: AWS (ou Azure, Google Cloud, outros)" = ["base:IAM", "base:rede na cloud", "base:armazenamento na cloud", "base:custos na cloud"]
+"Serverless" = ["base:serverless"]
+"Plataformas de publicação: Vercel, Netlify, Cloudflare e semelhantes" = ["base:PaaS"]
 
 [[seccoes]]
 nome = "Infraestrutura como código"
@@ -107,7 +107,7 @@ nome = "Observabilidade"
 [[seccoes]]
 nome = "Padrões de cloud"
 [seccoes.topicos]
-"Disponibilidade" = ["base:alta disponibilidade", "base:SLO"]
-"Gestão de dados" = ["base:cópias de segurança"]
+"Disponibilidade" = ["base:alta disponibilidade", "base:SLO", "base:disponibilidade na cloud", "base:filas de mensagens"]
+"Gestão de dados" = ["base:cópias de segurança", "base:armazenamento na cloud"]
 "Desenho e implementação" = []
 "Gestão e monitorização" = ["base:SLO", "base:alertas"]

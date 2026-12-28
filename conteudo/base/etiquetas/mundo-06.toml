@@ -1,0 +1,259 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m06-n051"
+[[levels.exercises]]
+id = "b6-vm-converter"
+type = "lab"
+skill = "aplicar"
+topics = ["máquinas virtuais"]
+tools = ["qemu-img:usar"]
+[[levels.exercises]]
+id = "b6-vm-snapshot"
+type = "lab"
+skill = "analisar"
+topics = ["máquinas virtuais"]
+tools = ["qemu-img:usar"]
+[[levels.exercises]]
+id = "b6-vm-modelo"
+type = "lab"
+skill = "aplicar"
+topics = ["máquinas virtuais"]
+tools = ["qemu-img:usar"]
+[[levels.exercises]]
+id = "b6-hipervisor-tipo"
+type = "choice"
+skill = "analisar"
+topics = ["hipervisores"]
+tools = []
+
+[[levels]]
+id = "m06-n052"
+[[levels.exercises]]
+id = "b6-s3-primeiro"
+type = "lab"
+skill = "aplicar"
+topics = ["armazenamento na cloud"]
+tools = ["aws:usar"]
+[[levels.exercises]]
+id = "b6-s3-versoes"
+type = "lab"
+skill = "analisar"
+topics = ["armazenamento na cloud", "cópias de segurança"]
+tools = ["aws:usar"]
+[[levels.exercises]]
+id = "b6-s3-regiao"
+type = "lab"
+skill = "analisar"
+topics = ["regiões", "armazenamento na cloud"]
+tools = ["aws:usar"]
+[[levels.exercises]]
+id = "b6-cloud-modelo"
+type = "choice"
+skill = "analisar"
+topics = ["modelos de serviço", "responsabilidade partilhada"]
+tools = []
+
+[[levels]]
+id = "m06-n053"
+[[levels.exercises]]
+id = "b6-iam-minimo"
+type = "lab"
+skill = "aplicar"
+topics = ["IAM", "privilégio mínimo"]
+tools = ["aws:usar"]
+[[levels.exercises]]
+id = "b6-iam-negado"
+type = "lab"
+skill = "analisar"
+topics = ["IAM"]
+tools = ["aws:usar"]
+[[levels.exercises]]
+id = "b6-iam-rodar"
+type = "lab"
+skill = "aplicar"
+topics = ["IAM", "gestão de segredos"]
+tools = ["aws:usar"]
+[[levels.exercises]]
+id = "b6-iam-role"
+type = "choice"
+skill = "analisar"
+topics = ["IAM"]
+tools = []
+
+[[levels]]
+id = "m06-n054"
+[[levels.exercises]]
+id = "b6-sg-dados"
+type = "lab"
+skill = "aplicar"
+topics = ["rede na cloud", "security groups"]
+tools = ["aws:usar"]
+[[levels.exercises]]
+id = "b6-subrede-publica"
+type = "lab"
+skill = "analisar"
+topics = ["rede na cloud"]
+tools = ["aws:usar"]
+[[levels.exercises]]
+id = "b6-exposicao"
+type = "lab"
+skill = "analisar"
+topics = ["rede na cloud", "security groups"]
+tools = ["aws:usar"]
+[[levels.exercises]]
+id = "b6-nat-privada"
+type = "choice"
+skill = "analisar"
+topics = ["rede na cloud"]
+tools = []
+
+[[levels]]
+id = "m06-n055"
+[[levels.exercises]]
+id = "b6-boss-balde-publico"
+type = "lab"
+skill = "analisar"
+topics = ["armazenamento na cloud", "IAM"]
+tools = ["aws:usar"]
+[[levels.exercises]]
+id = "b6-boss-negado-grupo"
+type = "lab"
+skill = "analisar"
+topics = ["IAM", "privilégio mínimo"]
+tools = ["aws:usar"]
+[[levels.exercises]]
+id = "b6-boss-rede-dados"
+type = "lab"
+skill = "analisar"
+topics = ["rede na cloud", "security groups"]
+tools = ["aws:usar"]
+
+[[levels]]
+id = "m06-n056"
+[[levels.exercises]]
+id = "b6-custos-esquecidos"
+type = "lab"
+skill = "analisar"
+topics = ["custos na cloud"]
+tools = ["aws:usar"]
+[[levels.exercises]]
+id = "b6-custos-lifecycle"
+type = "lab"
+skill = "aplicar"
+topics = ["custos na cloud", "armazenamento na cloud"]
+tools = ["aws:usar"]
+[[levels.exercises]]
+id = "b6-custos-fatura"
+type = "lab"
+skill = "analisar"
+topics = ["custos na cloud"]
+tools = ["awk:usar", "sort:usar"]
+[[levels.exercises]]
+id = "b6-custos-spot"
+type = "choice"
+skill = "analisar"
+topics = ["custos na cloud"]
+tools = []
+
+[[levels]]
+id = "m06-n057"
+[[levels.exercises]]
+id = "b6-lambda-evento"
+type = "lab"
+skill = "analisar"
+topics = ["serverless"]
+tools = ["invoca:usar", "python:usar"]
+[[levels.exercises]]
+id = "b6-lambda-repetida"
+type = "lab"
+skill = "analisar"
+topics = ["serverless", "idempotência"]
+tools = ["invoca:usar", "python:usar"]
+[[levels.exercises]]
+id = "b6-lambda-fria"
+type = "lab"
+skill = "aplicar"
+topics = ["serverless"]
+tools = ["invoca:usar", "python:usar"]
+[[levels.exercises]]
+id = "b6-serverless-quando"
+type = "choice"
+skill = "analisar"
+topics = ["serverless"]
+tools = []
+
+[[levels]]
+id = "m06-n058"
+[[levels.exercises]]
+id = "b6-paas-porta"
+type = "lab"
+skill = "aplicar"
+topics = ["PaaS", "configuração"]
+tools = ["python:usar"]
+[[levels.exercises]]
+id = "b6-paas-disco"
+type = "lab"
+skill = "analisar"
+topics = ["PaaS"]
+tools = ["python:usar"]
+[[levels.exercises]]
+id = "b6-paas-sigterm"
+type = "lab"
+skill = "analisar"
+topics = ["PaaS", "sinais"]
+tools = ["python:usar"]
+[[levels.exercises]]
+id = "b6-paas-qual"
+type = "choice"
+skill = "analisar"
+topics = ["PaaS", "modelos de serviço"]
+tools = []
+
+[[levels]]
+id = "m06-n059"
+[[levels.exercises]]
+id = "b6-multi-az"
+type = "lab"
+skill = "aplicar"
+topics = ["disponibilidade na cloud"]
+tools = ["aws:usar"]
+[[levels.exercises]]
+id = "b6-fila-apagar"
+type = "lab"
+skill = "analisar"
+topics = ["filas de mensagens"]
+tools = ["python:usar"]
+[[levels.exercises]]
+id = "b6-dr-estrategia"
+type = "choice"
+skill = "analisar"
+topics = ["recuperação de desastres"]
+tools = []
+[[levels.exercises]]
+id = "b6-hibrido"
+type = "choice"
+skill = "analisar"
+topics = ["cloud híbrida"]
+tools = []
+
+[[levels]]
+id = "m06-n060"
+[[levels.exercises]]
+id = "b6-boss-cloudtrail"
+type = "lab"
+skill = "analisar"
+topics = ["resposta a incidentes", "IAM"]
+tools = ["jq:usar"]
+[[levels.exercises]]
+id = "b6-boss-conter"
+type = "lab"
+skill = "aplicar"
+topics = ["resposta a incidentes", "IAM"]
+tools = ["aws:usar"]
+[[levels.exercises]]
+id = "b6-boss-limpar"
+type = "lab"
+skill = "analisar"
+topics = ["resposta a incidentes", "armazenamento na cloud"]
+tools = ["aws:usar", "jq:usar"]

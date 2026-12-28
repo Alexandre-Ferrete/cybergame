@@ -250,13 +250,23 @@ class TestModuleDependencies(unittest.TestCase):
                 self.assertNotIn(name, reachable(name))
 
 
+# Corre dentro do contentor dos exercícios, com as bibliotecas que o Dockerfile lá instala, e nunca no computador do jogador.
+INSIDE_THE_LAB = {PACKAGE / "lab_image" / "nuvem.py": {"boto3", "botocore", "moto", "werkzeug"}}
+
+
 class TestLibraries(unittest.TestCase):
     def test_only_the_server_uses_libraries_from_outside(self):
         for path in sorted(PACKAGE.rglob("*.py")):
             if path == PACKAGE / "web" / "server.py":
                 continue
             with self.subTest(file=str(path.relative_to(PACKAGE))):
-                self.assertEqual(top_level_libraries(parse(path)) - sys.stdlib_module_names - {"cyberjogo"}, set())
+                self.assertEqual(top_level_libraries(parse(path)) - sys.stdlib_module_names - {"cyberjogo"} - INSIDE_THE_LAB.get(path, set()), set())
+
+    def test_the_game_never_imports_what_only_runs_inside_the_lab(self):
+        for path in sorted(PACKAGE.rglob("*.py")):
+            if path.parent.name != "lab_image":
+                with self.subTest(file=str(path.relative_to(PACKAGE))):
+                    self.assertNotIn("lab_image", " ".join(ast.unparse(node) for node in ast.walk(parse(path)) if isinstance(node, (ast.Import, ast.ImportFrom))))
 
 
 class TestLogicDoesNotReadTheClock(unittest.TestCase):

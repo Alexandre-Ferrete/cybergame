@@ -60,7 +60,7 @@ Cada imagem é uma entrada: `{"registo.test/catalogo:1.0": {"port": 5000, "text"
 
 ## A máquina
 
-`cyberjogo/lab.py` é o único módulo que fala com o Docker. Cada máquina é um contentor de `cyberjogo/lab_image/Dockerfile` (Ubuntu 24.04), sem rede, sem pastas do computador, com 256 MB de memória, 1 CPU, 200 processos e só as permissões precisas para `sudo` e `chown`. O jogador é `ops`, com `sudo` lá dentro.
+`cyberjogo/lab.py` é o único módulo que fala com o Docker. Cada máquina é um contentor de `cyberjogo/lab_image/Dockerfile` (Ubuntu 24.04), sem rede, sem pastas do computador, com 384 MB de memória, 1 CPU, 200 processos e só as permissões precisas para `sudo` e `chown`. O jogador é `ops`, com `sudo` lá dentro.
 
 Nos exercícios de rede, as máquinas ficam numa rede do Docker só delas (`--internal`, e sem endereço do lado do computador). Falam entre si e com mais ninguém: nem internet, nem computador do jogador. Têm também `NET_ADMIN`, `NET_RAW` e `SYS_CHROOT`, para rotas, firewall, capturas e SSH, que só valem dentro dessa rede.
 

@@ -23,7 +23,7 @@ LIFETIME = "4h"                    # se o jogo morrer sem arrumar, a máquina ac
 START_TIMEOUT = 40
 GOAL_TIMEOUT = 10
 KEEP = 200_000                     # caracteres de terminal guardados para quem recarrega a página
-LIMITS = ("--memory", "256m", "--cpus", "1", "--pids-limit", "200", "--cap-drop", "ALL",
+LIMITS = ("--memory", "384m", "--cpus", "1", "--pids-limit", "200", "--cap-drop", "ALL",
           *(part for cap in ("AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "SETGID", "SETUID",
                                           "SYS_PTRACE")   # sem ela, sudo ss -p não mostrava os programas dos outros
             for part in ("--cap-add", cap)))
