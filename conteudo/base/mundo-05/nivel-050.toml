@@ -1,0 +1,272 @@
+id = "m05-n050"
+world = 5
+number = 50
+title = "Boss: a noite das cópias"
+kind = "zone_boss"
+roadmap = "Observar e recuperar"
+format = "case"
+ticket = 50
+minutes = 25
+hook = "São duas da manhã. O telefone tocou, e desta vez era a sério. A Leonor já está de pé. O Amílcar diz que já estava."
+teaser = "Desta vez era a sério."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta tudo: medir, avisar, encontrar e recuperar.
+
+Quando começou? O que mudou nessa altura? O que tens guardado de antes?
+
+Não há limite de tempo.
+'''
+
+[guess]
+prompt = "Um incidente a meio da noite. O que vem primeiro?"
+options = ["Pôr a funcionar", "Descobrir de quem foi a culpa"]
+consequences = ["Certo: primeiro estanca-se. A causa estuda-se de manhã, com calma.", "Isso pode esperar. As pessoas que não conseguem entrar não podem."]
+teach = "Restaurar primeiro, perceber depois, e escrever o que aconteceu sem apontar o dedo a ninguém."
+
+[boss]
+tool = "Lanterna de vigia"
+flag = "FLAG{restaurada_e_experimentada}"
+emblem = ["...####...", "....##....", "..######..", ".##....##.", ".#.####.#.", ".#.####.#.", ".##....##.", "..######.."]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo falha há mais de um dia e ninguém reparou. Para o pôr a funcionar, a Leonor vai voltar à versão anterior à que trouxe o problema. A métrica versao_info diz qual estava a correr. Escreve em ~/versao.txt a versão boa a que se deve voltar.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/loja /etc/prometheus /var/lib/prometheus; cat > /srv/loja/servico.py <<'FIM'
+import http.server, json, sys, time
+s = json.loads(sys.argv[1]); inicio = time.time()
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        t = time.time() - inicio; corpo = []; estado = 200
+        if self.path == s.get("caminho", "/metrics"):
+            for nome, tipo, base, ritmo in s["series"]:
+                corpo.append(f"{nome} {base + ritmo * t:.3f}")
+        elif self.path == "/": corpo = [s["nome"]]
+        else: estado = 404
+        self.send_response(estado); self.send_header("Content-Type", "text/plain; version=0.0.4"); self.end_headers()
+        self.wfile.write(("\n".join(corpo) + "\n").encode())
+http.server.ThreadingHTTPServer((s.get("ip", "127.0.0.1"), s["porta"]), H).serve_forever()
+FIM
+servico() { solta python3 /srv/loja/servico.py "$1"; }
+cat > /usr/local/bin/consulta <<'FIM'
+#!/bin/bash
+# consulta 'EXPRESSAO' ou consulta -f FICHEIRO: pergunta ao Prometheus desta máquina.
+[ "$1" = -f ] && set -- "$(cat "$2")"
+exec promtool query instant http://127.0.0.1:9090 "$1"
+FIM
+cat > /usr/local/bin/recarrega <<'FIM'
+#!/bin/bash
+# Verifica a configuração do Prometheus e, se estiver bem escrita, manda-o relê-la.
+promtool check config /etc/prometheus/prometheus.yml && sudo pkill -HUP -x prometheus && echo "Relida. Os alvos novos demoram uns 6 segundos."
+FIM
+chmod 755 /usr/local/bin/consulta /usr/local/bin/recarrega
+liga_prom() { chown -R ops:ops /etc/prometheus; chown -R prometheus: /var/lib/prometheus; solta runuser -u prometheus -- prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=60d --web.listen-address=127.0.0.1:9090; espera 9090
+  for i in $(seq 100); do [ -n "$(consulta "count(up)" 2>/dev/null)" ] && break; sleep 0.1; done; }
+cat > /usr/local/bin/historico <<'FIM'
+#!/usr/bin/env python3
+# historico 'EXPRESSÃO' [HORAS]: o valor da expressão, hora a hora, nas últimas HORAS (24 se não disseres).
+import json, sys, time, urllib.parse, urllib.request
+if len(sys.argv) < 2: sys.exit("Uso: historico 'EXPRESSÃO' [HORAS]")
+fim = int(time.time()) // 3600 * 3600; horas = int(sys.argv[2]) if len(sys.argv) > 2 else 24
+q = urllib.parse.urlencode({"query": sys.argv[1], "start": fim - horas * 3600, "end": fim, "step": 3600})
+try: r = json.load(urllib.request.urlopen("http://127.0.0.1:9090/api/v1/query_range?" + q))["data"]["result"]
+except urllib.error.HTTPError as e: sys.exit(json.load(e)["error"])
+for s in r:
+    print("{" + ", ".join(f'{a}="{b}"' for a, b in s["metric"].items()) + "}")
+    for t, v in s["values"]: print("  " + time.strftime("%d/%m %H:%M", time.gmtime(t)), f"{float(v):.5g}")
+FIM
+chmod 755 /usr/local/bin/historico
+passado() { python3 - > /tmp/passado.om; promtool tsdb create-blocks-from openmetrics --max-block-duration=1200h /tmp/passado.om /var/lib/prometheus >/dev/null 2>&1; rm /tmp/passado.om
+  printf 'global:\n  scrape_interval: 1s\nscrape_configs: []\n' > /etc/prometheus/prometheus.yml; chown -R ops:ops /etc/prometheus; chown -R prometheus: /var/lib/prometheus
+  solta runuser -u prometheus -- prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=60d --web.listen-address=127.0.0.1:9090; espera 9090
+  for i in $(seq 100); do consulta 'vector(1)' >/dev/null 2>&1 && break; sleep 0.1; done; }
+passado <<'FIM'
+import time
+fim = int(time.time()) // 3600 * 3600 + 600 * (int(time.time()) % 3600 // 600)
+h = lambda t: (fim - t) / 3600
+def versao(t): x = h(t); return "2.0" if x > 96 else "2.1" if x > 61 else "2.2" if x > 33 else "2.3" if x > 12 else "2.4"
+def falhas(t):
+    x = h(t)
+    if 80 < x < 82: return 0.30
+    return 0.004 if x > 33 else 0.09 if x > 12 else 0.11
+tempos = range(fim - 6 * 86400, fim + 1, 600)
+print("# TYPE pedidos counter")
+for cod in ("200", "500"):
+    v = 0
+    for t in tempos: v += 6000 * (falhas(t) if cod == "500" else 1 - falhas(t)); print(f'pedidos_total{{codigo="{cod}"}} {v:.1f} {t}')
+print("# TYPE versao_info gauge")
+for ver in ("2.0", "2.1", "2.2", "2.3", "2.4"):
+    for t in tempos:
+        if versao(t) == ver: print(f'versao_info{{versao="{ver}"}} 1 {t}')
+print("# EOF")
+FIM
+'''
+hints = ["historico, com a proporção de falhas e umas 144 horas. rate(...[1h]) serve bem.", "Um pico que passou não é o começo. Procura quando subiu e ficou.", "Agora historico versao_info, para ver o que estava a correr antes e depois."]
+explanation = "As falhas saltaram de 0,4% para 9% quando entrou a 2.3, e nunca mais desceram. O pico de dias antes foi outra coisa."
+teach = "«O que mudou nessa altura?» resolve a maioria dos incidentes. Por isso se registam as versões ao lado das métricas."
+[[exercises.goals]]
+name = "~/versao.txt tem a última versão boa"
+test = '''
+[ "$(tr -d ' \n"' < /home/ops/versao.txt)" = 2.2 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Alguém apagou as requisições antigas de ~/loja.db, e a biblioteca continuou a trabalhar. Recupera as apagadas sem perder o que foi feito desde então: há requisições novas, e há livros devolvidos.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+printf '#!/bin/bash\n# O restic, com a pasta e a senha das copias desta maquina ja definidas.\nexport RESTIC_REPOSITORY=${RESTIC_REPOSITORY:-/srv/copias} RESTIC_PASSWORD_FILE=${RESTIC_PASSWORD_FILE:-/home/ops/.senha-copias}\nexec /usr/bin/restic "$@"\n' > /usr/local/bin/restic; chmod 755 /usr/local/bin/restic; export RESTIC_CACHE_DIR=/tmp/rc
+echo nabo-de-exercicio > /home/ops/.senha-copias; restic init >/dev/null
+acaba() { chown -R ops: /srv/copias /home/ops; chmod 600 /home/ops/.senha-copias; rm -rf /tmp/rc; }
+copia() { restic backup --quiet --host biblioteca --time "$(date -d "$1" '+%F %T')" "$2"; }
+python3 - <<'FIM'
+import os, random, sqlite3
+r = random.Random(48)
+LIVROS = ['Os Maias', 'Levantado do Chao', 'A Sibila', 'Mensagem', 'Esteiros']
+b = sqlite3.connect('/home/ops/loja.db')
+b.execute('CREATE TABLE requisicoes (id INTEGER PRIMARY KEY, livro TEXT, leitor TEXT, devolvido INTEGER)')
+b.executemany('INSERT INTO requisicoes VALUES (?, ?, ?, 0)', [(i, r.choice(LIVROS), f'leitor {r.randrange(90)}') for i in range(1, 401)]); b.commit()
+FIM
+copia '2 days ago 02:00' /home/ops/loja.db
+python3 - <<'FIM'
+import os, random, sqlite3
+r = random.Random(48)
+LIVROS = ['Os Maias', 'Levantado do Chao', 'A Sibila', 'Mensagem', 'Esteiros']
+b = sqlite3.connect('/home/ops/loja.db')
+b.executemany('INSERT INTO requisicoes VALUES (?, ?, ?, 0)', [(i, r.choice(LIVROS), f'leitor {r.randrange(90)}') for i in range(401, 461)]); b.commit()
+FIM
+copia 'yesterday 02:00' /home/ops/loja.db
+python3 - <<'FIM'
+import os, random, sqlite3
+r = random.Random(48)
+LIVROS = ['Os Maias', 'Levantado do Chao', 'A Sibila', 'Mensagem', 'Esteiros']
+b = sqlite3.connect('/home/ops/loja.db')
+b.execute('DELETE FROM requisicoes WHERE id <= 380'); b.commit()
+FIM
+copia 'today 00:01' /home/ops/loja.db
+python3 - <<'FIM'
+import os, random, sqlite3
+r = random.Random(48)
+LIVROS = ['Os Maias', 'Levantado do Chao', 'A Sibila', 'Mensagem', 'Esteiros']
+b = sqlite3.connect('/home/ops/loja.db')
+b.executemany('INSERT INTO requisicoes VALUES (?, ?, ?, 0)', [(i, r.choice(LIVROS), f'leitor {r.randrange(90)}') for i in range(461, 473)])
+b.execute('UPDATE requisicoes SET devolvido = 1 WHERE id IN (390, 402, 455)'); b.commit()
+FIM
+acaba
+'''
+hints = ["Nem todas as cópias têm as antigas. sqlite3 FICHEIRO 'SELECT count(*), min(id), max(id) FROM requisicoes' diz o que cada uma tem.", "Não troques o ficheiro: junta-lhe o que falta. Em SQL, ATTACH 'OUTRO' AS copia abre a segunda base ao lado da primeira.", "INSERT OR IGNORE ... SELECT * FROM copia.requisicoes acrescenta só as linhas cujo id ainda não existe."]
+explanation = "As apagadas voltaram da cópia de ontem, e as linhas que já existiam ficaram como estavam."
+teach = "Restaurar por cima resolve um problema e cria outro. Quase sempre é preciso juntar."
+[[exercises.goals]]
+name = "As 472 requisições estão todas, sem repetidas"
+test = '''
+[ "$(sqlite3 /home/ops/loja.db 'SELECT count(*), count(DISTINCT id), min(id), max(id) FROM requisicoes')" = '472|472|1|472' ]
+'''
+[[exercises.goals]]
+name = "As requisições novas continuam lá"
+test = '''
+[ "$(sqlite3 /home/ops/loja.db 'SELECT count(*) FROM requisicoes WHERE id > 460')" = 12 ]
+'''
+[[exercises.goals]]
+name = "Os três livros devolvidos continuam devolvidos"
+test = '''
+[ "$(sqlite3 /home/ops/loja.db 'SELECT group_concat(id) FROM (SELECT id FROM requisicoes WHERE devolvido = 1 ORDER BY id)')" = 390,402,455 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+As cópias pararam há uma semana e ninguém soube. O script passou a publicar copia_ultimo_sucesso_segundos, a hora da última cópia boa, em segundos desde 1970. Escreve em ~/alertas.yml o alerta CopiaVelha: toca se a última tiver mais de 26 horas, ou se a métrica desaparecer.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /home/ops/alertas.yml <<'FIM'
+groups:
+  - name: copias
+    rules: []
+FIM
+chown ops: /home/ops/alertas.yml
+'''
+hints = ["time() é a hora de agora, em segundos. A idade da cópia é uma subtração.", "Quando não há dados, uma comparação não dá resultado nenhum. absent(METRICA) dá 1 quando ela não existe.", "or junta as duas condições."]
+explanation = "O alerta vigia a idade da última cópia boa, e também o silêncio de quem a devia publicar."
+teach = "Vigia o resultado que queres, e não o erro que conheces. Assim apanhas até as falhas que ninguém imaginou."
+[[exercises.goals]]
+name = "Toca quando a última cópia tem 30 horas"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'copia_ultimo_sucesso_segundos{job="copias"}'
+        values: '0x2400'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="CopiaVelha",alertstate="firing"}) or vector(0)'
+        eval_time: 1800m
+        exp_samples: [{value: 1}]
+FIM
+promtool test rules $d/t.yml
+'''
+[[exercises.goals]]
+name = "Fica calado com uma cópia de 20 horas"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'copia_ultimo_sucesso_segundos{job="copias"}'
+        values: '0x2400'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="CopiaVelha",alertstate="firing"}) or vector(0)'
+        eval_time: 1200m
+        exp_samples: [{value: 0}]
+  - interval: 1m
+    input_series:
+      - series: 'copia_ultimo_sucesso_segundos{job="copias"}'
+        values: '0x1400 86400x1200'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="CopiaVelha",alertstate="firing"}) or vector(0)'
+        eval_time: 2400m
+        exp_samples: [{value: 0}]
+FIM
+promtool test rules $d/t.yml && grep -q CopiaVelha /home/ops/alertas.yml
+'''
+[[exercises.goals]]
+name = "Toca se a métrica desaparecer"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'copia_ultimo_sucesso_segundos{job="copias"}'
+        values: '0x300 _x1000'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="CopiaVelha",alertstate="firing"}) or vector(0)'
+        eval_time: 600m
+        exp_samples: [{value: 1}]
+FIM
+promtool test rules $d/t.yml
+'''

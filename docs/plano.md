@@ -10,11 +10,11 @@ Todos os capítulos novos vão para `conteudo/base/` (a biblioteca de capítulos
 | 2 | Redes | cyber, devops, backend, frontend | feito |
 | 3 | Servidores web e correio | devops, backend | feito |
 | 4 | Infraestrutura como código e Kubernetes | devops | feito |
-| 5 | Contentores e entrega contínua | devops, backend | a fazer |
-| 6 | Observar e recuperar | devops, cyber | a fazer |
-| 7 | Cloud e virtualização | cyber, devops, backend | a fazer |
-| 8 | Defesa e resposta | cyber | a fazer |
-| 9 | Normas, equipas e rumo | cyber | a fazer |
+| 5 | Observar e recuperar | cyber, devops, backend | feito |
+| 6 | Cloud e virtualização | cyber, devops, backend | a fazer |
+| 7 | Defesa e resposta | cyber | a fazer |
+| 8 | Normas, equipas e rumo | cyber | a fazer |
+| — | Contentores e entrega contínua | devops, backend | os contentores já estão no capítulo próprio de DevOps; a entrega contínua está por fazer |
 | — | Criptografia e autenticação; ataques | cyber | por decidir: o assistente que escreve o jogo não os escreveu |
 
 ## Como se fecha um capítulo

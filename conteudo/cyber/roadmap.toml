@@ -146,7 +146,7 @@ nome = "Conceitos de segurança"
 "Falsos positivos e falsos negativos" = []
 "Verdadeiros positivos e negativos" = []
 "Definição de risco" = []
-"Cópias de segurança e resiliência" = []
+"Cópias de segurança e resiliência" = ["base:cópias de segurança"]
 "Handshakes" = []
 "Defesa em profundidade" = []
 "Runbooks" = []
@@ -247,7 +247,7 @@ nome = "Defesa"
 nome = "Logs e monitorização"
 [seccoes.topicos]
 "Event logs" = []
-"Syslog" = []
+"Syslog" = ["base:registos centrais"]
 "NetFlow" = []
 "Capturas de pacotes como prova" = []
 "Logs de firewall" = []
@@ -261,7 +261,7 @@ nome = "Resposta a incidentes"
 "Identificação" = []
 "Contenção" = []
 "Erradicação" = []
-"Recuperação" = []
+"Recuperação" = ["base:cópias de segurança"]
 "Lições aprendidas" = []
 
 [[seccoes]]

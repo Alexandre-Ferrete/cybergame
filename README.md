@@ -2,7 +2,7 @@
 
 Jogo local, em Python, para aprender por níveis, seguindo os roadmaps do roadmap.sh. É um só jogo com várias áreas: Cibersegurança e DevOps, e lugar guardado para Back end, Front end e AI Engineer. Cada área é feita de capítulos. Os comuns fazem-se uma só vez, contam em todas as áreas que os pedem e podem ser saltados. Um só jogador, sem ligação à internet.
 
-Estado: Cibersegurança e DevOps têm o Mundo 1 completo, com 15 níveis em 3 zonas (12 lições, 2 bosses de zona e 1 boss de mundo), um raid e a revisão de turno. Os capítulos comuns são quatro (Linux, Redes, Servidores web e correio, Infraestrutura como código e Kubernetes): 40 níveis em 8 zonas, com 121 [máquinas ou redes verdadeiras](docs/laboratorio.md) para arranjar. O que cada roadmap já tem no jogo está em [docs/roadmap.md](docs/roadmap.md).
+Estado: Cibersegurança e DevOps têm o Mundo 1 completo, com 15 níveis em 3 zonas (12 lições, 2 bosses de zona e 1 boss de mundo), um raid e a revisão de turno. Os capítulos comuns são cinco (Linux, Redes, Servidores web e correio, Infraestrutura como código e Kubernetes, Observar e recuperar): 50 níveis em 10 zonas, com 150 [máquinas ou redes verdadeiras](docs/laboratorio.md) para arranjar. O que cada roadmap já tem no jogo está em [docs/roadmap.md](docs/roadmap.md).
 
 ## Instalar
 
@@ -80,7 +80,7 @@ wsl --shutdown
 
 Confirma com `docker run --rm hello-world`. Se responder que não consegue ligar ao Docker, arranca-o com `sudo service docker start`. O Docker Desktop, com a integração com o WSL ligada, também serve.
 
-No primeiro nível, o jogo pede para preparar a máquina: descarrega cerca de 300 MB e ocupa cerca de 1,2 GB. Volta a pedir quando uma versão nova do jogo muda a máquina, e apaga a anterior. Os níveis de Kubernetes precisam de 1 GB de memória livre.
+No primeiro nível, o jogo pede para preparar a máquina: descarrega cerca de 400 MB e ocupa cerca de 1,7 GB. Volta a pedir quando uma versão nova do jogo muda a máquina, e apaga a anterior. Os níveis de Kubernetes precisam de 1 GB de memória livre.
 
 ## Jogar no browser
 

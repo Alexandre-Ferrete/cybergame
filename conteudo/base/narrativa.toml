@@ -184,3 +184,43 @@ elenco = ["bibi", "amilcar", "leonor", "leonor"]
 quem = "leonor"
 fala = "Fila à porta, fila no site. A única que anda é a do café."
 elenco = ["leonor", "bibi", "leonor"]
+[niveis.m05-n041]
+quem = "amilcar"
+fala = "Pus-lhe a mão. Está morno. Agora diz-me tu quanto é morno por segundo."
+elenco = ["leonor", "bibi", "amilcar"]
+[niveis.m05-n042]
+quem = "leonor"
+fala = "Em média, eu e o Amílcar chegamos a horas. Eu chego às oito."
+elenco = ["leonor", "amilcar", "bibi"]
+[niveis.m05-n043]
+quem = "leonor"
+fala = "Se tocar por causa do processador, atiro o telefone ao lago."
+elenco = ["leonor", "leonor", "bibi", "amilcar"]
+[niveis.m05-n044]
+quem = "amilcar"
+fala = "Imprimi tudo. Não me perguntes pela página 60, serviu para o café."
+elenco = ["leonor", "amilcar", "bibi", "leonor"]
+[niveis.m05-n045]
+quem = "leonor"
+fala = "O painel está verde. A senhora da frente está roxa."
+elenco = ["leonor", "amilcar", "bibi"]
+[niveis.m05-n046]
+quem = "amilcar"
+fala = "Cada um diz que a culpa é do seguinte. O último é a impressora."
+elenco = ["leonor", "bibi", "amilcar", "leonor"]
+[niveis.m05-n047]
+quem = "amilcar"
+fala = "Cem por cento, só o pão da manhã. E às segundas nem isso."
+elenco = ["leonor", "amilcar", "bibi", "leonor"]
+[niveis.m05-n048]
+quem = "leonor"
+fala = "São mil e noventa e cinco cópias. Escolhe uma. Vamos ver se abre."
+elenco = ["bibi", "leonor", "leonor", "amilcar"]
+[niveis.m05-n049]
+quem = "bibi"
+fala = "Tenho uma reserva. Está na caixa, em cima do armário, desde 2019."
+elenco = ["bibi", "leonor", "amilcar"]
+[niveis.m05-n050]
+quem = "leonor"
+fala = "Já tenho os sapatos calçados. Um de cada par, mas calçados."
+elenco = ["bibi", "amilcar", "leonor"]

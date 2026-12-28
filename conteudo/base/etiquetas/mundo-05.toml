@@ -1,0 +1,241 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m05-n041"
+[[levels.exercises]]
+id = "b5-prometheus-alvo"
+type = "lab"
+skill = "aplicar"
+topics = ["métricas"]
+tools = ["prometheus:usar"]
+[[levels.exercises]]
+id = "b5-prometheus-up"
+type = "lab"
+skill = "analisar"
+topics = ["métricas"]
+tools = ["prometheus:usar", "curl:usar"]
+[[levels.exercises]]
+id = "b5-prometheus-rate"
+type = "lab"
+skill = "analisar"
+topics = ["métricas"]
+tools = ["prometheus:usar"]
+
+[[levels]]
+id = "m05-n042"
+[[levels.exercises]]
+id = "b5-promql-proporcao"
+type = "lab"
+skill = "aplicar"
+topics = ["métricas", "PromQL"]
+tools = ["prometheus:usar"]
+[[levels.exercises]]
+id = "b5-promql-percentil"
+type = "lab"
+skill = "aplicar"
+topics = ["métricas", "PromQL"]
+tools = ["prometheus:usar"]
+[[levels.exercises]]
+id = "b5-promql-instancia"
+type = "lab"
+skill = "analisar"
+topics = ["métricas", "PromQL"]
+tools = ["prometheus:usar"]
+
+[[levels]]
+id = "m05-n043"
+[[levels.exercises]]
+id = "b5-alerta-em-baixo"
+type = "lab"
+skill = "aplicar"
+topics = ["alertas"]
+tools = ["prometheus:usar"]
+[[levels.exercises]]
+id = "b5-alerta-ruido"
+type = "lab"
+skill = "analisar"
+topics = ["alertas", "PromQL"]
+tools = ["prometheus:usar"]
+[[levels.exercises]]
+id = "b5-alerta-disco"
+type = "lab"
+skill = "analisar"
+topics = ["alertas"]
+tools = ["prometheus:usar"]
+[[levels.exercises]]
+id = "b5-alerta-acorda"
+type = "choice"
+skill = "analisar"
+topics = ["alertas"]
+tools = []
+
+[[levels]]
+id = "m05-n044"
+[[levels.exercises]]
+id = "b5-jq-causa"
+type = "lab"
+skill = "aplicar"
+topics = ["registos"]
+tools = ["jq:usar"]
+[[levels.exercises]]
+id = "b5-rsyslog-central"
+type = "lab"
+skill = "aplicar"
+topics = ["registos", "registos centrais"]
+tools = ["rsyslog:usar"]
+[[levels.exercises]]
+id = "b5-logrotate"
+type = "lab"
+skill = "aplicar"
+topics = ["registos"]
+tools = ["logrotate:usar"]
+[[levels.exercises]]
+id = "b5-registos-horas"
+type = "choice"
+skill = "analisar"
+topics = ["registos"]
+tools = []
+
+[[levels]]
+id = "m05-n045"
+[[levels.exercises]]
+id = "b5-boss-tudo-verde"
+type = "lab"
+skill = "analisar"
+topics = ["métricas", "PromQL"]
+tools = ["prometheus:usar"]
+[[levels.exercises]]
+id = "b5-boss-alerta-mudo"
+type = "lab"
+skill = "analisar"
+topics = ["alertas", "PromQL"]
+tools = ["prometheus:usar"]
+[[levels.exercises]]
+id = "b5-boss-quem-trancou"
+type = "lab"
+skill = "analisar"
+topics = ["registos"]
+tools = ["jq:usar"]
+
+[[levels]]
+id = "m05-n046"
+[[levels.exercises]]
+id = "b5-rasto-lento"
+type = "lab"
+skill = "analisar"
+topics = ["rastos"]
+tools = ["jq:usar"]
+[[levels.exercises]]
+id = "b5-rasto-propagar"
+type = "lab"
+skill = "aplicar"
+topics = ["rastos", "cabeçalhos HTTP"]
+tools = ["curl:usar"]
+[[levels.exercises]]
+id = "b5-rasto-registo"
+type = "lab"
+skill = "analisar"
+topics = ["rastos", "registos"]
+tools = ["jq:usar"]
+[[levels.exercises]]
+id = "b5-observar-ordem"
+type = "order"
+skill = "compreender"
+topics = ["métricas", "rastos", "registos"]
+tools = []
+
+[[levels]]
+id = "m05-n047"
+[[levels.exercises]]
+id = "b5-slo-medir"
+type = "lab"
+skill = "aplicar"
+topics = ["SLO", "PromQL"]
+tools = ["prometheus:usar"]
+[[levels.exercises]]
+id = "b5-slo-parar"
+type = "lab"
+skill = "analisar"
+topics = ["SLO"]
+tools = ["prometheus:usar"]
+[[levels.exercises]]
+id = "b5-slo-alerta"
+type = "lab"
+skill = "aplicar"
+topics = ["SLO", "alertas"]
+tools = ["prometheus:usar"]
+[[levels.exercises]]
+id = "b5-slo-minutos"
+type = "choice"
+skill = "aplicar"
+topics = ["SLO"]
+tools = []
+
+[[levels]]
+id = "m05-n048"
+[[levels.exercises]]
+id = "b5-restic-copia"
+type = "lab"
+skill = "aplicar"
+topics = ["cópias de segurança"]
+tools = ["restic:usar"]
+[[levels.exercises]]
+id = "b5-restic-boa"
+type = "lab"
+skill = "analisar"
+topics = ["cópias de segurança"]
+tools = ["restic:usar", "sqlite:usar"]
+[[levels.exercises]]
+id = "b5-restic-script"
+type = "lab"
+skill = "analisar"
+topics = ["cópias de segurança", "scripts"]
+tools = ["restic:usar", "bash:usar"]
+[[levels.exercises]]
+id = "b5-copias-rpo"
+type = "choice"
+skill = "analisar"
+topics = ["cópias de segurança"]
+tools = []
+
+[[levels]]
+id = "m05-n049"
+[[levels.exercises]]
+id = "b5-keepalived"
+type = "lab"
+skill = "aplicar"
+topics = ["alta disponibilidade"]
+tools = ["keepalived:usar", "ip:usar"]
+[[levels.exercises]]
+id = "b5-degradar"
+type = "lab"
+skill = "aplicar"
+topics = ["alta disponibilidade", "timeouts"]
+tools = ["python:usar"]
+[[levels.exercises]]
+id = "b5-disponibilidade-conta"
+type = "choice"
+skill = "analisar"
+topics = ["alta disponibilidade"]
+tools = []
+
+[[levels]]
+id = "m05-n050"
+[[levels.exercises]]
+id = "b5-boss-inicio"
+type = "lab"
+skill = "analisar"
+topics = ["métricas", "PromQL"]
+tools = ["prometheus:usar"]
+[[levels.exercises]]
+id = "b5-boss-recuperar"
+type = "lab"
+skill = "analisar"
+topics = ["cópias de segurança"]
+tools = ["restic:usar", "sqlite:usar"]
+[[levels.exercises]]
+id = "b5-boss-copia-velha"
+type = "lab"
+skill = "aplicar"
+topics = ["alertas", "cópias de segurança"]
+tools = ["prometheus:usar"]

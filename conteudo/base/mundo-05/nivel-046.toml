@@ -1,0 +1,448 @@
+id = "m05-n046"
+world = 5
+number = 46
+title = "Por onde andou o pedido"
+kind = "lesson"
+roadmap = "Observar e recuperar"
+format = "case"
+ticket = 46
+minutes = 22
+hook = "Uma requisição passa pela montra, pelo catálogo, pela base e pelo correio. Demora quatro segundos, e cada um aponta para o do lado."
+teaser = "Alguém carimbou cada passagem."
+reference = '''
+Rasto (trace): a viagem de um só pedido pelos vários serviços. Cada paragem é um passo (span), com início e duração.
+Cada passo sabe quem o chamou: é o seu pai. Assim se desenha a árvore.
+A duração de um passo inclui o tempo dos que ele chamou. O tempo próprio é o que sobra depois de os descontar.
+Todos os passos de um pedido têm o mesmo código de rasto.
+Para o código passar de serviço em serviço, vai num cabeçalho HTTP: traceparent: 00-RASTO-PASSO-01.
+Cada serviço lê o cabeçalho que recebe e envia o seu ao seguinte. Se um se esquecer, o rasto parte-se em dois.
+OpenTelemetry: o formato comum, com bibliotecas para quase todas as linguagens. Jaeger e Tempo guardam e mostram os rastos.
+Nesta máquina: rasto FICHEIRO desenha os rastos, e rasto FICHEIRO CÓDIGO desenha só um. As barras mostram quando.
+Métrica: há um problema? Rasto: em que serviço? Registo: porquê?
+Escreve o código do rasto em cada linha de registo. É o que liga os dois.
+'''
+
+[[links]]
+label = "OpenTelemetry: rastos"
+url = "https://opentelemetry.io/docs/concepts/signals/traces/"
+
+[[links]]
+label = "W3C: Trace Context"
+url = "https://www.w3.org/TR/trace-context/"
+
+[[cards]]
+title = "Uma viagem"
+text = '''
+loja          GET /pagar    900 ms
+  pagamentos  cobra         850 ms
+    banco     autoriza      800 ms
+
+O pagamentos demora 850, mas só 50 são dele.
+'''
+
+[[cards]]
+title = "Passar o código"
+text = '''
+def do_GET(self):
+    recebido = self.headers.get("traceparent")
+    ...
+    pedido.add_header("traceparent", ...)
+'''
+
+[[cards]]
+title = "Três perguntas"
+text = '''
+Métrica: há um problema?
+Rasto: em que serviço?
+Registo: porquê?
+'''
+
+[guess]
+prompt = "Um serviço demora 4 segundos a responder. É ele que está lento?"
+options = ["Pode estar à espera de outro", "É, os números não mentem"]
+consequences = ["Certo: o tempo de quem chama inclui o de quem é chamado.", "Os números estão certos, mas incluem a espera pelos outros."]
+teach = "Procura o tempo próprio: o que o serviço gastou sem estar à espera de ninguém."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Requisitar um livro demora mais de quatro segundos. Os rastos de hoje estão em ~/rastos.jsonl. Que serviço gasta mais tempo próprio? Escreve o nome dele em ~/servico.txt.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/bin/rasto <<'FIM'
+#!/usr/bin/env python3
+# rasto FICHEIRO [CÓDIGO]: desenha os rastos de um ficheiro, ou só um.
+import collections, json, sys
+if len(sys.argv) < 2: sys.exit("Uso: rasto FICHEIRO [CÓDIGO]")
+rastos = collections.defaultdict(list)
+for linha in open(sys.argv[1]):
+    s = json.loads(linha); rastos[s["rasto"]].append(s)
+for codigo, passos in rastos.items():
+    if len(sys.argv) > 2 and not codigo.startswith(sys.argv[2]): continue
+    zero = min(p["inicio_ms"] for p in passos); fim = max(p["inicio_ms"] + p["dura_ms"] for p in passos) - zero or 1
+    ids = {p["passo"] for p in passos}; print(f"rasto {codigo}")
+    def desenha(pai, nivel):
+        for p in sorted((p for p in passos if (p["pai"] == pai if pai else p["pai"] not in ids)), key=lambda p: p["inicio_ms"]):
+            a = (p["inicio_ms"] - zero) * 24 // fim; b = max(1, p["dura_ms"] * 24 // fim)
+            print(f"  {'  ' * nivel + p['servico']:<20} {p['nome']:<22} {p['dura_ms']:>6} ms  |{' ' * a + '=' * b:<25}|{' ERRO' if p.get('erro') else ''}"); desenha(p["passo"], nivel + 1)
+    desenha(None, 0)
+FIM
+chmod 755 /usr/local/bin/rasto
+cat > /home/ops/rastos.jsonl <<'FIM'
+{"rasto": "5717657ae18d1472cd48fd1712427b1c", "passo": "571700", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 0, "dura_ms": 4300}
+{"rasto": "5717657ae18d1472cd48fd1712427b1c", "passo": "571701", "pai": "571700", "servico": "sessoes", "nome": "quem es", "inicio_ms": 10, "dura_ms": 400}
+{"rasto": "5717657ae18d1472cd48fd1712427b1c", "passo": "571702", "pai": "571700", "servico": "catalogo", "nome": "reserva", "inicio_ms": 420, "dura_ms": 3850}
+{"rasto": "5717657ae18d1472cd48fd1712427b1c", "passo": "571703", "pai": "571702", "servico": "base", "nome": "SELECT livros", "inicio_ms": 440, "dura_ms": 600}
+{"rasto": "5717657ae18d1472cd48fd1712427b1c", "passo": "571704", "pai": "571702", "servico": "precos", "nome": "calcula multa", "inicio_ms": 1060, "dura_ms": 2700}
+{"rasto": "5717657ae18d1472cd48fd1712427b1c", "passo": "571705", "pai": "571704", "servico": "base", "nome": "SELECT atrasos", "inicio_ms": 1080, "dura_ms": 700}
+{"rasto": "5717657ae18d1472cd48fd1712427b1c", "passo": "571706", "pai": "571702", "servico": "correio", "nome": "envia aviso", "inicio_ms": 3790, "dura_ms": 450}
+{"rasto": "6ccbc22bb66e2f1b26a34cff4cc85757", "passo": "6ccb00", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 9000, "dura_ms": 4320}
+{"rasto": "6ccbc22bb66e2f1b26a34cff4cc85757", "passo": "6ccb01", "pai": "6ccb00", "servico": "sessoes", "nome": "quem es", "inicio_ms": 9010, "dura_ms": 400}
+{"rasto": "6ccbc22bb66e2f1b26a34cff4cc85757", "passo": "6ccb02", "pai": "6ccb00", "servico": "catalogo", "nome": "reserva", "inicio_ms": 9420, "dura_ms": 3870}
+{"rasto": "6ccbc22bb66e2f1b26a34cff4cc85757", "passo": "6ccb03", "pai": "6ccb02", "servico": "base", "nome": "SELECT livros", "inicio_ms": 9440, "dura_ms": 600}
+{"rasto": "6ccbc22bb66e2f1b26a34cff4cc85757", "passo": "6ccb04", "pai": "6ccb02", "servico": "precos", "nome": "calcula multa", "inicio_ms": 10060, "dura_ms": 2720}
+{"rasto": "6ccbc22bb66e2f1b26a34cff4cc85757", "passo": "6ccb05", "pai": "6ccb04", "servico": "base", "nome": "SELECT atrasos", "inicio_ms": 10080, "dura_ms": 700}
+{"rasto": "6ccbc22bb66e2f1b26a34cff4cc85757", "passo": "6ccb06", "pai": "6ccb02", "servico": "correio", "nome": "envia aviso", "inicio_ms": 12810, "dura_ms": 450}
+{"rasto": "5883132a5074e8bab16d967f779726ab", "passo": "588300", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 18000, "dura_ms": 4340}
+{"rasto": "5883132a5074e8bab16d967f779726ab", "passo": "588301", "pai": "588300", "servico": "sessoes", "nome": "quem es", "inicio_ms": 18010, "dura_ms": 400}
+{"rasto": "5883132a5074e8bab16d967f779726ab", "passo": "588302", "pai": "588300", "servico": "catalogo", "nome": "reserva", "inicio_ms": 18420, "dura_ms": 3890}
+{"rasto": "5883132a5074e8bab16d967f779726ab", "passo": "588303", "pai": "588302", "servico": "base", "nome": "SELECT livros", "inicio_ms": 18440, "dura_ms": 600}
+{"rasto": "5883132a5074e8bab16d967f779726ab", "passo": "588304", "pai": "588302", "servico": "precos", "nome": "calcula multa", "inicio_ms": 19060, "dura_ms": 2740}
+{"rasto": "5883132a5074e8bab16d967f779726ab", "passo": "588305", "pai": "588304", "servico": "base", "nome": "SELECT atrasos", "inicio_ms": 19080, "dura_ms": 700}
+{"rasto": "5883132a5074e8bab16d967f779726ab", "passo": "588306", "pai": "588302", "servico": "correio", "nome": "envia aviso", "inicio_ms": 21830, "dura_ms": 450}
+{"rasto": "2c7cc0a14638b3f432cf05da3dc7b71e", "passo": "2c7c00", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 27000, "dura_ms": 4360}
+{"rasto": "2c7cc0a14638b3f432cf05da3dc7b71e", "passo": "2c7c01", "pai": "2c7c00", "servico": "sessoes", "nome": "quem es", "inicio_ms": 27010, "dura_ms": 400}
+{"rasto": "2c7cc0a14638b3f432cf05da3dc7b71e", "passo": "2c7c02", "pai": "2c7c00", "servico": "catalogo", "nome": "reserva", "inicio_ms": 27420, "dura_ms": 3910}
+{"rasto": "2c7cc0a14638b3f432cf05da3dc7b71e", "passo": "2c7c03", "pai": "2c7c02", "servico": "base", "nome": "SELECT livros", "inicio_ms": 27440, "dura_ms": 600}
+{"rasto": "2c7cc0a14638b3f432cf05da3dc7b71e", "passo": "2c7c04", "pai": "2c7c02", "servico": "precos", "nome": "calcula multa", "inicio_ms": 28060, "dura_ms": 2760}
+{"rasto": "2c7cc0a14638b3f432cf05da3dc7b71e", "passo": "2c7c05", "pai": "2c7c04", "servico": "base", "nome": "SELECT atrasos", "inicio_ms": 28080, "dura_ms": 700}
+{"rasto": "2c7cc0a14638b3f432cf05da3dc7b71e", "passo": "2c7c06", "pai": "2c7c02", "servico": "correio", "nome": "envia aviso", "inicio_ms": 30850, "dura_ms": 450}
+FIM
+chmod 644 /home/ops/rastos.jsonl
+'''
+hints = ["rasto ~/rastos.jsonl", "O catálogo demora muito, mas quase tudo é espera. Desconta o que ele chamou.", "Faz a conta para cada passo que chama outros."]
+explanation = "Dos 2700 ms do serviço de preços, só 700 são da base. Os outros dois segundos são dele."
+teach = "Os passos de cima demoram sempre mais: incluem tudo o que está por baixo."
+[[exercises.goals]]
+name = "~/servico.txt tem o serviço com mais tempo próprio"
+test = '''
+[ "$(tr -d ' \n"' < /home/ops/servico.txt)" = precos ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Cada visita à montra dá dois rastos soltos, em vez de um. O catálogo está certo. Corrige ~/montra.py, para ela ler o código que recebe e passar o seu ao catálogo. reinicia-montra aplica, e rasto /srv/loja/rastos.jsonl mostra.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/bin/rasto <<'FIM'
+#!/usr/bin/env python3
+# rasto FICHEIRO [CÓDIGO]: desenha os rastos de um ficheiro, ou só um.
+import collections, json, sys
+if len(sys.argv) < 2: sys.exit("Uso: rasto FICHEIRO [CÓDIGO]")
+rastos = collections.defaultdict(list)
+for linha in open(sys.argv[1]):
+    s = json.loads(linha); rastos[s["rasto"]].append(s)
+for codigo, passos in rastos.items():
+    if len(sys.argv) > 2 and not codigo.startswith(sys.argv[2]): continue
+    zero = min(p["inicio_ms"] for p in passos); fim = max(p["inicio_ms"] + p["dura_ms"] for p in passos) - zero or 1
+    ids = {p["passo"] for p in passos}; print(f"rasto {codigo}")
+    def desenha(pai, nivel):
+        for p in sorted((p for p in passos if (p["pai"] == pai if pai else p["pai"] not in ids)), key=lambda p: p["inicio_ms"]):
+            a = (p["inicio_ms"] - zero) * 24 // fim; b = max(1, p["dura_ms"] * 24 // fim)
+            print(f"  {'  ' * nivel + p['servico']:<20} {p['nome']:<22} {p['dura_ms']:>6} ms  |{' ' * a + '=' * b:<25}|{' ERRO' if p.get('erro') else ''}"); desenha(p["passo"], nivel + 1)
+    desenha(None, 0)
+FIM
+chmod 755 /usr/local/bin/rasto
+mkdir -p /srv/loja; touch /srv/loja/rastos.jsonl; chmod 666 /srv/loja/rastos.jsonl
+cat > /srv/loja/passos.py <<'FIM'
+"""Anota os passos de cada pedido em /srv/loja/rastos.jsonl. Não é preciso mudar este ficheiro."""
+import json, secrets, time
+
+class Passo:
+    """Um passo de um rasto. Sem cabeçalho traceparent, começa um rasto novo."""
+    def __init__(self, servico, nome, traceparent=None):
+        self.servico, self.nome, self.inicio = servico, nome, time.time()
+        partes = (traceparent or "").split("-")
+        self.rasto, self.pai = (partes[1], partes[2]) if len(partes) == 4 else (secrets.token_hex(16), None)
+        self.id = secrets.token_hex(8)
+
+    def traceparent(self):
+        """O cabeçalho a enviar ao serviço seguinte."""
+        return f"00-{self.rasto}-{self.id}-01"
+
+    def acaba(self):
+        with open("/srv/loja/rastos.jsonl", "a") as f:
+            f.write(json.dumps({"rasto": self.rasto, "passo": self.id, "pai": self.pai, "servico": self.servico, "nome": self.nome,
+                                "inicio_ms": int(self.inicio * 1000), "dura_ms": int((time.time() - self.inicio) * 1000)}) + "\n")
+FIM
+cat > /srv/loja/catalogo.py <<'FIM'
+import http.server, sys, time
+sys.path.insert(0, "/srv/loja")
+from passos import Passo
+class Catalogo(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        passo = Passo("catalogo", "GET " + self.path, self.headers.get("traceparent"))
+        time.sleep(0.03); passo.acaba()
+        self.send_response(200); self.end_headers(); self.wfile.write(b"3 livros\n")
+    def log_message(self, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", 8002), Catalogo).serve_forever()
+FIM
+cat > /home/ops/montra.py <<'FIM'
+import http.server, sys, urllib.request
+sys.path.insert(0, "/srv/loja")
+from passos import Passo
+
+
+class Montra(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        passo = Passo("montra", "GET " + self.path)
+
+        pedido = urllib.request.Request("http://127.0.0.1:8002/livros")
+        resposta = urllib.request.urlopen(pedido, timeout=2).read()
+
+        passo.acaba()
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"Montra: " + resposta)
+
+    def log_message(self, *a):
+        pass
+
+
+http.server.ThreadingHTTPServer(("127.0.0.1", 8001), Montra).serve_forever()
+FIM
+cat > /usr/local/bin/reinicia-montra <<'FIM'
+#!/bin/bash
+# Pára a montra e arranca-a outra vez, com o que estiver em ~/montra.py.
+sudo pkill -f '[p]ython3 /home/ops/montra.py'; sleep 0.2
+setsid python3 /home/ops/montra.py </dev/null >/tmp/montra.log 2>&1 &
+for i in $(seq 30); do ss -ltnH 'sport = :8001' | grep -q . && { echo "Montra a escuta na porta 8001"; exit; }; sleep 0.1; done
+echo "A montra nao arrancou:"; tail -n 4 /tmp/montra.log; exit 1
+FIM
+chmod 755 /usr/local/bin/reinicia-montra; chown ops: /home/ops/montra.py
+solta python3 /srv/loja/catalogo.py; espera 8002; solta runuser -u ops -- python3 /home/ops/montra.py; espera 8001; curl -s http://127.0.0.1:8001/ >/dev/null
+'''
+hints = ["Vê em /srv/loja/catalogo.py como é que ele lê o cabeçalho.", "O passo sabe construir o cabeçalho seguinte: /srv/loja/passos.py.", "Request tem um método add_header(nome, valor)."]
+explanation = "Agora a montra lê o cabeçalho que recebe e envia o seu. O catálogo passou a saber quem o chamou."
+teach = "Basta um serviço não passar o cabeçalho para o rasto se partir ali. Costuma ser o mais antigo."
+[[exercises.goals]]
+name = "Uma visita dá um só rasto, com a montra e o catálogo por baixo"
+test = '''
+python3 - <<'FIM'
+import json, secrets, subprocess, sys
+def pede(*a): subprocess.run(['curl', '-s', '-m3', *a, 'http://127.0.0.1:8001/livros'], stdout=subprocess.DEVNULL, check=True)
+def passos(): return [json.loads(l) for l in open('/srv/loja/rastos.jsonl')]
+n = len(passos()); pede(); v = passos()[n:]
+m = [p for p in v if p['servico'] == 'montra']; c = [p for p in v if p['servico'] == 'catalogo']
+sys.exit(not (len(m) == len(c) == 1 and m[0]['rasto'] == c[0]['rasto'] and c[0]['pai'] == m[0]['passo']))
+FIM
+'''
+[[exercises.goals]]
+name = "Se o pedido já trouxer um código, a montra continua esse rasto"
+test = '''
+python3 - <<'FIM'
+import json, secrets, subprocess, sys
+def pede(*a): subprocess.run(['curl', '-s', '-m3', *a, 'http://127.0.0.1:8001/livros'], stdout=subprocess.DEVNULL, check=True)
+def passos(): return [json.loads(l) for l in open('/srv/loja/rastos.jsonl')]
+r, p = secrets.token_hex(16), secrets.token_hex(8); pede('-H', f'traceparent: 00-{r}-{p}-01')
+v = [x for x in passos() if x['rasto'] == r]
+sys.exit(not (len(v) == 2 and any(x['servico'] == 'montra' and x['pai'] == p for x in v)))
+FIM
+'''
+[[exercises.goals]]
+name = "Duas visitas dão dois rastos diferentes"
+test = '''
+python3 - <<'FIM'
+import json, secrets, subprocess, sys
+def pede(*a): subprocess.run(['curl', '-s', '-m3', *a, 'http://127.0.0.1:8001/livros'], stdout=subprocess.DEVNULL, check=True)
+def passos(): return [json.loads(l) for l in open('/srv/loja/rastos.jsonl')]
+n = len(passos()); pede(); pede(); v = passos()[n:]
+sys.exit(not (len(v) == 4 and len({x['rasto'] for x in v}) == 2))
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A dona Alzira mandou uma fotografia do erro. Lê-se o código eac89998. Os rastos estão em ~/rastos.jsonl, e os registos de cada serviço em ~/registos. Que endereço IP recusou a ligação desse pedido? Escreve-o em ~/ip.txt.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/bin/rasto <<'FIM'
+#!/usr/bin/env python3
+# rasto FICHEIRO [CÓDIGO]: desenha os rastos de um ficheiro, ou só um.
+import collections, json, sys
+if len(sys.argv) < 2: sys.exit("Uso: rasto FICHEIRO [CÓDIGO]")
+rastos = collections.defaultdict(list)
+for linha in open(sys.argv[1]):
+    s = json.loads(linha); rastos[s["rasto"]].append(s)
+for codigo, passos in rastos.items():
+    if len(sys.argv) > 2 and not codigo.startswith(sys.argv[2]): continue
+    zero = min(p["inicio_ms"] for p in passos); fim = max(p["inicio_ms"] + p["dura_ms"] for p in passos) - zero or 1
+    ids = {p["passo"] for p in passos}; print(f"rasto {codigo}")
+    def desenha(pai, nivel):
+        for p in sorted((p for p in passos if (p["pai"] == pai if pai else p["pai"] not in ids)), key=lambda p: p["inicio_ms"]):
+            a = (p["inicio_ms"] - zero) * 24 // fim; b = max(1, p["dura_ms"] * 24 // fim)
+            print(f"  {'  ' * nivel + p['servico']:<20} {p['nome']:<22} {p['dura_ms']:>6} ms  |{' ' * a + '=' * b:<25}|{' ERRO' if p.get('erro') else ''}"); desenha(p["passo"], nivel + 1)
+    desenha(None, 0)
+FIM
+chmod 755 /usr/local/bin/rasto
+cat > /home/ops/rastos.jsonl <<'FIM'
+{"rasto": "3ced0cc5fef07c135691308f93bac6eb", "passo": "3ced00", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 0, "dura_ms": 140}
+{"rasto": "3ced0cc5fef07c135691308f93bac6eb", "passo": "3ced01", "pai": "3ced00", "servico": "catalogo", "nome": "reserva", "inicio_ms": 10, "dura_ms": 110}
+{"rasto": "3ced0cc5fef07c135691308f93bac6eb", "passo": "3ced02", "pai": "3ced01", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 20, "dura_ms": 30}
+{"rasto": "3ced0cc5fef07c135691308f93bac6eb", "passo": "3ced03", "pai": "3ced01", "servico": "correio", "nome": "envia aviso", "inicio_ms": 60, "dura_ms": 40}
+{"rasto": "d7cfa5703976fe62c3b32415c49e668a", "passo": "d7cf00", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 5000, "dura_ms": 141}
+{"rasto": "d7cfa5703976fe62c3b32415c49e668a", "passo": "d7cf01", "pai": "d7cf00", "servico": "catalogo", "nome": "reserva", "inicio_ms": 5010, "dura_ms": 110}
+{"rasto": "d7cfa5703976fe62c3b32415c49e668a", "passo": "d7cf02", "pai": "d7cf01", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 5020, "dura_ms": 30}
+{"rasto": "d7cfa5703976fe62c3b32415c49e668a", "passo": "d7cf03", "pai": "d7cf01", "servico": "correio", "nome": "envia aviso", "inicio_ms": 5060, "dura_ms": 40}
+{"rasto": "009e3eaf983dda50bc2526f490572e36", "passo": "009e00", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 10000, "dura_ms": 142}
+{"rasto": "009e3eaf983dda50bc2526f490572e36", "passo": "009e01", "pai": "009e00", "servico": "catalogo", "nome": "reserva", "inicio_ms": 10010, "dura_ms": 110}
+{"rasto": "009e3eaf983dda50bc2526f490572e36", "passo": "009e02", "pai": "009e01", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 10020, "dura_ms": 30}
+{"rasto": "009e3eaf983dda50bc2526f490572e36", "passo": "009e03", "pai": "009e01", "servico": "correio", "nome": "envia aviso", "inicio_ms": 10060, "dura_ms": 40}
+{"rasto": "5ab8cd34369939bb907a62badfb63825", "passo": "5ab800", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 15000, "dura_ms": 143}
+{"rasto": "5ab8cd34369939bb907a62badfb63825", "passo": "5ab801", "pai": "5ab800", "servico": "catalogo", "nome": "reserva", "inicio_ms": 15010, "dura_ms": 110}
+{"rasto": "5ab8cd34369939bb907a62badfb63825", "passo": "5ab802", "pai": "5ab801", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 15020, "dura_ms": 30}
+{"rasto": "5ab8cd34369939bb907a62badfb63825", "passo": "5ab803", "pai": "5ab801", "servico": "correio", "nome": "envia aviso", "inicio_ms": 15060, "dura_ms": 40}
+{"rasto": "2dd7d4074b9a26f25c241de548f5dacf", "passo": "2dd700", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 20000, "dura_ms": 144}
+{"rasto": "2dd7d4074b9a26f25c241de548f5dacf", "passo": "2dd701", "pai": "2dd700", "servico": "catalogo", "nome": "reserva", "inicio_ms": 20010, "dura_ms": 110}
+{"rasto": "2dd7d4074b9a26f25c241de548f5dacf", "passo": "2dd702", "pai": "2dd701", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 20020, "dura_ms": 30}
+{"rasto": "2dd7d4074b9a26f25c241de548f5dacf", "passo": "2dd703", "pai": "2dd701", "servico": "correio", "nome": "envia aviso", "inicio_ms": 20060, "dura_ms": 40}
+{"rasto": "acd7d478618e01eef4c9d31eb4a33fa4", "passo": "acd700", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 25000, "dura_ms": 145}
+{"rasto": "acd7d478618e01eef4c9d31eb4a33fa4", "passo": "acd701", "pai": "acd700", "servico": "catalogo", "nome": "reserva", "inicio_ms": 25010, "dura_ms": 110}
+{"rasto": "acd7d478618e01eef4c9d31eb4a33fa4", "passo": "acd702", "pai": "acd701", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 25020, "dura_ms": 30}
+{"rasto": "acd7d478618e01eef4c9d31eb4a33fa4", "passo": "acd703", "pai": "acd701", "servico": "correio", "nome": "envia aviso", "inicio_ms": 25060, "dura_ms": 40}
+{"rasto": "c41bde1371204ec49bf5aa3a74e6060a", "passo": "c41b00", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 30000, "dura_ms": 146}
+{"rasto": "c41bde1371204ec49bf5aa3a74e6060a", "passo": "c41b01", "pai": "c41b00", "servico": "catalogo", "nome": "reserva", "inicio_ms": 30010, "dura_ms": 110}
+{"rasto": "c41bde1371204ec49bf5aa3a74e6060a", "passo": "c41b02", "pai": "c41b01", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 30020, "dura_ms": 30}
+{"rasto": "c41bde1371204ec49bf5aa3a74e6060a", "passo": "c41b03", "pai": "c41b01", "servico": "correio", "nome": "envia aviso", "inicio_ms": 30060, "dura_ms": 40}
+{"rasto": "16e1f1959d05cf5413fb40cc16f8ae67", "passo": "16e100", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 35000, "dura_ms": 147}
+{"rasto": "16e1f1959d05cf5413fb40cc16f8ae67", "passo": "16e101", "pai": "16e100", "servico": "catalogo", "nome": "reserva", "inicio_ms": 35010, "dura_ms": 110}
+{"rasto": "16e1f1959d05cf5413fb40cc16f8ae67", "passo": "16e102", "pai": "16e101", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 35020, "dura_ms": 30}
+{"rasto": "16e1f1959d05cf5413fb40cc16f8ae67", "passo": "16e103", "pai": "16e101", "servico": "correio", "nome": "envia aviso", "inicio_ms": 35060, "dura_ms": 40}
+{"rasto": "3848968d82f68c454ac74235e1eebd7c", "passo": "384800", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 40000, "dura_ms": 148}
+{"rasto": "3848968d82f68c454ac74235e1eebd7c", "passo": "384801", "pai": "384800", "servico": "catalogo", "nome": "reserva", "inicio_ms": 40010, "dura_ms": 110}
+{"rasto": "3848968d82f68c454ac74235e1eebd7c", "passo": "384802", "pai": "384801", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 40020, "dura_ms": 30}
+{"rasto": "3848968d82f68c454ac74235e1eebd7c", "passo": "384803", "pai": "384801", "servico": "correio", "nome": "envia aviso", "inicio_ms": 40060, "dura_ms": 40}
+{"rasto": "b914c709a63e1a5067cfb91d6c4cc988", "passo": "b91400", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 45000, "dura_ms": 149}
+{"rasto": "b914c709a63e1a5067cfb91d6c4cc988", "passo": "b91401", "pai": "b91400", "servico": "catalogo", "nome": "reserva", "inicio_ms": 45010, "dura_ms": 110}
+{"rasto": "b914c709a63e1a5067cfb91d6c4cc988", "passo": "b91402", "pai": "b91401", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 45020, "dura_ms": 30}
+{"rasto": "b914c709a63e1a5067cfb91d6c4cc988", "passo": "b91403", "pai": "b91401", "servico": "correio", "nome": "envia aviso", "inicio_ms": 45060, "dura_ms": 40}
+{"rasto": "40683b613e75a1efc2dd2c083c51eda4", "passo": "406800", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 50000, "dura_ms": 150}
+{"rasto": "40683b613e75a1efc2dd2c083c51eda4", "passo": "406801", "pai": "406800", "servico": "catalogo", "nome": "reserva", "inicio_ms": 50010, "dura_ms": 110}
+{"rasto": "40683b613e75a1efc2dd2c083c51eda4", "passo": "406802", "pai": "406801", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 50020, "dura_ms": 30}
+{"rasto": "40683b613e75a1efc2dd2c083c51eda4", "passo": "406803", "pai": "406801", "servico": "correio", "nome": "envia aviso", "inicio_ms": 50060, "dura_ms": 40}
+{"rasto": "0b731964b4c6d90baf3fad88e54cbc15", "passo": "0b7300", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 55000, "dura_ms": 151}
+{"rasto": "0b731964b4c6d90baf3fad88e54cbc15", "passo": "0b7301", "pai": "0b7300", "servico": "catalogo", "nome": "reserva", "inicio_ms": 55010, "dura_ms": 110}
+{"rasto": "0b731964b4c6d90baf3fad88e54cbc15", "passo": "0b7302", "pai": "0b7301", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 55020, "dura_ms": 30}
+{"rasto": "0b731964b4c6d90baf3fad88e54cbc15", "passo": "0b7303", "pai": "0b7301", "servico": "correio", "nome": "envia aviso", "inicio_ms": 55060, "dura_ms": 40}
+{"rasto": "3afddde83356a205cb049e3c77a325ce", "passo": "3afd00", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 70000, "dura_ms": 300, "erro": true}
+{"rasto": "3afddde83356a205cb049e3c77a325ce", "passo": "3afd01", "pai": "3afd00", "servico": "catalogo", "nome": "reserva", "inicio_ms": 70010, "dura_ms": 280, "erro": true}
+{"rasto": "3afddde83356a205cb049e3c77a325ce", "passo": "3afd02", "pai": "3afd01", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 70020, "dura_ms": 20}
+{"rasto": "3afddde83356a205cb049e3c77a325ce", "passo": "3afd03", "pai": "3afd01", "servico": "correio", "nome": "envia aviso", "inicio_ms": 70060, "dura_ms": 200, "erro": true}
+{"rasto": "b3af88cdd9fc6d53d31158f7a94c79ef", "passo": "b3af00", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 73000, "dura_ms": 300, "erro": true}
+{"rasto": "b3af88cdd9fc6d53d31158f7a94c79ef", "passo": "b3af01", "pai": "b3af00", "servico": "catalogo", "nome": "reserva", "inicio_ms": 73010, "dura_ms": 280, "erro": true}
+{"rasto": "b3af88cdd9fc6d53d31158f7a94c79ef", "passo": "b3af02", "pai": "b3af01", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 73020, "dura_ms": 20}
+{"rasto": "b3af88cdd9fc6d53d31158f7a94c79ef", "passo": "b3af03", "pai": "b3af01", "servico": "correio", "nome": "envia aviso", "inicio_ms": 73060, "dura_ms": 200, "erro": true}
+{"rasto": "94927aa2e2636a1dcac59269f4479e7e", "passo": "949200", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 76000, "dura_ms": 300, "erro": true}
+{"rasto": "94927aa2e2636a1dcac59269f4479e7e", "passo": "949201", "pai": "949200", "servico": "catalogo", "nome": "reserva", "inicio_ms": 76010, "dura_ms": 280, "erro": true}
+{"rasto": "94927aa2e2636a1dcac59269f4479e7e", "passo": "949202", "pai": "949201", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 76020, "dura_ms": 20}
+{"rasto": "94927aa2e2636a1dcac59269f4479e7e", "passo": "949203", "pai": "949201", "servico": "correio", "nome": "envia aviso", "inicio_ms": 76060, "dura_ms": 200, "erro": true}
+{"rasto": "6d27fbe52dd5fb6e4be9f6436c3c1fe7", "passo": "6d2700", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 79000, "dura_ms": 300, "erro": true}
+{"rasto": "6d27fbe52dd5fb6e4be9f6436c3c1fe7", "passo": "6d2701", "pai": "6d2700", "servico": "catalogo", "nome": "reserva", "inicio_ms": 79010, "dura_ms": 280, "erro": true}
+{"rasto": "6d27fbe52dd5fb6e4be9f6436c3c1fe7", "passo": "6d2702", "pai": "6d2701", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 79020, "dura_ms": 20}
+{"rasto": "6d27fbe52dd5fb6e4be9f6436c3c1fe7", "passo": "6d2703", "pai": "6d2701", "servico": "correio", "nome": "envia aviso", "inicio_ms": 79060, "dura_ms": 200, "erro": true}
+{"rasto": "95d8544f24c43e48745f29fa24f41504", "passo": "95d800", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 82000, "dura_ms": 300, "erro": true}
+{"rasto": "95d8544f24c43e48745f29fa24f41504", "passo": "95d801", "pai": "95d800", "servico": "catalogo", "nome": "reserva", "inicio_ms": 82010, "dura_ms": 280, "erro": true}
+{"rasto": "95d8544f24c43e48745f29fa24f41504", "passo": "95d802", "pai": "95d801", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 82020, "dura_ms": 20}
+{"rasto": "95d8544f24c43e48745f29fa24f41504", "passo": "95d803", "pai": "95d801", "servico": "correio", "nome": "envia aviso", "inicio_ms": 82060, "dura_ms": 200, "erro": true}
+{"rasto": "2eb67bea6d9e94a8655cfbd8302b5559", "passo": "2eb600", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 85000, "dura_ms": 300, "erro": true}
+{"rasto": "2eb67bea6d9e94a8655cfbd8302b5559", "passo": "2eb601", "pai": "2eb600", "servico": "catalogo", "nome": "reserva", "inicio_ms": 85010, "dura_ms": 280, "erro": true}
+{"rasto": "2eb67bea6d9e94a8655cfbd8302b5559", "passo": "2eb602", "pai": "2eb601", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 85020, "dura_ms": 20}
+{"rasto": "2eb67bea6d9e94a8655cfbd8302b5559", "passo": "2eb603", "pai": "2eb601", "servico": "correio", "nome": "envia aviso", "inicio_ms": 85060, "dura_ms": 200, "erro": true}
+{"rasto": "f4728265c6d143423d18c9db27f69977", "passo": "f47200", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 88000, "dura_ms": 300, "erro": true}
+{"rasto": "f4728265c6d143423d18c9db27f69977", "passo": "f47201", "pai": "f47200", "servico": "catalogo", "nome": "reserva", "inicio_ms": 88010, "dura_ms": 280, "erro": true}
+{"rasto": "f4728265c6d143423d18c9db27f69977", "passo": "f47202", "pai": "f47201", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 88020, "dura_ms": 20}
+{"rasto": "f4728265c6d143423d18c9db27f69977", "passo": "f47203", "pai": "f47201", "servico": "correio", "nome": "envia aviso", "inicio_ms": 88060, "dura_ms": 200, "erro": true}
+{"rasto": "36b191a70068a53e34fc482260275b52", "passo": "36b100", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 91000, "dura_ms": 300, "erro": true}
+{"rasto": "36b191a70068a53e34fc482260275b52", "passo": "36b101", "pai": "36b100", "servico": "catalogo", "nome": "reserva", "inicio_ms": 91010, "dura_ms": 280, "erro": true}
+{"rasto": "36b191a70068a53e34fc482260275b52", "passo": "36b102", "pai": "36b101", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 91020, "dura_ms": 20}
+{"rasto": "36b191a70068a53e34fc482260275b52", "passo": "36b103", "pai": "36b101", "servico": "correio", "nome": "envia aviso", "inicio_ms": 91060, "dura_ms": 200, "erro": true}
+{"rasto": "372b468c3f647b0f7d1c198961bd229c", "passo": "372b00", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 94000, "dura_ms": 300, "erro": true}
+{"rasto": "372b468c3f647b0f7d1c198961bd229c", "passo": "372b01", "pai": "372b00", "servico": "catalogo", "nome": "reserva", "inicio_ms": 94010, "dura_ms": 280, "erro": true}
+{"rasto": "372b468c3f647b0f7d1c198961bd229c", "passo": "372b02", "pai": "372b01", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 94020, "dura_ms": 20}
+{"rasto": "372b468c3f647b0f7d1c198961bd229c", "passo": "372b03", "pai": "372b01", "servico": "correio", "nome": "envia aviso", "inicio_ms": 94060, "dura_ms": 200, "erro": true}
+{"rasto": "eac89998e0a7d67ae91f1203cc1e3ba2", "passo": "eac800", "pai": null, "servico": "montra", "nome": "GET /requisitar", "inicio_ms": 99000, "dura_ms": 260, "erro": true}
+{"rasto": "eac89998e0a7d67ae91f1203cc1e3ba2", "passo": "eac801", "pai": "eac800", "servico": "catalogo", "nome": "reserva", "inicio_ms": 99010, "dura_ms": 240, "erro": true}
+{"rasto": "eac89998e0a7d67ae91f1203cc1e3ba2", "passo": "eac802", "pai": "eac801", "servico": "base", "nome": "UPDATE livros", "inicio_ms": 99020, "dura_ms": 20}
+{"rasto": "eac89998e0a7d67ae91f1203cc1e3ba2", "passo": "eac803", "pai": "eac801", "servico": "impressora", "nome": "imprime talao", "inicio_ms": 99050, "dura_ms": 180, "erro": true}
+FIM
+chmod 644 /home/ops/rastos.jsonl
+mkdir -p /home/ops/registos
+cat > /home/ops/registos/correio.log <<'FIM'
+{"nivel": "erro", "rasto": "3afddde83356a205cb049e3c77a325ce", "msg": "ligacao recusada", "destino": "10.20.0.25"}
+{"nivel": "erro", "rasto": "b3af88cdd9fc6d53d31158f7a94c79ef", "msg": "ligacao recusada", "destino": "10.20.0.25"}
+{"nivel": "erro", "rasto": "94927aa2e2636a1dcac59269f4479e7e", "msg": "ligacao recusada", "destino": "10.20.0.25"}
+{"nivel": "erro", "rasto": "6d27fbe52dd5fb6e4be9f6436c3c1fe7", "msg": "ligacao recusada", "destino": "10.20.0.25"}
+{"nivel": "erro", "rasto": "95d8544f24c43e48745f29fa24f41504", "msg": "ligacao recusada", "destino": "10.20.0.25"}
+{"nivel": "erro", "rasto": "2eb67bea6d9e94a8655cfbd8302b5559", "msg": "ligacao recusada", "destino": "10.20.0.25"}
+{"nivel": "erro", "rasto": "f4728265c6d143423d18c9db27f69977", "msg": "ligacao recusada", "destino": "10.20.0.25"}
+{"nivel": "erro", "rasto": "36b191a70068a53e34fc482260275b52", "msg": "ligacao recusada", "destino": "10.20.0.25"}
+{"nivel": "erro", "rasto": "372b468c3f647b0f7d1c198961bd229c", "msg": "ligacao recusada", "destino": "10.20.0.25"}
+FIM
+chmod 644 /home/ops/registos/correio.log
+cat > /home/ops/registos/impressora.log <<'FIM'
+{"nivel": "erro", "rasto": "767f541ca8b8d6bc74ebf1432a9df44b", "msg": "ligacao recusada", "destino": "10.20.0.90"}
+{"nivel": "erro", "rasto": "5cf35672a3ea4e8918e4d951c027425b", "msg": "ligacao recusada", "destino": "10.20.0.90"}
+{"nivel": "erro", "rasto": "fc46e2397b3426a7c01febe1869da098", "msg": "ligacao recusada", "destino": "10.20.0.90"}
+{"nivel": "erro", "rasto": "cef4277d5d79e1eca4dc5682aa71a19a", "msg": "ligacao recusada", "destino": "10.20.0.90"}
+{"nivel": "erro", "rasto": "e844ceca5c78a03d79b28d006764ec85", "msg": "ligacao recusada", "destino": "10.20.0.90"}
+{"nivel": "erro", "rasto": "85c66f2e51c5085d8a47e6e520e31701", "msg": "ligacao recusada", "destino": "10.20.0.90"}
+{"nivel": "info", "rasto": "eac89998e0a7d67ae91f1203cc1e3ba2", "msg": "a procura de impressora"}
+{"nivel": "erro", "rasto": "eac89998e0a7d67ae91f1203cc1e3ba2", "msg": "ligacao recusada", "destino": "10.20.0.19"}
+{"nivel": "erro", "rasto": "218fb45a491064354ee08ba59c2c6399", "msg": "sem papel", "destino": "10.20.0.90"}
+FIM
+chmod 644 /home/ops/registos/impressora.log
+cat > /home/ops/registos/catalogo.log <<'FIM'
+{"nivel": "erro", "rasto": "3afddde83356a205cb049e3c77a325ce", "msg": "reserva falhou"}
+{"nivel": "erro", "rasto": "b3af88cdd9fc6d53d31158f7a94c79ef", "msg": "reserva falhou"}
+{"nivel": "erro", "rasto": "94927aa2e2636a1dcac59269f4479e7e", "msg": "reserva falhou"}
+{"nivel": "erro", "rasto": "6d27fbe52dd5fb6e4be9f6436c3c1fe7", "msg": "reserva falhou"}
+{"nivel": "erro", "rasto": "95d8544f24c43e48745f29fa24f41504", "msg": "reserva falhou"}
+{"nivel": "erro", "rasto": "2eb67bea6d9e94a8655cfbd8302b5559", "msg": "reserva falhou"}
+{"nivel": "erro", "rasto": "f4728265c6d143423d18c9db27f69977", "msg": "reserva falhou"}
+{"nivel": "erro", "rasto": "36b191a70068a53e34fc482260275b52", "msg": "reserva falhou"}
+{"nivel": "erro", "rasto": "372b468c3f647b0f7d1c198961bd229c", "msg": "reserva falhou"}
+{"nivel": "erro", "rasto": "eac89998e0a7d67ae91f1203cc1e3ba2", "msg": "reserva falhou"}
+FIM
+chmod 644 /home/ops/registos/catalogo.log
+'''
+hints = ["O rasto aceita um código a seguir ao ficheiro, e desenha só esse pedido.", "O erro mais fundo da árvore é o primeiro. Os de cima só o repetem.", "Procura o código inteiro nos registos desse serviço."]
+explanation = "O rasto levou à impressora, e o registo da impressora disse a que endereço ela não conseguiu ligar-se."
+teach = "A maior parte dos erros de hoje era do correio. O dela era outro. Mostrar o código na página de erro poupou horas."
+[[exercises.goals]]
+name = "~/ip.txt tem o endereço que recusou o pedido da dona Alzira"
+test = '''
+[ "$(tr -d ' \n"' < /home/ops/ip.txt)" = 10.20.0.19 ]
+'''
+
+[[exercises]]
+type = "order"
+prompt = '''
+Tocou um alerta. Por que ordem se chega à causa?
+'''
+items = ["A métrica mostra que 8% dos pedidos falham", "Abre-se o rasto de um pedido que falhou", "O rasto mostra o serviço que falhou", "Leem-se os registos desse serviço, só desse pedido", "Corrige-se, e vê-se se a métrica desce"]
+explanation = "A métrica diz que há um problema, o rasto diz onde, e o registo diz porquê."
+teach = "Começar pelos registos também dá, mas são milhões de linhas. Vai-se do mais resumido para o mais detalhado."

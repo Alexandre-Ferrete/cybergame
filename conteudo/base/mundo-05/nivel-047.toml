@@ -1,0 +1,358 @@
+id = "m05-n047"
+world = 5
+number = 47
+title = "Cem por cento é caro"
+kind = "lesson"
+roadmap = "Observar e recuperar"
+format = "case"
+ticket = 47
+minutes = 22
+hook = "O senhor do café quer o site sempre a funcionar. A Leonor perguntou-lhe quanto paga por isso. Ele acha que quase sempre também serve."
+teaser = "Quase sempre, mas com casas decimais."
+reference = '''
+SLI: o que se mede. Por exemplo, a parte dos pedidos que correram bem.
+SLO: o valor que se promete a si próprio, num prazo. Por exemplo, 99,9% em 30 dias.
+SLA: a promessa feita ao cliente, com multa. É sempre mais folgada do que o SLO.
+Orçamento de erro: o que sobra até aos 100%. Com 99,9%, uma falha em cada mil é permitida.
+Parte gasta do orçamento = proporção de falhas / proporção permitida. Acima de 1, acabou: páram as novidades e trata-se da estabilidade.
+Conta só o que as pessoas pedem. As verificações automáticas de saúde são milhares, correm sempre bem e escondem as falhas.
+Um 404 é uma resposta certa a um pedido errado: não é falha do serviço.
+increase(pedidos_total[30d]): quanto o contador subiu em 30 dias.
+Velocidade de gasto: falhas de agora / falhas permitidas. A 1, o orçamento dura os 30 dias. A 14,4, dura dois.
+Um bom alerta olha para duas janelas: a de 1 hora diz que é a sério, e a de 5 minutos diz que ainda está a acontecer.
+Nesta máquina: consulta -f FICHEIRO, e historico 'EXPRESSÃO' HORAS mostra o passado, hora a hora.
+'''
+
+[[links]]
+label = "Google SRE: SLO"
+url = "https://sre.google/sre-book/service-level-objectives/"
+
+[[links]]
+label = "Google SRE: alertar sobre SLO"
+url = "https://sre.google/workbook/alerting-on-slos/"
+
+[[cards]]
+title = "Quanto já gastaste"
+text = '''
+Prometido: 99,5%. Permitido: 0,5% de falhas.
+Medido: 0,3% de falhas.
+
+0,3 / 0,5 = 0,6: gastaste 60% do orçamento.
+'''
+
+[[cards]]
+title = "Escolher uma parte"
+text = '''
+sum(increase(vendas_total{loja="faro"}[30d]))
+
+loja!="faro" são todas as outras.
+'''
+
+[[cards]]
+title = "Duas janelas"
+text = '''
+(falhas em 1 h) > limite
+and
+(falhas em 5 min) > limite
+
+Quando o problema acaba, a segunda cala o alerta.
+'''
+
+[guess]
+prompt = "Gastaste só 10% do orçamento de erro do mês. O que quer dizer?"
+options = ["Podes arriscar mais", "Está tudo perfeito, não mexas"]
+consequences = ["Certo: há folga para lançar novidades mais depressa.", "O orçamento existe para se gastar: a folga paga as novidades."]
+teach = "O orçamento de erro acaba com a discussão entre quem quer lançar e quem quer estabilidade."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Escreve em ~/slo.promql a expressão que dá a proporção de pedidos do catálogo que correram bem nos últimos 30 dias, entre 0 e 1. Só contam os pedidos de pessoas: a rota /saude é o balanceador a verificar.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/loja /etc/prometheus /var/lib/prometheus; cat > /srv/loja/servico.py <<'FIM'
+import http.server, json, sys, time
+s = json.loads(sys.argv[1]); inicio = time.time()
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        t = time.time() - inicio; corpo = []; estado = 200
+        if self.path == s.get("caminho", "/metrics"):
+            for nome, tipo, base, ritmo in s["series"]:
+                corpo.append(f"{nome} {base + ritmo * t:.3f}")
+        elif self.path == "/": corpo = [s["nome"]]
+        else: estado = 404
+        self.send_response(estado); self.send_header("Content-Type", "text/plain; version=0.0.4"); self.end_headers()
+        self.wfile.write(("\n".join(corpo) + "\n").encode())
+http.server.ThreadingHTTPServer((s.get("ip", "127.0.0.1"), s["porta"]), H).serve_forever()
+FIM
+servico() { solta python3 /srv/loja/servico.py "$1"; }
+cat > /usr/local/bin/consulta <<'FIM'
+#!/bin/bash
+# consulta 'EXPRESSAO' ou consulta -f FICHEIRO: pergunta ao Prometheus desta máquina.
+[ "$1" = -f ] && set -- "$(cat "$2")"
+exec promtool query instant http://127.0.0.1:9090 "$1"
+FIM
+cat > /usr/local/bin/recarrega <<'FIM'
+#!/bin/bash
+# Verifica a configuração do Prometheus e, se estiver bem escrita, manda-o relê-la.
+promtool check config /etc/prometheus/prometheus.yml && sudo pkill -HUP -x prometheus && echo "Relida. Os alvos novos demoram uns 6 segundos."
+FIM
+chmod 755 /usr/local/bin/consulta /usr/local/bin/recarrega
+liga_prom() { chown -R ops:ops /etc/prometheus; chown -R prometheus: /var/lib/prometheus; solta runuser -u prometheus -- prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=60d --web.listen-address=127.0.0.1:9090; espera 9090
+  for i in $(seq 100); do [ -n "$(consulta "count(up)" 2>/dev/null)" ] && break; sleep 0.1; done; }
+cat > /usr/local/bin/historico <<'FIM'
+#!/usr/bin/env python3
+# historico 'EXPRESSÃO' [HORAS]: o valor da expressão, hora a hora, nas últimas HORAS (24 se não disseres).
+import json, sys, time, urllib.parse, urllib.request
+if len(sys.argv) < 2: sys.exit("Uso: historico 'EXPRESSÃO' [HORAS]")
+fim = int(time.time()) // 3600 * 3600; horas = int(sys.argv[2]) if len(sys.argv) > 2 else 24
+q = urllib.parse.urlencode({"query": sys.argv[1], "start": fim - horas * 3600, "end": fim, "step": 3600})
+try: r = json.load(urllib.request.urlopen("http://127.0.0.1:9090/api/v1/query_range?" + q))["data"]["result"]
+except urllib.error.HTTPError as e: sys.exit(json.load(e)["error"])
+for s in r:
+    print("{" + ", ".join(f'{a}="{b}"' for a, b in s["metric"].items()) + "}")
+    for t, v in s["values"]: print("  " + time.strftime("%d/%m %H:%M", time.gmtime(t)), f"{float(v):.5g}")
+FIM
+chmod 755 /usr/local/bin/historico
+passado() { python3 - > /tmp/passado.om; promtool tsdb create-blocks-from openmetrics --max-block-duration=1200h /tmp/passado.om /var/lib/prometheus >/dev/null 2>&1; rm /tmp/passado.om
+  printf 'global:\n  scrape_interval: 1s\nscrape_configs: []\n' > /etc/prometheus/prometheus.yml; chown -R ops:ops /etc/prometheus; chown -R prometheus: /var/lib/prometheus
+  solta runuser -u prometheus -- prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=60d --web.listen-address=127.0.0.1:9090; espera 9090
+  for i in $(seq 100); do consulta 'vector(1)' >/dev/null 2>&1 && break; sleep 0.1; done; }
+passado <<'FIM'
+import time
+fim = int(time.time()) // 60 * 60
+print('# TYPE pedidos counter')
+for etiquetas, ritmo in [('codigo="200",rota="/livros"', 6.0), ('codigo="200",rota="/horario"', 2.0), ('codigo="404",rota="/livros"', 0.5), ('codigo="500",rota="/livros"', 0.02), ('codigo="503",rota="/horario"', 0.01), ('codigo="200",rota="/saude"', 20.0)]:
+    v = 0.0
+    for t in range(fim - 31 * 86400, fim + 1, 600): v += ritmo * 600; print('pedidos_total{' + etiquetas + '}', v, t)
+print('# EOF')
+FIM
+'''
+hints = ["consulta 'increase(pedidos_total[30d])' mostra o que há.", "Bom a dividir por todos. O que é que não conta em nenhuma das partes?", "Quem pede uma página que não existe recebe a resposta certa."]
+explanation = "99,65%. Com as verificações de saúde na conta, daria 99,9%, e o problema ficava escondido."
+teach = "Escolher o que se mede é a parte difícil. O resto é uma divisão."
+[[exercises.goals]]
+name = "A expressão dá um só número, o certo"
+test = '''
+v=$(consulta -f /home/ops/slo.promql | grep -oE '=> [^ ]+' | cut -c4-); [ $(echo "$v" | wc -w) = 1 ] && python3 -c "import sys; sys.exit(not 0.996 <= float('$v') <= 0.9969)"
+'''
+[[exercises.goals]]
+name = "Olha para 30 dias"
+test = '''
+grep -Eq '\[(30d|720h|4w2d)\]' /home/ops/slo.promql
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Três serviços, três promessas diferentes, em ~/slos.txt. Um deles já gastou o orçamento de erro dos últimos 30 dias e tem de parar as novidades. Escreve o nome dele em ~/parar.txt.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/loja /etc/prometheus /var/lib/prometheus; cat > /srv/loja/servico.py <<'FIM'
+import http.server, json, sys, time
+s = json.loads(sys.argv[1]); inicio = time.time()
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        t = time.time() - inicio; corpo = []; estado = 200
+        if self.path == s.get("caminho", "/metrics"):
+            for nome, tipo, base, ritmo in s["series"]:
+                corpo.append(f"{nome} {base + ritmo * t:.3f}")
+        elif self.path == "/": corpo = [s["nome"]]
+        else: estado = 404
+        self.send_response(estado); self.send_header("Content-Type", "text/plain; version=0.0.4"); self.end_headers()
+        self.wfile.write(("\n".join(corpo) + "\n").encode())
+http.server.ThreadingHTTPServer((s.get("ip", "127.0.0.1"), s["porta"]), H).serve_forever()
+FIM
+servico() { solta python3 /srv/loja/servico.py "$1"; }
+cat > /usr/local/bin/consulta <<'FIM'
+#!/bin/bash
+# consulta 'EXPRESSAO' ou consulta -f FICHEIRO: pergunta ao Prometheus desta máquina.
+[ "$1" = -f ] && set -- "$(cat "$2")"
+exec promtool query instant http://127.0.0.1:9090 "$1"
+FIM
+cat > /usr/local/bin/recarrega <<'FIM'
+#!/bin/bash
+# Verifica a configuração do Prometheus e, se estiver bem escrita, manda-o relê-la.
+promtool check config /etc/prometheus/prometheus.yml && sudo pkill -HUP -x prometheus && echo "Relida. Os alvos novos demoram uns 6 segundos."
+FIM
+chmod 755 /usr/local/bin/consulta /usr/local/bin/recarrega
+liga_prom() { chown -R ops:ops /etc/prometheus; chown -R prometheus: /var/lib/prometheus; solta runuser -u prometheus -- prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=60d --web.listen-address=127.0.0.1:9090; espera 9090
+  for i in $(seq 100); do [ -n "$(consulta "count(up)" 2>/dev/null)" ] && break; sleep 0.1; done; }
+cat > /usr/local/bin/historico <<'FIM'
+#!/usr/bin/env python3
+# historico 'EXPRESSÃO' [HORAS]: o valor da expressão, hora a hora, nas últimas HORAS (24 se não disseres).
+import json, sys, time, urllib.parse, urllib.request
+if len(sys.argv) < 2: sys.exit("Uso: historico 'EXPRESSÃO' [HORAS]")
+fim = int(time.time()) // 3600 * 3600; horas = int(sys.argv[2]) if len(sys.argv) > 2 else 24
+q = urllib.parse.urlencode({"query": sys.argv[1], "start": fim - horas * 3600, "end": fim, "step": 3600})
+try: r = json.load(urllib.request.urlopen("http://127.0.0.1:9090/api/v1/query_range?" + q))["data"]["result"]
+except urllib.error.HTTPError as e: sys.exit(json.load(e)["error"])
+for s in r:
+    print("{" + ", ".join(f'{a}="{b}"' for a, b in s["metric"].items()) + "}")
+    for t, v in s["values"]: print("  " + time.strftime("%d/%m %H:%M", time.gmtime(t)), f"{float(v):.5g}")
+FIM
+chmod 755 /usr/local/bin/historico
+passado() { python3 - > /tmp/passado.om; promtool tsdb create-blocks-from openmetrics --max-block-duration=1200h /tmp/passado.om /var/lib/prometheus >/dev/null 2>&1; rm /tmp/passado.om
+  printf 'global:\n  scrape_interval: 1s\nscrape_configs: []\n' > /etc/prometheus/prometheus.yml; chown -R ops:ops /etc/prometheus; chown -R prometheus: /var/lib/prometheus
+  solta runuser -u prometheus -- prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=60d --web.listen-address=127.0.0.1:9090; espera 9090
+  for i in $(seq 100); do consulta 'vector(1)' >/dev/null 2>&1 && break; sleep 0.1; done; }
+passado <<'FIM'
+import time
+fim = int(time.time()) // 60 * 60
+print('# TYPE pedidos counter')
+for etiquetas, ritmo in [('servico="catalogo",codigo="200"', 20.0), ('servico="catalogo",codigo="500"', 0.016), ('servico="impressora",codigo="200"', 3.0), ('servico="impressora",codigo="500"', 0.021), ('servico="correio",codigo="200"', 9.0), ('servico="correio",codigo="500"', 0.0063)]:
+    v = 0.0
+    for t in range(fim - 31 * 86400, fim + 1, 600): v += ritmo * 600; print('pedidos_total{' + etiquetas + '}', v, t)
+print('# EOF')
+FIM
+printf 'catalogo    99.9%%   em 30 dias\nimpressora  99%%     em 30 dias\ncorreio     99.95%%  em 30 dias\n' > /home/ops/slos.txt; chmod 644 /home/ops/slos.txt
+'''
+hints = ["Proporção de falhas por serviço, em 30 dias. sum by (servico) nas duas partes.", "99.95% prometidos são 0,0005 permitidos.", "O que falha mais pode ainda estar dentro do que prometeu."]
+explanation = "O correio falha 0,07% e só podia falhar 0,05%. A impressora falha dez vezes mais, mas prometeu muito menos."
+teach = "Falhar mais não é o mesmo que falhar o prometido. É por isso que o SLO se combina antes."
+[[exercises.goals]]
+name = "~/parar.txt tem o serviço que gastou o orçamento"
+test = '''
+[ "$(tr -d ' \n"' < /home/ops/parar.txt)" = correio ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo promete 99,9%. Escreve em ~/alertas.yml o alerta GastaDepressa: falhas com 5xx acima de 14,4 vezes o permitido na última hora e, ao mesmo tempo, nos últimos 5 minutos. Sem for.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /home/ops/alertas.yml <<'FIM'
+groups:
+  - name: slo
+    rules: []
+FIM
+chown ops: /home/ops/alertas.yml
+'''
+hints = ["99,9% prometidos deixam 0,001 permitidos. Vezes 14,4 dá o limite.", "São duas proporções iguais, só muda a janela, com and no meio.", "Num ficheiro YAML, uma expressão longa pode ir em várias linhas a seguir a expr: |"]
+explanation = "A janela de uma hora evita os picos. A de cinco minutos cala o alerta quando o problema passa."
+teach = "A esta velocidade, o orçamento de um mês acaba em dois dias. Por isso acorda alguém."
+[[exercises.goals]]
+name = "Dispara ao fim de uma hora com 5% de falhas"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+950x120'
+      - series: 'pedidos_total{codigo="500"}'
+        values: '0+50x120'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="GastaDepressa",alertstate="firing"}) or vector(0)'
+        eval_time: 80m
+        exp_samples: [{value: 1}]
+FIM
+promtool test rules $d/t.yml
+'''
+[[exercises.goals]]
+name = "Fica calado com 1% de falhas"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+990x120'
+      - series: 'pedidos_total{codigo="500"}'
+        values: '0+10x120'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="GastaDepressa",alertstate="firing"}) or vector(0)'
+        eval_time: 80m
+        exp_samples: [{value: 0}]
+FIM
+promtool test rules $d/t.yml && grep -q GastaDepressa /home/ops/alertas.yml
+'''
+[[exercises.goals]]
+name = "Fica calado com um pico de 5 minutos"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+1000x120'
+      - series: 'pedidos_total{codigo="503"}'
+        values: '0x80 100 200 300 400 500x30'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="GastaDepressa",alertstate="firing"}) or vector(0)'
+        eval_time: 82m
+        exp_samples: [{value: 0}]
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+1000x120'
+      - series: 'pedidos_total{codigo="503"}'
+        values: '0x80 100 200 300 400 500x30'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="GastaDepressa",alertstate="firing"}) or vector(0)'
+        eval_time: 85m
+        exp_samples: [{value: 0}]
+FIM
+promtool test rules $d/t.yml && grep -q GastaDepressa /home/ops/alertas.yml
+'''
+[[exercises.goals]]
+name = "Cala-se dez minutos depois de o problema acabar"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+950x160'
+      - series: 'pedidos_total{codigo="500"}'
+        values: '0+50x100 5000x60'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="GastaDepressa",alertstate="firing"}) or vector(0)'
+        eval_time: 95m
+        exp_samples: [{value: 1}]
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+950x160'
+      - series: 'pedidos_total{codigo="500"}'
+        values: '0+50x100 5000x60'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="GastaDepressa",alertstate="firing"}) or vector(0)'
+        eval_time: 111m
+        exp_samples: [{value: 0}]
+FIM
+promtool test rules $d/t.yml
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Prometes 99,9% em 30 dias. Quanto tempo podes estar completamente em baixo?
+'''
+options = ["Uns 43 minutos", "Umas 7 horas", "Uns 4 minutos", "Um dia inteiro"]
+answer = 0
+explanation = "30 dias são 43 200 minutos. Um milésimo disso são 43 minutos."
+teach = "Cada 9 a mais divide o tempo por dez: com 99,99% são 4 minutos, menos do que leva a acordar alguém."

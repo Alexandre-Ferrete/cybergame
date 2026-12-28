@@ -1,0 +1,1 @@
+for i in $(restic snapshots --json | jq -r 'reverse | .[].short_id'); do restic restore $i --target /tmp/r-$i >/dev/null; if [ "$(sqlite3 /tmp/r-$i/home/ops/loja.db 'PRAGMA integrity_check' 2>/dev/null)" = ok ]; then cp /tmp/r-$i/home/ops/loja.db ~/loja.db; break; fi; done

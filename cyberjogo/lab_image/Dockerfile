@@ -57,3 +57,8 @@ RUN k3s kubectl version --client >/dev/null && chmod -R a+rX /var/lib/rancher \
     && echo 'export KUBECONFIG=/etc/rancher/k3s/k3s.yaml' > /etc/profile.d/kubectl.sh
 COPY --chmod=755 aglomerado /usr/local/bin/aglomerado
 COPY no.py /usr/local/lib/no.py
+
+# Observar e recuperar
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      jq keepalived logrotate prometheus prometheus-alertmanager prometheus-node-exporter restic rsyslog sqlite3 \
+    && rm -rf /var/lib/apt/lists/*

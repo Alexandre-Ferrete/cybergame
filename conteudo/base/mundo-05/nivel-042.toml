@@ -1,0 +1,270 @@
+id = "m05-n042"
+world = 5
+number = 42
+title = "A média mente"
+kind = "lesson"
+roadmap = "Observar e recuperar"
+format = "case"
+ticket = 42
+minutes = 22
+hook = "A média do tempo de resposta é ótima. O Amílcar também tem, em média, um pé no gelo e outro na lareira, e diz que não está bem."
+teaser = "Afinal o problema era o pé do gelo."
+reference = '''
+Um número sozinho engana. Uma proporção diz mais: que parte dos pedidos falhou?
+sum(X) soma todas as séries. sum by (pagina) (X) soma, mas mantém separado por página.
+X{codigo="500"} escolhe só essas. codigo=~"5.." escolhe todos os que começam por 5.
+Proporção: sum(rate(maus[1m])) / sum(rate(todos[1m])). Dá 0.03 para 3%.
+Faz-se sempre o rate primeiro, e só depois a soma.
+A média esconde os casos maus. O percentil 95 (p95) é o tempo que 95 em cada 100 pedidos não ultrapassam.
+Histograma: contadores por escalão de tempo. duracao_segundos_bucket{le="0.5"} são os pedidos até meio segundo.
+histogram_quantile(0.95, sum by (le) (rate(duracao_segundos_bucket[1m]))) dá o p95, a partir do histograma.
+Etiqueta instance: de que máquina veio o número.
+Aqui há poucos segundos de dados: usa [10s]. consulta -f FICHEIRO faz a pergunta que está no ficheiro.
+'''
+
+[[links]]
+label = "Prometheus: funções"
+url = "https://prometheus.io/docs/prometheus/latest/querying/functions/"
+
+[[links]]
+label = "Prometheus: histogramas"
+url = "https://prometheus.io/docs/practices/histograms/"
+
+[[cards]]
+title = "Que parte falhou"
+text = '''
+sum(rate(vendas_total{estado="recusada"}[10s]))
+/
+sum(rate(vendas_total[10s]))
+
+=> 0.04: quatro em cada cem.
+'''
+
+[[cards]]
+title = "Um grupo de cada vez"
+text = '''
+sum by (loja) (rate(vendas_total[10s]))
+
+{loja="braga"} => 12
+{loja="faro"} => 3
+'''
+
+[[cards]]
+title = "O pé no gelo"
+text = '''
+99 pedidos em 0,1 s e um em 30 s: a média é 0,4 s.
+
+Parece bem. Mas alguém esperou meio minuto.
+'''
+
+[guess]
+prompt = "São dez mil pedidos por dia, e o p99 é 8 segundos. Quem espera mais?"
+options = ["Umas cem por dia", "Quase ninguém"]
+consequences = ["Certo: 1% de dez mil são cem, todos os dias.", "1% parece pouco, mas de dez mil são cem por dia."]
+teach = "Um percentil traduz-se em pessoas. É assim que se decide se é grave."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Que parte dos pedidos do catálogo falha agora com um código 5xx? Escreve em ~/erros.promql a expressão que dá esse número, entre 0 e 1. Não interessa o passado.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/loja /etc/prometheus /var/lib/prometheus; cat > /srv/loja/servico.py <<'FIM'
+import http.server, json, sys, time
+s = json.loads(sys.argv[1]); inicio = time.time()
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        t = time.time() - inicio; corpo = []; estado = 200
+        if self.path == s.get("caminho", "/metrics"):
+            for nome, tipo, base, ritmo in s["series"]:
+                corpo.append(f"{nome} {base + ritmo * t:.3f}")
+        elif self.path == "/": corpo = [s["nome"]]
+        else: estado = 404
+        self.send_response(estado); self.send_header("Content-Type", "text/plain; version=0.0.4"); self.end_headers()
+        self.wfile.write(("\n".join(corpo) + "\n").encode())
+http.server.ThreadingHTTPServer((s.get("ip", "127.0.0.1"), s["porta"]), H).serve_forever()
+FIM
+servico() { solta python3 /srv/loja/servico.py "$1"; }
+cat > /usr/local/bin/consulta <<'FIM'
+#!/bin/bash
+# consulta 'EXPRESSAO' ou consulta -f FICHEIRO: pergunta ao Prometheus desta máquina.
+[ "$1" = -f ] && set -- "$(cat "$2")"
+exec promtool query instant http://127.0.0.1:9090 "$1"
+FIM
+cat > /usr/local/bin/recarrega <<'FIM'
+#!/bin/bash
+# Verifica a configuração do Prometheus e, se estiver bem escrita, manda-o relê-la.
+promtool check config /etc/prometheus/prometheus.yml && sudo pkill -HUP -x prometheus && echo "Relida. Os alvos novos demoram uns 6 segundos."
+FIM
+chmod 755 /usr/local/bin/consulta /usr/local/bin/recarrega
+liga_prom() { chown -R ops:ops /etc/prometheus; chown -R prometheus: /var/lib/prometheus; solta runuser -u prometheus -- prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=60d --web.listen-address=127.0.0.1:9090; espera 9090
+  for i in $(seq 100); do [ -n "$(consulta "count(up)" 2>/dev/null)" ] && break; sleep 0.1; done; }
+servico '{"nome": "catalogo", "porta": 7001, "series": [["pedidos_total{codigo=\"200\",pagina=\"/\"}", "c", 800000, 40], ["pedidos_total{codigo=\"200\",pagina=\"/livros\"}", "c", 500000, 30], ["pedidos_total{codigo=\"404\",pagina=\"/livros\"}", "c", 4000, 10], ["pedidos_total{codigo=\"500\",pagina=\"/livros\"}", "c", 200, 15], ["pedidos_total{codigo=\"503\",pagina=\"/\"}", "c", 10, 5]]}'
+espera 7001
+cat > /etc/prometheus/prometheus.yml <<'FIM'
+global:
+  scrape_interval: 1s
+  evaluation_interval: 1s
+scrape_configs:
+  - job_name: catalogo
+    static_configs:
+      - targets: ['127.0.0.1:7001']
+FIM
+liga_prom; sleep 2
+'''
+hints = ["Primeiro escreve só a parte de cima da divisão, e vê o que dá.", "Há mais do que um código que começa por 5.", "O 404 não é uma falha do servidor, mas é um pedido: conta em baixo."]
+explanation = "Um em cada cinco pedidos falha agora. Desde sempre, seria um em cada seis mil."
+teach = "Guardar a expressão num ficheiro não é só para o jogo: os painéis e os alertas são feitos destas linhas."
+[[exercises.goals]]
+name = "A expressão dá um só número, o certo"
+test = '''
+v=$(consulta -f /home/ops/erros.promql | grep -oE '=> [^ ]+' | cut -c4-); [ $(echo "$v" | wc -w) = 1 ] && python3 -c "import sys; sys.exit(not 0.19 <= float('$v') <= 0.21)"
+'''
+[[exercises.goals]]
+name = "O número vem dos códigos 5xx"
+test = '''
+grep -q 'codigo' /home/ops/erros.promql && grep -Eq 'rate|increase' /home/ops/erros.promql
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A média da pesquisa é boa, e há quem se queixe todos os dias. Em ~/media.promql está a expressão da média. Escreve em ~/p95.promql a do percentil 95.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/loja /etc/prometheus /var/lib/prometheus; cat > /srv/loja/servico.py <<'FIM'
+import http.server, json, sys, time
+s = json.loads(sys.argv[1]); inicio = time.time()
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        t = time.time() - inicio; corpo = []; estado = 200
+        if self.path == s.get("caminho", "/metrics"):
+            for nome, tipo, base, ritmo in s["series"]:
+                corpo.append(f"{nome} {base + ritmo * t:.3f}")
+        elif self.path == "/": corpo = [s["nome"]]
+        else: estado = 404
+        self.send_response(estado); self.send_header("Content-Type", "text/plain; version=0.0.4"); self.end_headers()
+        self.wfile.write(("\n".join(corpo) + "\n").encode())
+http.server.ThreadingHTTPServer((s.get("ip", "127.0.0.1"), s["porta"]), H).serve_forever()
+FIM
+servico() { solta python3 /srv/loja/servico.py "$1"; }
+cat > /usr/local/bin/consulta <<'FIM'
+#!/bin/bash
+# consulta 'EXPRESSAO' ou consulta -f FICHEIRO: pergunta ao Prometheus desta máquina.
+[ "$1" = -f ] && set -- "$(cat "$2")"
+exec promtool query instant http://127.0.0.1:9090 "$1"
+FIM
+cat > /usr/local/bin/recarrega <<'FIM'
+#!/bin/bash
+# Verifica a configuração do Prometheus e, se estiver bem escrita, manda-o relê-la.
+promtool check config /etc/prometheus/prometheus.yml && sudo pkill -HUP -x prometheus && echo "Relida. Os alvos novos demoram uns 6 segundos."
+FIM
+chmod 755 /usr/local/bin/consulta /usr/local/bin/recarrega
+liga_prom() { chown -R ops:ops /etc/prometheus; chown -R prometheus: /var/lib/prometheus; solta runuser -u prometheus -- prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=60d --web.listen-address=127.0.0.1:9090; espera 9090
+  for i in $(seq 100); do [ -n "$(consulta "count(up)" 2>/dev/null)" ] && break; sleep 0.1; done; }
+servico '{"nome": "pesquisa", "porta": 7001, "series": [["duracao_segundos_bucket{le=\"0.1\"}", "c", 300000, 60], ["duracao_segundos_bucket{le=\"0.5\"}", "c", 440000, 88], ["duracao_segundos_bucket{le=\"1\"}", "c", 450000, 90], ["duracao_segundos_bucket{le=\"2\"}", "c", 465000, 93], ["duracao_segundos_bucket{le=\"4\"}", "c", 495000, 99], ["duracao_segundos_bucket{le=\"+Inf\"}", "c", 500000, 100], ["duracao_segundos_count", "c", 500000, 100], ["duracao_segundos_sum", "c", 9000, 5.2]]}'
+espera 7001
+cat > /etc/prometheus/prometheus.yml <<'FIM'
+global:
+  scrape_interval: 1s
+  evaluation_interval: 1s
+scrape_configs:
+  - job_name: pesquisa
+    static_configs:
+      - targets: ['127.0.0.1:7001']
+FIM
+liga_prom; sleep 2
+echo 'rate(duracao_segundos_sum[10s]) / rate(duracao_segundos_count[10s])' > /home/ops/media.promql; chown ops: /home/ops/media.promql
+'''
+hints = ["O manual tem a expressão quase pronta.", "O nome da métrica acaba em _bucket."]
+explanation = "A média são 0,05 segundos. Mas 5 em cada 100 pedidos demoram mais de 2,6."
+teach = "Quem se queixa está sempre na cauda. A média nunca lhes dá razão."
+[[exercises.goals]]
+name = "A expressão dá um só número, o do percentil 95"
+test = '''
+v=$(consulta -f /home/ops/p95.promql | grep -oE '=> [^ ]+' | cut -c4-); [ $(echo "$v" | wc -w) = 1 ] && python3 -c "import sys; sys.exit(not 2.5 <= float('$v') <= 2.85)"
+'''
+[[exercises.goals]]
+name = "É calculada a partir do histograma"
+test = '''
+grep -q histogram_quantile /home/ops/p95.promql
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo corre em quatro máquinas. No total falham 2% dos pedidos, e parece pouco. Mas uma delas falha muito mais do que as outras. Escreve em ~/maquina.txt a etiqueta instance dela.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/loja /etc/prometheus /var/lib/prometheus; cat > /srv/loja/servico.py <<'FIM'
+import http.server, json, sys, time
+s = json.loads(sys.argv[1]); inicio = time.time()
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        t = time.time() - inicio; corpo = []; estado = 200
+        if self.path == s.get("caminho", "/metrics"):
+            for nome, tipo, base, ritmo in s["series"]:
+                corpo.append(f"{nome} {base + ritmo * t:.3f}")
+        elif self.path == "/": corpo = [s["nome"]]
+        else: estado = 404
+        self.send_response(estado); self.send_header("Content-Type", "text/plain; version=0.0.4"); self.end_headers()
+        self.wfile.write(("\n".join(corpo) + "\n").encode())
+http.server.ThreadingHTTPServer((s.get("ip", "127.0.0.1"), s["porta"]), H).serve_forever()
+FIM
+servico() { solta python3 /srv/loja/servico.py "$1"; }
+cat > /usr/local/bin/consulta <<'FIM'
+#!/bin/bash
+# consulta 'EXPRESSAO' ou consulta -f FICHEIRO: pergunta ao Prometheus desta máquina.
+[ "$1" = -f ] && set -- "$(cat "$2")"
+exec promtool query instant http://127.0.0.1:9090 "$1"
+FIM
+cat > /usr/local/bin/recarrega <<'FIM'
+#!/bin/bash
+# Verifica a configuração do Prometheus e, se estiver bem escrita, manda-o relê-la.
+promtool check config /etc/prometheus/prometheus.yml && sudo pkill -HUP -x prometheus && echo "Relida. Os alvos novos demoram uns 6 segundos."
+FIM
+chmod 755 /usr/local/bin/consulta /usr/local/bin/recarrega
+liga_prom() { chown -R ops:ops /etc/prometheus; chown -R prometheus: /var/lib/prometheus; solta runuser -u prometheus -- prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=60d --web.listen-address=127.0.0.1:9090; espera 9090
+  for i in $(seq 100); do [ -n "$(consulta "count(up)" 2>/dev/null)" ] && break; sleep 0.1; done; }
+servico '{"nome": "catalogo", "porta": 7001, "series": [["pedidos_total{codigo=\"200\"}", "c", 90000, 120], ["pedidos_total{codigo=\"500\"}", "c", 900, 1.2]], "ip": "127.0.0.11"}'
+servico '{"nome": "catalogo", "porta": 7002, "series": [["pedidos_total{codigo=\"200\"}", "c", 80000, 100], ["pedidos_total{codigo=\"500\"}", "c", 40000, 1.0]], "ip": "127.0.0.12"}'
+servico '{"nome": "catalogo", "porta": 7003, "series": [["pedidos_total{codigo=\"200\"}", "c", 3000, 3], ["pedidos_total{codigo=\"500\"}", "c", 20, 1.8]], "ip": "127.0.0.13"}'
+servico '{"nome": "catalogo", "porta": 7004, "series": [["pedidos_total{codigo=\"200\"}", "c", 95000, 130], ["pedidos_total{codigo=\"500\"}", "c", 700, 3.0]], "ip": "127.0.0.14"}'
+espera 7001
+espera 7002
+espera 7003
+espera 7004
+cat > /etc/prometheus/prometheus.yml <<'FIM'
+global:
+  scrape_interval: 1s
+  evaluation_interval: 1s
+scrape_configs:
+  - job_name: catalogo
+    static_configs:
+      - targets: ['127.0.0.11:7001', '127.0.0.12:7002', '127.0.0.13:7003', '127.0.0.14:7004']
+FIM
+liga_prom; sleep 2
+'''
+hints = ["Precisas da proporção, e não do número de falhas.", "sum by (instance) nas duas partes da divisão."]
+explanation = "127.0.0.13 falha mais de um em cada três pedidos. Como recebe poucos, no total quase não se nota."
+teach = "A máquina com mais erros era outra, mas é também a que tem mais trabalho. Compara sempre proporções."
+[[exercises.goals]]
+name = "~/maquina.txt tem a máquina com maior proporção de falhas"
+test = '''
+tr -d ' \n"' < /home/ops/maquina.txt | grep -Eqx '127\.0\.0\.13(:7003)?'
+'''

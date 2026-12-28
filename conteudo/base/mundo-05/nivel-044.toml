@@ -1,0 +1,203 @@
+id = "m05-n044"
+world = 5
+number = 44
+title = "A agulha é um campo"
+kind = "lesson"
+roadmap = "Observar e recuperar"
+format = "case"
+ticket = 44
+minutes = 22
+hook = "O catálogo escreve três mil linhas por dia. O Amílcar imprimiu-as todas. A biblioteca ficou sem papel e a resposta estava na página 61."
+teaser = "Pergunta às linhas, em vez de as leres."
+reference = '''
+Registo (log): o que cada programa conta sobre o que fez, com a hora. Numa máquina com systemd: journalctl -u SERVIÇO.
+Registo estruturado: cada linha é um objeto JSON, com campos. Pergunta-se por campos, e não por palavras.
+jq -c 'select(.nivel == "erro")' FICHEIRO: só as linhas com esse valor.
+jq -r '.rota' FICHEIRO: só esse campo, sem aspas. As duas juntas: jq -r 'select(.nivel == "erro") | .rota'.
+.hora | startswith("2026-05-02T09"): só essa hora. and junta condições.
+sort | uniq -c | sort -rn: conta os repetidos, do maior para o menor.
+Registos centrais: cada máquina envia uma cópia para outra, porque uma máquina avariada leva os seus com ela.
+O rsyslog faz isso, em /etc/rsyslog.d/*.conf: *.* @SERVIDOR:514 por UDP, *.* @@SERVIDOR:514 por TCP. logger TEXTO escreve uma linha.
+Depois de mudar: sudo pkill -x rsyslogd, espera um segundo e sudo rsyslogd. Com systemd: sudo systemctl restart rsyslog.
+logrotate: roda os ficheiros para não encherem o disco. Um ficheiro por programa, em /etc/logrotate.d/.
+daily roda todos os dias, rotate 14 guarda 14, compress comprime. sudo logrotate -f FICHEIRO experimenta já.
+copytruncate: copia o ficheiro e esvazia o original. Serve para programas que não largam o ficheiro que abriram.
+'''
+
+[[links]]
+label = "jq: manual"
+url = "https://jqlang.org/manual/"
+
+[[links]]
+label = "Linux man pages: logrotate"
+url = "https://man7.org/linux/man-pages/man8/logrotate.8.html"
+
+[[links]]
+label = "rsyslog: documentação"
+url = "https://www.rsyslog.com/doc/"
+
+[[cards]]
+title = "Perguntar por um campo"
+text = '''
+{"nivel":"erro","rota":"/conta"}
+
+jq -r 'select(.nivel == "erro") | .rota' loja.log
+
+/conta
+'''
+
+[[cards]]
+title = "Quais se repetem?"
+text = '''
+jq -r .rota loja.log | sort | uniq -c | sort -rn
+
+    812 /
+     77 /conta
+'''
+
+[[cards]]
+title = "O ficheiro que nunca acaba"
+text = '''
+/var/log/loja.log {
+    weekly
+    rotate 4
+    compress
+    copytruncate
+}
+'''
+
+[guess]
+prompt = "A máquina ardeu. Onde estão os registos que diziam porquê?"
+options = ["Na máquina", "Onde os tiveres mandado"]
+consequences = ["Então arderam com ela.", "Certo: por isso cada máquina envia logo uma cópia para fora."]
+teach = "Um registo que só existe na máquina avariada falha quando mais precisas dele."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O registo do dia 14 de março está em ~/catalogo.log, uma linha JSON por pedido. Qual foi a causa mais frequente dos erros das 15 horas? Escreve-a em ~/causa.txt.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+python3 - <<'FIM'
+import json, random
+r = random.Random(44); o = []
+def linha(h, m, nivel, msg, **k): o.append(({"hora": f"2026-03-14T{h:02d}:{m:02d}:{r.randrange(60):02d}Z", "nivel": nivel, "msg": msg} | k))
+for h in range(8, 19):
+    for _ in range(260): linha(h, r.randrange(60), "info", "pedido servido", rota=r.choice(["/", "/livros", "/horario"]), ms=r.randrange(4, 90))
+def erros(h, causa, n, nivel="erro"):
+    for _ in range(n): linha(h, r.randrange(60), nivel, "pedido falhou", rota="/livros", causa=causa)
+erros(9, "disco_cheio", 210); erros(10, "disco_cheio", 90)
+erros(15, "base_lenta", 34); erros(15, "sessao_expirada", 21); erros(15, "imagem_em_falta", 12)
+erros(15, "sessao_expirada", 80, "aviso"); erros(16, "sessao_expirada", 40)
+o.sort(key=lambda x: x["hora"])
+open("/home/ops/catalogo.log", "w").write("".join(json.dumps(x) + "\n" for x in o))
+FIM
+chown ops: /home/ops/catalogo.log
+'''
+hints = ["head -n 1 ~/catalogo.log mostra os campos.", "Precisas de duas condições: a hora e o nível.", "Um aviso não é um erro."]
+explanation = "Das 15 horas, 34 erros eram da base lenta. As sessões expiradas pareciam mais, mas quase todas eram avisos."
+teach = "Contar por campo demora segundos. Procurar palavras com o grep apanharia também os avisos."
+[[exercises.goals]]
+name = "~/causa.txt tem a causa mais frequente nas linhas de erro das 15 h"
+test = '''
+[ "$(tr -d ' \n"' < /home/ops/causa.txt)" = base_lenta ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Tudo o que esta máquina regista deve ir também para o arquivo, 10.51.1.30, porta 514. Ele só aceita TCP. Em http://10.51.1.30 vês o que já lá chegou.
+'''
+network = "10.51.1.0/24"
+address = "10.51.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+printf 'module(load="imuxsock")\n*.* /var/log/syslog\ninclude(file="/etc/rsyslog.d/*.conf")\n' > /etc/rsyslog.conf; rm -f /etc/rsyslog.d/*; touch /var/log/syslog; chmod 644 /var/log/syslog; rsyslogd; for i in $(seq 50); do [ -S /dev/log ] && break; sleep 0.1; done; logger 'Bom dia'
+'''
+hints = ["É um ficheiro novo em /etc/rsyslog.d, com uma só linha.", "Um @ é UDP. Quantos são para TCP?", "O rsyslog só lê a configuração quando arranca."]
+explanation = "Uma linha chegou para copiar tudo para outra máquina."
+teach = "Com UDP, as linhas perdiam-se sem nenhum aviso. Num registo de que vais precisar, usa TCP."
+[[exercises.hosts]]
+name = "arquivo"
+address = "10.51.1.30"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/www; touch /srv/www/index.html; chmod 666 /srv/www/index.html; printf 'module(load="imtcp")\ninput(type="imtcp" port="514")\n*.* action(type="omfile" file="/srv/www/index.html" fileCreateMode="0644")\n' > /etc/rsyslog.conf; rsyslogd; espera 514; solta python3 -m http.server -d /srv/www 80; espera 80
+'''
+[[exercises.goals]]
+name = "Uma linha nova chega ao arquivo"
+test = '''
+t=prova$RANDOM; logger $t; for i in $(seq 25); do curl -s -m2 http://10.51.1.30/ | grep -q $t && exit 0; sleep 0.2; done; exit 1
+'''
+[[exercises.goals]]
+name = "Um aviso urgente também chega"
+test = '''
+t=urgente$RANDOM; logger -p auth.crit $t; for i in $(seq 25); do curl -s -m2 http://10.51.1.30/ | grep -q $t && exit 0; sleep 0.2; done; exit 1
+'''
+[[exercises.goals]]
+name = "As linhas continuam a ficar também nesta máquina"
+test = '''
+t=local$RANDOM; logger $t; for i in $(seq 15); do grep -q $t /var/log/syslog && exit 0; sleep 0.2; done; exit 1
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+/srv/loja/catalogo.log só cresce, e o disco está quase cheio. Cria /etc/logrotate.d/catalogo: roda todos os dias, guarda 7, comprimidos. O programa nunca larga o ficheiro, e não pode ser reiniciado.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/loja; yes '{"nivel":"info","msg":"pedido servido"}' | head -c 9000000 > /srv/loja/catalogo.log
+cat > /srv/loja/programa.py <<'FIM'
+import time
+with open("/srv/loja/catalogo.log", "a") as f:
+    while True: f.write('{"nivel":"info","msg":"pedido servido","t":%.1f}\n' % time.time()); f.flush(); time.sleep(0.1)
+FIM
+solta python3 /srv/loja/programa.py; sleep 0.3; pgrep -f programa.py > /run/programa
+'''
+hints = ["O manual tem um exemplo com outro nome, outro ritmo e outra quantidade.", "sudo logrotate -f /etc/logrotate.d/catalogo roda já. Olha para a pasta antes e depois.", "Se o ficheiro novo ficar vazio, o programa ainda escreve no antigo."]
+explanation = "O logrotate copiou o ficheiro e esvaziou o original, sem o programa dar por isso."
+teach = "O copytruncate pode perder as linhas escritas nesse instante. Se o programa souber reabrir o registo, é melhor pedir-lho."
+[[exercises.goals]]
+name = "Roda todos os dias e guarda 7"
+test = '''
+logrotate -d /etc/logrotate.d/catalogo 2>&1 | grep -A9 'rotating pattern: /srv/loja' | grep -q 'after 1 days (7 rotations)'
+'''
+[[exercises.goals]]
+name = "Depois de rodar, o programa continua a escrever no ficheiro"
+test = '''
+logrotate -f /etc/logrotate.d/catalogo && sleep 0.4 && kill -0 $(cat /run/programa) && n=$(stat -c %s /srv/loja/catalogo.log) && [ $n -gt 0 ] && [ $n -lt 1000000 ]
+'''
+[[exercises.goals]]
+name = "Os antigos ficam comprimidos"
+test = '''
+logrotate -f /etc/logrotate.d/catalogo; ls /srv/loja/ | grep -Eq '^catalogo\.log.*\.(gz|bz2|xz|zst)$'
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+O mesmo erro deixou uma linha em cada máquina. Onde começou?
+'''
+options = ["No catálogo", "No proxy", "Na base", "Não se consegue saber"]
+answer = 0
+evidence = '''
+proxy     2026-03-14T14:03:07Z       502 do catalogo
+base      2026-03-14T14:03:06Z       ligação cortada pelo cliente
+catalogo  2026-03-14T15:03:05+01:00  sem memória
+'''
+explanation = "15:03:05+01:00 são 14:03:05Z. Foi o catálogo, um segundo antes da base e dois antes do proxy."
+teach = "Regista sempre em UTC, a hora que acaba em Z. Assim, comparar máquinas é comparar números."

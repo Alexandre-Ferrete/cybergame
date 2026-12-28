@@ -1,0 +1,256 @@
+id = "m05-n045"
+world = 5
+number = 45
+title = "Boss: tudo verde"
+kind = "zone_boss"
+roadmap = "Observar e recuperar"
+format = "case"
+ticket = 45
+minutes = 25
+hook = "O painel está todo verde. A fila ao balcão dá a volta ao quarteirão. Um dos dois está enganado, e a fila tem guarda-chuvas."
+teaser = "O painel diz que está tudo bem."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta métricas, alertas e registos.
+
+O que é que os indicadores medem mesmo? Quem se queixa primeiro, e de quem? O que ficou por acabar?
+
+Não há limite de tempo.
+'''
+
+[guess]
+prompt = "Tudo verde e muitas queixas. Em quem acreditas?"
+options = ["Em quem se queixa", "No painel"]
+consequences = ["Certo: se não aparece no painel, o painel está a medir outra coisa.", "O painel só mostra o que alguém se lembrou de medir."]
+teach = "Um painel verde quer dizer que o que lá está medido está bem. Mais nada."
+
+[boss]
+tool = "Lupa de balcão"
+flag = "FLAG{verde_nao_quer_dizer_bem}"
+emblem = ["..####....", ".#....#...", "#......#..", "#......#..", ".#....#...", "..####....", ".....##...", "......##.."]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Muitas requisições falham, e todos os alvos estão a 1. A montra chama o catálogo, que chama o stock e o correio. Quem chama desiste ao fim de 2 segundos. Qual dos quatro é a origem? Escreve o job dele em ~/origem.txt.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/loja /etc/prometheus /var/lib/prometheus; cat > /srv/loja/servico.py <<'FIM'
+import http.server, json, sys, time
+s = json.loads(sys.argv[1]); inicio = time.time()
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        t = time.time() - inicio; corpo = []; estado = 200
+        if self.path == s.get("caminho", "/metrics"):
+            for nome, tipo, base, ritmo in s["series"]:
+                corpo.append(f"{nome} {base + ritmo * t:.3f}")
+        elif self.path == "/": corpo = [s["nome"]]
+        else: estado = 404
+        self.send_response(estado); self.send_header("Content-Type", "text/plain; version=0.0.4"); self.end_headers()
+        self.wfile.write(("\n".join(corpo) + "\n").encode())
+http.server.ThreadingHTTPServer((s.get("ip", "127.0.0.1"), s["porta"]), H).serve_forever()
+FIM
+servico() { solta python3 /srv/loja/servico.py "$1"; }
+cat > /usr/local/bin/consulta <<'FIM'
+#!/bin/bash
+# consulta 'EXPRESSAO' ou consulta -f FICHEIRO: pergunta ao Prometheus desta máquina.
+[ "$1" = -f ] && set -- "$(cat "$2")"
+exec promtool query instant http://127.0.0.1:9090 "$1"
+FIM
+cat > /usr/local/bin/recarrega <<'FIM'
+#!/bin/bash
+# Verifica a configuração do Prometheus e, se estiver bem escrita, manda-o relê-la.
+promtool check config /etc/prometheus/prometheus.yml && sudo pkill -HUP -x prometheus && echo "Relida. Os alvos novos demoram uns 6 segundos."
+FIM
+chmod 755 /usr/local/bin/consulta /usr/local/bin/recarrega
+liga_prom() { chown -R ops:ops /etc/prometheus; chown -R prometheus: /var/lib/prometheus; solta runuser -u prometheus -- prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=60d --web.listen-address=127.0.0.1:9090; espera 9090
+  for i in $(seq 100); do [ -n "$(consulta "count(up)" 2>/dev/null)" ] && break; sleep 0.1; done; }
+servico '{"nome": "montra", "porta": 7001, "series": [["pedidos_total{codigo=\"200\"}", "c", 50000, 28], ["pedidos_total{codigo=\"502\"}", "c", 90, 12], ["chamadas_total{destino=\"catalogo\",resultado=\"ok\"}", "c", 50000, 28], ["chamadas_total{destino=\"catalogo\",resultado=\"erro\"}", "c", 90, 12]]}'
+servico '{"nome": "catalogo", "porta": 7002, "series": [["pedidos_total{codigo=\"200\"}", "c", 50000, 28], ["pedidos_total{codigo=\"500\"}", "c", 90, 12], ["chamadas_total{destino=\"stock\",resultado=\"ok\"}", "c", 50000, 28], ["chamadas_total{destino=\"stock\",resultado=\"desistiu\"}", "c", 20, 12], ["chamadas_total{destino=\"correio\",resultado=\"ok\"}", "c", 9000, 6], ["chamadas_total{destino=\"correio\",resultado=\"erro\"}", "c", 4100, 0]]}'
+servico '{"nome": "stock", "porta": 7003, "series": [["pedidos_total{codigo=\"200\"}", "c", 50000, 40], ["duracao_segundos_bucket{le=\"0.1\"}", "c", 100000, 20], ["duracao_segundos_bucket{le=\"0.5\"}", "c", 130000, 26], ["duracao_segundos_bucket{le=\"2\"}", "c", 140000, 28], ["duracao_segundos_bucket{le=\"5\"}", "c", 200000, 40], ["duracao_segundos_bucket{le=\"+Inf\"}", "c", 200000, 40], ["duracao_segundos_count", "c", 200000, 40], ["duracao_segundos_sum", "c", 9000, 5.2]]}'
+servico '{"nome": "correio", "porta": 7004, "series": [["pedidos_total{codigo=\"200\"}", "c", 9000, 6], ["pedidos_total{codigo=\"500\"}", "c", 4100, 0], ["duracao_segundos_bucket{le=\"0.1\"}", "c", 25000, 5], ["duracao_segundos_bucket{le=\"0.5\"}", "c", 30000, 6], ["duracao_segundos_bucket{le=\"2\"}", "c", 30000, 6], ["duracao_segundos_bucket{le=\"5\"}", "c", 30000, 6], ["duracao_segundos_bucket{le=\"+Inf\"}", "c", 30000, 6], ["duracao_segundos_count", "c", 30000, 6], ["duracao_segundos_sum", "c", 9000, 5.2]]}'
+espera 7001
+espera 7002
+espera 7003
+espera 7004
+cat > /etc/prometheus/prometheus.yml <<'FIM'
+global:
+  scrape_interval: 1s
+  evaluation_interval: 1s
+scrape_configs:
+  - job_name: montra
+    static_configs:
+      - targets: ['127.0.0.1:7001']
+  - job_name: catalogo
+    static_configs:
+      - targets: ['127.0.0.1:7002']
+  - job_name: stock
+    static_configs:
+      - targets: ['127.0.0.1:7003']
+  - job_name: correio
+    static_configs:
+      - targets: ['127.0.0.1:7004']
+FIM
+liga_prom; sleep 2
+'''
+hints = ["chamadas_total diz de quem cada serviço se queixa. Segue as queixas, uma de cada vez.", "Um total alto pode ser antigo. O que sobe agora?", "Quem está no fim da fila responde sempre 200. Mas ao fim de quanto tempo?"]
+explanation = "O stock responde 200 a tudo, mas três em cada dez respostas chegam depois de já ninguém estar à espera."
+teach = "Quem se queixa raramente é a origem. Segue as chamadas até alguém que não se queixa de ninguém."
+[[exercises.goals]]
+name = "~/origem.txt tem o job onde o problema começa"
+test = '''
+[ "$(tr -d ' \n"' < /home/ops/origem.txt)" = stock ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo está a falhar um em cada cinco pedidos agora mesmo, e o alerta ErrosNoCatalogo não toca. A regra está em /etc/prometheus/regras. Fá-la tocar, sem a tornar mais nervosa: menos de 5% de falhas não acorda ninguém.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/loja /etc/prometheus /var/lib/prometheus; cat > /srv/loja/servico.py <<'FIM'
+import http.server, json, sys, time
+s = json.loads(sys.argv[1]); inicio = time.time()
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        t = time.time() - inicio; corpo = []; estado = 200
+        if self.path == s.get("caminho", "/metrics"):
+            for nome, tipo, base, ritmo in s["series"]:
+                corpo.append(f"{nome} {base + ritmo * t:.3f}")
+        elif self.path == "/": corpo = [s["nome"]]
+        else: estado = 404
+        self.send_response(estado); self.send_header("Content-Type", "text/plain; version=0.0.4"); self.end_headers()
+        self.wfile.write(("\n".join(corpo) + "\n").encode())
+http.server.ThreadingHTTPServer((s.get("ip", "127.0.0.1"), s["porta"]), H).serve_forever()
+FIM
+servico() { solta python3 /srv/loja/servico.py "$1"; }
+cat > /usr/local/bin/consulta <<'FIM'
+#!/bin/bash
+# consulta 'EXPRESSAO' ou consulta -f FICHEIRO: pergunta ao Prometheus desta máquina.
+[ "$1" = -f ] && set -- "$(cat "$2")"
+exec promtool query instant http://127.0.0.1:9090 "$1"
+FIM
+cat > /usr/local/bin/recarrega <<'FIM'
+#!/bin/bash
+# Verifica a configuração do Prometheus e, se estiver bem escrita, manda-o relê-la.
+promtool check config /etc/prometheus/prometheus.yml && sudo pkill -HUP -x prometheus && echo "Relida. Os alvos novos demoram uns 6 segundos."
+FIM
+chmod 755 /usr/local/bin/consulta /usr/local/bin/recarrega
+liga_prom() { chown -R ops:ops /etc/prometheus; chown -R prometheus: /var/lib/prometheus; solta runuser -u prometheus -- prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=60d --web.listen-address=127.0.0.1:9090; espera 9090
+  for i in $(seq 100); do [ -n "$(consulta "count(up)" 2>/dev/null)" ] && break; sleep 0.1; done; }
+servico '{"nome": "catalogo", "porta": 7001, "series": [["pedidos_total{codigo=\"200\"}", "c", 90000, 40], ["pedidos_total{codigo=\"500\"}", "c", 300, 8], ["pedidos_total{codigo=\"503\"}", "c", 20, 2]]}'
+espera 7001; mkdir -p /etc/prometheus/regras
+cat > /etc/prometheus/prometheus.yml <<'FIM'
+global:
+  scrape_interval: 1s
+  evaluation_interval: 1s
+rule_files:
+  - /etc/prometheus/regras/*.yaml
+scrape_configs:
+  - job_name: catalogo
+    static_configs:
+      - targets: ['127.0.0.1:7001']
+FIM
+cat > /etc/prometheus/regras/loja.yml <<'FIM'
+groups:
+  - name: loja
+    rules:
+      - alert: ErrosNoCatalogo
+        expr: sum(rate(pedidos_total{codigo="5.."}[10s])) / sum(rate(pedidos_total[10s])) > 0.05
+        for: 5s
+        labels: {severity: page}
+FIM
+liga_prom
+'''
+hints = ["O Prometheus chegou a ler a regra? consulta 'ALERTS' e prometheus.yml ajudam a saber.", "Corre a expressão à mão, um bocado de cada vez.", "Um = compara letra a letra. Para um padrão, é outro sinal."]
+explanation = "O Prometheus procurava ficheiros .yaml e a regra estava num .yml. Além disso, a expressão nunca dava resultado."
+teach = "Um alerta calado parece uma boa notícia. Depois de o escreveres, provoca-o uma vez."
+[[exercises.goals]]
+name = "ErrosNoCatalogo está a disparar no Prometheus"
+test = '''
+for i in $(seq 60); do [ "$(consulta 'count(ALERTS{alertname="ErrosNoCatalogo",alertstate="firing"})' | grep -oE '=> [^ ]+' | cut -c4-)" = 1 ] && exit 0; sleep 0.25; done; exit 1
+'''
+[[exercises.goals]]
+name = "Com 3% de falhas, continua calado"
+test = '''
+ls /etc/prometheus/regras/* >/dev/null; d=$(mktemp -d); cat /etc/prometheus/regras/* > $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1s
+tests:
+  - interval: 1s
+    input_series:
+      - series: 'pedidos_total{codigo="200",job="catalogo"}'
+        values: '0+97x60'
+      - series: 'pedidos_total{codigo="500",job="catalogo"}'
+        values: '0+3x60'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="ErrosNoCatalogo"}) or vector(0)'
+        eval_time: 50s
+        exp_samples: [{value: 0}]
+FIM
+grep -q ErrosNoCatalogo $d/a.yml && promtool test rules $d/t.yml
+'''
+[[exercises.goals]]
+name = "Não toca ao primeiro soluço: espera pelo menos 5 segundos"
+test = '''
+grep -Eq '^ *for: *"?([5-9]|[1-9][0-9]+)s|^ *for: *"?[0-9]+m' /etc/prometheus/regras/*
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Desde as 15:18, ninguém consegue requisitar livros. Há centenas de erros em /var/log/loja, mas todos são consequência de um só pedido, que não deixou erro nenhum. Escreve o código dele, o campo pedido, em ~/pedido.txt.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /var/log/loja; python3 - <<'FIM'
+import json, random
+r = random.Random(45); L = {"proxy": [], "catalogo": [], "base": []}
+def hora(s): return f"2026-03-14T{15 + s // 3600:02d}:{s // 60 % 60:02d}:{s % 60:02d}Z"
+def linha(f, s, **k): L[f].append((s, {"hora": hora(s)} | k))
+ids = [f"{x:04x}" for x in r.sample(range(4096, 65536), 400)]
+preso = 1131; culpado = ids[150]
+for n, i in enumerate(ids):
+    s = n * 7 + r.randrange(5); rota = r.choice(["/livros", "/horario", "/requisitar", "/requisitar"])
+    if n == 150: s, rota = preso - 2, "/requisitar"
+    if rota != "/requisitar":
+        linha("proxy", s, pedido=i, rota=rota, estado=200); linha("catalogo", s, pedido=i, msg="servido"); continue
+    linha("catalogo", s, pedido=i, msg="a requisitar")
+    if n == 150:
+        linha("base", preso, pedido=i, msg="tabela requisicoes trancada"); linha("catalogo", s + 1, pedido=i, msg="a espera da impressora"); continue
+    if s < preso:
+        linha("base", s, pedido=i, msg="tabela requisicoes trancada")
+        if n == 40: linha("catalogo", s + 1, pedido=i, nivel="erro", msg="livro nao existe")
+        linha("base", s + 1, pedido=i, msg="tabela requisicoes destrancada"); linha("proxy", s + 1, pedido=i, rota=rota, estado=404 if n == 40 else 200)
+    else:
+        linha("base", s + 5, pedido=i, nivel="erro", msg="desistiu de esperar pela tabela requisicoes")
+        linha("catalogo", s + 5, pedido=i, nivel="erro", msg="base nao respondeu"); linha("proxy", s + 5, pedido=i, rota=rota, estado=504)
+for f, xs in L.items():
+    xs.sort(key=lambda x: x[0]); open(f"/var/log/loja/{f}.log", "w").write("".join(json.dumps(x) + "\n" for _, x in xs))
+print(culpado, file=open("/run/culpado", "w"))
+FIM
+chmod 600 /run/culpado; chmod 644 /var/log/loja/*
+'''
+hints = ["Começa pelo primeiro 504 e segue o código desse pedido nos três ficheiros.", "A base desistiu de esperar. À espera de quê?", "Quem tranca devia destrancar. Quem não o fez?"]
+explanation = "Um pedido trancou a tabela e ficou à espera da impressora. Todos os outros ficaram à espera dele."
+teach = "O culpado não aparece nos erros. Às vezes, a pista é a linha que falta."
+[[exercises.goals]]
+name = "~/pedido.txt tem o pedido onde tudo começou"
+test = '''
+[ "$(tr -d ' \n"' < /home/ops/pedido.txt)" = "$(cat /run/culpado)" ]
+'''

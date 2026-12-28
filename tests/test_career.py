@@ -95,8 +95,9 @@ class TestCast(unittest.TestCase):
 class TestOnce(CareerCase):
     def test_each_area_shows_its_chapters_in_its_own_order(self):
         keys = lambda career: [chapter["key"] for chapter in career.hub()["chapters"]]
-        self.assertEqual(keys(self.cyber), ["base:1", "base:2", "cyber:1"])
-        self.assertEqual(keys(self.devops), [key if ":" in key else f"devops:{key}" for key in AREAS["devops"].chapters])
+        for career, area in ((self.cyber, "cyber"), (self.devops, "devops")):
+            self.assertEqual(keys(career), [key if ":" in key else f"{area}:{key}" for key in AREAS[area].chapters])
+        self.assertEqual((keys(self.cyber)[0], keys(self.cyber)[-1]), ("base:1", "cyber:1"))
         self.assertEqual((keys(self.devops)[0], keys(self.devops)[-1]), ("base:1", "devops:1"))
 
     def test_a_shared_level_done_in_one_area_is_done_in_the_others(self):

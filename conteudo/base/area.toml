@@ -10,6 +10,7 @@ estado = ".cyberjogo-base"
 2 = "Redes"
 3 = "Servidores web e correio"
 4 = "Infraestrutura como código e Kubernetes"
+5 = "Observar e recuperar"
 
 # Textos do motor que esta área diz de outra maneira.
 [textos]

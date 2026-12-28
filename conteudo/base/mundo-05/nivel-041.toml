@@ -1,0 +1,279 @@
+id = "m05-n041"
+world = 5
+number = 41
+title = "Um número por segundo"
+kind = "lesson"
+roadmap = "Observar e recuperar"
+format = "case"
+ticket = 41
+minutes = 20
+hook = "«Como está o servidor?» O Amílcar põe-lhe a mão em cima e diz que está morno. A Leonor gostava de um segundo indicador."
+teaser = "Morno passou a ser um número."
+reference = '''
+Métrica: um número que muda com o tempo. Um programa mostra as suas em /metrics, uma por linha.
+Prometheus: vai buscá-las de tantos em tantos segundos, e guarda-as com a hora. Cada sítio a que vai é um alvo (target).
+Configuração: /etc/prometheus/prometheus.yml, em scrape_configs. Cada job tem um nome e os seus targets, sem http://.
+Se as métricas não estiverem em /metrics, metrics_path diz onde.
+up é 1 se conseguiu recolher o alvo, 0 se não. Um 1 não diz que o programa está a trabalhar bem.
+Etiquetas: pedidos_total{pagina="/livros"} separa a mesma métrica por página.
+Contador: só sobe, e volta a zero quando o programa reinicia. Medidor (gauge): sobe e desce, como a temperatura.
+rate(pedidos_total[1m]) é quanto o contador sobe por segundo, no último minuto. O total diz o passado, e o rate diz o agora.
+Nesta máquina há dois atalhos: consulta 'EXPRESSÃO' pergunta ao Prometheus, e recarrega manda-o reler a configuração.
+O Grafana desenha os gráficos com estes mesmos números.
+'''
+
+[[links]]
+label = "Prometheus: primeiros passos"
+url = "https://prometheus.io/docs/prometheus/latest/getting_started/"
+
+[[links]]
+label = "Prometheus: tipos de métricas"
+url = "https://prometheus.io/docs/concepts/metric_types/"
+
+[[cards]]
+title = "Um alvo"
+text = '''
+scrape_configs:
+  - job_name: bilhetes
+    static_configs:
+      - targets: ['127.0.0.1:7100']
+'''
+
+[[cards]]
+title = "Consegues chegar lá?"
+text = '''
+consulta 'up'
+
+up{instance="127.0.0.1:7100", job="bilhetes"} => 1
+
+Se for 0, tenta tu: curl http://127.0.0.1:7100/metrics
+'''
+
+[[cards]]
+title = "Total ou agora"
+text = '''
+pedidos_total => 90210
+rate(pedidos_total[1m]) => 0.2
+
+Noventa mil pedidos desde sempre, e um a cada cinco segundos agora.
+'''
+
+[guess]
+prompt = "Um contador marca 90210 erros. É grave?"
+options = ["Depende do ritmo a que sobe", "É, são muitos"]
+consequences = ["Certo: podem ser todos do ano passado.", "Podem ser todos do ano passado. O total não diz quando."]
+teach = "Num contador, o que interessa é a subida. Para isso há o rate."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O Prometheus recolhe as métricas do catálogo, mas não sabe que a montra existe. As dela estão em http://127.0.0.1:7002/metrics. Junta-a com o job_name montra, sem perder o catálogo.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/loja /etc/prometheus /var/lib/prometheus; cat > /srv/loja/servico.py <<'FIM'
+import http.server, json, sys, time
+s = json.loads(sys.argv[1]); inicio = time.time()
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        t = time.time() - inicio; corpo = []; estado = 200
+        if self.path == s.get("caminho", "/metrics"):
+            for nome, tipo, base, ritmo in s["series"]:
+                corpo.append(f"{nome} {base + ritmo * t:.3f}")
+        elif self.path == "/": corpo = [s["nome"]]
+        else: estado = 404
+        self.send_response(estado); self.send_header("Content-Type", "text/plain; version=0.0.4"); self.end_headers()
+        self.wfile.write(("\n".join(corpo) + "\n").encode())
+http.server.ThreadingHTTPServer((s.get("ip", "127.0.0.1"), s["porta"]), H).serve_forever()
+FIM
+servico() { solta python3 /srv/loja/servico.py "$1"; }
+cat > /usr/local/bin/consulta <<'FIM'
+#!/bin/bash
+# consulta 'EXPRESSAO' ou consulta -f FICHEIRO: pergunta ao Prometheus desta máquina.
+[ "$1" = -f ] && set -- "$(cat "$2")"
+exec promtool query instant http://127.0.0.1:9090 "$1"
+FIM
+cat > /usr/local/bin/recarrega <<'FIM'
+#!/bin/bash
+# Verifica a configuração do Prometheus e, se estiver bem escrita, manda-o relê-la.
+promtool check config /etc/prometheus/prometheus.yml && sudo pkill -HUP -x prometheus && echo "Relida. Os alvos novos demoram uns 6 segundos."
+FIM
+chmod 755 /usr/local/bin/consulta /usr/local/bin/recarrega
+liga_prom() { chown -R ops:ops /etc/prometheus; chown -R prometheus: /var/lib/prometheus; solta runuser -u prometheus -- prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=60d --web.listen-address=127.0.0.1:9090; espera 9090
+  for i in $(seq 100); do [ -n "$(consulta "count(up)" 2>/dev/null)" ] && break; sleep 0.1; done; }
+servico '{"nome": "catalogo", "porta": 7001, "series": [["pedidos_total", "c", 900, 3]]}'
+servico '{"nome": "montra", "porta": 7002, "series": [["pedidos_total", "c", 40, 1]]}'
+espera 7001; espera 7002
+cat > /etc/prometheus/prometheus.yml <<'FIM'
+global:
+  scrape_interval: 1s
+  evaluation_interval: 1s
+scrape_configs:
+  - job_name: catalogo
+    static_configs:
+      - targets: ['127.0.0.1:7001']
+FIM
+liga_prom
+'''
+hints = ["O job do catálogo serve de modelo.", "Guardar o ficheiro não chega: o Prometheus tem de o reler."]
+explanation = "Um job novo, um alvo novo. O Prometheus passou a visitar a montra a cada segundo."
+teach = "O programa não envia nada: o Prometheus é que vai lá. Por isso também sabe quando não consegue chegar."
+[[exercises.goals]]
+name = "O Prometheus recolhe a montra"
+test = '''
+for i in $(seq 40); do [ "$(consulta 'up{job="montra"}' | grep -oE '=> [^ ]+' | cut -c4-)" = 1 ] && exit 0; sleep 0.2; done; exit 1
+'''
+[[exercises.goals]]
+name = "O Prometheus continua a recolher o catálogo"
+test = '''
+[ "$(consulta 'up{job="catalogo"}' | grep -oE '=> [^ ]+' | cut -c4-)" = 1 ]
+'''
+[[exercises.goals]]
+name = "A configuração está bem escrita"
+test = '''
+promtool check config /etc/prometheus/prometheus.yml && grep -q montra /etc/prometheus/prometheus.yml
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O painel mostra a impressora em baixo há dias, e toda a gente imprime. O programa dela está bom, e não se mexe nele. Faz com que o Prometheus volte a recolher as métricas da impressora.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/loja /etc/prometheus /var/lib/prometheus; cat > /srv/loja/servico.py <<'FIM'
+import http.server, json, sys, time
+s = json.loads(sys.argv[1]); inicio = time.time()
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        t = time.time() - inicio; corpo = []; estado = 200
+        if self.path == s.get("caminho", "/metrics"):
+            for nome, tipo, base, ritmo in s["series"]:
+                corpo.append(f"{nome} {base + ritmo * t:.3f}")
+        elif self.path == "/": corpo = [s["nome"]]
+        else: estado = 404
+        self.send_response(estado); self.send_header("Content-Type", "text/plain; version=0.0.4"); self.end_headers()
+        self.wfile.write(("\n".join(corpo) + "\n").encode())
+http.server.ThreadingHTTPServer((s.get("ip", "127.0.0.1"), s["porta"]), H).serve_forever()
+FIM
+servico() { solta python3 /srv/loja/servico.py "$1"; }
+cat > /usr/local/bin/consulta <<'FIM'
+#!/bin/bash
+# consulta 'EXPRESSAO' ou consulta -f FICHEIRO: pergunta ao Prometheus desta máquina.
+[ "$1" = -f ] && set -- "$(cat "$2")"
+exec promtool query instant http://127.0.0.1:9090 "$1"
+FIM
+cat > /usr/local/bin/recarrega <<'FIM'
+#!/bin/bash
+# Verifica a configuração do Prometheus e, se estiver bem escrita, manda-o relê-la.
+promtool check config /etc/prometheus/prometheus.yml && sudo pkill -HUP -x prometheus && echo "Relida. Os alvos novos demoram uns 6 segundos."
+FIM
+chmod 755 /usr/local/bin/consulta /usr/local/bin/recarrega
+liga_prom() { chown -R ops:ops /etc/prometheus; chown -R prometheus: /var/lib/prometheus; solta runuser -u prometheus -- prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=60d --web.listen-address=127.0.0.1:9090; espera 9090
+  for i in $(seq 100); do [ -n "$(consulta "count(up)" 2>/dev/null)" ] && break; sleep 0.1; done; }
+servico '{"nome": "catalogo", "porta": 7001, "series": [["pedidos_total", "c", 900, 3]]}'
+servico '{"nome": "impressora", "porta": 7003, "series": [["folhas_total", "c", 120, 0.5]], "caminho": "/estado/metricas"}'
+espera 7001; espera 7003
+cat > /etc/prometheus/prometheus.yml <<'FIM'
+global:
+  scrape_interval: 1s
+  evaluation_interval: 1s
+scrape_configs:
+  - job_name: catalogo
+    static_configs:
+      - targets: ['127.0.0.1:7001']
+  - job_name: impressora
+    static_configs:
+      - targets: ['127.0.0.1:7030']
+FIM
+liga_prom
+'''
+hints = ["Vai tu ao endereço que o Prometheus usa. Quem é que lá atende?", "sudo ss -ltnp mostra as portas. Na porta certa, / diz quem é, e o código de /metrics diz o resto.", "As métricas estão em /estado/metricas."]
+explanation = "A porta estava trocada e, na certa, as métricas não estavam no caminho habitual."
+teach = "up a 0 quer dizer que o Prometheus não chega lá. Pode ser o programa, a rede ou, como aqui, a morada."
+[[exercises.goals]]
+name = "O Prometheus recolhe a impressora"
+test = '''
+for i in $(seq 40); do [ "$(consulta 'up{job="impressora"}' | grep -oE '=> [^ ]+' | cut -c4-)" = 1 ] && [ -n "$(consulta 'folhas_total' | grep -oE '=> [^ ]+' | cut -c4-)" ] && exit 0; sleep 0.2; done; exit 1
+'''
+[[exercises.goals]]
+name = "O Prometheus continua a recolher o catálogo"
+test = '''
+[ "$(consulta 'up{job="catalogo"}' | grep -oE '=> [^ ]+' | cut -c4-)" = 1 ]
+'''
+[[exercises.goals]]
+name = "O programa da impressora está como estava"
+test = '''
+curl -s http://127.0.0.1:7003/estado/metricas | grep -q folhas_total
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O site está lento agora mesmo. Qual é a página que mais pedidos recebe neste momento? Escreve só o caminho dela em ~/pagina.txt, por exemplo: /livros.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/loja /etc/prometheus /var/lib/prometheus; cat > /srv/loja/servico.py <<'FIM'
+import http.server, json, sys, time
+s = json.loads(sys.argv[1]); inicio = time.time()
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        t = time.time() - inicio; corpo = []; estado = 200
+        if self.path == s.get("caminho", "/metrics"):
+            for nome, tipo, base, ritmo in s["series"]:
+                corpo.append(f"{nome} {base + ritmo * t:.3f}")
+        elif self.path == "/": corpo = [s["nome"]]
+        else: estado = 404
+        self.send_response(estado); self.send_header("Content-Type", "text/plain; version=0.0.4"); self.end_headers()
+        self.wfile.write(("\n".join(corpo) + "\n").encode())
+http.server.ThreadingHTTPServer((s.get("ip", "127.0.0.1"), s["porta"]), H).serve_forever()
+FIM
+servico() { solta python3 /srv/loja/servico.py "$1"; }
+cat > /usr/local/bin/consulta <<'FIM'
+#!/bin/bash
+# consulta 'EXPRESSAO' ou consulta -f FICHEIRO: pergunta ao Prometheus desta máquina.
+[ "$1" = -f ] && set -- "$(cat "$2")"
+exec promtool query instant http://127.0.0.1:9090 "$1"
+FIM
+cat > /usr/local/bin/recarrega <<'FIM'
+#!/bin/bash
+# Verifica a configuração do Prometheus e, se estiver bem escrita, manda-o relê-la.
+promtool check config /etc/prometheus/prometheus.yml && sudo pkill -HUP -x prometheus && echo "Relida. Os alvos novos demoram uns 6 segundos."
+FIM
+chmod 755 /usr/local/bin/consulta /usr/local/bin/recarrega
+liga_prom() { chown -R ops:ops /etc/prometheus; chown -R prometheus: /var/lib/prometheus; solta runuser -u prometheus -- prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=60d --web.listen-address=127.0.0.1:9090; espera 9090
+  for i in $(seq 100); do [ -n "$(consulta "count(up)" 2>/dev/null)" ] && break; sleep 0.1; done; }
+servico '{"nome": "site", "porta": 7001, "series": [["pedidos_total{pagina=\"/\"}", "c", 810400, 4], ["pedidos_total{pagina=\"/livros\"}", "c", 522000, 9], ["pedidos_total{pagina=\"/horario\"}", "c", 1204000, 0.4], ["pedidos_total{pagina=\"/feira\"}", "c", 3100, 61], ["pedidos_total{pagina=\"/contactos\"}", "c", 9000, 0.1]]}'
+espera 7001
+cat > /etc/prometheus/prometheus.yml <<'FIM'
+global:
+  scrape_interval: 1s
+  evaluation_interval: 1s
+scrape_configs:
+  - job_name: site
+    static_configs:
+      - targets: ['127.0.0.1:7001']
+FIM
+liga_prom; sleep 2
+'''
+hints = ["pedidos_total mostra todas as páginas, desde sempre.", "Falta-te o ritmo. O Prometheus só tem alguns segundos de dados: usa [10s] em vez de [1m]."]
+explanation = "/horario tem o maior total, mas quase ninguém lá vai agora. /feira sobe 61 por segundo."
+teach = "Ordenar por totais é o engano mais comum: mostra o que foi popular, e não o que está a acontecer."
+[[exercises.goals]]
+name = "~/pagina.txt tem a página com mais pedidos agora"
+test = '''
+[ "$(tr -d ' \n"' < /home/ops/pagina.txt)" = /feira ]
+'''

@@ -1,0 +1,433 @@
+id = "m05-n043"
+world = 5
+number = 43
+title = "Acordar alguém"
+kind = "lesson"
+roadmap = "Observar e recuperar"
+format = "case"
+ticket = 43
+minutes = 22
+hook = "O telefone da Leonor tocou catorze vezes esta noite. Treze foram por um erro que se resolveu sozinho. À décima quarta, ela já não atendeu."
+teaser = "A catorze era a sério."
+reference = '''
+Alerta: uma expressão que o Prometheus avalia sem parar. Se der resultado durante algum tempo, avisa.
+expr: a condição, como numa consulta. up == 0 dá resultado quando um alvo está em baixo.
+for: 5m: só dispara se for verdade durante 5 minutos seguidos. Antes disso está pendente.
+labels: severity: page acorda alguém. severity: ticket espera pela manhã.
+annotations: o texto que se lê às três da manhã. Diz o que se passa e o que fazer primeiro.
+O Alertmanager recebe os alertas, junta os repetidos e envia-os por telefone, chat ou correio.
+Alerta-se sobre o que as pessoas sentem: erros e lentidão. Processador a 90% não incomoda ninguém por si só.
+Se ninguém tem nada a fazer quando toca, não é um alerta: é ruído.
+As regras estão em ~/alertas.yml. promtool check rules ~/alertas.yml vê se estão bem escritas.
+Os objetivos põem a tua regra à prova com horas simuladas, sem esperares por elas.
+'''
+
+[[links]]
+label = "Prometheus: regras de alerta"
+url = "https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/"
+
+[[links]]
+label = "Google SRE: alertas"
+url = "https://sre.google/sre-book/monitoring-distributed-systems/"
+
+[[cards]]
+title = "Uma regra"
+text = '''
+groups:
+  - name: loja
+    rules:
+      - alert: LojaLenta
+        expr: tempo_de_espera_segundos > 3
+        for: 10m
+        labels: {severity: page}
+'''
+
+[[cards]]
+title = "Quanto tempo esperar"
+text = '''
+Sem for, um soluço de um segundo acorda alguém.
+
+Com for: 1h, o site está em baixo uma hora antes de se saber.
+'''
+
+[[cards]]
+title = "Qual deles acorda?"
+text = '''
+«Processador a 92%»: e então?
+«12% dos pedidos falham há 10 minutos»: levanto-me já.
+'''
+
+[guess]
+prompt = "Um alerta toca todas as noites e resolve-se sozinho. O que fazes?"
+options = ["Mudo-o ou apago-o", "Ignoro-o, já o conheço"]
+consequences = ["Certo: um alerta que se ignora ensina a ignorar os outros.", "No dia em que for a sério, também o vais ignorar."]
+teach = "Cada alerta falso gasta um bocado da atenção que vais precisar para o verdadeiro."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Escreve a primeira regra em ~/alertas.yml: um alerta chamado CatalogoEmBaixo, que dispara quando o alvo do job catalogo está em baixo há 5 minutos. Os outros jobs não contam, e tem severity: page.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /home/ops/alertas.yml <<'FIM'
+groups:
+  - name: biblioteca
+    rules: []
+FIM
+chown ops: /home/ops/alertas.yml
+'''
+hints = ["O exemplo do manual tem a forma toda: muda-lhe o nome, a expressão e o tempo.", "rules: [] é uma lista vazia. Tira os parênteses e escreve por baixo."]
+explanation = "Cinco minutos chegam para separar um soluço de uma avaria."
+teach = "O que não testas não sabes se toca. O promtool testa alertas como se testa código."
+[[exercises.goals]]
+name = "Dispara com o catálogo em baixo há mais de 5 minutos"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="catalogo",instance="a"}'
+        values: '1x5 0x20'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="CatalogoEmBaixo",alertstate="firing"}) or vector(0)'
+        eval_time: 14m
+        exp_samples: [{value: 1}]
+FIM
+promtool test rules $d/t.yml
+'''
+[[exercises.goals]]
+name = "Não dispara com uma falha de 2 minutos"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="catalogo",instance="a"}'
+        values: '1x5 0 0 1x20'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="CatalogoEmBaixo",alertstate="firing"}) or vector(0)'
+        eval_time: 7m
+        exp_samples: [{value: 0}]
+  - interval: 1m
+    input_series:
+      - series: 'up{job="catalogo",instance="a"}'
+        values: '1x5 0 0 1x20'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="CatalogoEmBaixo",alertstate="firing"}) or vector(0)'
+        eval_time: 8m
+        exp_samples: [{value: 0}]
+  - interval: 1m
+    input_series:
+      - series: 'up{job="catalogo",instance="a"}'
+        values: '1x5 0 0 1x20'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="CatalogoEmBaixo",alertstate="firing"}) or vector(0)'
+        eval_time: 12m
+        exp_samples: [{value: 0}]
+FIM
+promtool test rules $d/t.yml && grep -q CatalogoEmBaixo /home/ops/alertas.yml
+'''
+[[exercises.goals]]
+name = "Não dispara por causa de outro job"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="catalogo",instance="a"}'
+        values: '1x30'
+      - series: 'up{job="impressora",instance="b"}'
+        values: '0x30'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="CatalogoEmBaixo",alertstate="firing"}) or vector(0)'
+        eval_time: 20m
+        exp_samples: [{value: 0}]
+FIM
+promtool test rules $d/t.yml && grep -q CatalogoEmBaixo /home/ops/alertas.yml
+'''
+[[exercises.goals]]
+name = "Acorda alguém: tem severity page"
+test = '''
+promtool check rules /home/ops/alertas.yml && grep -Eq 'severity"?: *"?page' /home/ops/alertas.yml
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O alerta MuitosErros toca por cada erro isolado. Muda-o para tocar só quando mais de 5% dos pedidos falham com 5xx durante 10 minutos seguidos, seja de dia ou de noite.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /home/ops/alertas.yml <<'FIM'
+groups:
+  - name: biblioteca
+    rules:
+      - alert: MuitosErros
+        expr: increase(pedidos_total{codigo=~"5.."}[5m]) > 0
+        labels: {severity: page}
+        annotations:
+          resumo: Há erros no site. Ver primeiro os registos do catálogo.
+FIM
+chown ops: /home/ops/alertas.yml
+'''
+hints = ["A proporção já a escreveste no nível 42.", "Duas mudanças: a expressão e o for."]
+explanation = "De um alerta por erro passaste a um alerta por problema."
+teach = "Um número absoluto muda de sentido entre a tarde e a madrugada. Uma proporção serve às duas."
+[[exercises.goals]]
+name = "Um erro de vez em quando não acorda ninguém"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+600x60'
+      - series: 'pedidos_total{codigo="500"}'
+        values: '0x20 1x10 2x30'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="MuitosErros",alertstate="firing"}) or vector(0)'
+        eval_time: 22m
+        exp_samples: [{value: 0}]
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+600x60'
+      - series: 'pedidos_total{codigo="500"}'
+        values: '0x20 1x10 2x30'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="MuitosErros",alertstate="firing"}) or vector(0)'
+        eval_time: 33m
+        exp_samples: [{value: 0}]
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+600x60'
+      - series: 'pedidos_total{codigo="500"}'
+        values: '0x20 1x10 2x30'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="MuitosErros",alertstate="firing"}) or vector(0)'
+        eval_time: 50m
+        exp_samples: [{value: 0}]
+FIM
+promtool test rules $d/t.yml && grep -q MuitosErros /home/ops/alertas.yml
+'''
+[[exercises.goals]]
+name = "Dispara com 10% de falhas, com muito ou pouco movimento"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+900x60'
+      - series: 'pedidos_total{codigo="500"}'
+        values: '0+100x60'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="MuitosErros",alertstate="firing"}) or vector(0)'
+        eval_time: 40m
+        exp_samples: [{value: 1}]
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+18x60'
+      - series: 'pedidos_total{codigo="503"}'
+        values: '0+2x60'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="MuitosErros",alertstate="firing"}) or vector(0)'
+        eval_time: 40m
+        exp_samples: [{value: 1}]
+FIM
+promtool test rules $d/t.yml
+'''
+[[exercises.goals]]
+name = "Não dispara com 3% de falhas"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+970x60'
+      - series: 'pedidos_total{codigo="500"}'
+        values: '0+30x60'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="MuitosErros",alertstate="firing"}) or vector(0)'
+        eval_time: 40m
+        exp_samples: [{value: 0}]
+FIM
+promtool test rules $d/t.yml
+'''
+[[exercises.goals]]
+name = "Um pico de 3 minutos não acorda ninguém"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+500x60'
+      - series: 'pedidos_total{codigo="500"}'
+        values: '0x20 500 1000 1500x40'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="MuitosErros",alertstate="firing"}) or vector(0)'
+        eval_time: 23m
+        exp_samples: [{value: 0}]
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+500x60'
+      - series: 'pedidos_total{codigo="500"}'
+        values: '0x20 500 1000 1500x40'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="MuitosErros",alertstate="firing"}) or vector(0)'
+        eval_time: 26m
+        exp_samples: [{value: 0}]
+  - interval: 1m
+    input_series:
+      - series: 'pedidos_total{codigo="200"}'
+        values: '0+500x60'
+      - series: 'pedidos_total{codigo="500"}'
+        values: '0x20 500 1000 1500x40'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="MuitosErros",alertstate="firing"}) or vector(0)'
+        eval_time: 29m
+        exp_samples: [{value: 0}]
+FIM
+promtool test rules $d/t.yml && grep -q MuitosErros /home/ops/alertas.yml
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+DiscoCheio toca todos os dias por causa dos discos montados em /snap, que são só de leitura e estão sempre a 100%. E só avisa quando já não há espaço nenhum. Arranja as duas coisas: avisa abaixo de 10% livres.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /home/ops/alertas.yml <<'FIM'
+groups:
+  - name: maquinas
+    rules:
+      - alert: DiscoCheio
+        expr: node_filesystem_avail_bytes == 0
+        for: 5m
+        labels: {severity: ticket}
+FIM
+chown ops: /home/ops/alertas.yml
+'''
+hints = ["node_filesystem_size_bytes é o tamanho do disco, com as mesmas etiquetas.", "=~ escolhe por padrão. !~ exclui. /snap.* são todos os que começam por /snap."]
+explanation = "Agora avisa a tempo, e só dos discos que interessam."
+teach = "Um alerta de disco tem de chegar quando ainda há tempo de fazer alguma coisa. A 0% já é uma avaria."
+[[exercises.goals]]
+name = "Os discos em /snap já não disparam"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'node_filesystem_avail_bytes{mountpoint="/snap/core/1"}'
+        values: '0x30'
+      - series: 'node_filesystem_size_bytes{mountpoint="/snap/core/1"}'
+        values: '100x30'
+      - series: 'node_filesystem_avail_bytes{mountpoint="/"}'
+        values: '50x30'
+      - series: 'node_filesystem_size_bytes{mountpoint="/"}'
+        values: '100x30'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="DiscoCheio",alertstate="firing"}) or vector(0)'
+        eval_time: 20m
+        exp_samples: [{value: 0}]
+FIM
+promtool test rules $d/t.yml && grep -q DiscoCheio /home/ops/alertas.yml
+'''
+[[exercises.goals]]
+name = "Dispara com 8% livres, seja qual for o tamanho"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'node_filesystem_avail_bytes{mountpoint="/"}'
+        values: '8000000000x30'
+      - series: 'node_filesystem_size_bytes{mountpoint="/"}'
+        values: '100000000000x30'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="DiscoCheio",alertstate="firing"}) or vector(0)'
+        eval_time: 20m
+        exp_samples: [{value: 1}]
+  - interval: 1m
+    input_series:
+      - series: 'node_filesystem_avail_bytes{mountpoint="/srv"}'
+        values: '80000000x30'
+      - series: 'node_filesystem_size_bytes{mountpoint="/srv"}'
+        values: '1000000000x30'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="DiscoCheio",alertstate="firing"}) or vector(0)'
+        eval_time: 20m
+        exp_samples: [{value: 1}]
+FIM
+promtool test rules $d/t.yml
+'''
+[[exercises.goals]]
+name = "Não dispara com 15% livres"
+test = '''
+d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
+rule_files: [a.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'node_filesystem_avail_bytes{mountpoint="/srv"}'
+        values: '15x30'
+      - series: 'node_filesystem_size_bytes{mountpoint="/srv"}'
+        values: '100x30'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="DiscoCheio",alertstate="firing"}) or vector(0)'
+        eval_time: 20m
+        exp_samples: [{value: 0}]
+FIM
+promtool test rules $d/t.yml && grep -q DiscoCheio /home/ops/alertas.yml
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Destes quatro alertas, só um merece acordar alguém às três da manhã. Qual?
+'''
+options = ["C", "A", "B", "D"]
+answer = 0
+evidence = '''
+A  Certificado do site expira dentro de 21 dias
+B  Processador a 95% há 10 minutos, respostas normais
+C  9% dos pedidos falham há 12 minutos
+D  A cópia de segurança demorou o dobro do costume
+'''
+explanation = "É o único que as pessoas já estão a sentir, e que não se resolve à espera."
+teach = "Os outros três são úteis de manhã. severity: ticket existe para isso."

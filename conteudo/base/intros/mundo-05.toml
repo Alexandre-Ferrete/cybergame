@@ -1,0 +1,242 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m05-n041"
+[[intros.scenes]]
+kind = "flow"
+title = "De onde vem um gráfico"
+text = "O programa mostra, o Prometheus vai buscar."
+items = [
+  { label = "O programa", note = "mostra números em /metrics" },
+  { label = "Prometheus", note = "recolhe-os e guarda a hora" },
+  { label = "Grafana", note = "desenha-os" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Os números crus"
+text = "São só linhas de texto."
+items = [
+  { label = "curl http://127.0.0.1:7100/metrics", note = "o que diz a bilheteira?", output = "bilhetes_total{sala=\"1\"} 4021\nbilhetes_total{sala=\"2\"} 377\nlugares_livres 18" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Dois tipos de número"
+text = "Saber qual é evita muitos enganos."
+items = [
+  { label = "Contador", note = "só sobe: bilhetes vendidos" },
+  { label = "Medidor", note = "sobe e desce: lugares livres" },
+]
+
+[[intros]]
+level = "m05-n042"
+[[intros.scenes]]
+kind = "compare"
+title = "A mesma média"
+text = "Dez clientes numa fila, em duas lojas."
+items = [
+  { label = "Loja A", note = "todos esperam 2 minutos" },
+  { label = "Loja B", note = "nove não esperam, um espera 20" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Proporção de falhas"
+text = "Primeiro o ritmo, depois a soma, no fim a divisão."
+items = [
+  { label = "rate", note = "quantas por segundo" },
+  { label = "sum", note = "todas as páginas juntas" },
+  { label = "maus / todos", note = "que parte falhou" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Como se lê um p95"
+text = "p95 = 0,8 s"
+items = [
+  { label = "95 em 100", note = "esperam 0,8 s ou menos" },
+  { label = "5 em 100", note = "esperam mais do que isso" },
+]
+
+[[intros]]
+level = "m05-n043"
+[[intros.scenes]]
+kind = "flow"
+title = "A vida de um alerta"
+text = "De calado a telefone a tocar."
+items = [
+  { label = "Condição falsa", note = "nada" },
+  { label = "Verdadeira", note = "pendente, a contar o for" },
+  { label = "Passou o tempo", note = "dispara" },
+  { label = "Alertmanager", note = "junta repetidos e avisa" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Vale a pena acordar?"
+text = "A pergunta é o que a pessoa vai fazer."
+items = [
+  { label = "O processador está a 92%", note = "nada, se tudo responde" },
+  { label = "Ninguém consegue pagar", note = "levanta-se e resolve" },
+]
+
+[[intros]]
+level = "m05-n044"
+[[intros.scenes]]
+kind = "compare"
+title = "Texto ou campos"
+text = "A mesma linha, de duas maneiras."
+items = [
+  { label = "Falhou o pagamento 81 em 3s", note = "lê-se bem, procura-se mal" },
+  { label = "{\"msg\":\"falhou\",\"id\":81,\"ms\":3000}", note = "pergunta-se por cada campo" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Contar em vez de ler"
+text = "Quantas vezes aparece cada valor?"
+items = [
+  { label = "jq -r .loja vendas.log | sort | uniq -c", note = "quem vendeu mais?", output = "  310 braga\n   42 faro" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Os registos viajam"
+text = "Para sobreviverem à máquina que os escreveu."
+items = [
+  { label = "Programa", note = "escreve a linha" },
+  { label = "rsyslog", note = "guarda-a e envia uma cópia" },
+  { label = "Servidor central", note = "junta as de todas as máquinas" },
+]
+
+[[intros]]
+level = "m05-n045"
+[[intros.scenes]]
+kind = "flow"
+title = "Seguir as queixas"
+text = "De quem o visitante vê para quem está por trás."
+items = [
+  { label = "Quem falha?", note = "métricas de cada serviço" },
+  { label = "De quem se queixa?", note = "as chamadas que faz" },
+  { label = "E esse?", note = "repete, até ninguém se queixar" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Um painel verde"
+text = "O que ele não te diz."
+items = [
+  { label = "up = 1", note = "responde, mas a horas?" },
+  { label = "alerta calado", note = "está bem, ou está avariado?" },
+  { label = "total de erros", note = "de hoje, ou do ano passado?" },
+]
+
+[[intros]]
+level = "m05-n046"
+[[intros.scenes]]
+kind = "parts"
+title = "Um rasto"
+text = "loja 900 ms > pagamentos 850 ms > banco 800 ms"
+items = [
+  { label = "loja", note = "50 ms seus" },
+  { label = "pagamentos", note = "50 ms seus" },
+  { label = "banco", note = "800 ms: é aqui" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "O código passa de mão em mão"
+text = "No cabeçalho traceparent de cada pedido."
+items = [
+  { label = "Loja", note = "cria o código e envia-o" },
+  { label = "Pagamentos", note = "lê, usa e volta a enviar" },
+  { label = "Banco", note = "lê: sabe a que viagem pertence" },
+]
+
+[[intros]]
+level = "m05-n047"
+[[intros.scenes]]
+kind = "parts"
+title = "Um orçamento de erro"
+text = "Prometido: 99,5% em 30 dias, com um milhão de pedidos."
+items = [
+  { label = "995 000", note = "têm de correr bem" },
+  { label = "5 000", note = "podem falhar" },
+  { label = "3 000 já falharam", note = "gastaste 60%" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "O que fazer com ele"
+text = "A decisão fica tomada antes da discussão."
+items = [
+  { label = "Sobra orçamento", note = "lançam-se novidades" },
+  { label = "Acabou", note = "só se trata da estabilidade" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Ver o passado"
+text = "Um valor por hora."
+items = [
+  { label = "historico 'sum(rate(vendas_total[1h]))' 3", note = "as últimas três horas", output = "  12/05 09:00 41\n  12/05 10:00 44\n  12/05 11:00 3" },
+]
+
+[[intros]]
+level = "m05-n048"
+[[intros.scenes]]
+kind = "flow"
+title = "Uma cópia a sério"
+text = "Faltar o último passo é não ter cópia."
+items = [
+  { label = "Fazer", note = "todas as noites" },
+  { label = "Guardar longe", note = "fora do edifício" },
+  { label = "Restaurar", note = "de vez em quando, para ver se abre" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Dois números a combinar"
+text = "Antes da avaria, não depois."
+items = [
+  { label = "RPO", note = "quanto trabalho se pode perder" },
+  { label = "RTO", note = "quanto tempo se pode estar parado" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "O que há guardado?"
+text = "Cada cópia tem um código e uma data."
+items = [
+  { label = "restic snapshots", note = "as cópias do repositório", output = "ID        Time                 Paths\n9f2c71aa  2026-05-02 02:00:01  /home/ana/fotos\nb01d3e58  2026-05-03 02:00:01  /home/ana/fotos" },
+]
+
+[[intros]]
+level = "m05-n049"
+[[intros.scenes]]
+kind = "flow"
+title = "Trocar de porteiro"
+text = "O endereço muda de máquina, o visitante não."
+items = [
+  { label = "O principal avisa", note = "«estou aqui», a cada segundo" },
+  { label = "Cala-se", note = "a reserva espera três avisos" },
+  { label = "A reserva assume", note = "fica com o endereço partilhado" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Uma parte falhou"
+text = "O que vê o visitante?"
+items = [
+  { label = "Sem limite de tempo", note = "uma página a carregar para sempre" },
+  { label = "Com limite e plano B", note = "a página, sem essa parte" },
+]
+
+[[intros]]
+level = "m05-n050"
+[[intros.scenes]]
+kind = "flow"
+title = "Uma noite de serviço"
+text = "Por esta ordem, mesmo com sono."
+items = [
+  { label = "Quando começou?", note = "as métricas dizem" },
+  { label = "O que mudou?", note = "voltar atrás é o mais rápido" },
+  { label = "O que se perdeu?", note = "juntar, sem apagar o novo" },
+  { label = "Como se sabia antes?", note = "um alerta que faltava" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "O relatório, de manhã"
+text = "Sem apontar o dedo a ninguém."
+items = [
+  { label = "Linha do tempo", note = "o que aconteceu, e a que horas" },
+  { label = "Causa", note = "porque foi possível" },
+  { label = "Ações", note = "o que muda, quem, até quando" },
+]

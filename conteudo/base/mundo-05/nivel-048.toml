@@ -1,0 +1,202 @@
+id = "m05-n048"
+world = 5
+number = 48
+title = "A cópia que ninguém abriu"
+kind = "lesson"
+roadmap = "Observar e recuperar"
+format = "case"
+ticket = 48
+minutes = 22
+hook = "Há cópias de segurança todas as noites, há três anos. O Amílcar tem muito orgulho nelas. Nunca ninguém abriu nenhuma."
+teaser = "Três anos de caixas por abrir."
+reference = '''
+Uma cópia só existe depois de alguém a ter restaurado. Até lá, é uma esperança.
+Regra 3-2-1: três cópias, em dois suportes diferentes, uma delas fora do edifício.
+RPO: quanto trabalho aceitas perder. Com uma cópia por dia, até 24 horas.
+RTO: quanto tempo aceitas ficar parado enquanto recuperas.
+restic guarda cópias num repositório, sem repetir o que já lá está. Nesta máquina, a pasta e a senha dele já estão definidas.
+restic backup PASTA faz uma cópia. --exclude PASTA deixa uma parte de fora. restic snapshots mostra-as, com o código (ID) e a data.
+restic ls ID lista o que está lá dentro. restic restore ID --target PASTA põe tudo nessa pasta, com o caminho completo. latest é a última.
+restic forget --keep-daily 30 --prune: fica com uma cópia por dia dos últimos 30 dias em que as há, e apaga o resto.
+sqlite3 FICHEIRO 'PRAGMA integrity_check' vê se uma base SQLite está inteira: responde ok.
+Um comando que corre bem acaba com o código 0. Um script devolve o do último comando: um echo no fim esconde a falha.
+set -e, no início, pára o script na primeira falha.
+'''
+
+[[links]]
+label = "restic: documentação"
+url = "https://restic.readthedocs.io/"
+
+[[links]]
+label = "SQLite: PRAGMA integrity_check"
+url = "https://www.sqlite.org/pragma.html#pragma_integrity_check"
+
+[[cards]]
+title = "Copiar e abrir"
+text = '''
+restic backup ~/fotos
+restic restore latest --target /tmp/ensaio
+
+ls /tmp/ensaio/home/ops/fotos
+'''
+
+[[cards]]
+title = "O script que diz sempre que sim"
+text = '''
+restic backup ~/fotos > /dev/null 2>&1
+echo "Tudo bem"
+
+Se a cópia falhar, diz «Tudo bem» na mesma.
+'''
+
+[[cards]]
+title = "Quanto se perde"
+text = '''
+Cópia às 02:00. Avaria às 11:00.
+Perdem-se 9 horas de trabalho (RPO).
+Restaurar demora 4 horas (RTO).
+'''
+
+[guess]
+prompt = "As cópias são feitas num disco ligado ao próprio servidor. Do que é que te protegem?"
+options = ["De apagar um ficheiro sem querer", "De um incêndio na sala"]
+consequences = ["Certo: mas o que levar o servidor leva também o disco.", "O fogo não distingue o original da cópia."]
+teach = "Uma cópia no mesmo sítio protege dos teus enganos. Para o resto, tem de estar longe."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Faz a primeira cópia da pasta ~/catalogo, sem a subpasta cache, que é grande e se volta a criar sozinha. Depois restaura-a para ~/ensaio e confirma que está lá tudo.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+printf '#!/bin/bash\n# O restic, com a pasta e a senha das copias desta maquina ja definidas.\nexport RESTIC_REPOSITORY=${RESTIC_REPOSITORY:-/srv/copias} RESTIC_PASSWORD_FILE=${RESTIC_PASSWORD_FILE:-/home/ops/.senha-copias}\nexec /usr/bin/restic "$@"\n' > /usr/local/bin/restic; chmod 755 /usr/local/bin/restic; export RESTIC_CACHE_DIR=/tmp/rc
+echo nabo-de-exercicio > /home/ops/.senha-copias; restic init >/dev/null
+acaba() { chown -R ops: /srv/copias /home/ops; chmod 600 /home/ops/.senha-copias; rm -rf /tmp/rc; }
+copia() { restic backup --quiet --host biblioteca --time "$(date -d "$1" '+%F %T')" "$2"; }
+mkdir -p /home/ops/catalogo/{capas,cache}; for i in 1 2 3; do echo "capa $i" > /home/ops/catalogo/capas/$i.svg; done; seq 5000 > /home/ops/catalogo/livros.csv; head -c 8000000 /dev/urandom > /home/ops/catalogo/cache/miniaturas.bin; acaba
+'''
+hints = ["Quatro comandos do manual: backup, snapshots, ls, restore.", "Se a cache já foi numa cópia, faz outra sem ela. A mais recente é que conta."]
+explanation = "A cópia existe, abre e está completa. Só agora é que contas com ela."
+teach = "Deixar de fora o que se volta a criar poupa espaço e, mais importante, tempo no dia da avaria."
+[[exercises.goals]]
+name = "A última cópia tem o catálogo, sem a cache"
+test = '''
+export RESTIC_REPOSITORY=/srv/copias RESTIC_PASSWORD_FILE=/home/ops/.senha-copias RESTIC_CACHE_DIR=/tmp/rc-teste; l=$(restic ls latest --no-lock) && echo "$l" | grep -q 'catalogo/livros.csv$' && ! echo "$l" | grep -q miniaturas
+'''
+[[exercises.goals]]
+name = "Restaurada, a cópia é igual ao original"
+test = '''
+export RESTIC_REPOSITORY=/srv/copias RESTIC_PASSWORD_FILE=/home/ops/.senha-copias RESTIC_CACHE_DIR=/tmp/rc-teste; d=$(mktemp -d); restic restore latest --no-lock --target $d >/dev/null && p=$(find $d -type d -name catalogo | head -1) && [ -n "$p" ] && diff -r --exclude cache $p /home/ops/catalogo
+'''
+[[exercises.goals]]
+name = "Tu também a abriste: ~/ensaio tem as capas e os livros"
+test = '''
+p=$(find /home/ops/ensaio -type d -name catalogo | head -1); [ -n "$p" ] && cmp $p/livros.csv /home/ops/catalogo/livros.csv && diff -r $p/capas /home/ops/catalogo/capas
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A base ~/loja.db estragou-se há dias, e as cópias continuaram a ser feitas por cima do estrago. Encontra a cópia mais recente que ainda está inteira e põe-na em ~/loja.db.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+printf '#!/bin/bash\n# O restic, com a pasta e a senha das copias desta maquina ja definidas.\nexport RESTIC_REPOSITORY=${RESTIC_REPOSITORY:-/srv/copias} RESTIC_PASSWORD_FILE=${RESTIC_PASSWORD_FILE:-/home/ops/.senha-copias}\nexec /usr/bin/restic "$@"\n' > /usr/local/bin/restic; chmod 755 /usr/local/bin/restic; export RESTIC_CACHE_DIR=/tmp/rc
+echo nabo-de-exercicio > /home/ops/.senha-copias; restic init >/dev/null
+acaba() { chown -R ops: /srv/copias /home/ops; chmod 600 /home/ops/.senha-copias; rm -rf /tmp/rc; }
+copia() { restic backup --quiet --host biblioteca --time "$(date -d "$1" '+%F %T')" "$2"; }
+python3 - <<'FIM'
+import os, random, sqlite3
+r = random.Random(48)
+LIVROS = ['Os Maias', 'Levantado do Chao', 'A Sibila', 'Mensagem', 'Esteiros']
+for dia in range(1, 7):
+    p = f'/tmp/loja{dia}.db'; b = sqlite3.connect(p)
+    b.execute('CREATE TABLE requisicoes (id INTEGER PRIMARY KEY, livro TEXT, leitor TEXT)'); b.execute('CREATE INDEX por_livro ON requisicoes (livro)')
+    b.executemany('INSERT INTO requisicoes (livro, leitor) VALUES (?, ?)', [(LIVROS[i % 5], f'leitor {i:05d}') for i in range(1000 * dia)]); b.commit(); b.close()
+    if dia > 3:
+        with open(p, 'r+b') as f:
+            for pagina in (7, 9, 12): f.seek(4096 * pagina); f.write(random.Random(dia).randbytes(4096))
+FIM
+for d in 1 2 3 4 5 6; do cp /tmp/loja$d.db /home/ops/loja.db; copia "$((7-d)) days ago 02:00" /home/ops/loja.db; done; rm /tmp/loja*.db; acaba
+'''
+hints = ["Restaura cada cópia para uma pasta diferente.", "Há um comando que diz se uma base está inteira.", "Vai da mais recente para a mais antiga, e pára na primeira que estiver boa."]
+explanation = "As três últimas cópias já levavam o estrago. A quarta a contar do fim ainda estava inteira."
+teach = "Uma cópia automática copia também os estragos. Por isso se guardam várias, e se verifica cada uma."
+[[exercises.goals]]
+name = "~/loja.db está inteira"
+test = '''
+[ "$(sqlite3 /home/ops/loja.db 'PRAGMA integrity_check')" = ok ]
+'''
+[[exercises.goals]]
+name = "É a mais recente das que estão inteiras"
+test = '''
+[ "$(sqlite3 /home/ops/loja.db 'SELECT count(*) FROM requisicoes')" = 3000 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/copia.sh corre todas as noites e diz sempre que correu bem. A última cópia tem três dias. Corrige o script: tem de fazer a cópia, tem de acabar com um código de erro quando falhar, e só ficam as cópias dos últimos 7 dias.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+printf '#!/bin/bash\n# O restic, com a pasta e a senha das copias desta maquina ja definidas.\nexport RESTIC_REPOSITORY=${RESTIC_REPOSITORY:-/srv/copias} RESTIC_PASSWORD_FILE=${RESTIC_PASSWORD_FILE:-/home/ops/.senha-copias}\nexec /usr/bin/restic "$@"\n' > /usr/local/bin/restic; chmod 755 /usr/local/bin/restic; export RESTIC_CACHE_DIR=/tmp/rc
+echo nabo-de-exercicio > /home/ops/.senha-copias; restic init >/dev/null
+acaba() { chown -R ops: /srv/copias /home/ops; chmod 600 /home/ops/.senha-copias; rm -rf /tmp/rc; }
+copia() { restic backup --quiet --host biblioteca --time "$(date -d "$1" '+%F %T')" "$2"; }
+mkdir -p /home/ops/catalogo; seq 3000 > /home/ops/catalogo/livros.csv
+for d in $(seq 14 -1 3); do copia "$d days ago 02:00" /home/ops/catalogo; done
+cat > /home/ops/copia.sh <<'FIM'
+#!/bin/bash
+# Corre todas as noites às 02:00.
+
+restic backup --quiet --host biblioteca --exclude-file ~/nao-copiar.txt ~/catalogo > /dev/null 2>&1
+
+echo "Copia feita."
+FIM
+chmod 755 /home/ops/copia.sh; acaba
+'''
+hints = ["Corre o comando do script à mão, sem o > /dev/null 2>&1.", "Um echo corre sempre bem. O que é que decide o código com que o script acaba?", "forget apaga as antigas. É mais uma linha no script."]
+explanation = "Faltava um ficheiro, o erro ia para /dev/null e o echo dizia que tinha corrido bem."
+teach = "Esconder as mensagens de um script noturno esconde também as avarias. Cala o que corre bem, e nunca os erros."
+[[exercises.goals]]
+name = "O script faz uma cópia nova"
+test = '''
+export RESTIC_REPOSITORY=/srv/copias RESTIC_PASSWORD_FILE=/home/ops/.senha-copias RESTIC_CACHE_DIR=/tmp/rc-teste; ult() { restic snapshots --no-lock --json latest | jq -r '.[-1].id'; }; a=$(ult); runuser -l ops -c '~/copia.sh'; b=$(ult); [ -n "$b" ] && [ "$a" != "$b" ] && restic ls latest --no-lock | grep -q livros.csv
+'''
+[[exercises.goals]]
+name = "Se a cópia falhar, o script acaba com um código de erro"
+test = '''
+grep -q restic /home/ops/copia.sh; mv /home/ops/catalogo /home/ops/.fora; runuser -l ops -c '~/copia.sh'; e=$?; mv /home/ops/.fora /home/ops/catalogo; [ $e != 0 ] && runuser -l ops -c '~/copia.sh'
+'''
+[[exercises.goals]]
+name = "Depois de correr, ficam só as dos últimos 7 dias"
+test = '''
+export RESTIC_REPOSITORY=/srv/copias RESTIC_PASSWORD_FILE=/home/ops/.senha-copias RESTIC_CACHE_DIR=/tmp/rc-teste; runuser -l ops -c '~/copia.sh'; n=$(restic snapshots --no-lock --json | jq length); [ $n -ge 5 ] && [ $n -le 8 ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+O disco morreu às 17h de terça. Com este plano, quanto trabalho se perdeu?
+'''
+options = ["39 horas", "15 horas", "3 horas", "24 horas"]
+answer = 0
+evidence = '''
+Cópia diária às 02:00. Restaurar demora 3 horas.
+
+segunda  02:00  ok
+terça    02:00  FALHOU: sem espaço no destino
+'''
+explanation = "A última cópia boa é a das 2h de segunda: a de terça falhou. Das 2h de segunda às 17h de terça são 39 horas."
+teach = "O RPO do papel era de 24 horas. O verdadeiro depende da última cópia que correu mesmo bem."

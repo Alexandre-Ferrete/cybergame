@@ -1,0 +1,265 @@
+id = "m05-n049"
+world = 5
+number = 49
+title = "E se este cair?"
+kind = "lesson"
+roadmap = "Observar e recuperar"
+format = "case"
+ticket = 49
+minutes = 22
+hook = "Há um só porteiro à entrada do site. Quando ele vai almoçar, ninguém entra. O Amílcar sugeriu que ele deixe de almoçar."
+teaser = "Dois porteiros, a mesma porta."
+reference = '''
+Ponto único de falha: a peça que, se cair, leva tudo com ela. Procura-as uma a uma.
+Redundância: ter duas de cada. Só serve se a segunda entrar sozinha, e se já a tiveres experimentado.
+VRRP: duas máquinas partilham um endereço IP. Quem tem maior priority fica com ele. Se se calar, a outra assume-o.
+O keepalived faz isso, em /etc/keepalived/keepalived.conf. sudo keepalived arranca-o, sudo pkill -x keepalived pára-o.
+As duas têm de concordar no virtual_router_id e no virtual_ipaddress. A priority é que tem de ser diferente.
+Por omissão falam em multicast, que muitas redes não deixam passar. unicast_src_ip é o endereço próprio, e unicast_peer o da outra máquina.
+ip addr show eth0 mostra se o endereço partilhado está nesta máquina.
+Quem depende de outro serviço tem de decidir quanto espera por ele (timeout), e o que faz se não vier.
+Degradar: mostrar a página sem uma parte, em vez de não mostrar nada.
+Em Python: urllib.request.urlopen(url, timeout=0.3). Se passar do tempo, dá uma exceção: try e except Exception.
+Disponibilidades multiplicam-se: se precisas de duas peças de 99%, o conjunto fica em 98%.
+Se bastar uma das duas, é ao contrário: só falha quando falham ambas.
+'''
+
+[[links]]
+label = "keepalived: configuração"
+url = "https://keepalived.readthedocs.io/en/latest/configuration_synopsis.html"
+
+[[links]]
+label = "AWS: timeouts e repetições"
+url = "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+
+[[cards]]
+title = "Um endereço, duas máquinas"
+text = '''
+vrrp_instance loja {
+    state BACKUP
+    interface eth0
+    virtual_router_id 7
+    priority 90
+    unicast_src_ip 192.0.2.2
+    unicast_peer {
+        192.0.2.1
+    }
+    virtual_ipaddress {
+        192.0.2.10/24
+    }
+}
+'''
+
+[[cards]]
+title = "Esperar, mas pouco"
+text = '''
+try:
+    aviso = urlopen(url, timeout=0.5).read()
+except Exception:
+    aviso = b""
+
+Sem aviso, a página sai na mesma.
+'''
+
+[[cards]]
+title = "Em fila ou lado a lado"
+text = '''
+Precisas das duas, a 99% cada: 98%.
+Basta uma das duas, a 99% cada: 99,99%.
+'''
+
+[guess]
+prompt = "Tens dois servidores, e o segundo nunca foi experimentado. Quantos tens?"
+options = ["Um, e uma esperança", "Dois"]
+consequences = ["Certo: só contas com ele depois de o veres assumir.", "No papel, sim. Na noite da avaria é que se descobre."]
+teach = "Desliga o primeiro de propósito, num dia calmo. É a única prova que conta."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O site responde em 10.52.1.100, um endereço que só o porteiro1 tem. Esta máquina, que já serve a mesma página, vai ser a reserva: fica com o endereço se ele cair, e devolve-o quando ele voltar. A configuração dele está em ~/porteiro1.conf.
+'''
+network = "10.52.1.0/24"
+address = "10.52.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+web 80 'Biblioteca, pelo porteiro 2'
+cat > /home/ops/porteiro1.conf <<'FIM'
+global_defs {
+    router_id porteiro1
+}
+
+vrrp_instance site {
+    state MASTER
+    interface eth0
+    virtual_router_id 52
+    priority 150
+    advert_int 1
+    unicast_src_ip 10.52.1.11
+    unicast_peer {
+        10.52.1.20
+    }
+    virtual_ipaddress {
+        10.52.1.100/24
+    }
+}
+FIM
+chmod 644 /home/ops/porteiro1.conf; mkdir -p /etc/keepalived; rm -f /etc/keepalived/keepalived.conf; for i in $(seq 60); do curl -s -m1 http://10.52.1.100/ | grep -q . && break; sleep 0.1; done
+'''
+hints = ["A configuração dele serve de base. O que tem de ser igual e o que tem de ser diferente?", "O unicast_peer de cada uma é a outra. E se as duas acharem que mandam, não se estão a ouvir.", "Para experimentar: curl http://10.52.1.11:9000/cai deita o porteiro1 abaixo durante uns segundos. Enquanto isso, ip addr show eth0."]
+explanation = "Com prioridade mais baixa, esta máquina cala-se enquanto ouvir a outra, e assume o endereço quando deixar de a ouvir."
+teach = "O visitante usa sempre o mesmo endereço e não dá por nada. É essa a ideia."
+[[exercises.hosts]]
+name = "porteiro1"
+address = "10.52.1.11"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+web 80 'Biblioteca, pelo porteiro 1'
+mkdir -p /etc/keepalived; cat > /etc/keepalived/keepalived.conf <<'FIM'
+global_defs {
+    router_id porteiro1
+}
+
+vrrp_instance site {
+    state MASTER
+    interface eth0
+    virtual_router_id 52
+    priority 150
+    advert_int 1
+    unicast_src_ip 10.52.1.11
+    unicast_peer {
+        10.52.1.20
+    }
+    virtual_ipaddress {
+        10.52.1.100/24
+    }
+}
+FIM
+keepalived; cat > /srv/cai.py <<'FIM'
+import http.server, subprocess, threading, time
+em_baixo = threading.Lock()
+def cai():
+    with em_baixo:
+        subprocess.run(["pkill", "-x", "keepalived"]); time.sleep(6); subprocess.run(["keepalived"])
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        if s.path == "/cai" and not em_baixo.locked(): threading.Thread(target=cai).start(); time.sleep(0.1)
+        s.send_response(200); s.end_headers(); s.wfile.write(b"em baixo\n" if em_baixo.locked() else b"de pe\n")
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer(("", 9000), H).serve_forever()
+FIM
+solta python3 /srv/cai.py; espera 9000
+'''
+[[exercises.goals]]
+name = "Com o porteiro1 de pé, é ele quem atende em 10.52.1.100"
+test = '''
+for i in $(seq 40); do curl -s -m1 http://10.52.1.100/ | grep -q 'porteiro 1' && ! ip -4 addr show eth0 | grep -q 10.52.1.100 && exit 0; sleep 0.2; done; exit 1
+'''
+[[exercises.goals]]
+name = "Quando ele cai, esta máquina fica com o endereço"
+test = '''
+for i in $(seq 40); do curl -s -m1 http://10.52.1.100/ | grep -q 'porteiro 1' && break; sleep 0.2; done; curl -s -m2 http://10.52.1.11:9000/cai >/dev/null; for i in $(seq 25); do ip -4 addr show eth0 | grep -q 10.52.1.100 && exit 0; sleep 0.2; done; exit 1
+'''
+[[exercises.goals]]
+name = "Quando ele volta, o endereço é dele outra vez"
+test = '''
+for i in $(seq 60); do curl -s -m1 http://10.52.1.11:9000/estado | grep -q 'de pe' && curl -s -m1 http://10.52.1.100/ | grep -q 'porteiro 1' && ! ip -4 addr show eth0 | grep -q 10.52.1.100 && pgrep -x keepalived >/dev/null && exit 0; sleep 0.2; done; exit 1
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+As sugestões de leitura, na porta 8003, deixaram de responder, e a página inicial inteira fica à espera delas. Muda ~/montra.py: a página tem de sair em menos de um segundo, com o horário, e com as sugestões só quando vierem. reinicia-montra aplica.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /srv/servico.py <<'FIM'
+import http.server, os, sys, time
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        if sys.argv[3:] and not os.path.exists("/run/sugestoes-boas"): time.sleep(20)
+        s.send_response(200); s.end_headers()
+        try: s.wfile.write(sys.argv[2].encode())
+        except OSError: pass
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+FIM
+solta python3 /srv/servico.py 8002 'Aberta das 9 as 18'; solta python3 /srv/servico.py 8003 'Leia Os Maias' lento; espera 8002; espera 8003
+cat > /home/ops/montra.py <<'FIM'
+import http.server
+from urllib.request import urlopen
+
+
+class Montra(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        horario = urlopen("http://127.0.0.1:8002/").read().decode()
+        sugestoes = urlopen("http://127.0.0.1:8003/").read().decode()
+        pagina = f"Biblioteca\n{horario}\n{sugestoes}\n"
+
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(pagina.encode())
+
+    def log_message(self, *a):
+        pass
+
+
+http.server.ThreadingHTTPServer(("127.0.0.1", 8001), Montra).serve_forever()
+FIM
+cat > /usr/local/bin/reinicia-montra <<'FIM'
+#!/bin/bash
+# Pára a montra e arranca-a outra vez, com o que estiver em ~/montra.py.
+sudo pkill -f '[p]ython3 /home/ops/montra.py'; sleep 0.2
+setsid python3 /home/ops/montra.py </dev/null >/tmp/montra.log 2>&1 &
+for i in $(seq 30); do ss -ltnH 'sport = :8001' | grep -q . && { echo "Montra a escuta na porta 8001"; exit; }; sleep 0.1; done
+echo "A montra nao arrancou:"; tail -n 4 /tmp/montra.log; exit 1
+FIM
+chmod 755 /usr/local/bin/reinicia-montra; chown ops: /home/ops/montra.py
+solta runuser -u ops -- python3 /home/ops/montra.py; espera 8001
+'''
+hints = ["Sem timeout, o urlopen espera para sempre.", "Com timeout, dá uma exceção. O que mostras nesse caso?", "sugestoes pode ficar vazio. O resto da página não depende dele."]
+explanation = "A página espera pouco pelas sugestões e, se não vierem, sai sem elas."
+teach = "Decide para cada dependência: sem ela, a página ainda serve para alguma coisa?"
+[[exercises.goals]]
+name = "A página sai em menos de um segundo, com o horário"
+test = '''
+rm -f /run/sugestoes-boas; for i in 1 2 3; do curl -s -m1 http://127.0.0.1:8001/ | grep -q 'das 9 as 18' || exit 1; done
+'''
+[[exercises.goals]]
+name = "Quando as sugestões respondem, aparecem na página"
+test = '''
+touch /run/sugestoes-boas; r=1; for i in 1 2 3; do curl -s -m2 http://127.0.0.1:8001/ | grep -q 'Os Maias' && r=0; done; rm -f /run/sugestoes-boas; exit $r
+'''
+[[exercises.goals]]
+name = "A página nunca responde com um erro"
+test = '''
+rm -f /run/sugestoes-boas; [ "$(curl -s -m2 -o /dev/null -w '%{http_code}' http://127.0.0.1:8001/)" = 200 ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Cada peça desta cadeia está de pé 99,9% do tempo. Qual melhora mais o conjunto, se lhe juntares uma reserva?
+'''
+options = ["A base de dados", "Os proxies", "O catálogo", "Tanto faz, são todas iguais"]
+answer = 0
+evidence = '''
+visitante
+   |
+proxy A | proxy B      (basta um)
+   |
+catálogo x3            (basta um)
+   |
+base de dados
+'''
+explanation = "Os proxies e o catálogo já têm duplicado. A base está sozinha: quando cai, cai tudo."
+teach = "Duplicar o que já é duplicado custa o mesmo e quase não muda nada. Procura primeiro a peça única."

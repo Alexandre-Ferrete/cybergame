@@ -13,7 +13,7 @@ nome = "Linguagem e sistema"
 "PowerShell" = []
 "Editores no terminal: nano ou vim" = ["base:editor no terminal"]
 "Processos" = ["ps", "sinais kill", "base:processos"]
-"Desempenho da máquina" = []
+"Desempenho da máquina" = ["base:métricas"]
 "Ferramentas de rede" = ["endereço de escuta/ss", "HTTP/curl", "base:endereços IP", "base:gateway e rotas", "base:descobrir portas", "base:portas em escuta"]
 "Manipular texto" = ["grep", "cut/sort/uniq", "base:grep", "base:contar com sort e uniq", "base:sed"]
 
@@ -99,15 +99,15 @@ nome = "Orquestração"
 [[seccoes]]
 nome = "Observabilidade"
 [seccoes.topicos]
-"Monitorizar a infraestrutura: Prometheus e Grafana (ou Datadog, Zabbix)" = []
-"Observabilidade de aplicações: OpenTelemetry e Jaeger" = []
-"Gestão de logs: Loki ou Elastic (ou Graylog, Splunk)" = []
+"Monitorizar a infraestrutura: Prometheus e Grafana (ou Datadog, Zabbix)" = ["base:métricas", "base:PromQL", "base:alertas"]
+"Observabilidade de aplicações: OpenTelemetry e Jaeger" = ["base:rastos"]
+"Gestão de logs: Loki ou Elastic (ou Graylog, Splunk)" = ["base:registos", "base:registos centrais"]
 "Ler logs e postmortem" = ["journalctl", "fusos", "causa vs coincidência", "postmortem"]
 
 [[seccoes]]
 nome = "Padrões de cloud"
 [seccoes.topicos]
-"Disponibilidade" = []
-"Gestão de dados" = []
+"Disponibilidade" = ["base:alta disponibilidade", "base:SLO"]
+"Gestão de dados" = ["base:cópias de segurança"]
 "Desenho e implementação" = []
-"Gestão e monitorização" = []
+"Gestão e monitorização" = ["base:SLO", "base:alertas"]
