@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from cyberjogo import areas, cli, content, roadmap
+from cyberjogo import areas, cli, content, roadmap, tag_content
 from cyberjogo.tag_content import Tag
 
 CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
@@ -76,6 +76,24 @@ class TestFiles(unittest.TestCase):
             topics = [topic for section in maps[name] for topic in section.topics]
             self.assertGreaterEqual(len(topics), least)
             self.assertTrue(any(area == "base" for topic in topics for area, _theme in topic.themes))
+
+    def test_a_topic_only_counts_if_the_area_has_the_chapter_that_teaches_it(self):
+        found = areas.load_areas(CONTENT)
+        worlds = {}
+        for area in found:
+            if not area.soon:
+                levels = content.load_levels(area.folder)
+                loaded = tag_content.load_tags(area.folder, levels)
+                for level in levels:
+                    for tag in loaded.get(level.id, ()):
+                        for theme in tag.topics:
+                            worlds.setdefault((area.id, theme), set()).add(f"base:{level.world}" if area.common else str(level.world))
+        maps = cli.load_roadmaps(found)
+        for area in found:
+            for topic in (topic for section in maps.get(area.id, ()) for topic in section.topics):
+                for theme in topic.themes:
+                    with self.subTest(area=area.id, topic=topic.name, theme=theme):
+                        self.assertTrue(worlds[theme] & set(area.chapters))
 
 
 if __name__ == "__main__":
