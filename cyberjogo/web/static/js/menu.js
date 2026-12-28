@@ -8,6 +8,18 @@ const main = $("main"), dialog = $("dialog"), toastBox = $("toast");
 const SKILLS = { recordar: "Recordar", compreender: "Compreender", aplicar: "Aplicar", analisar: "Analisar" };
 const MODES = { ler: "leste", escrever: "escreveste", usar: "usaste" };
 
+const PARTS = {
+  cabelo: ["Cabelo", { normal: "normal", liso: "liso", encaracolado: "encaracolado", calvo: "calvo", careca: "careca" }],
+  cor: ["Cor do cabelo", { castanho: "castanho", preto: "preto", loiro: "loiro", rosa: "rosa" }],
+  cara: ["Cara", { sorridente: "sorridente", seria: "séria", surpreendida: "surpreendida", oculos: "com óculos", barba: "com barba" }],
+  tamanho: ["Tamanho", { pequeno: "pequeno", medio: "médio", grande: "grande" }],
+};
+const SIZES = { pequeno: 0.82, medio: 1, grande: 1.14 };
+
+/** O aspeto guardado: vem na página, pela ordem de PARTS (a mesma de web/look.py). */
+const kept = document.querySelector('meta[name="jogo-personagem"]').content.split(" ");
+let look = Object.fromEntries(Object.keys(PARTS).map((part, i) => [part, kept[i]]));
+
 let areas = null;       // última resposta do servidor
 let keys = {};
 let busy = false;
@@ -62,6 +74,12 @@ function figure(list) {
     gear.setAttribute("class", area && area.soon ? "soon"
       : !path || path.done === 0 ? "" : path.done < path.total ? "lit" : "lit full");
   }
+  for (const piece of svg.querySelectorAll("[data-only]")) {
+    if (!piece.dataset.only.split(" ").some((only) => only === `${only.split(":")[0]}:${look[only.split(":")[0]]}`)) piece.remove();
+  }
+  svg.classList.add("hair-" + look.cor);
+  const size = SIZES[look.tamanho];      // cresce a partir dos pés
+  svg.querySelector("[data-body]").setAttribute("transform", `translate(${130 * (1 - size)} ${322 * (1 - size)}) scale(${size})`);
   return svg;
 }
 
@@ -188,15 +206,50 @@ function areaCard(area, first) {
       area.roadmap && h("button", { onclick: () => goto("roadmap/" + area.id) }, "Roadmap")));
 }
 
+/** A cor só se vê se houver cabelo ou barba. */
+const hasHair = () => look.cabelo !== "careca" || look.cara === "barba";
+
+function wardrobe() {
+  const groups = Object.entries(PARTS).map(([part, [title, options]]) =>
+    h("fieldset", { "data-part": part }, h("legend", null, title), h("div", { class: "options" },
+      Object.entries(options).map(([value, name]) => h("label", null,
+        h("input", { type: "radio", name: part, value, onchange: () => dress(part, value) }),
+        h("span", { class: part === "cor" ? "swatch hair-" + value : "" }, name))))));
+  return h("details", { class: "wardrobe" }, h("summary", null, "Personalizar"), groups);
+}
+
+let saved = { ...look };
+let saving = Promise.resolve();
+
+/** Mostra logo a escolha e guarda-a pela ordem dos cliques. Se falhar, volta a mostrar o que está guardado. */
+function dress(part, value) {
+  look = { ...look, [part]: value };
+  wear();
+  saving = saving.then(async () => {
+    try { saved = (await call("look", { part, value })).look; }
+    catch (error) { look = { ...saved }; wear(); toast(error.message); }
+  });
+}
+
+/** Põe o desenho e as opções de acordo com `look`, sem refazer a página. */
+function wear() {
+  const stage = main.querySelector(".stage");
+  if (!stage) return;
+  stage.querySelector(".figure").replaceWith(figure(areas));
+  for (const input of stage.querySelectorAll("input")) input.checked = look[input.name] === input.value;
+  stage.querySelector('[data-part="cor"]').disabled = !hasHair();
+}
+
 function drawCharacter() {
   keys = { Escape: () => goto("") };
   const first = areas.find((area) => !area.soon);
   show("character", h("div", { class: "row spread" }, h("h1", null, "O teu personagem"),
     h("button", { class: "quiet", onclick: keys.Escape }, "Menu ", h("kbd", null, "Esc"))),
     h("div", { class: "sheet enter" },
-      h("div", { class: "stage" }, figure(areas),
+      h("div", { class: "stage" }, figure(areas), wardrobe(),
         h("p", { class: "muted small" }, "O equipamento acende com o percurso de cada área, e o terminal com os capítulos comuns.")),
       h("div", { class: "areas" }, areas.map((area) => areaCard(area, area === first)))));
+  wear();
 }
 
 // --- livro ------------------------------------------------------------------------------

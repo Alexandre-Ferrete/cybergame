@@ -17,7 +17,7 @@ import uvicorn
 
 from cyberjogo import areas, cli, content, intro_content, progress, rewards, tag_content
 from cyberjogo.web import game as web_game
-from cyberjogo.web import server
+from cyberjogo.web import look, server
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / "conteudo"
@@ -241,7 +241,7 @@ class TestServer(unittest.TestCase):
             "sem token": {"X_Cyberjogo_Token": None}, "token errado": {"X_Cyberjogo_Token": "x"},
             "outro host": {"Host": "mau.example"},
         }.items():
-            for path, body in (("/api/quit", {}), ("/api/devops/chapter/skip", {"chapter": "base:1", "skipped": True}), ("/api/devops/week", {"goal": 9}),
+            for path, body in (("/api/quit", {}), ("/api/look", {"part": "cor", "value": "rosa"}), ("/api/devops/chapter/skip", {"chapter": "base:1", "skipped": True}), ("/api/devops/week", {"goal": 9}),
                                *((f"/api/devops/lab/{name}", {"attempt": "x", "text": "ls\n"}) for name in LAB_ROUTES)):
                 with self.subTest(name, path=path):
                     self.assertIn(self.ask("POST", path, body, **changed)[0], (403, 421))
@@ -249,6 +249,52 @@ class TestServer(unittest.TestCase):
             self.assertEqual(self.ask("GET", path, X_Cyberjogo_Token=None)[0], 403, path)
         self.assertFalse(self.stopped.is_set())
         self.assertNotEqual(self.games["devops"].state["weekly"]["goal"], 9)
+
+    def shown_look(self):
+        return re.search(r'name="jogo-personagem" content="([^"]*)"', self.ask("GET", "/")[2])[1]
+
+    def test_the_character_keeps_what_the_player_chooses(self):
+        base = self.games["base"]
+        self.addCleanup(base.state.pop, "personagem", None)
+        self.assertEqual(self.shown_look(), "normal castanho sorridente medio")
+        for part, value in (("cabelo", "calvo"), ("cor", "rosa"), ("cara", "barba"), ("tamanho", "grande")):
+            status, _headers, text = self.ask("POST", "/api/look", {"part": part, "value": value})
+            self.assertEqual((status, json.loads(text)["look"][part]), (200, value))
+        self.assertEqual(self.shown_look(), "calvo rosa barba grande")
+        saved, warning = progress.load(base.state_path, datetime.now())
+        self.assertIsNone(warning)
+        self.assertEqual(saved["personagem"], {"cabelo": "calvo", "cor": "rosa", "cara": "barba", "tamanho": "grande"})
+
+    def test_a_look_that_does_not_exist_changes_nothing(self):
+        for body in ({"part": "cabelo", "value": "azul"}, {"part": "xp", "value": "normal"}, {"part": "cor", "value": '"><script>'},
+                     {"part": "cor"}, {"part": "cor", "value": 1}, {"part": "cor", "value": "rosa", "xp": "9"}):
+            with self.subTest(body):
+                self.assertIn(self.ask("POST", "/api/look", body)[0], (400, 404))
+        self.assertNotIn("personagem", self.games["base"].state)
+
+    def test_a_damaged_look_falls_back_to_the_original(self):
+        base = self.games["base"]
+        self.addCleanup(base.state.pop, "personagem", None)
+        for damaged in ("x", None, ["rosa"], {"cabelo": ["liso"], "cor": '"><script>', "cara": 3}):
+            with self.subTest(damaged):
+                base.state["personagem"] = damaged
+                self.assertEqual(self.shown_look(), "normal castanho sorridente medio")
+
+    def test_every_look_has_a_drawing_a_name_and_a_colour(self):
+        web = ROOT / "cyberjogo" / "web"
+        menu, script, style = ((web / name).read_text(encoding="utf-8")
+                               for name in ("templates/menu.html", "static/js/menu.js", "static/css/menu.css"))
+        table = script[script.index("const PARTS"):script.index("const SIZES")]
+        self.assertEqual(re.findall(r"^  (\w+): \[", table, re.M), list(look.PARTS))
+        for part, options in look.PARTS.items():
+            row = re.search(rf"^  {part}: .*$", table, re.M)[0]
+            for option in options:
+                with self.subTest(part=part, option=option):
+                    self.assertRegex(row, rf"\b{option}: \"")
+                    if part in ("cabelo", "cara"):
+                        self.assertIn(f"{part}:{option}", menu)
+                    elif part == "cor":
+                        self.assertIn(f".hair-{option} ", style)
 
     def test_quit_stops_the_server_after_answering(self):
         self.addCleanup(self.stopped.clear)

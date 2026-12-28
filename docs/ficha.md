@@ -20,6 +20,10 @@ Regras:
 - Só conta a primeira resposta a um exercício em cada tentativa. Depois de um erro o jogo mostra a solução.
 - O registo começa com esta versão: o que jogaste antes conta no Percurso, e os outros atributos enchem quando jogares ou repetires níveis.
 
+## Personalizar
+
+No cartão do personagem, "Personalizar" muda o cabelo, a cor, a cara e o tamanho. É só visual e guarda-se logo. As opções estão em `cyberjogo/web/look.py`, os nomes em `menu.js` e o desenho em `menu.html` (`data-only="parte:opção"`). Fica em `personagem`, no progresso dos capítulos comuns, porque o personagem é o mesmo em todas as áreas.
+
 ## Onde fica guardado
 
 `exercicios.json`, ao lado do ficheiro de progresso. Por exercício: se acertaste à primeira, quantas pistas pediste e as datas. Não guarda respostas. O ficheiro de progresso não mudou.

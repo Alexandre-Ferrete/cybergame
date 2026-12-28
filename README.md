@@ -90,7 +90,7 @@ No primeiro nível, o jogo pede para preparar a máquina: descarrega cerca de 60
 
 Abre o endereço que aparece no terminal (`http://localhost:8765`). Com `--web 9000` usa outra porta. No WSL2, abre o mesmo endereço no browser do Windows.
 
-O menu tem **Iniciar** e **Sair**. Iniciar mostra o teu personagem, com os atributos de cada área ([docs/ficha.md](docs/ficha.md)) e um livro que ganha uma página por cada nível que abres. "Jogar" entra na área; "← Personagem" volta. Sair fecha o jogo todo, como Ctrl+C no terminal.
+O menu tem **Iniciar** e **Sair**. Iniciar mostra o teu personagem, com os atributos de cada área ([docs/ficha.md](docs/ficha.md)), que podes personalizar (cabelo, cor, cara e tamanho), e um livro que ganha uma página por cada nível que abres. "Jogar" entra na área; "← Personagem" volta. Sair fecha o jogo todo, como Ctrl+C no terminal.
 
 Dentro de cada área, o jogo é um turno de trabalho: num SOC em Cibersegurança, numa equipa de operações em DevOps.
 

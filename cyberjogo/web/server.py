@@ -31,6 +31,7 @@ from .. import roadmap
 from ..areas import Area
 from .career import Career, chapters_of
 from .game import MAX_TEXT, GameError, WebGame
+from .look import Look
 
 HOST = "127.0.0.1"
 DEFAULT_PORT = 8765                # igual a cli.DEFAULT_WEB_PORT
@@ -140,6 +141,11 @@ class DraftBody(Body):
 class ChapterBody(Body):
     chapter: Short
     skipped: bool
+
+
+class LookBody(Body):
+    part: Short
+    value: Short
 
 
 class ActionBody(Body):
@@ -323,6 +329,7 @@ def create_app(areas: list[Area], games: dict[str, WebGame], port: int, token: s
     """As áreas, pela ordem da ficha, e o jogo de cada uma que já tenha conteúdo."""
     shown = [area for area in areas if not area.common]
     careers = {area.id: Career(area, games) for area in shown if area.id in games}
+    look = Look(games)
     token = token or secrets.token_urlsafe(32)
     hosts = {f"{HOST}:{port}", f"localhost:{port}"}
     menu, desk = ((HERE / "templates" / name).read_text(encoding="utf-8").replace("{{token}}", token)
@@ -358,7 +365,7 @@ def create_app(areas: list[Area], games: dict[str, WebGame], port: int, token: s
 
     @app.get("/", response_class=HTMLResponse)
     def index() -> str:
-        return menu
+        return menu.replace("{{personagem}}", " ".join(look.view().values()))    # só opções conhecidas chegam ao HTML
 
     @app.get("/api/areas")
     def sheets() -> dict:
@@ -367,6 +374,10 @@ def create_app(areas: list[Area], games: dict[str, WebGame], port: int, token: s
                            "sheet": careers[area.id].sheet() if area.id in careers else None,
                            "chapters": [chapter.view() for chapter in chapters_of(area, games)],
                            "roadmap": roadmap.build((maps or {}).get(area.id, ()), sources)} for area in shown]}
+
+    @app.post("/api/look")
+    def change_look(body: LookBody) -> dict:
+        return {"look": look.change(body.part, body.value)}
 
     @app.post("/api/quit")
     def leave(tasks: BackgroundTasks) -> dict:

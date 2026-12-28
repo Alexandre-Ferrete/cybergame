@@ -18,6 +18,31 @@
 .figure .lit[data-gear="ai-engineer"] .shape { fill: #134e4a; stroke: #5eead4; }
 .figure .full .shape { filter: drop-shadow(0 0 8px #38bdf8aa); }
 
+/* As cores do cabelo, no desenho e nas amostras. O preto leva um contorno para se ver no fundo escuro. */
+.hair-castanho { --hair: #6b4226; --hair-edge: #6b4226; }
+.hair-preto { --hair: #18181b; --hair-edge: #52525b; }
+.hair-loiro { --hair: #e3b341; --hair-edge: #e3b341; }
+.hair-rosa { --hair: #f472b6; --hair-edge: #f472b6; }
+.figure .hair { fill: var(--hair); stroke: var(--hair-edge); stroke-width: 1.5; }
+.figure .strand { fill: none; stroke: var(--hair); stroke-width: 3; stroke-linecap: round; }
+
+.stage:has(.wardrobe[open]) { position: static; }   /* aberto, pode ser mais alto do que a janela */
+.wardrobe { text-align: left; }
+.wardrobe summary { cursor: pointer; text-align: center; border: 1px solid var(--line); border-radius: 9px; padding: .5rem; background: var(--card); }
+.wardrobe summary:hover { border-color: var(--info); }
+.wardrobe fieldset { border: 0; margin: .9rem 0 0; padding: 0; min-width: 0; }
+.wardrobe fieldset:disabled { opacity: .45; }
+.wardrobe legend { padding: 0; font-size: .85rem; color: var(--muted); }
+.wardrobe .options { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .35rem; }
+.wardrobe label { position: relative; }
+.wardrobe input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.wardrobe input:disabled { cursor: default; }
+.wardrobe label span { display: block; font-size: .85rem; padding: .3rem .6rem; border: 1px solid var(--line); border-radius: 7px; background: var(--deep); }
+.wardrobe input:hover:not(:disabled) + span { border-color: var(--info); }
+.wardrobe input:checked + span { border-color: var(--info); box-shadow: 0 0 0 1px var(--info) inset; background: #0c4a6e; }
+.wardrobe input:focus-visible + span { outline: 2px solid var(--info); outline-offset: 2px; }
+.wardrobe .swatch::before { content: ""; display: inline-block; width: .75em; height: .75em; margin-right: .4em; border-radius: 50%; background: var(--hair); border: 1px solid var(--hair-edge); }
+
 .sheet { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 .stage { position: sticky; top: 1.5rem; display: grid; gap: .75rem; text-align: center; padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: radial-gradient(circle at 50% 35%, #1e3a5f 0, var(--deep) 70%); }
 .areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; align-items: start; }
