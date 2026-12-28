@@ -115,7 +115,7 @@ host = "vizinho"
 [[exercises.goals]]
 name = "Daqui só se chega à Leonor"
 test = '''
-! python3 -c 'import socket; socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(b"ola", ("10.68.1.20", 9))' 2>/dev/null && ! python3 -c 'import socket; socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(b"ola", ("192.0.2.9", 9))' 2>/dev/null && ! curl -s -m1 http://10.68.1.20:80/ && ! ping -c1 -W1 10.68.1.20 >/dev/null && curl -s -m2 http://10.68.1.30:80/ | grep -q leonor
+! python3 -c 'import socket; socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(b"ola", ("10.68.1.20", 9))' 2>/dev/null && ! python3 -c 'import socket; socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(b"ola", ("10.68.1.77", 9))' 2>/dev/null && ! curl -s -m1 http://10.68.1.20:80/ && ! ping -c1 -W1 10.68.1.20 >/dev/null && curl -s -m2 http://10.68.1.30:80/ | grep -q leonor
 '''
 [[exercises.goals]]
 name = "O programa continua a correr"

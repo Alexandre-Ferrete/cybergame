@@ -126,7 +126,7 @@ curl -s -m1 http://127.0.0.1:5432/ | grep -q base && curl -s -m1 http://127.0.0.
 [[exercises.goals]]
 name = "Vai continuar assim quando os serviços reiniciarem"
 test = '''
-! curl -s -m1 http://127.0.0.1:9100/ >/dev/null && [ "$(grep -vE '^ *(#|$)' /etc/servicos.conf | awk '{print $3, ($2 ~ /^127\./ ? "dentro" : "fora")}' | sort | tr '\n' ';')" = '5432 dentro;80 fora;8081 dentro;873 fora;' ]
+! curl -s -m1 http://127.0.0.1:9100/ >/dev/null && [ "$(grep -vE '^ *(#|$)' /etc/servicos.conf | awk '{print $3, ($2 ~ /^(127\.|localhost)/ ? "dentro" : "fora")}' | sort | tr '\n' ';')" = '5432 dentro;80 fora;8081 dentro;873 fora;' ]
 '''
 
 [[exercises]]

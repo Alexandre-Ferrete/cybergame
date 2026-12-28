@@ -179,11 +179,11 @@ items = [
 ]
 [[intros.scenes]]
 kind = "compare"
-title = "O que o faz voltar"
-text = "Procura nos dois lados."
+title = "Porque é que voltou?"
+text = "Duas perguntas a cada programa que regressa."
 items = [
-  { label = "Já", note = "outro programa, a vigiá-lo" },
-  { label = "Amanhã", note = "o cron, um serviço, uma chave" },
+  { label = "Quanto demorou?", note = "segundos, horas, ou só ao ligar a máquina" },
+  { label = "Quem é o pai?", note = "ps -o ppid diz quem o abriu" },
 ]
 
 [[intros]]
