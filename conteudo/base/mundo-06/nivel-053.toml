@@ -112,7 +112,7 @@ FIM
 name = "O catalogo só pode listar e ler, e mais nenhuma ação"
 test = '''
 nuvem prova <<'FIM'
-assert permitidas("catalogo") <= {"s3:ListBucket", "s3:GetObject"}
+assert so_pode("catalogo", {"s3:ListBucket", "s3:GetObject"}, "capas-nabos")
 s = cliente("s3", chave_de("catalogo")); c = pode(s.put_object, Bucket="capas-nabos", Key="prova", Body=b"x")
 if c: cliente("s3").delete_object(Bucket="capas-nabos", Key="prova")
 assert not c
@@ -158,7 +158,7 @@ FIM
 name = "Só pode escrever: não lista, não lê, não apaga"
 test = '''
 nuvem prova <<'FIM'
-assert permitidas("copias") <= {"s3:PutObject"}
+assert so_pode("copias", {"s3:PutObject"}, "copias-nabos")
 s = cliente("s3", chave_de("copias"))
 assert not pode(s.delete_object, Bucket="copias-nabos", Key="nada") and not pode(s.get_object, Bucket="copias-nabos", Key="segunda.tar")
 FIM

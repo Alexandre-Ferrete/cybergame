@@ -39,8 +39,6 @@ ps -eo pid,ppid,args
 
  210     1  bash /opt/ama.sh
  388   210  /opt/bebe
-
-O 388 volta sempre que o parares. Para o 210.
 '''
 
 [[cards]]
@@ -63,9 +61,9 @@ text = '''
 
 [guess]
 prompt = "Tiraste tudo o que o ladrão deixou. Quando é que o incidente acaba?"
-options = ["Quando souber por onde entrou", "Quando nada dele estiver a correr"]
-consequences = ["Certo: sem fechar a entrada, isto repete-se.", "Limpo está. Mas a porta por onde entrou continua aberta."]
-teach = "Limpar resolve hoje. Saber por onde entrou resolve amanhã."
+options = ["Quando a entrada estiver fechada", "Quando nada dele estiver a correr"]
+consequences = ["Certo: e o serviço reposto, e vigiado uns dias.", "Limpo está. Mas a porta por onde entrou continua aberta."]
+teach = "Limpar resolve hoje. Descobrir por onde entrou, e fechar, resolve amanhã."
 
 [[exercises]]
 type = "lab"

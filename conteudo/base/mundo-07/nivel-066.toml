@@ -88,7 +88,7 @@ test = '''
 [[exercises.goals]]
 name = "Os processos e as ligações estão guardados"
 test = '''
-grep -q atualizador /home/ops/prova/processos.txt && grep -qw PID /home/ops/prova/processos.txt && grep -q 'LISTEN.*:8080' /home/ops/prova/ligacoes.txt
+grep -q atualizador /home/ops/prova/processos.txt && grep -qw PID /home/ops/prova/processos.txt && grep LISTEN /home/ops/prova/ligacoes.txt | grep -q ':8080'
 '''
 [[exercises.goals]]
 name = "lista.txt confirma os três ficheiros"
