@@ -65,6 +65,7 @@ setup = '''
 cat > /usr/local/lib/faz_captura.py <<'FIM'
 import sys
 semente, dominio, saida = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+casa, caminho, consola = (sys.argv[4:] + ['203.0.113.50', '/docs/fatura.pdf', '/bin/bash'][len(sys.argv) - 4:])[:3]
 import random, struct
 r = random.Random(semente); o = []; t0 = 1778580000
 ip = lambda a: bytes(int(x) for x in a.split("."))
@@ -85,11 +86,11 @@ for i in range(50):
     T += r.randrange(3, 20); n, d = r.choice([("jornal.test", "192.0.2.20"), ("meteo.test", "192.0.2.31"), ("horarios.test", "192.0.2.44")])
     http(T, f"10.0.3.{r.randrange(20, 30)}", n, d, r.choice(["/", "/capa.html", "/logotipo.png", "/estilo.css"]), R("text/html", b"<h1>Ola</h1>"))
     if i == 11: http(T + 1, "10.0.3.22", "jornal.test", "192.0.2.20", "/edicao.pdf", R("application/pdf", b"%PDF-1.7\n1 0 obj\nJornal de hoje\n#!/bin/ e citado aqui\n"))
-    if i == 19: http(T + 1, "10.0.3.24", "programas.test", "192.0.2.60", "/instala.sh", R("text/x-shellscript", b"#!/bin/sh\necho instalar\n"))
+    if i == 19: http(T + 1, "10.0.3.24", "programas.test", "192.0.2.60", "/instala.sh", R("text/x-shellscript", b"#!/bin/bash\necho instalar\n"))
     if i == 25: dns(T + 1, "10.0.3.23", "www.cartoner.test", "192.0.2.70")
     if i == 28: dns(T + 1, "10.0.3.27", "toner.test.jornal.test", "192.0.2.20")
     if i in (30, 33, 41): dns(T + 1, quem, f"p{i * semente}.toner.test", "203.0.113.50")
-    if i == 37: http(T + 1.5, quem, dominio, "203.0.113.50", "/docs/fatura.pdf", R("application/pdf", b"#!/bin/bash\n# amostra inofensiva\necho Isto nao e um pdf\n"))
+    if i == 37: http(T + 1.5, quem, dominio, casa, caminho, R("application/pdf", b"#!" + consola.encode() + b"\n# amostra inofensiva\necho Isto nao e um pdf\n"))
 o.sort(key=lambda x: x[0]); f = open(saida, "wb"); f.write(struct.pack("<IHHiIII", 0xa1b2c3d4, 2, 4, 0, 0, 65535, 1))
 for t, b in o: f.write(struct.pack("<IIII", int(t), int(t % 1 * 1e6), len(b), len(b)) + b)
 FIM
@@ -118,7 +119,7 @@ vigia-rede /home/ops/minhas.rules /home/ops/captura.pcap | grep -q '^1 alerta'
 [[exercises.goals]]
 name = "Avisa noutro dia, com outro site"
 test = '''
-d=$(mktemp -d); trap 'rm -rf $d' EXIT; python3 /usr/local/lib/faz_captura.py 8 recibos.test $d/c; a=$(vigia-rede /home/ops/minhas.rules $d/c) || exit 1; echo "$a" | grep -q '^1 alerta' && echo "$a" | grep -q '10.0.3.28'
+d=$(mktemp -d); trap 'rm -rf $d' EXIT; python3 /usr/local/lib/faz_captura.py 8 recibos.test $d/c 198.51.100.9 /contas/junho.pdf /bin/sh; a=$(vigia-rede /home/ops/minhas.rules $d/c) || exit 1; echo "$a" | grep -q '^1 alerta' && echo "$a" | grep -q '10.0.3.28'
 '''
 
 [[exercises]]
@@ -130,6 +131,7 @@ setup = '''
 cat > /usr/local/lib/faz_captura.py <<'FIM'
 import sys
 semente, dominio, saida = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+casa, caminho, consola = (sys.argv[4:] + ['203.0.113.50', '/docs/fatura.pdf', '/bin/bash'][len(sys.argv) - 4:])[:3]
 import random, struct
 r = random.Random(semente); o = []; t0 = 1778580000
 ip = lambda a: bytes(int(x) for x in a.split("."))
@@ -150,11 +152,11 @@ for i in range(50):
     T += r.randrange(3, 20); n, d = r.choice([("jornal.test", "192.0.2.20"), ("meteo.test", "192.0.2.31"), ("horarios.test", "192.0.2.44")])
     http(T, f"10.0.3.{r.randrange(20, 30)}", n, d, r.choice(["/", "/capa.html", "/logotipo.png", "/estilo.css"]), R("text/html", b"<h1>Ola</h1>"))
     if i == 11: http(T + 1, "10.0.3.22", "jornal.test", "192.0.2.20", "/edicao.pdf", R("application/pdf", b"%PDF-1.7\n1 0 obj\nJornal de hoje\n#!/bin/ e citado aqui\n"))
-    if i == 19: http(T + 1, "10.0.3.24", "programas.test", "192.0.2.60", "/instala.sh", R("text/x-shellscript", b"#!/bin/sh\necho instalar\n"))
+    if i == 19: http(T + 1, "10.0.3.24", "programas.test", "192.0.2.60", "/instala.sh", R("text/x-shellscript", b"#!/bin/bash\necho instalar\n"))
     if i == 25: dns(T + 1, "10.0.3.23", "www.cartoner.test", "192.0.2.70")
     if i == 28: dns(T + 1, "10.0.3.27", "toner.test.jornal.test", "192.0.2.20")
     if i in (30, 33, 41): dns(T + 1, quem, f"p{i * semente}.toner.test", "203.0.113.50")
-    if i == 37: http(T + 1.5, quem, dominio, "203.0.113.50", "/docs/fatura.pdf", R("application/pdf", b"#!/bin/bash\n# amostra inofensiva\necho Isto nao e um pdf\n"))
+    if i == 37: http(T + 1.5, quem, dominio, casa, caminho, R("application/pdf", b"#!" + consola.encode() + b"\n# amostra inofensiva\necho Isto nao e um pdf\n"))
 o.sort(key=lambda x: x[0]); f = open(saida, "wb"); f.write(struct.pack("<IHHiIII", 0xa1b2c3d4, 2, 4, 0, 0, 65535, 1))
 for t, b in o: f.write(struct.pack("<IIII", int(t), int(t % 1 * 1e6), len(b), len(b)) + b)
 FIM
@@ -187,7 +189,7 @@ r=$(vigia-rede /home/ops/minhas.rules /home/ops/captura.pcap); echo "$r" | grep 
 [[exercises.goals]]
 name = "Noutro dia, com outros nomes, também"
 test = '''
-d=$(mktemp -d); trap 'rm -rf $d' EXIT; python3 /usr/local/lib/faz_captura.py 9 toner.test $d/c; a=$(vigia-rede /home/ops/minhas.rules $d/c) || exit 1; [ $(echo "$a" | grep -c '10.0.3.29') = 4 ] && echo "$a" | grep -q '^4 alerta'
+d=$(mktemp -d); trap 'rm -rf $d' EXIT; python3 /usr/local/lib/faz_captura.py 9 toner.test $d/c ; a=$(vigia-rede /home/ops/minhas.rules $d/c) || exit 1; [ $(echo "$a" | grep -c '10.0.3.29') = 4 ] && echo "$a" | grep -q '^4 alerta'
 '''
 
 [[exercises]]

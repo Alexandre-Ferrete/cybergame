@@ -15,11 +15,10 @@ Fica isolado: se alguém tomar conta dele, não chega a mais nada. Nunca leva da
 Honeytoken: o mesmo com uma conta, uma chave ou um ficheiro falsos, que avisam quando alguém os usa.
 DLP (data loss prevention): procura dados sensíveis a sair, em emails, pens ou sites. Vive de padrões, e os padrões enganam-se.
 Uma expressão regular: [0-9]{4} são quatro algarismos; [ -]? é um espaço, um traço ou nada; \b é a borda de uma palavra; (?i) ignora maiúsculas.
-Sandbox: um computador descartável onde se corre o que é suspeito, para ver o que faz. Joe Sandbox e ANY.RUN são serviços destes.
+Sandbox: um computador descartável onde se corre o que é suspeito, para ver o que faz.
 Uma máquina parada também faz coisas: procura atualizações, acerta o relógio. Compara com um relatório de um ficheiro inocente.
 IOC (indicador de compromisso): um sinal que se pode procurar: um endereço, um nome, a impressão digital de um ficheiro.
 VirusTotal passa um ficheiro por dezenas de antivírus. O que lá pões pode ser visto por outros clientes. Procura primeiro pela impressão digital: sha256sum FICHEIRO.
-urlscan e URLVoid fazem o mesmo a endereços de sites.
 '''
 
 [[links]]
@@ -42,10 +41,11 @@ with open("diario.jsonl", "a") as f:
 [[cards]]
 title = "Um padrão que aguenta gente"
 text = '''
-(?i)\bPT[ -]?[0-9]{3}[ -]?[0-9]{3}\b
+Matrículas de carro:
+\b[A-Z]{2}[ -]?[0-9]{2}[ -]?[A-Z]{2}\b
 
-apanha   PT-123-456   pt123456   PT 123 456
-larga    APT123456    PT-1234567
+apanha   AA-12-BB   AA12BB   AA 12 BB
+larga    CAA-12-BB  AA-123-BB
 '''
 
 [[cards]]
@@ -120,7 +120,7 @@ host = "vizinho"
 [[exercises.goals]]
 name = "Cada visita deixa uma linha com a hora e o ip"
 test = '''
-cp /home/ops/visitas.jsonl /run/v 2>/dev/null; python3 -c "import socket; s = socket.create_connection(('127.0.0.1', 2121), 2); s.recv(99)"; sleep 0.3; python3 -c "import json; v = [json.loads(l) for l in open('/home/ops/visitas.jsonl')]; assert v and all(x['hora'] and x['ip'] for x in v) and v[-1]['ip'] == '127.0.0.1' and any(x['ip'] == '10.73.1.20' for x in v)"; r=$?; if [ -e /run/v ]; then cat /run/v > /home/ops/visitas.jsonl; fi; exit $r
+cp /home/ops/visitas.jsonl /run/v 2>/dev/null; python3 -c "import socket; s = socket.create_connection(('127.0.0.1', 2121), 2); s.recv(99)"; sleep 0.3; python3 -c "import json, re; t = open('/home/ops/visitas.jsonl').read(); json.loads(t.splitlines()[-1]); v = [json.loads(x) for x in re.findall(r'\{[^{}]*\}', t)]; assert t.endswith(chr(10)) and v and all(x['hora'] and x['ip'] for x in v) and v[-1]['ip'] == '127.0.0.1' and any(x['ip'] == '10.73.1.20' for x in v)"; r=$?; if [ -e /run/v ]; then cat /run/v > /home/ops/visitas.jsonl; fi; exit $r
 '''
 
 [[exercises]]

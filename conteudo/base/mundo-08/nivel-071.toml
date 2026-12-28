@@ -69,11 +69,11 @@ def toner(v, casa, n): return f"#!/bin/sh\n# amostra inofensiva {n}\nversao='ton
 f("/home/ops/amostras/fatura.pdf", toner("2.1", "faturas-toner.test", 3)); f("/home/ops/amostras/recibo.pdf", toner("2.4", "recibos-toner.test", 6)); f("/home/ops/amostras/aviso.doc", toner("3.0", "faturas-toner.test", 9))
 B = {"copia.sh": "#!/bin/sh\n# Copias da noite.\ntar cf /srv/copias/hoje.tar /srv/dados\n", "limpa.sh": "#!/bin/sh\nfind /tmp -mtime +7 -delete\n",
      "incidente.txt": "Relatorio do incidente\nO programa dizia versao='toner/2.1' e ligava a faturas-toner.test.\n", "compras.csv": "artigo;quantidade\ntoner preto;4\ntoner/azul;2\n",
-     "manual.txt": "Para trocar o toner/tinteiro, abre a tampa.\n"}
+     "exemplo.sh": "#!/bin/sh\n# amostra inofensiva para a formacao da equipa\necho ola\n", "manual.txt": "Para trocar o toner/tinteiro, abre a tampa.\n"}
 for n, t in B.items(): f("/home/ops/limpos/" + n, t)
 for n in range(40): f(f"/home/ops/limpos/ficha-{n:02d}.txt", f"Ficha {n}\n" + "".join(r.choice("abcdefghij \n") for _ in range(400)))
 f("/root/prova/maus/x", toner("4.7", "encomendas.test", 5)); f("/root/prova/maus/y", toner("2.9", "correio-toner.test", 2))
-f("/root/prova/bons/nota.txt", "Aviso: apareceu um ficheiro com versao='toner/4.7'.\n"); f("/root/prova/bons/inventario.sh", "#!/bin/sh\necho 'toner/preto: 4 caixas'\n"); f("/root/prova/bons/arruma.sh", "#!/bin/sh\nls /srv\n")
+f("/root/prova/bons/nota.txt", "Aviso: apareceu um ficheiro com versao='toner/4.7'.\n"); f("/root/prova/bons/inventario.sh", "#!/bin/sh\necho 'toner/preto: 4 caixas'\n"); f("/root/prova/bons/arruma.sh", "#!/bin/sh\n# amostra inofensiva\nls /srv\n")
 FIM
 chown -R ops: /home/ops
 '''

@@ -14,7 +14,7 @@ Modelo antigo: muralha à volta, e confiança em quem está dentro. Basta um ent
 Zero Trust: nunca confiar por causa do sítio. Cada pedido mostra quem é, com que aparelho e ao que vem, e recebe só isso.
 Assume-se que alguém já entrou: divide-se a rede, regista-se tudo e dá-se o mínimo.
 Blue Team defende. Red Team ataca, com autorização, para experimentar a defesa. Purple Team: os dois juntos, a ver que ataques deram alarme e a corrigir os que não deram.
-Teste de intrusão: alguém procura falhas com autorização escrita. Sem ela, é crime, mesmo com boa intenção.
+Teste de intrusão: alguém procura falhas com autorização escrita. Sem ela, pode ser crime, mesmo com boa intenção.
 As regras do teste (rules of engagement) dizem: o que se pode testar (âmbito), quando, como, o que é proibido, a quem ligar se algo partir, e o que se faz aos dados encontrados.
 O que não está no âmbito não se toca. Se for de outra empresa, a autorização tem de vir dela.
 Aqui, pedidos aplica ~/politica.toml a ~/pedidos.jsonl. Entra o que alguma regra permite; o resto é recusado.
@@ -152,11 +152,11 @@ Se algo partir, liga-se à Leonor.
 FIM
 mkdir -p $(dirname /home/ops/alvos.txt); cat > /home/ops/alvos.txt <<'FIM'
 10.0.3.12
-10.0.3.64
+10.0.3.65
 10.0.3.80
 10.0.3.99
 10.0.3.120
-10.0.3.127
+10.0.3.126
 10.0.3.128
 10.0.30.70
 www.biblioteca.test
@@ -172,7 +172,7 @@ teach = "O contrato protege os dois lados. Guarda-o à mão enquanto o teste dur
 [[exercises.goals]]
 name = "~/autorizados.txt tem os alvos certos"
 test = '''
-[ "$(tr -d ' \r' < /home/ops/autorizados.txt | grep . | sort -u | tr '\n' ' ')" = '10.0.3.120 10.0.3.127 10.0.3.64 10.0.3.80 203.0.113.10 www.biblioteca.test ' ]
+[ "$(tr -d ' \r' < /home/ops/autorizados.txt | grep . | sort -u | tr '\n' ' ')" = '10.0.3.120 10.0.3.126 10.0.3.65 10.0.3.80 203.0.113.10 www.biblioteca.test ' ]
 '''
 
 [[exercises]]

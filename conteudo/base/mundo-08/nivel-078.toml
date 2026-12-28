@@ -13,7 +13,7 @@ reference = '''
 Recursos humanos: sabem quem entra, quem muda e quem sai. Sem esse aviso, as contas ficam abertas.
 Revisão de acessos: de tempos a tempos, comparar as contas com a lista de pessoas. Cada um fica só com o que a função pede.
 Quem muda de função ganha acessos novos, e tem de perder os antigos.
-sudo usermod -e 1 CONTA faz a conta expirar, e já não se entra nem com chave. sudo gpasswd -d CONTA GRUPO tira-a de um grupo. id CONTA mostra os grupos.
+sudo usermod -e 1 CONTA faz a conta expirar, e já não se entra nem com chave. sudo gpasswd -d CONTA GRUPO tira-a de um grupo. id CONTA mostra os grupos, e sudo chage -l CONTA quando expira.
 Fechar não é apagar: as pastas podem ser precisas.
 RGPD: a lei europeia dos dados pessoais. Só se guarda o que é preciso, para um fim dito, e durante o tempo preciso.
 Se houver uma fuga de dados pessoais, avisa-se a autoridade (em Portugal, a CNPD) em 72 horas, a contar de quando se soube. Só se dispensa se for pouco provável haver risco para as pessoas.
@@ -95,7 +95,9 @@ name = "As outras continuam a entrar"
 test = '''
 python3 - <<'FIM'
 S = {l.split(":")[0]: l.split(":") for l in open("/etc/shadow")}; P = {l.split(":")[0]: l.strip().split(":") for l in open("/etc/passwd")}
-assert all(P[u][6].endswith("bash") and S[u][7] == "" and not S[u][1].startswith("!") for u in ("rosa", "gil", "ana", "copias"))
+import datetime
+saida = (datetime.date(2026, 7, 31) - datetime.date(1970, 1, 1)).days      # a Ana já pode ter o fim marcado
+assert all(P[u][6].endswith("bash") and (S[u][7] == "" or u == "ana" and int(S[u][7]) >= saida) and not S[u][1].startswith("!") for u in ("rosa", "gil", "ana", "copias"))
 FIM
 '''
 [[exercises.goals]]
@@ -135,7 +137,7 @@ FIM
 cp /home/ops/leitores.csv /root/leitores.csv
 chown -R ops: /home/ops
 '''
-hints = ["Datas escritas como 2023-06-01 comparam-se como texto, tanto em Python como no awk.", "Fica quem visitou depois da data, ou quem ainda deve livros.", "awk -F, imprime as colunas que quiseres: 1, 2, 4 e 6. A primeira linha também passa."]
+hints = ["Datas escritas como 2023-06-01 comparam-se como texto, tanto em Python como no awk.", "Fica quem veio nesse dia ou depois, e quem ainda deve livros.", "awk -F, imprime as colunas que quiseres: 1, 2, 4 e 6. A primeira linha também passa."]
 explanation = "O que não se guarda não se perde, nem se rouba."
 teach = "Faltam as cópias de segurança: os dados antigos também lá estão, e têm de ter um prazo."
 [[exercises.goals]]

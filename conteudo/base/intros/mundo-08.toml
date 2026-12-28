@@ -77,8 +77,8 @@ kind = "parts"
 title = "Um código ATT&CK"
 text = "Uma língua comum."
 items = [
-  { label = "T1053", note = "a técnica: tarefa agendada" },
-  { label = ".003", note = "a variante: cron" },
+  { label = "T1136", note = "a técnica: criar uma conta" },
+  { label = ".001", note = "a variante: nesta máquina" },
   { label = "Persistência", note = "a tática: para que serve" },
 ]
 

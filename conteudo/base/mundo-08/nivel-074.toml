@@ -13,10 +13,9 @@ reference = '''
 Threat intelligence: saber quem ataca, como e porquê, para decidir melhor. OSINT é a parte que se faz só com fontes públicas.
 whois DOMINIO mostra quem registou um domínio, quando e em que servidores de DNS. Muitos dados aparecem escondidos, por privacidade.
 Um domínio com poucos dias é suspeito. Dois domínios com o mesmo email ou os mesmos servidores podem ser do mesmo dono. Um só ponto em comum é pouco.
-ATT&CK: a lista do MITRE com o que os atacantes fazem. Tática é o objetivo, como persistência; técnica é a maneira, como T1053.003.
+ATT&CK: a lista do MITRE com o que os atacantes fazem. Tática é o objetivo, como persistência; técnica é a maneira, como T1136.001, criar uma conta.
 Serve para falar todos da mesma coisa, e para ver que técnicas ainda não sabes detetar.
 Cyber Kill Chain: um ataque em sete passos seguidos. Cortar um deles chega para o travar.
-Diamond Model: liga quatro pontas: adversário, capacidade, infraestrutura e vítima. De uma chega-se às outras.
 Indicadores que duram pouco: impressões digitais e endereços. Os que duram mais: ferramentas e maneiras de agir.
 Ameaça conhecida: já tem assinatura. Desconhecida: só se vê pelo comportamento, ou à procura.
 '''
@@ -46,15 +45,6 @@ text = '''
 jq -r '.[] | [.id, .nome, .descricao] | @tsv' attack.json
 '''
 
-[[cards]]
-title = "O diamante"
-text = '''
-adversário       quem
-capacidade       com que ferramentas
-infraestrutura   de que domínios e endereços
-vítima           contra quem
-'''
-
 [guess]
 prompt = "Bloqueias o endereço IP de quem te ataca. Quanto trabalho lhe dás?"
 options = ["Pouco, amanhã tem outro", "Muito, tem de desistir"]
@@ -64,7 +54,7 @@ teach = "Dói-lhe mais quando deixa de poder agir como sempre agiu."
 [[exercises]]
 type = "lab"
 prompt = '''
-Em ~/dominios.txt há sete domínios que apareceram nos registos. O senhor do toner usou faturas-toner.test. Que outros são dele? Escreve-os em ~/dele.txt, um por linha. Precisas de pelo menos dois pontos em comum.
+Em ~/dominios.txt há sete domínios que apareceram nos registos. O senhor do toner usou faturas-toner.test. Que outros são dele? Escreve-os em ~/dele.txt, um por linha. Data recente e empresa de registo não chegam como prova: há muita gente que as partilha.
 '''
 setup = '''
 mkdir -p /srv/whois
@@ -103,7 +93,7 @@ python3 - <<'FIM'
 import json
 T = [("T1595", "Reconhecimento", "Varrimento ativo", "Bater a muitas portas ou endereços do alvo, de fora."), ("T1566.001", "Acesso inicial", "Phishing: anexo", "Email com um ficheiro que a vitima abre."), ("T1566.002", "Acesso inicial", "Phishing: ligacao", "Email com um endereco em que a vitima carrega."),
      ("T1078", "Acesso inicial", "Contas validas", "Entrar com uma conta verdadeira."), ("T1059.004", "Execucao", "Consola Unix", "Correr ordens numa consola sh ou bash."), ("T1053.003", "Persistencia", "Tarefa agendada: cron", "Uma linha no cron volta a abrir o programa."),
-     ("T1036.005", "Evasao", "Disfarce: nome ou lugar legitimo", "Dar ao programa o nome de um componente conhecido."), ("T1110.003", "Credenciais", "Password spraying", "A mesma senha, em muitas contas."), ("T1110.001", "Credenciais", "Adivinhar senhas", "Muitas senhas, na mesma conta."),
+     ("T1036.005", "Ocultacao", "Disfarce: nome ou lugar legitimo", "Dar ao programa o nome de um componente conhecido."), ("T1110.003", "Credenciais", "Password spraying", "A mesma senha, em muitas contas."), ("T1110.001", "Credenciais", "Adivinhar senhas", "Muitas senhas, na mesma conta."),
      ("T1021.004", "Movimento lateral", "Servicos remotos: SSH", "Passar de uma maquina para outra por SSH."), ("T1048", "Exfiltracao", "Por outro protocolo", "Tirar dados por um caminho diferente do canal de controlo."), ("T1486", "Impacto", "Dados cifrados", "Cifrar os ficheiros da vitima.")]
 open("/home/ops/attack.json", "w").write(json.dumps([dict(zip(("id", "tatica", "nome", "descricao"), t)) for t in T], ensure_ascii=False, indent=1))
 FIM
@@ -129,7 +119,7 @@ teach = "A seguir, pergunta-se em quantas destas cinco terias tocado um alarme."
 [[exercises.goals]]
 name = "As cinco frases têm a técnica certa"
 test = '''
-[ "$(tr -d '\r.' < /home/ops/mapa.txt | grep . | sort -n | awk '{printf "%s%s ", $1, toupper($2)}')" = '1T1566001 2T1036005 3T1053003 4T1110003 5T1021004 ' ]
+[ "$(tr -d '\r.:)' < /home/ops/mapa.txt | grep . | sort -n | awk '{printf "%s%s ", $1, toupper($2)}')" = '1T1566001 2T1036005 3T1053003 4T1110003 5T1021004 ' ]
 '''
 
 [[exercises]]

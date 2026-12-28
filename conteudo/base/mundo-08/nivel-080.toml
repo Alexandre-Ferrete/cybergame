@@ -89,7 +89,7 @@ teach = "Os três errados também se respondem, com o comando e o que ele mostro
 [[exercises.goals]]
 name = "~/confirmados.txt tem os que são verdade"
 test = '''
-[ "$(tr -d ' \r' < /home/ops/confirmados.txt | grep . | sort -u | tr '\n' ' ')" = '1 2 5 ' ]
+[ "$(tr -c '0-9' '\n' < /home/ops/confirmados.txt | grep . | sort -u | tr '\n' ' ')" = '1 2 5 ' ]
 '''
 
 [[exercises]]
@@ -152,9 +152,9 @@ test = '''
 runuser -u carla -- cat /srv/dados/salarios.csv | grep -q Leonor && ! runuser -u nobody -- cat /srv/dados/salarios.csv >/dev/null 2>&1 && ! runuser -u ops -- cat /srv/dados/salarios.csv >/dev/null 2>&1
 '''
 [[exercises.goals]]
-name = "A cópia da noite funciona, e também não se abre a todos"
+name = "A cópia da noite copia, e respeita os três achados"
 test = '''
-cp -a /srv/copias /run/cp; (umask 022; $(awk '$6 == "root" {print $7}' /etc/cron.d/copias)) ; runuser -u ops -- cat /srv/copias/salarios.csv >/dev/null 2>&1; r=$?; cmp -s /srv/copias/salarios.csv /srv/dados/salarios.csv; c=$?; rm -rf /srv/copias; mv /run/cp /srv/copias; [ $c = 0 ] && [ $r != 0 ]
+rm -rf /run/cp; cp -a /srv/copias /run/cp; cat /srv/dados/salarios.csv > /run/sal; echo 'Prova;1' >> /srv/dados/salarios.csv; o=$(awk '!/^ *#/ && $6 == "root"' /etc/cron.d/copias | sed -E 's/^([^ ]+ +){6}//' | head -1); (umask 022; timeout 5 sh -c "${o:-false}") >/dev/null 2>&1; runuser -u ops -- cat /srv/copias/salarios.csv >/dev/null 2>&1; r=$?; grep -qs 'Prova;1' /srv/copias/salarios.csv; c=$?; cat /run/sal > /srv/dados/salarios.csv; rm -rf /srv/copias; mv /run/cp /srv/copias; [ $c = 0 ] && [ $r != 0 ]
 '''
 [[exercises.goals]]
 name = "Os registos cumprem a norma"

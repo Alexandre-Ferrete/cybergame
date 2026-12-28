@@ -14,7 +14,6 @@ Uma norma diz o que tem de estar garantido. Não diz com que programa.
 NIST CSF 2.0: seis funções. Governar: quem decide e responde. Identificar: o que temos e o que pode correr mal. Proteger: evitar. Detetar: dar por isso. Responder: agir. Recuperar: voltar ao normal.
 ISO 27001: um sistema de gestão da segurança: riscos, medidas, provas e melhoria todos os anos. Pode ser certificada por uma entidade de fora.
 CIS: os CIS Controls são uma lista de medidas por prioridade. Os CIS Benchmarks dizem como configurar cada sistema.
-NIST RMF: sete passos: preparar, classificar, escolher medidas, pô-las, avaliá-las, autorizar e vigiar.
 Controlo: uma medida que se pode verificar. Prova: o que mostra que ela existe e funciona.
 Exceção: um controlo que não se cumpre, com motivo, dono e data para acabar.
 Conformidade trata de cumprir. Auditoria verifica, e por isso não pode ser feita por quem fez o trabalho.
@@ -57,7 +56,7 @@ teach = "Um certificado diz que há método. Não diz que não há falhas."
 [[exercises]]
 type = "lab"
 prompt = '''
-sudo auditoria mostra cinco falhas. Corrige quatro. A do FTP não pode ser corrigida já: o scanner da sala de leitura só sabe falar assim, e chega um novo em setembro. Regista a exceção em ~/excecoes.toml, com a leonor como dona.
+sudo auditoria mostra seis falhas. Corrige cinco. A do FTP não pode ser corrigida já: o scanner da sala de leitura só sabe falar assim, e chega um novo em setembro. Regista a exceção em ~/excecoes.toml, com a leonor como dona.
 '''
 setup = '''
 cat > /usr/local/bin/auditoria <<'FIM'
@@ -101,7 +100,7 @@ FIM
 chown -R ops: /home/ops/nota-da-leonor.txt
 '''
 hints = ["Uma de cada vez, e volta a correr sudo auditoria.", "find /opt -type f -perm /022 e ls -ld /home/* mostram o que está aberto demais.", "O aviso já está escrito em /etc/issue.net. Falta o sshd saber dele."]
-explanation = "Quatro corrigidas e uma exceção com fim marcado. A auditora prefere isto a um «está tudo bem»."
+explanation = "Cinco corrigidas e uma exceção com fim marcado. A auditora prefere isto a um «está tudo bem»."
 teach = "Uma exceção sem data é para sempre. Em outubro, esta volta a aparecer como falha."
 [[exercises.goals]]
 name = "Os cinco controlos que se podem cumprir cumprem-se"
@@ -151,7 +150,7 @@ teach = "A lista não serve para ter pontos. Serve para mostrar onde não há na
 [[exercises.goals]]
 name = "Cada medida tem a sua função"
 test = '''
-[ "$(tr -d '\r.' < /home/ops/csf.txt | grep . | sort -n | awk '{printf "%s%s ", $1, tolower($2)}')" = '1identificar 2proteger 3detetar 4responder 5governar 6proteger 7detetar ' ]
+[ "$(tr -d '\r.:)' < /home/ops/csf.txt | sed 's/etectar/etetar/' | grep . | sort -n | awk '{printf "%s%s ", $1, tolower($2)}')" = '1identificar 2proteger 3detetar 4responder 5governar 6proteger 7detetar ' ]
 '''
 [[exercises.goals]]
 name = "~/falta.txt tem a função que falta"

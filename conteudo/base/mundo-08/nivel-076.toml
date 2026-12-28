@@ -19,7 +19,7 @@ Risco residual: o que sobra depois da medida. Há sempre algum.
 Registo de riscos: a lista, com o dono de cada um, a decisão e a data em que se volta a olhar.
 Parte interessada (stakeholder): quem é afetado ou decide: direção, leitores, funcionários, fornecedores.
 Quem aceita um risco é quem manda no que se pode perder, e não quem trata dos computadores.
-Num CSV com ponto e vírgula: awk -F';' 'NR>1 {print $2*$3, $1}' FICHEIRO multiplica duas colunas. sort -rn põe os maiores primeiro.
+Num CSV com ponto e vírgula: awk -F';' 'NR>1 {print $4*$5, $2}' FICHEIRO multiplica a quarta coluna pela quinta e mostra a segunda ao lado. sort -rn põe os maiores primeiro.
 '''
 
 [[links]]
@@ -118,7 +118,7 @@ c = {x.strip() for x in open("/home/ops/compra.txt") if x.strip()}; assert c and
 FIM
 '''
 [[exercises.goals]]
-name = "Nenhuma outra escolha corta mais"
+name = "Nenhuma outra corta mais, nem o mesmo por menos"
 test = '''
 python3 - <<'FIM'
 import itertools
@@ -126,7 +126,9 @@ r = {a: int(b) for a, b in (l.split(";") for l in open("/home/ops/perdas.csv").r
 m = {a: (int(b), c, int(d)) for a, b, c, d in (l.split(";") for l in open("/home/ops/medidas.csv").read().split("\n")[1:] if l)}
 def corta(e): return sum(max((m[x][2] for x in e if m[x][1] == k), default=0) * v for k, v in r.items())
 melhor = max(corta(e) for n in range(9) for e in itertools.combinations(m, n) if sum(m[x][0] for x in e) <= 2000)
-assert corta({x.strip() for x in open("/home/ops/compra.txt") if x.strip()}) == melhor
+preco = lambda e: sum(m[x][0] for x in e)
+minha = {x.strip() for x in open("/home/ops/compra.txt") if x.strip()}
+assert corta(minha) == melhor and preco(minha) == min(preco(e) for n in range(9) for e in itertools.combinations(m, n) if corta(e) == melhor)
 FIM
 '''
 
