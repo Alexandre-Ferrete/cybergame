@@ -81,7 +81,7 @@ def servidor():
         name, _, key = path.partition("/")
         bucket = s3_backends[CONTA]["aws"].buckets.get(name)
         block = bucket.public_access_block.to_config_dict() if bucket and bucket.public_access_block else {}
-        closed = str(block.get("RestrictPublicBuckets")).lower() == "true"      # os outros três não fecham uma política que já lá está
+        closed = any(k.lower() == "restrictpublicbuckets" and str(v).lower() == "true" for k, v in block.items())      # os outros três não fecham uma política que já lá está
         arn = f"arn:aws:s3:::{name}" + (f"/{key}" if key else "")
         status, body = "403 Forbidden", b"AccessDenied\n"
         if environ["REQUEST_METHOD"] in ("GET", "HEAD") and bucket and not closed and todos_podem(bucket, "s3:GetObject" if key else "s3:ListBucket", arn):
@@ -159,14 +159,8 @@ def pode(f, *a, **k):
         return False
 
 
-ACOES = ("s3:ListAllMyBuckets", "s3:CreateBucket", "s3:DeleteBucket", "s3:ListBucket", "s3:GetObject", "s3:PutObject", "s3:DeleteObject",
-         "s3:GetBucketPolicy", "s3:PutBucketPolicy", "s3:PutObjectAcl", "s3:PutLifecycleConfiguration", "iam:ListUsers", "iam:CreateUser",
-         "iam:CreateAccessKey", "iam:PutUserPolicy", "iam:PassRole", "ec2:DescribeInstances", "ec2:RunInstances", "ec2:TerminateInstances",
-         "sqs:SendMessage", "sts:AssumeRole", "lambda:CreateFunction", "rds:DeleteDBInstance")
-
-
-def permitidas(nome):
-    """Que ações, desta amostra, as políticas de um utilizador e dos grupos dele permitem em algum recurso."""
+def so_pode(nome, acoes, balde):
+    """As políticas de um utilizador, e as dos grupos dele, só permitem estas ações, e só neste bucket?"""
     iam, textos = cliente("iam"), []
     textos += [iam.get_user_policy(UserName=nome, PolicyName=p)["PolicyDocument"] for p in iam.list_user_policies(UserName=nome)["PolicyNames"]]
     juntas = iam.list_attached_user_policies(UserName=nome)["AttachedPolicies"]
@@ -178,12 +172,13 @@ def permitidas(nome):
         textos.append(iam.get_policy_version(PolicyArn=junta["PolicyArn"], VersionId=versao)["PolicyVersion"]["Document"])
     lista = lambda valor: valor if isinstance(valor, list) else [valor]
     regras = [r for t in textos for r in lista((json.loads(t) if isinstance(t, str) else t)["Statement"]) if r["Effect"] == "Allow"]
-    return {a for a in ACOES for r in regras if "NotAction" in r and not any(fnmatch(a.lower(), x.lower()) for x in lista(r["NotAction"]))
-            or any(fnmatch(a.lower(), x.lower()) for x in lista(r.get("Action", [])))}
+    acoes, arn = {a.lower() for a in acoes}, "arn:aws:s3:::" + balde
+    return all("Action" in r and "Resource" in r and {a.lower() for a in lista(r["Action"])} <= acoes
+               and all(x == arn or x.startswith(arn + "/") for x in lista(r["Resource"])) for r in regras)
 
 
 def nomes():
-    return {k: v for k, v in globals().items() if k in ("permitidas", "cliente", "regra", "utilizador", "perfil", "balde", "pode", "chave_de", "json", "CONTA", "REGIAO", "ENDERECO")}
+    return {k: v for k, v in globals().items() if k in ("so_pode", "cliente", "regra", "utilizador", "perfil", "balde", "pode", "chave_de", "json", "CONTA", "REGIAO", "ENDERECO")}
 
 
 def prepara():

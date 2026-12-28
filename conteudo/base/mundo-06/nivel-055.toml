@@ -122,7 +122,7 @@ FIM
 name = "O inventario não ganhou outros acessos"
 test = '''
 nuvem prova <<'FIM'
-assert permitidas("inventario") <= {"s3:PutObject"}
+assert so_pode("inventario", {"s3:PutObject"}, "relatorios-nabos")
 s = cliente("s3", chave_de("inventario"))
 assert not pode(s.list_buckets) and not pode(s.delete_object, Bucket="relatorios-nabos", Key="nada")
 FIM

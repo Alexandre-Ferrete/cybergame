@@ -32,7 +32,7 @@ RUN --mount=type=secret,id=ca,required=false \
     python3 -m venv /tmp/pip && if [ -s /run/secrets/ca ]; then export PIP_CERT=/run/secrets/ca; fi \
     && /tmp/pip/bin/pip install -q --no-cache-dir --target /opt/nuvem/lib/python3.12/site-packages \
          'moto[ec2,iam,s3,sts]==5.2.7' flask==3.1.2 flask-cors==6.0.1 awscli==1.46.3 \
-    && cd /opt/nuvem/lib/python3.12/site-packages && rm -rf awscli/examples \
+    && cd /opt/nuvem/lib/python3.12/site-packages && find awscli/examples -mindepth 1 -maxdepth 1 ! -name 'global_*' -exec rm -r {} + \
     && sed -i '/^    register_override_ssl_common_name(event_handlers)/d' awscli/handlers.py \
     && for pasta in awscli/botocore/data/*/ botocore/data/*/; do case " $(basename "$pasta") " in \
          *' s3 '*|*' autoscaling '*|*' elb '*|*' elbv2 '*|*' kms '*|*' logs '*|*' ec2 '*|*' iam '*|*' sts '*|*' sqs '*|*' sdb '*|*' emr '*|*' cloudfront '*|*' sso '*|*' sso-oidc '*|*' signin '*|*' codedeploy '*|*' config '*|*' sagemaker-runtime '*|*' sms-voice '*) ;; \
