@@ -15,9 +15,10 @@ Inventário (aqui, hosts.ini): a lista das máquinas. loja1 ansible_host=192.0.2
 Playbook: um ficheiro YAML com tarefas. ansible-playbook site.yml corre-o. Aqui, a pasta é ~/infra.
 ansible NOME -m ping vê se chega à máquina. NOME é uma máquina, um grupo ou all.
 become: true: faz a tarefa como root.
-Módulos: copy (ficheiro), template (ficheiro com variáveis), lineinfile (uma linha), user (conta), command e shell (comandos soltos).
+Módulos: copy (ficheiro), file (pasta ou permissões), template (ficheiro com variáveis), lineinfile (uma linha), user (conta), command e shell (comandos soltos).
 Idempotente: correr duas vezes dá o mesmo que correr uma. No fim, changed=0 quer dizer que já estava tudo certo.
-Um handler é uma tarefa que só corre se outra a avisar, com notify: NOME, e só se essa tiver mudado alguma coisa.
+Um handler é uma tarefa que só corre se outra a avisar, com notify: NOME, e só se essa tiver mudado alguma coisa. Corre no fim.
+ansible GRUPO -b -m command -a 'COMANDO' corre um comando em todos, uma vez, como root.
 Em YAML, os espaços no início da linha contam.
 '''
 
@@ -64,10 +65,10 @@ handlers:
 '''
 
 [guess]
-prompt = "Corres o mesmo playbook duas vezes seguidas. O que deve acontecer à segunda?"
-options = ["Nada muda", "Faz tudo outra vez"]
-consequences = ["Certo: as máquinas já estão como o ficheiro manda.", "Se fizesse tudo outra vez, corrê-lo seria sempre um risco."]
-teach = "Um bom playbook descreve o fim, e não os passos. Por isso pode correr todos os dias."
+prompt = "O balcao2 está desligado quando corres o playbook. O que acontece ao balcao1?"
+options = ["É configurado na mesma", "Nada: ou vão todos, ou nenhum"]
+consequences = ["Certo: cada máquina segue o seu caminho.", "O Ansible não espera por quem falta. Diz que falhou, e continua com os outros."]
+teach = "No fim há uma linha por máquina. É lá que se vê quem ficou para trás."
 
 [[exercises]]
 type = "lab"
@@ -300,12 +301,12 @@ sshd_liga
 [[exercises.goals]]
 name = "Correr outra vez não muda nada"
 test = '''
-c() { runuser -l ops -c 'ssh -o StrictHostKeyChecking=no ops@10.32.1.32 cat /etc/avisos.txt' 2>/dev/null; }; a=$(c); r=$(runuser -l ops -c 'cd infra && ansible-playbook aviso.yml') && echo "$r" | grep -q changed= && ! echo "$r" | grep -Eq 'changed=[1-9]' && [ "$a" = "$(c)" ]
+c() { runuser -l ops -c 'ssh -o StrictHostKeyChecking=no ops@10.32.1.32 cat /etc/avisos.txt' 2>/dev/null; }; a=$(c); r=$(runuser -l ops -c 'cd infra && ansible-playbook aviso.yml --check') && ! echo "$r" | grep -Eq 'changed=[1-9]' && r=$(runuser -l ops -c 'cd infra && ansible-playbook aviso.yml') && echo "$r" | grep -q changed= && ! echo "$r" | grep -Eq 'changed=[1-9]' && [ "$a" = "$(c)" ]
 '''
 [[exercises.goals]]
 name = "Uma máquina que perca a linha volta a recebê-la"
 test = '''
-runuser -l ops -c 'ssh -o StrictHostKeyChecking=no ops@10.32.1.31 sudo rm -f /etc/avisos.txt' 2>/dev/null; runuser -l ops -c 'cd infra && ansible-playbook aviso.yml' >/dev/null; runuser -l ops -c 'ssh -o StrictHostKeyChecking=no ops@10.32.1.31 cat /etc/avisos.txt' 2>/dev/null | grep -qx 'Feira do livro no sabado'
+runuser -l ops -c 'ssh -o StrictHostKeyChecking=no ops@10.32.1.31 sudo sed -i /Feira/d /etc/avisos.txt' 2>/dev/null; runuser -l ops -c 'cd infra && ansible-playbook aviso.yml' >/dev/null; runuser -l ops -c 'ssh -o StrictHostKeyChecking=no ops@10.32.1.31 cat /etc/avisos.txt' 2>/dev/null | grep -qx 'Feira do livro no sabado'
 '''
 [[exercises.goals]]
 name = "A linha está no balcao2"
@@ -451,12 +452,12 @@ host = "balcao2"
 [[exercises.goals]]
 name = "Se alguém estragar a configuração, o playbook repõe-na e o nginx relê-a"
 test = '''
-runuser -l ops -c 'ssh -o StrictHostKeyChecking=no ops@10.33.1.31 "sudo sed -i s/8080/8099/ /etc/nginx/conf.d/site.conf; sudo nginx -s reload"' 2>/dev/null; sleep 0.3; runuser -l ops -c 'cd infra && ansible-playbook site.yml' >/dev/null; sleep 0.4; curl -s -m2 http://10.33.1.31:8080/ | grep -q Balcao
+curl -s -m2 http://10.33.1.31:8080/ | grep -q Balcao || exit 1; runuser -l ops -c 'ssh -o StrictHostKeyChecking=no ops@10.33.1.31 "sudo sed -i s/8080/8099/ /etc/nginx/conf.d/site.conf; sudo nginx -s reload"' 2>/dev/null; sleep 0.3; runuser -l ops -c 'cd infra && ansible-playbook site.yml --limit balcao1' >/dev/null; sleep 0.4; curl -s -m2 http://10.33.1.31:8080/ | grep -q Balcao
 '''
 [[exercises.goals]]
 name = "Com tudo certo, correr o playbook não relê nada"
 test = '''
-r=$(runuser -l ops -c 'cd infra && ansible-playbook site.yml') && echo "$r" | grep -q changed= && ! echo "$r" | grep -Eq 'changed=[1-9]'
+r=$(runuser -l ops -c 'cd infra && ansible-playbook site.yml --check') && ! echo "$r" | grep -Eq 'changed=[1-9]' && r=$(runuser -l ops -c 'cd infra && ansible-playbook site.yml') && echo "$r" | grep -q changed= && ! echo "$r" | grep -Eq 'changed=[1-9]'
 '''
 
 [[exercises]]

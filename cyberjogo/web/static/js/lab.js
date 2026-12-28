@@ -103,6 +103,7 @@ function drawLab(body, data) {
     open(false);
   };
 
+  let failures = 0;
   const check = async () => {
     if (busy) return;
     run.disabled = true;
@@ -115,6 +116,7 @@ function drawLab(body, data) {
     paint(got.goals);
     const missing = got.goals.filter((ok) => !ok).length;
     status.textContent = missing === 1 ? "Falta um objetivo." : `Faltam ${missing} objetivos.`;
+    if (++failures >= 3) status.textContent += " Se estragaste alguma coisa sem volta, Recomeçar dá-te a máquina como estava.";
     term.focus();
   };
 

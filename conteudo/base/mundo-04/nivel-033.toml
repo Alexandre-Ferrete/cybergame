@@ -96,6 +96,11 @@ test = '''
 grep -qx 'sala = Sul' /srv/balcoes/sul.conf
 '''
 [[exercises.goals]]
+name = "O da sala Norte continua igual"
+test = '''
+grep -qx 'sala = Norte' /srv/balcoes/norte.conf
+'''
+[[exercises.goals]]
 name = "O Terraform sabe que criou os dois"
 test = '''
 runuser -l ops -c 'cd infra && terraform state list' | grep -c '^local_file' | grep -qx 2

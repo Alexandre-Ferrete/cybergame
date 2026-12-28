@@ -21,10 +21,10 @@ Não há tempo limite. Os manuais dos níveis 36 a 39 estão no caderno.
 '''
 
 [guess]
-prompt = "O site não responde, e tens cinco sítios para olhar. Qual é o primeiro?"
-options = ["O que o visitante vê", "O último ficheiro que mudou"]
-consequences = ["Certo: um curl diz logo em que troço procurar.", "Pode ser esse, ou outro. O sintoma aponta-te o troço."]
-teach = "Do sintoma para a causa, um troço de cada vez."
+prompt = "Corrigiste um erro que era mesmo um erro, e o site continua em baixo. E agora?"
+options = ["Procuro o seguinte", "Desfaço o que fiz"]
+consequences = ["Certo: numa avaria a sério, raramente há só um.", "Ficavas com dois erros outra vez."]
+teach = "Um arranjo certo pode não se notar logo. Testa cada troço sozinho."
 
 [boss]
 tool = "Leme de bolso"

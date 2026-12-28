@@ -69,7 +69,7 @@ teach = "Sem readinessProbe, um pod está pronto assim que o processo arranca."
 [[exercises]]
 type = "lab"
 prompt = '''
-Em cada atualização do catálogo há uns segundos de erros: os pods novos recebem pedidos antes de estarem prontos. O programa responde em /saude, na porta 5000, só quando já pode atender. Faz com que o Kubernetes pergunte.
+Em cada atualização do catálogo há uns segundos de erros: os pods novos recebem pedidos antes de estarem prontos. O programa responde em /saude, na porta 5000, só quando já pode atender. Faz com que o Kubernetes pergunte, de 2 em 2 segundos.
 '''
 cluster = true
 setup = '''
@@ -118,9 +118,9 @@ hints = ["O manual tem três sondas. Qual delas decide quem recebe pedidos?", "F
 explanation = "Agora um pod novo só recebe pedidos depois de dizer que está pronto, e só então sai um antigo."
 teach = "A atualização passou a demorar mais, e ninguém deu por ela. É uma boa troca."
 [[exercises.goals]]
-name = "O catálogo pergunta aos pods se já podem atender"
+name = "O catálogo pergunta aos pods, de 2 em 2 segundos, se já podem atender"
 test = '''
-kubectl get deployment catalogo -o jsonpath='{.spec.template.spec.containers[0].readinessProbe.httpGet.path}' | grep -qx /saude && kubectl rollout status deployment/catalogo --timeout=8s >/dev/null 2>&1
+kubectl get deployment catalogo -o jsonpath='{.spec.template.spec.containers[0].readinessProbe.httpGet.path}' | grep -qx /saude && [ "$(kubectl get deployment catalogo -o jsonpath='{.spec.template.spec.containers[0].readinessProbe.periodSeconds}')" = 2 ] && kubectl rollout status deployment/catalogo --timeout=9s >/dev/null 2>&1
 '''
 [[exercises.goals]]
 name = "Durante uma atualização, nenhum pedido falha"

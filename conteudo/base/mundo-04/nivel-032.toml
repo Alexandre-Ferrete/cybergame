@@ -188,7 +188,7 @@ host = "balcao2"
 [[exercises.goals]]
 name = "O playbook trata os dois balcões com a mesma tarefa"
 test = '''
-r=$(runuser -l ops -c 'cd infra && ansible-playbook site.yml') && echo "$r" | grep -q changed= && ! echo "$r" | grep -Eq 'changed=[1-9]' && [ $(echo "$r" | grep -c 'ok=1 ') = 2 ]
+r=$(runuser -l ops -c 'cd infra && ansible-playbook site.yml --check') && ! echo "$r" | grep -Eq 'changed=[1-9]' && r=$(runuser -l ops -c 'cd infra && ansible-playbook site.yml') && echo "$r" | grep -q changed= && ! echo "$r" | grep -Eq 'changed=[1-9]' && [ $(echo "$r" | grep '^TASK' | grep -vc 'Gathering Facts') = 1 ] && [ $(echo "$r" | grep -c 'skipped=0 ') = 2 ]
 '''
 
 [[exercises]]
@@ -317,7 +317,7 @@ host = "balcao2"
 [[exercises.goals]]
 name = "O playbook já não encontra nada para mudar"
 test = '''
-r=$(runuser -l ops -c 'cd infra && ansible-playbook site.yml') && echo "$r" | grep -q changed= && ! echo "$r" | grep -Eq 'changed=[1-9]'
+r=$(runuser -l ops -c 'cd infra && ansible-playbook site.yml --check') && ! echo "$r" | grep -Eq 'changed=[1-9]' && r=$(runuser -l ops -c 'cd infra && ansible-playbook site.yml') && echo "$r" | grep -q changed= && ! echo "$r" | grep -Eq 'changed=[1-9]'
 '''
 
 [[exercises]]
@@ -449,5 +449,5 @@ r=$(runuser -l ops -c 'cd infra && ansible-playbook contas.yml'); echo "$r" | gr
 [[exercises.goals]]
 name = "Correr outra vez não muda nada"
 test = '''
-r=$(runuser -l ops -c 'cd infra && ansible-playbook contas.yml') && echo "$r" | grep -q changed= && ! echo "$r" | grep -Eq 'changed=[1-9]'
+r=$(runuser -l ops -c 'cd infra && ansible-playbook contas.yml --check') && ! echo "$r" | grep -Eq 'changed=[1-9]' && r=$(runuser -l ops -c 'cd infra && ansible-playbook contas.yml') && echo "$r" | grep -q changed= && ! echo "$r" | grep -Eq 'changed=[1-9]'
 '''

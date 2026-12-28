@@ -18,7 +18,8 @@ Se faltar um deles, o pod fica em CreateContainerConfigError. describe diz qual.
 Num Secret os valores estão em base64. Isso é outra forma de escrever, e não esconde nada: quem o lê, lê a senha.
 Mudar um ConfigMap não muda as variáveis dos pods que já correm: kubectl rollout restart deployment/NOME troca-os.
 GitOps: o Git diz o que deve existir. Um programa, como o Argo CD ou o Flux, copia-o para o Kubernetes, sem parar.
-Com GitOps muda-se o Git, e não o Kubernetes. O que se faz com kubectl é desfeito.
+Com GitOps muda-se o Git, e não o Kubernetes. O que se faz com kubectl pode ser desfeito: neste jogo, em segundos.
+No Argo CD liga-se com self-heal. No Flux, corrige no intervalo que lhe deres.
 O ciclo: mudas o ficheiro, git commit -am "texto", git push. Voltar atrás: git revert --no-edit HEAD e git push.
 '''
 
@@ -125,7 +126,7 @@ test = '''
 kubectl rollout status deployment/catalogo --timeout=5s >/dev/null 2>&1 && [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 2 ]
 '''
 [[exercises.goals]]
-name = "A senha está num Secret, sem nada a mais"
+name = "O Secret só tem a senha, sem mudança de linha no fim"
 test = '''
 kubectl get secrets -o json | python3 -c "import json,sys,base64; print([base64.b64decode(v).decode() for s in json.load(sys.stdin)['items'] for v in s.get('data',{}).values()])" | grep -qF "['nabo-2031']"
 '''
