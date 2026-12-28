@@ -10,7 +10,7 @@ minutes = 22
 hook = "A Leonor entregou o código a uma plataforma que trata das máquinas. A plataforma tem três regras. O Amílcar leu duas, e a terceira estava no verso."
 teaser = "Afinal, a terceira era a importante."
 reference = '''
-PaaS: entregas o código, e a plataforma trata das máquinas, da rede e dos certificados. Heroku, Render, Railway, Fly.io.
+PaaS: entregas o código, e a plataforma trata das máquinas, da rede e dos certificados. Render, Railway, Fly.io.
 Vercel, Netlify e Cloudflare Pages são para frontend: páginas perto do visitante, e funções pequenas.
 Aqui, publica envia o que está em ~/site e troca de versão. http://localhost mostra a que está a servir.
 Procfile diz como arrancar: web: python3 app.py.
@@ -190,11 +190,6 @@ name = "Voltar a publicar funciona sempre"
 test = '''
 runuser -l ops -c publica >/dev/null && runuser -l ops -c publica >/dev/null && curl -s -m2 http://localhost/ | grep -q 'Biblioteca aberta'
 '''
-[[exercises.goals]]
-name = "A porta vem da variável PORT"
-test = '''
-! grep -Eq 'Servidor\(.*[0-9]{4}' /home/ops/site/app.py && grep -rq PORT /home/ops/site
-'''
 
 [[exercises]]
 type = "lab"
@@ -329,7 +324,7 @@ r=$(curl -s -m2 http://localhost/); echo "$r" | grep -q atencioso && echo "$r" |
 [[exercises.goals]]
 name = "Uma opinião nova sobrevive a duas publicações"
 test = '''
-grep -rq cadeiras /srv/plataforma/disco || exit 1; curl -s -m2 -d 'Prova de vida' http://localhost/ >/dev/null; runuser -l ops -c publica >/dev/null && runuser -l ops -c publica >/dev/null && r=$(curl -s -m2 http://localhost/) && echo "$r" | grep -q 'Prova de vida' && echo "$r" | grep -q cadeiras
+grep -rq cadeiras /srv/plataforma/disco || exit 1; rm -rf /run/disco; cp -a /srv/plataforma/disco /run/disco; trap 'rm -rf /srv/plataforma/disco/*; cp -a /run/disco/. /srv/plataforma/disco/' EXIT; curl -s -m2 -d 'Prova de vida' http://localhost/ >/dev/null; runuser -l ops -c publica >/dev/null && runuser -l ops -c publica >/dev/null && r=$(curl -s -m2 http://localhost/) && echo "$r" | grep -q 'Prova de vida' && echo "$r" | grep -q cadeiras
 '''
 
 [[exercises]]

@@ -114,7 +114,10 @@ def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Val
 def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
 def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
 def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
-def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+def rotas(n):
+    s = e.describe_subnets(Filters=[{"Name": "tag:Name", "Values": [n]}])["Subnets"][0]; t = e.describe_route_tables(Filters=[{"Name": "vpc-id", "Values": [s["VpcId"]]}])["RouteTables"]
+    a = [x for x in t if any(k.get("SubnetId") == s["SubnetId"] for k in x["Associations"])] or [x for x in t if any(k.get("Main") for k in x["Associations"])]
+    return a[0]["Routes"]
 assert g("web")["GroupId"] in grupos(abre(g("dados")["IpPermissions"], 5432))
 FIM
 '''
@@ -127,7 +130,10 @@ def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Val
 def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
 def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
 def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
-def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+def rotas(n):
+    s = e.describe_subnets(Filters=[{"Name": "tag:Name", "Values": [n]}])["Subnets"][0]; t = e.describe_route_tables(Filters=[{"Name": "vpc-id", "Values": [s["VpcId"]]}])["RouteTables"]
+    a = [x for x in t if any(k.get("SubnetId") == s["SubnetId"] for k in x["Associations"])] or [x for x in t if any(k.get("Main") for k in x["Associations"])]
+    return a[0]["Routes"]
 r = g("dados")["IpPermissions"]
 assert set(mundo(r)) == {"10.0.9.5/32"} and grupos(r) <= {g("web")["GroupId"]}
 FIM
@@ -141,7 +147,10 @@ def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Val
 def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
 def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
 def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
-def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+def rotas(n):
+    s = e.describe_subnets(Filters=[{"Name": "tag:Name", "Values": [n]}])["Subnets"][0]; t = e.describe_route_tables(Filters=[{"Name": "vpc-id", "Values": [s["VpcId"]]}])["RouteTables"]
+    a = [x for x in t if any(k.get("SubnetId") == s["SubnetId"] for k in x["Associations"])] or [x for x in t if any(k.get("Main") for k in x["Associations"])]
+    return a[0]["Routes"]
 assert "0.0.0.0/0" in mundo(abre(g("web")["IpPermissions"], 443))
 FIM
 '''
@@ -198,7 +207,10 @@ def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Val
 def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
 def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
 def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
-def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+def rotas(n):
+    s = e.describe_subnets(Filters=[{"Name": "tag:Name", "Values": [n]}])["Subnets"][0]; t = e.describe_route_tables(Filters=[{"Name": "vpc-id", "Values": [s["VpcId"]]}])["RouteTables"]
+    a = [x for x in t if any(k.get("SubnetId") == s["SubnetId"] for k in x["Associations"])] or [x for x in t if any(k.get("Main") for k in x["Associations"])]
+    return a[0]["Routes"]
 assert any(r.get("DestinationCidrBlock") == "0.0.0.0/0" and r.get("GatewayId", "").startswith("igw-") for r in rotas("publica"))
 FIM
 '''
@@ -211,7 +223,10 @@ def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Val
 def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
 def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
 def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
-def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+def rotas(n):
+    s = e.describe_subnets(Filters=[{"Name": "tag:Name", "Values": [n]}])["Subnets"][0]; t = e.describe_route_tables(Filters=[{"Name": "vpc-id", "Values": [s["VpcId"]]}])["RouteTables"]
+    a = [x for x in t if any(k.get("SubnetId") == s["SubnetId"] for k in x["Associations"])] or [x for x in t if any(k.get("Main") for k in x["Associations"])]
+    return a[0]["Routes"]
 assert not any(r.get("DestinationCidrBlock") == "0.0.0.0/0" for r in rotas("privada"))
 FIM
 '''
@@ -224,7 +239,10 @@ def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Val
 def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
 def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
 def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
-def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+def rotas(n):
+    s = e.describe_subnets(Filters=[{"Name": "tag:Name", "Values": [n]}])["Subnets"][0]; t = e.describe_route_tables(Filters=[{"Name": "vpc-id", "Values": [s["VpcId"]]}])["RouteTables"]
+    a = [x for x in t if any(k.get("SubnetId") == s["SubnetId"] for k in x["Associations"])] or [x for x in t if any(k.get("Main") for k in x["Associations"])]
+    return a[0]["Routes"]
 assert mundo(g("web")["IpPermissions"]) == ["0.0.0.0/0"] and mundo(g("dados")["IpPermissions"]) == ["10.0.1.0/24"]
 FIM
 '''

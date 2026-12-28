@@ -13,7 +13,7 @@ reference = '''
 ip route: a tabela de caminhos. Ganha a linha mais específica; default é para tudo o resto.
 sudo ip route add 10.9.0.0/24 via 10.0.0.7: para essa rede, vai por esse router.
 ip route get ENDEREÇO: que caminho seria usado.
-traceroute -n ENDEREÇO: os routers do caminho, um por linha. * é quem não respondeu; -w 1 -m 8 espera menos e pára ao oitavo. (Windows: tracert.)
+traceroute -n ENDEREÇO: os routers do caminho, um por linha. * é quem não respondeu; -w 1 -m 8 espera menos e para ao oitavo. (Windows: tracert.)
 Router liga redes diferentes, por IP. Switch liga máquinas da mesma rede, por MAC.
 Endereços privados: 10.x, 172.16 a 172.31 e 192.168.x. Só valem dentro da rede de cada um.
 NAT: o router troca a origem pelo seu endereço, para a resposta saber voltar.
@@ -39,7 +39,7 @@ Um caminho precisa de ida e de volta.
 '''
 
 [[cards]]
-title = "Onde é que pára"
+title = "Onde é que para"
 text = '''
 traceroute -n 10.9.0.5 mostra os routers do caminho, por ordem.
 

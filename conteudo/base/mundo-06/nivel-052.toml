@@ -10,7 +10,7 @@ minutes = 22
 hook = "A cave está cheia. A Leonor alugou espaço num edifício que ninguém viu, noutro país, a pagar ao grão. O Amílcar pergunta se tem janelas."
 teaser = "Fica longe, e paga-se ao grão."
 reference = '''
-Cloud: alugar computadores, discos e programas a quem os tem aos milhares. Paga-se o que se usa.
+Cloud: alugar computadores, discos e programas a quem os tem aos milhares. Paga-se à hora e ao gigabyte, sem comprar nada.
 Pública: partilhada com outros clientes (AWS, Azure, Google Cloud). Privada: só tua. Híbrida: um pouco de cada. On-premises: na tua cave.
 IaaS: alugas máquinas e tratas do sistema. PaaS: entregas o código, e eles tratam da máquina. SaaS: usas o programa já feito.
 Responsabilidade partilhada: eles tratam do edifício e do hardware. Os teus dados e quem lhes acede são sempre contigo.

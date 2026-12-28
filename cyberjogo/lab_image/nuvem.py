@@ -20,13 +20,19 @@ sys.path.insert(0, BIBLIOTECAS)
 
 
 def servidor():
-    """O moto, com três regras da AWS verdadeira que ele não cumpre."""
+    """O moto, com as regras da AWS verdadeira que ele não cumpre e que os exercícios mostram."""
     os.environ["MOTO_EC2_LOAD_DEFAULT_AMIS"] = "false"   # são milhares, e a máquina tem pouca memória
+    import random
+    import re
+    from io import BytesIO
+    from urllib.parse import parse_qsl
+    from moto.ec2.models import elastic_ip_addresses
     from moto.iam import access_control
     from moto.moto_server.werkzeug_app import DomainDispatcherApplication, create_backend_app
     from moto.s3.models import s3_backends
     from werkzeug.serving import run_simple
 
+    elastic_ip_addresses.random_ip = lambda: f"198.51.100.{random.randrange(100, 250)}"   # e não 127.x
     original = access_control.IAMUserAccessKey.__init__
 
     def com_estado(self, account_id, partition, access_key_id, headers):
@@ -48,16 +54,34 @@ def servidor():
                 efeitos.add(rule["Effect"])
         return efeitos == {"Allow"}
 
+    def nome_mau(environ, path):
+        """O erro da AWS para um bucket com um nome proibido, ou para um SG dito pelo nome em vez do id."""
+        if environ["REQUEST_METHOD"] == "PUT" and path and "/" not in path and not environ.get("QUERY_STRING") \
+                and not re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]", path):
+            return b"<Error><Code>InvalidBucketName</Code><Message>The specified bucket is not valid.</Message></Error>"
+        if environ["REQUEST_METHOD"] == "POST" and "form-urlencoded" in environ.get("CONTENT_TYPE", ""):
+            corpo = environ["wsgi.input"].read(int(environ.get("CONTENT_LENGTH") or 0))
+            environ["wsgi.input"] = BytesIO(corpo)
+            for campo, valor in parse_qsl(corpo.decode()):
+                if re.search(r"(^|\.)GroupId(\.\d+)?$|^SecurityGroupId\.\d+$", campo) and not valor.startswith("sg-"):
+                    return (f'<Response><Errors><Error><Code>InvalidGroupId.Malformed</Code><Message>Invalid id: "{valor}" '
+                            '(expecting "sg-...")</Message></Error></Errors><RequestID>0</RequestID></Response>').encode()
+        return None
+
     def entrada(environ, start_response):
-        """Pedidos anónimos: só leem o que a política abre, e nunca com o bloqueio de acesso público ligado."""
+        """Recusa os nomes que a AWS recusa. Os pedidos anónimos só leem o que a política abre, a não ser que RestrictPublicBuckets esteja ligado."""
         path = environ["PATH_INFO"].strip("/")
         signed = "HTTP_AUTHORIZATION" in environ or "X-Amz-Algorithm" in environ.get("QUERY_STRING", "")
         if signed or path.startswith("moto-api"):
-            return app(environ, start_response)
+            erro = nome_mau(environ, path)
+            if not erro:
+                return app(environ, start_response)
+            start_response("400 Bad Request", [("Content-Type", "text/xml"), ("Content-Length", str(len(erro)))])
+            return [erro]
         name, _, key = path.partition("/")
         bucket = s3_backends[CONTA]["aws"].buckets.get(name)
         block = bucket.public_access_block.to_config_dict() if bucket and bucket.public_access_block else {}
-        closed = any(str(value).lower() == "true" for value in block.values())
+        closed = str(block.get("RestrictPublicBuckets")).lower() == "true"      # os outros três não fecham uma política que já lá está
         arn = f"arn:aws:s3:::{name}" + (f"/{key}" if key else "")
         status, body = "403 Forbidden", b"AccessDenied\n"
         if environ["REQUEST_METHOD"] in ("GET", "HEAD") and bucket and not closed and todos_podem(bucket, "s3:GetObject" if key else "s3:ListBucket", arn):
@@ -135,8 +159,31 @@ def pode(f, *a, **k):
         return False
 
 
+ACOES = ("s3:ListAllMyBuckets", "s3:CreateBucket", "s3:DeleteBucket", "s3:ListBucket", "s3:GetObject", "s3:PutObject", "s3:DeleteObject",
+         "s3:GetBucketPolicy", "s3:PutBucketPolicy", "s3:PutObjectAcl", "s3:PutLifecycleConfiguration", "iam:ListUsers", "iam:CreateUser",
+         "iam:CreateAccessKey", "iam:PutUserPolicy", "iam:PassRole", "ec2:DescribeInstances", "ec2:RunInstances", "ec2:TerminateInstances",
+         "sqs:SendMessage", "sts:AssumeRole", "lambda:CreateFunction", "rds:DeleteDBInstance")
+
+
+def permitidas(nome):
+    """Que ações, desta amostra, as políticas de um utilizador e dos grupos dele permitem em algum recurso."""
+    iam, textos = cliente("iam"), []
+    textos += [iam.get_user_policy(UserName=nome, PolicyName=p)["PolicyDocument"] for p in iam.list_user_policies(UserName=nome)["PolicyNames"]]
+    juntas = iam.list_attached_user_policies(UserName=nome)["AttachedPolicies"]
+    for grupo in (g["GroupName"] for g in iam.list_groups_for_user(UserName=nome)["Groups"]):
+        textos += [iam.get_group_policy(GroupName=grupo, PolicyName=p)["PolicyDocument"] for p in iam.list_group_policies(GroupName=grupo)["PolicyNames"]]
+        juntas += iam.list_attached_group_policies(GroupName=grupo)["AttachedPolicies"]
+    for junta in juntas:
+        versao = iam.get_policy(PolicyArn=junta["PolicyArn"])["Policy"]["DefaultVersionId"]
+        textos.append(iam.get_policy_version(PolicyArn=junta["PolicyArn"], VersionId=versao)["PolicyVersion"]["Document"])
+    lista = lambda valor: valor if isinstance(valor, list) else [valor]
+    regras = [r for t in textos for r in lista((json.loads(t) if isinstance(t, str) else t)["Statement"]) if r["Effect"] == "Allow"]
+    return {a for a in ACOES for r in regras if "NotAction" in r and not any(fnmatch(a.lower(), x.lower()) for x in lista(r["NotAction"]))
+            or any(fnmatch(a.lower(), x.lower()) for x in lista(r.get("Action", [])))}
+
+
 def nomes():
-    return {k: v for k, v in globals().items() if k in ("cliente", "regra", "utilizador", "perfil", "balde", "pode", "chave_de", "json", "CONTA", "REGIAO", "ENDERECO")}
+    return {k: v for k, v in globals().items() if k in ("permitidas", "cliente", "regra", "utilizador", "perfil", "balde", "pode", "chave_de", "json", "CONTA", "REGIAO", "ENDERECO")}
 
 
 def prepara():

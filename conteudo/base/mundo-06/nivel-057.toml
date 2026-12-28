@@ -273,7 +273,7 @@ assert regista([1], [2, 1], [1, 1]) == (1, 1)
 FIM
 '''
 [[exercises.goals]]
-name = "Dois empréstimos diferentes do mesmo livro ficam os dois"
+name = "Dois ids parecidos, como e-1 e e-12, contam como dois empréstimos"
 test = '''
 nuvem prova <<'FIM'
 import subprocess, tempfile, os, uuid

@@ -10,8 +10,8 @@ minutes = 19
 hook = "Alguém manda uma palavra-passe às claras pela rede da biblioteca, outro bate a todas as portas, e um terceiro finge ser o router. Os pacotes não mentem."
 teaser = "Shhh. Está alguém a falar na rede."
 reference = '''
-sudo tcpdump -n -i eth0: os pacotes que passam nesta placa. Ctrl+C pára.
--c 20 pára ao fim de 20. port 80, host 10.0.0.5, tcp, icmp, arp: filtros, que se juntam com and.
+sudo tcpdump -n -i eth0: os pacotes que passam nesta placa. Ctrl+C para.
+-c 20 para ao fim de 20. port 80, host 10.0.0.5, tcp, icmp, arp: filtros, que se juntam com and.
 -A mostra o texto lá dentro. -e mostra os MAC.
 -w captura.pcap grava. tcpdump -n -r captura.pcap lê. (O Wireshark abre o mesmo ficheiro, com janelas.)
 Flags [S]: pedido de ligação TCP. [S.]: aceite. [R.]: recusado. [P.]: dados.
@@ -29,7 +29,7 @@ url = "https://www.tcpdump.org/manpages/tcpdump.1.html"
 [[cards]]
 title = "Ver os pacotes"
 text = '''
-sudo tcpdump -n -i eth0 port 25 mostra o tráfego da porta 25 nesta placa. Ctrl+C pára.
+sudo tcpdump -n -i eth0 port 25 mostra o tráfego da porta 25 nesta placa. Ctrl+C para.
 
 Cada linha tem origem > destino. O último número de cada endereço é a porta.
 

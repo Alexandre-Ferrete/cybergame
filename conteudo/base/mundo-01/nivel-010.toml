@@ -34,7 +34,7 @@ emblem = ["..######..", ".#......#.", ".#......#.", "..######..", "....##....", 
 [[exercises]]
 type = "lab"
 prompt = '''
-Algo escreve sem parar em /var/log/biblioteca/debug.log. Pára-o de vez, porque há quem o volte a arrancar, e apaga ou esvazia esse ficheiro. O programa balcao e o registo balcao.log têm de ficar intactos.
+Algo escreve sem parar em /var/log/biblioteca/debug.log. Para-o de vez, porque há quem o volte a arrancar, e apaga ou esvazia esse ficheiro. O programa balcao e o registo balcao.log têm de ficar intactos.
 '''
 setup = '''
 mkdir -p /run/prova
@@ -58,7 +58,7 @@ solta /opt/biblioteca/vigia; pid "/bin/bash /opt/biblioteca/sincroniza" sincroni
 '''
 hints = ["Descobre quem escreve: ps aux, ou lsof com o caminho do ficheiro.", "ps -ef mostra o PPID. Quem é o pai do processo que volta?", "Termina primeiro o pai, depois o filho, e só então trata do ficheiro."]
 explanation = "O vigia arrancava o sincroniza de cada vez que ele morria."
-teach = "Se um processo volta sempre, procura o pai. Numa máquina a sério costuma ser o gestor de serviços, e pára-se por ele."
+teach = "Se um processo volta sempre, procura o pai. Numa máquina a sério costuma ser o gestor de serviços, e para-se por ele."
 [[exercises.goals]]
 name = "O programa que escrevia no debug.log parou, e ninguém o volta a arrancar"
 test = '''

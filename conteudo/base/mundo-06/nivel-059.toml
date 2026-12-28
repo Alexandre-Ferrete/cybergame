@@ -102,7 +102,7 @@ def maquina(n, s, g, publica=False, **k):
 
 v, i = rede(); a, _ = subrede(v, "publica-a", "10.0.1.0/24", i, "eu-west-1a"); b, _ = subrede(v, "publica-b", "10.0.2.0/24", i, "eu-west-1b"); d, _ = subrede(v, "privada", "10.0.3.0/24", None, "eu-west-1c")
 w = grupo(v, "web", porta(443, "0.0.0.0/0")); g = grupo(v, "dados", porta(5432, grupo=w))
-m = [maquina("site", a, w), maquina("site", a, w)]; maquina("dados", d, g); json.dump(m, open("/run/site", "w"))
+m = [maquina("site", a, w, True), maquina("site", a, w, True)]; maquina("dados", d, g); e.modify_subnet_attribute(SubnetId=b, MapPublicIpOnLaunch={"Value": True}); json.dump(m, open("/run/site", "w"))
 FIM
 '''
 hints = ["describe-instances mostra a imagem, o tipo e o SG das que já lá estão.", "A sub-rede escolhe a zona. São públicas a publica-a e a publica-b.", "Cria primeiro, apaga depois."]
@@ -123,6 +123,17 @@ test = '''
 nuvem prova <<'FIM'
 e = cliente("ec2"); m = [x for r in e.describe_instances()["Reservations"] for x in r["Instances"] if x["State"]["Name"] == "running" and {"Key": "Name", "Value": "site"} in x.get("Tags", [])]
 assert any(x["InstanceId"] not in json.load(open("/run/site")) for x in m) and all(x["InstanceType"] == "t3.small" and [g["GroupName"] for g in x["SecurityGroups"]] == ["web"] for x in m)
+FIM
+'''
+[[exercises.goals]]
+name = "Primeiro nasceu a nova, e só depois acabou a antiga"
+test = '''
+nuvem prova <<'FIM'
+import datetime, re
+e = cliente("ec2"); velhas = json.load(open("/run/site")); m = [x for r in e.describe_instances()["Reservations"] for x in r["Instances"]]
+fim = [re.search(r"\((.*) UTC\)", x["StateTransitionReason"])[1] for x in m if x["InstanceId"] in velhas and x["State"]["Name"] != "running"]
+nova = [x["LaunchTime"].strftime("%Y-%m-%d %H:%M:%S") for x in m if x["InstanceId"] not in velhas and {"Key": "Name", "Value": "site"} in x.get("Tags", [])]
+assert fim and nova and min(nova) <= min(fim)
 FIM
 '''
 [[exercises.goals]]
@@ -193,8 +204,8 @@ name = "Uma mensagem que falha continua na fila"
 test = '''
 nuvem prova <<'FIM'
 import subprocess, uuid
-q = cliente("sqs"); s = cliente("s3"); u = q.get_queue_url(QueueName="etiquetas")["QueueUrl"]; i = "p" + uuid.uuid4().hex[:6]
-def corre(): return subprocess.run(["runuser", "-l", "ops", "-c", "cd; PYTHONPATH=/opt/nuvem/lib/python3.12/site-packages python3 ~/trabalhador.py"], capture_output=True, text=True, timeout=7)
+q = cliente("sqs", regiao="eu-west-2"); s = cliente("s3"); i = "p"; cria = lambda: q.create_queue(QueueName="etiquetas", Attributes={"VisibilityTimeout": "20"})["QueueUrl"]; q.delete_queue(QueueUrl=cria()); u = cria(); i = "p" + uuid.uuid4().hex[:6]
+def corre(): return subprocess.run(["runuser", "-l", "ops", "-c", "cd; AWS_DEFAULT_REGION=eu-west-2 PYTHONPATH=/opt/nuvem/lib/python3.12/site-packages python3 ~/trabalhador.py"], capture_output=True, text=True, timeout=7)
 def envia(**k): q.send_message(QueueUrl=u, MessageBody=json.dumps({"id": i} | k))
 def quantas():
     a = q.get_queue_attributes(QueueUrl=u, AttributeNames=["All"])["Attributes"]
@@ -210,8 +221,8 @@ name = "Uma que corre bem dá uma etiqueta e sai da fila"
 test = '''
 nuvem prova <<'FIM'
 import subprocess, uuid
-q = cliente("sqs"); s = cliente("s3"); u = q.get_queue_url(QueueName="etiquetas")["QueueUrl"]; i = "p" + uuid.uuid4().hex[:6]
-def corre(): return subprocess.run(["runuser", "-l", "ops", "-c", "cd; PYTHONPATH=/opt/nuvem/lib/python3.12/site-packages python3 ~/trabalhador.py"], capture_output=True, text=True, timeout=7)
+q = cliente("sqs", regiao="eu-west-2"); s = cliente("s3"); i = "p"; cria = lambda: q.create_queue(QueueName="etiquetas", Attributes={"VisibilityTimeout": "20"})["QueueUrl"]; q.delete_queue(QueueUrl=cria()); u = cria(); i = "p" + uuid.uuid4().hex[:6]
+def corre(): return subprocess.run(["runuser", "-l", "ops", "-c", "cd; AWS_DEFAULT_REGION=eu-west-2 PYTHONPATH=/opt/nuvem/lib/python3.12/site-packages python3 ~/trabalhador.py"], capture_output=True, text=True, timeout=7)
 def envia(**k): q.send_message(QueueUrl=u, MessageBody=json.dumps({"id": i} | k))
 def quantas():
     a = q.get_queue_attributes(QueueUrl=u, AttributeNames=["All"])["Attributes"]
