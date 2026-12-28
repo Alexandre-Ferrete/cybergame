@@ -24,9 +24,11 @@
 .hair-loiro { --hair: #e3b341; --hair-edge: #e3b341; }
 .hair-rosa { --hair: #f472b6; --hair-edge: #f472b6; }
 .figure .hair { fill: var(--hair); stroke: var(--hair-edge); stroke-width: 1.5; }
+.figure .beard { fill: color-mix(in srgb, var(--hair) 78%, #000); }
 .figure .strand { fill: none; stroke: var(--hair); stroke-width: 3; stroke-linecap: round; }
 
 .stage:has(.wardrobe[open]) { position: static; }   /* aberto, pode ser mais alto do que a janela */
+.stage:has(.wardrobe[open]) .figure { position: sticky; top: 0; z-index: 1; height: min(290px, 40vh); width: 100%; background: #16294a; border-radius: 9px; }
 .wardrobe { text-align: left; }
 .wardrobe summary { cursor: pointer; text-align: center; border: 1px solid var(--line); border-radius: 9px; padding: .5rem; background: var(--card); }
 .wardrobe summary:hover { border-color: var(--info); }

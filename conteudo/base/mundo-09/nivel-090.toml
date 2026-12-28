@@ -348,7 +348,7 @@ chown -R ops: /home/ops/envoy.yaml
 chown -R ops: /home/ops
 programa multas 8011; programa multas 8012; touch /run/programas/8012.mal; runuser -u ops -- liga-envoy >/dev/null || exit 1
 '''
-hints = ["Uma rota pode olhar para o método. No Envoy, o método é um cabeçalho chamado :method.", "match: {prefix: /pagar, headers: [{name: \":method\", string_match: {exact: POST}}]}", "A rota nova vem antes da geral, e não traz retry_policy."]
+hints = ["Uma rota pode olhar para o método, e não só para o endereço.", "A ficha das rotas do Envoy, no manual, tem um exemplo para DELETE.", "A rota nova vem antes da geral, e não traz retry_policy."]
 explanation = "Ler duas vezes não faz mal. Pagar duas vezes, sim."
 teach = "O remédio completo é um número único por pagamento: quem o receber duas vezes cobra uma."
 [[exercises.goals]]

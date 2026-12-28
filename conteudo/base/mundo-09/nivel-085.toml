@@ -85,8 +85,8 @@ setup = '''
 cat > /usr/local/bin/pr <<'FIM'
 #!/usr/bin/python3
 """Uma casa de repositórios em ponto pequeno, com o que o GitHub faz num pull request.
-pr abre RAMO | pr lista | pr ve N | pr junta N"""
-import fnmatch, json, os, pathlib, subprocess, sys, tempfile
+pr abre RAMO | pr lista | pr ve N | pr junta N | pr quem FICHEIRO"""
+import json, re, os, pathlib, subprocess, sys, tempfile
 CASA = pathlib.Path("/srv/git/site.git"); PEDIDOS = CASA / "pedidos.json"
 def git(*a, ok=True, cwd=CASA):
     r = subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True)
@@ -100,9 +100,10 @@ def dono(ficheiro):
         if p and bate(p[0], ficheiro): achado = p[1:]
     return achado or []
 def bate(padrao, f):
-    preso = padrao.startswith("/") or "/" in padrao.rstrip("/"); p = padrao.strip("/")
-    if padrao.endswith("/"): return f.startswith(p + "/") if preso else ("/" + f).find("/" + p + "/") >= 0
-    return any(fnmatch.fnmatch(x, p) for x in ([f] + ["/".join(f.split("/")[:i]) for i in range(1, f.count("/") + 1)] if preso else [f.split("/")[-1]] + f.split("/")[:-1]))
+    """Como no GitHub: * não passa de uma pasta para outra, ** passa, e só uma pasta dita pelo nome traz o que tem dentro."""
+    p = padrao.strip("/"); r = "" if "/" in padrao.rstrip("/") else "(?:.*/)?"
+    for s in re.findall(r"[*][*]/|[*][*]|[*]|[?]|[^*?]+", p): r += {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}.get(s) or re.escape(s)
+    return re.fullmatch(r + ("/.*" if padrao.endswith("/") else "" if "*" in p.split("/")[-1] else "(?:/.*)?"), f) is not None
 def estado(p):
     faltas = []
     if git("rev-parse", "--verify", "-q", p["ramo"], ok=False).returncode: return ["o ramo já não existe"]

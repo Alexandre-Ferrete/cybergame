@@ -19,7 +19,8 @@ dig @127.0.0.1 -p 8600 NOME.service.consul SRV mostra máquina e porta. Só apar
 curl -s localhost:8500/v1/health/checks/NOME | jq mostra o resultado de cada verificação.
 Service mesh: ao lado de cada programa corre um proxy, o sidecar. Os programas falam com o seu, e os proxies falam entre si: provam quem são, cifram, repetem, medem. O programa não muda. Istio e Linkerd fazem isto no Kubernetes; o Consul também o faz, dentro e fora dele.
 Na malha, quem pode falar com quem é uma regra. No Consul chama-se intention: consul intention create -allow DE PARA, ou -deny. * é toda a gente. A mais específica ganha.
-consul intention list mostra-as, delete DE PARA apaga. Vale para ligações novas.
+consul intention list mostra-as, delete DE PARA apaga. Vale para ligações novas. Enganaste-te? Apaga todas as regras desse destino e cria-as de novo: misturar apagar e criar dá erro.
+openssl s_client -connect localhost:21000 </dev/null 2>/dev/null | openssl x509 -noout -ext subjectAltName mostra com que nome se apresenta o sidecar das multas, no nível 88.
 Uma malha custa memória, atraso e mais uma coisa para perceber. Com três programas, quase nunca compensa.
 '''
 
@@ -102,7 +103,8 @@ def ate(f, t=6):
         if f(): return True
         time.sleep(.2)
     return False
-s = cs("health/service/catalogo"); p = {x["Service"]["Port"]: x for x in s}; assert set(p) == {8001, 8002} and all([c for c in x["Checks"] if c["ServiceName"] == "catalogo"] for x in s)
+def bem(): s = cs("health/service/catalogo"); return {x["Service"]["Port"] for x in s} == {8001, 8002} and all([c for c in x["Checks"] if c["ServiceName"] == "catalogo"] for x in s)
+assert ate(bem)
 FIM
 '''
 [[exercises.goals]]
@@ -274,7 +276,7 @@ consul_liga
 for s in multas site app jogos sala-nova; do GOGC=20 solta consul connect proxy -sidecar-for $s; done
 for p in 9001 9002 9003 9004; do for i in $(seq 40); do curl -fs -m 1 localhost:$p >/dev/null && break; sleep 0.2; done; done
 '''
-hints = ["consul intention create -allow DE PARA. E uma para toda a gente: -deny '*' PARA.", "As plicas à volta do * impedem o bash de o trocar por nomes de ficheiros.", "A regra com nome ganha à do *, seja qual for a ordem."]
+hints = ["consul intention create -allow DE PARA. E uma para toda a gente: -deny '*' PARA.", "As plicas à volta do * impedem o bash de o trocar por nomes de ficheiros.", "A regra com nome ganha à do *, seja qual for a ordem. Se um create der erro, apaga todas as regras das multas e recomeça."]
 explanation = "Primeiro fecha-se a toda a gente, e depois abre-se a quem precisa."
 teach = "Os programas não mudaram uma linha. Quem disse que não foi o sidecar das multas."
 [[exercises.goals]]

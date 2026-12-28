@@ -44,6 +44,11 @@ text = '''
       clusters:
         - {name: velho, weight: 95}
         - {name: novo, weight: 5}
+
+Uma rota só para um método, que no Envoy é um cabeçalho:
+- match:
+    prefix: /fotos
+    headers: [{name: ":method", string_match: {exact: DELETE}}]
 '''
 
 [[cards]]

@@ -4,18 +4,18 @@
 level = "m09-n081"
 [[intros.scenes]]
 kind = "compare"
-title = "Quem lê o que o programa diz"
-text = "Um lê palavras, o outro lê um número."
+title = "Bash ou Python"
+text = "Cada um no seu lugar."
 items = [
-  { label = "Uma pessoa", note = "lê o ecrã, quando olha" },
-  { label = "O cron, o systemd, o CI", note = "só o número de saída" },
+  { label = "Bash", note = "juntar comandos, em poucas linhas" },
+  { label = "Python", note = "listas, JSON, contas, erros com nome" },
 ]
 [[intros.scenes]]
 kind = "terminal"
-title = "O número de saída"
-text = "Escondido, mas está sempre lá."
+title = "Um erro tem nome"
+text = "A última linha é a que interessa."
 items = [
-  { label = "ls /nada; echo $?", note = "o que ficou do último comando", output = "ls: cannot access '/nada'\n2" },
+  { label = "python3 -c 'print(1 / 0)'", note = "o nome, e porquê", output = "ZeroDivisionError: division by zero" },
 ]
 
 [[intros]]
@@ -96,22 +96,22 @@ items = [
 ]
 [[intros.scenes]]
 kind = "compare"
-title = "Duas testemunhas"
-text = "Não valem o mesmo."
+title = "Desfazer"
+text = "Duas maneiras, e só uma se explica depois."
 items = [
-  { label = "O papel", note = "o que alguém escreveu" },
-  { label = "A soma", note = "o que o ficheiro é" },
+  { label = "Apagar da história", note = "ninguém sabe o que houve" },
+  { label = "Um commit que anula", note = "fica escrito, e quem o fez" },
 ]
 
 [[intros]]
 level = "m09-n086"
 [[intros.scenes]]
 kind = "compare"
-title = "Ficheiro ou cofre"
-text = "Onde moram as senhas."
+title = "Dois números parecidos"
+text = "Um abre, o outro só aponta."
 items = [
-  { label = "Num ficheiro", note = "quem o tem, tem tudo" },
-  { label = "Num cofre", note = "cada um vê o seu, e fica escrito" },
+  { label = "Token", note = "entra no cofre" },
+  { label = "Accessor", note = "diz qual é o token, sem entrar" },
 ]
 [[intros.scenes]]
 kind = "flow"
@@ -128,11 +128,11 @@ items = [
 level = "m09-n087"
 [[intros.scenes]]
 kind = "compare"
-title = "Quem trata de quê"
-text = "O contrato, em duas linhas."
+title = "Dois lados do Kubernetes"
+text = "Um pensa, o outro faz."
 items = [
-  { label = "O fornecedor", note = "a API do Kubernetes e as cópias dela" },
-  { label = "Tu", note = "programas, permissões, pedidos, versões" },
+  { label = "Plano de controlo", note = "a API, e a lista do que pediste" },
+  { label = "Nós", note = "onde os pods correm" },
 ]
 [[intros.scenes]]
 kind = "flow"
@@ -168,13 +168,13 @@ items = [
 level = "m09-n089"
 [[intros.scenes]]
 kind = "flow"
-title = "A figueira"
-text = "Cresce à volta da árvore velha."
+title = "Do ficheiro às cópias"
+text = "As peças do ECS."
 items = [
-  { label = "Hoje", note = "tudo no velho" },
-  { label = "Depois", note = "uma rota no novo" },
-  { label = "Mais tarde", note = "quase todas" },
-  { label = "No fim", note = "desliga-se o velho" },
+  { label = "Ficheiro", note = "o que queres" },
+  { label = "Revisão", note = "site:1, site:2" },
+  { label = "Serviço", note = "qual, e quantas" },
+  { label = "Cópias", note = "a atender" },
 ]
 [[intros.scenes]]
 kind = "compare"
@@ -190,14 +190,12 @@ items = [
 level = "m09-n090"
 [[intros.scenes]]
 kind = "flow"
-title = "Uma entrega"
-text = "O último passo é o que salva."
+title = "O caminho de um visitante"
+text = "Três paragens, três sítios onde pode correr mal."
 items = [
-  { label = "Buscar", note = "do armazém" },
-  { label = "Conferir", note = "é mesmo este?" },
-  { label = "Trocar", note = "num instante" },
-  { label = "Perguntar", note = "está bem?" },
-  { label = "Voltar atrás", note = "se não estiver" },
+  { label = "Envoy", note = "escolhe a cópia" },
+  { label = "Catálogo", note = "no Kubernetes" },
+  { label = "Cofre", note = "de onde veio a senha" },
 ]
 [[intros.scenes]]
 kind = "compare"

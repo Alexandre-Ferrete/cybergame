@@ -14,10 +14,10 @@ Python serve quando o bash começa a custar: listas, JSON, datas, contas, tratar
 import json, pathlib, subprocess, sys, time, urllib.request: tudo isto já vem com ele.
 sys.argv tem o que escreveste depois do nome do programa: sys.argv[1] é o primeiro.
 json.loads(texto) lê JSON. pathlib.Path("x").read_text() lê um ficheiro; .iterdir() lista uma pasta; .unlink() apaga; .stat().st_mtime diz quando mudou, em segundos.
-urllib.request.urlopen(url, timeout=3) faz um pedido. Dá HTTPError se a resposta for 4xx ou 5xx, com o número em erro.code, e URLError se não houver resposta.
-HTTPError é um caso de URLError: apanha-se primeiro. O timeout é obrigatório: sem ele, o programa pode ficar à espera para sempre.
+urllib.request.urlopen(url, timeout=3) faz um pedido. Dá HTTPError se a resposta for 4xx ou 5xx, com o número em erro.code; URLError se ninguém atender; TimeoutError se atender e se calar.
+OSError apanha os três. Por isso HTTPError, se o quiseres à parte, vem antes. O timeout é obrigatório: sem ele, o programa pode ficar à espera para sempre.
 sys.exit(1) diz a quem chamou que correu mal. 0 é que correu bem. O cron, o systemd e o CI só olham para este número.
-except Exception: pass esconde tudo, até os teus enganos. Apanha só o erro que esperas.
+Apanhar Exception e não fazer nada esconde tudo, até os teus enganos. Apanha só o erro que esperas.
 Repetir ajuda quando a falha é passageira: 5xx ou sem resposta. Um 404 repetido continua a ser 404.
 Entre tentativas espera-se cada vez mais: 0,1 s, 0,2 s, 0,4 s. Chama-se recuo exponencial, e evita afogar quem já está aflito.
 Um ensaio (dry run) mostra o que ia fazer, sem fazer. É o primeiro modo a escrever num programa que apaga.
@@ -39,8 +39,8 @@ try:
     urllib.request.urlopen(url, timeout=3)
 except urllib.error.HTTPError as erro:
     print("respondeu", erro.code)
-except urllib.error.URLError as erro:
-    print("não respondeu:", erro.reason)
+except OSError as erro:
+    print("não respondeu:", erro)
 '''
 
 [[cards]]
@@ -101,7 +101,7 @@ FIM
 chown -R ops: /home/ops/verifica.py /home/ops/sites.json
 web 8001 horario
 '''
-hints = ["O try está à volta do ciclo inteiro. O que acontece aos sites depois do primeiro que falha?", "except Exception: pass esconde o erro. Um site calado pede timeout=3.", "Junta os nomes que falharam numa lista. No fim, se a lista não estiver vazia, sys.exit(1)."]
+hints = ["O try está à volta do ciclo inteiro. O que acontece aos sites depois do primeiro que falha?", "Apanha OSError, e não Exception. Um site que atende e se cala só se descobre com timeout=3.", "Junta os nomes que falharam numa lista. No fim, se a lista não estiver vazia, sys.exit(1)."]
 explanation = "O try passou para dentro do ciclo, e o número de saída diz a verdade."
 teach = "Sem timeout, um só site calado parava a ronda toda."
 [[exercises.goals]]
@@ -113,6 +113,7 @@ class S(http.server.BaseHTTPRequestHandler):
     plano, vistos = {}, []
     def do_GET(s):
         S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        if not c: return time.sleep(6)          # atende e cala-se
         s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
     def log_message(s, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -121,6 +122,8 @@ def corre(*a, **k): return subprocess.run(["runuser", "-u", "ops", "--", "python
 S.plano = {"/b": [500], "/c": [404]}; d = tempfile.mkdtemp(); os.chmod(d, 0o755); f = pathlib.Path(d, "s.json")
 f.write_text(json.dumps([{"nome": "limoeiro", "url": f"http://127.0.0.1:{porta}/a"}, {"nome": "nespereira", "url": f"http://127.0.0.1:{porta}/b"}, {"nome": "figueira", "url": f"http://127.0.0.1:{porta}/c"}, {"nome": "marmeleiro", "url": "http://127.0.0.1:9/"}, {"nome": "loureiro", "url": f"http://127.0.0.1:{porta}/e"}])); f.chmod(0o644)
 r = corre("/home/ops/verifica.py", f); t = r.stdout + r.stderr
+molde = lambda n: {l.replace(n, "") for l in t.splitlines() if n in l}
+assert not molde("limoeiro") & (molde("nespereira") | molde("marmeleiro"))          # um site bom não se acusa
 assert {p for p, _ in S.vistos} == {"/a", "/b", "/c", "/e"} and all(n in t for n in ("nespereira", "figueira", "marmeleiro")) and "Traceback" not in t
 FIM
 '''
@@ -133,6 +136,7 @@ class S(http.server.BaseHTTPRequestHandler):
     plano, vistos = {}, []
     def do_GET(s):
         S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        if not c: return time.sleep(6)          # atende e cala-se
         s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
     def log_message(s, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -153,6 +157,7 @@ class S(http.server.BaseHTTPRequestHandler):
     plano, vistos = {}, []
     def do_GET(s):
         S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        if not c: return time.sleep(6)          # atende e cala-se
         s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
     def log_message(s, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -200,6 +205,7 @@ class S(http.server.BaseHTTPRequestHandler):
     plano, vistos = {}, []
     def do_GET(s):
         S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        if not c: return time.sleep(6)          # atende e cala-se
         s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
     def log_message(s, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -225,6 +231,7 @@ class S(http.server.BaseHTTPRequestHandler):
     plano, vistos = {}, []
     def do_GET(s):
         S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        if not c: return time.sleep(6)          # atende e cala-se
         s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
     def log_message(s, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -246,6 +253,7 @@ class S(http.server.BaseHTTPRequestHandler):
     plano, vistos = {}, []
     def do_GET(s):
         S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        if not c: return time.sleep(6)          # atende e cala-se
         s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
     def log_message(s, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -290,7 +298,7 @@ http.server.ThreadingHTTPServer(("127.0.0.1", 8000), S).serve_forever()
 FIM
 solta python3 /usr/local/lib/teimoso.py; espera 8000
 '''
-hints = ["O endereço http://localhost:8000/ falha três vezes em cada quatro. É de propósito.", "O terceiro cartão tem o ciclo. Falta distinguir os erros: erro.code < 500.", "HTTPError tem de vir antes de URLError."]
+hints = ["O endereço http://localhost:8000/ falha três vezes em cada quatro. É de propósito.", "O terceiro cartão tem o ciclo. Falta distinguir os erros: erro.code < 500.", "HTTPError tem de vir antes de OSError. E um site que atende e se cala também é não haver resposta."]
 explanation = "Uma falha passageira já não acorda ninguém. Um 404 continua a dizer-se logo."
 teach = "Com muitos programas ao mesmo tempo, junta-se um pouco de acaso à espera, para não voltarem todos juntos."
 [[exercises.goals]]
@@ -302,12 +310,31 @@ class S(http.server.BaseHTTPRequestHandler):
     plano, vistos = {}, []
     def do_GET(s):
         S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        if not c: return time.sleep(6)          # atende e cala-se
         s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
     def log_message(s, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
 def corre(*a, **k): return subprocess.run(["runuser", "-u", "ops", "--", "python3", *map(str, a)], capture_output=True, text=True, timeout=9, **k)
 
 S.plano = {"/a": [503, 500, 502, 200]}; r = corre("/home/ops/busca.py", f"http://127.0.0.1:{porta}/a"); assert r.returncode == 0 and "ola" in r.stdout and len(S.vistos) == 4
+FIM
+'''
+[[exercises.goals]]
+name = "Também insiste se o site atender e se calar"
+test = '''
+python3 - <<'FIM'
+import http.server, json, os, pathlib, subprocess, tempfile, threading, time
+class S(http.server.BaseHTTPRequestHandler):
+    plano, vistos = {}, []
+    def do_GET(s):
+        S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        if not c: return time.sleep(6)          # atende e cala-se
+        s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
+    def log_message(s, *a): pass
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
+def corre(*a, **k): return subprocess.run(["runuser", "-u", "ops", "--", "python3", *map(str, a)], capture_output=True, text=True, timeout=9, **k)
+
+S.plano = {"/a": [0, 200]}; r = corre("/home/ops/busca.py", f"http://127.0.0.1:{porta}/a"); assert r.returncode == 0 and "ola" in r.stdout and len(S.vistos) == 2
 FIM
 '''
 [[exercises.goals]]
@@ -319,6 +346,7 @@ class S(http.server.BaseHTTPRequestHandler):
     plano, vistos = {}, []
     def do_GET(s):
         S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        if not c: return time.sleep(6)          # atende e cala-se
         s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
     def log_message(s, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -337,6 +365,7 @@ class S(http.server.BaseHTTPRequestHandler):
     plano, vistos = {}, []
     def do_GET(s):
         S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        if not c: return time.sleep(6)          # atende e cala-se
         s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
     def log_message(s, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()

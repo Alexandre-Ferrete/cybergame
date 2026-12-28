@@ -18,7 +18,7 @@ Ramo atualizado: os testes correram com o main de agora, e não com o da semana 
 Nesse ficheiro, * é tudo; /docs/ é a pasta docs da raiz; *.sql é qualquer ficheiro acabado em .sql.
 Permissões: cada pessoa ou programa com o mínimo. Um token do CI só com o que o CI faz.
 Fork: uma cópia tua, em tua casa. Serve para propor mudanças onde não tens permissão para escrever.
-Aqui, a casa é /srv/git/site.git, e o comando pr faz de página do GitHub: pr abre RAMO, pr ve N, pr junta N, e pr quem FICHEIRO.
+Aqui, a casa é /srv/git/site.git, e o comando pr faz de página do GitHub: pr abre RAMO, pr ve N, pr junta N, e pr quem FICHEIRO. Mostra quem revê, mas não espera pela aprovação: no GitHub, essa regra liga-se na proteção do ramo.
 git switch -c RAMO cria um ramo. git push -u origin RAMO envia-o. git merge origin/main junta-lhe o main, depois de git fetch.
 '''
 
@@ -65,8 +65,8 @@ setup = '''
 cat > /usr/local/bin/pr <<'FIM'
 #!/usr/bin/python3
 """Uma casa de repositórios em ponto pequeno, com o que o GitHub faz num pull request.
-pr abre RAMO | pr lista | pr ve N | pr junta N"""
-import fnmatch, json, os, pathlib, subprocess, sys, tempfile
+pr abre RAMO | pr lista | pr ve N | pr junta N | pr quem FICHEIRO"""
+import json, re, os, pathlib, subprocess, sys, tempfile
 CASA = pathlib.Path("/srv/git/site.git"); PEDIDOS = CASA / "pedidos.json"
 def git(*a, ok=True, cwd=CASA):
     r = subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True)
@@ -80,9 +80,10 @@ def dono(ficheiro):
         if p and bate(p[0], ficheiro): achado = p[1:]
     return achado or []
 def bate(padrao, f):
-    preso = padrao.startswith("/") or "/" in padrao.rstrip("/"); p = padrao.strip("/")
-    if padrao.endswith("/"): return f.startswith(p + "/") if preso else ("/" + f).find("/" + p + "/") >= 0
-    return any(fnmatch.fnmatch(x, p) for x in ([f] + ["/".join(f.split("/")[:i]) for i in range(1, f.count("/") + 1)] if preso else [f.split("/")[-1]] + f.split("/")[:-1]))
+    """Como no GitHub: * não passa de uma pasta para outra, ** passa, e só uma pasta dita pelo nome traz o que tem dentro."""
+    p = padrao.strip("/"); r = "" if "/" in padrao.rstrip("/") else "(?:.*/)?"
+    for s in re.findall(r"[*][*]/|[*][*]|[*]|[?]|[^*?]+", p): r += {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}.get(s) or re.escape(s)
+    return re.fullmatch(r + ("/.*" if padrao.endswith("/") else "" if "*" in p.split("/")[-1] else "(?:/.*)?"), f) is not None
 def estado(p):
     faltas = []
     if git("rev-parse", "--verify", "-q", p["ramo"], ok=False).returncode: return ["o ramo já não existe"]
@@ -177,8 +178,8 @@ setup = '''
 cat > /usr/local/bin/pr <<'FIM'
 #!/usr/bin/python3
 """Uma casa de repositórios em ponto pequeno, com o que o GitHub faz num pull request.
-pr abre RAMO | pr lista | pr ve N | pr junta N"""
-import fnmatch, json, os, pathlib, subprocess, sys, tempfile
+pr abre RAMO | pr lista | pr ve N | pr junta N | pr quem FICHEIRO"""
+import json, re, os, pathlib, subprocess, sys, tempfile
 CASA = pathlib.Path("/srv/git/site.git"); PEDIDOS = CASA / "pedidos.json"
 def git(*a, ok=True, cwd=CASA):
     r = subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True)
@@ -192,9 +193,10 @@ def dono(ficheiro):
         if p and bate(p[0], ficheiro): achado = p[1:]
     return achado or []
 def bate(padrao, f):
-    preso = padrao.startswith("/") or "/" in padrao.rstrip("/"); p = padrao.strip("/")
-    if padrao.endswith("/"): return f.startswith(p + "/") if preso else ("/" + f).find("/" + p + "/") >= 0
-    return any(fnmatch.fnmatch(x, p) for x in ([f] + ["/".join(f.split("/")[:i]) for i in range(1, f.count("/") + 1)] if preso else [f.split("/")[-1]] + f.split("/")[:-1]))
+    """Como no GitHub: * não passa de uma pasta para outra, ** passa, e só uma pasta dita pelo nome traz o que tem dentro."""
+    p = padrao.strip("/"); r = "" if "/" in padrao.rstrip("/") else "(?:.*/)?"
+    for s in re.findall(r"[*][*]/|[*][*]|[*]|[?]|[^*?]+", p): r += {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}.get(s) or re.escape(s)
+    return re.fullmatch(r + ("/.*" if padrao.endswith("/") else "" if "*" in p.split("/")[-1] else "(?:/.*)?"), f) is not None
 def estado(p):
     faltas = []
     if git("rev-parse", "--verify", "-q", p["ramo"], ok=False).returncode: return ["o ramo já não existe"]
@@ -292,8 +294,8 @@ setup = '''
 cat > /usr/local/bin/pr <<'FIM'
 #!/usr/bin/python3
 """Uma casa de repositórios em ponto pequeno, com o que o GitHub faz num pull request.
-pr abre RAMO | pr lista | pr ve N | pr junta N"""
-import fnmatch, json, os, pathlib, subprocess, sys, tempfile
+pr abre RAMO | pr lista | pr ve N | pr junta N | pr quem FICHEIRO"""
+import json, re, os, pathlib, subprocess, sys, tempfile
 CASA = pathlib.Path("/srv/git/site.git"); PEDIDOS = CASA / "pedidos.json"
 def git(*a, ok=True, cwd=CASA):
     r = subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True)
@@ -307,9 +309,10 @@ def dono(ficheiro):
         if p and bate(p[0], ficheiro): achado = p[1:]
     return achado or []
 def bate(padrao, f):
-    preso = padrao.startswith("/") or "/" in padrao.rstrip("/"); p = padrao.strip("/")
-    if padrao.endswith("/"): return f.startswith(p + "/") if preso else ("/" + f).find("/" + p + "/") >= 0
-    return any(fnmatch.fnmatch(x, p) for x in ([f] + ["/".join(f.split("/")[:i]) for i in range(1, f.count("/") + 1)] if preso else [f.split("/")[-1]] + f.split("/")[:-1]))
+    """Como no GitHub: * não passa de uma pasta para outra, ** passa, e só uma pasta dita pelo nome traz o que tem dentro."""
+    p = padrao.strip("/"); r = "" if "/" in padrao.rstrip("/") else "(?:.*/)?"
+    for s in re.findall(r"[*][*]/|[*][*]|[*]|[?]|[^*?]+", p): r += {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}.get(s) or re.escape(s)
+    return re.fullmatch(r + ("/.*" if padrao.endswith("/") else "" if "*" in p.split("/")[-1] else "(?:/.*)?"), f) is not None
 def estado(p):
     faltas = []
     if git("rev-parse", "--verify", "-q", p["ramo"], ok=False).returncode: return ["o ramo já não existe"]
@@ -380,7 +383,7 @@ Por omissão, revê a @leonor.
 A pasta pagamentos, da raiz: @carla e @leonor, as duas.
 Tudo o que acabe em .md, esteja onde estiver: @rosa.
 Mas em pagamentos, até os .md são da @carla e da @leonor.
-O próprio CODEOWNERS: @leonor.
+O próprio CODEOWNERS: só a @carla.
 FIM
 chown -R ops: /home/ops/quem-reve.txt
 '''
@@ -393,7 +396,7 @@ test = '''
 python3 - <<'FIM'
 import subprocess
 q = lambda f: set(subprocess.run(["pr", "quem", f], capture_output=True, text=True).stdout.split())
-assert q("horario.txt") == q("infra/rede.tf") == q(".github/CODEOWNERS") == {"@leonor"} and q("docs/guia.md") == q("infra/notas.md") == q("LEIA-ME.md") == {"@rosa"}
+assert q("horario.txt") == q("infra/rede.tf") == {"@leonor"} and q(".github/CODEOWNERS") == {"@carla"} and q("docs/guia.md") == q("infra/notas.md") == q("LEIA-ME.md") == {"@rosa"}
 assert q("pagamentos/multas.py") == q("pagamentos/LEIA-ME.md") == q("pagamentos/2027/novo.py") == {"@carla", "@leonor"} and q("velho/pagamentos/x.py") == {"@leonor"}
 FIM
 '''

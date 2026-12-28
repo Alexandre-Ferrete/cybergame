@@ -187,7 +187,7 @@ nome = "internet"
 FIM
 chown -R ops: /home/ops/origens.toml
 '''
-hints = ["Ganha a versão mais alta. A de lá de fora é 99.", "A internet precisa de um exceto. O asterisco quer dizer qualquer coisa: \"abc-*\".", "E se a casa também tiver uma cópia antiga de um pacote de fora?"]
+hints = ["Ganha a versão mais alta. A de lá de fora é 99.", "A internet precisa de um exceto. O asterisco quer dizer qualquer coisa: \"abc-*\".", "Depois de corrigir, experimenta também com nabos-mapas, que só existe lá fora."]
 explanation = "Os nomes da casa só se procuram em casa, tenha a de fora a versão que tiver."
 teach = "Chama-se confusão de dependências. Já apanhou empresas muito maiores do que a biblioteca."
 [[exercises.goals]]
