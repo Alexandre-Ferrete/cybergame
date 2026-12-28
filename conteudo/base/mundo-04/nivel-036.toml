@@ -62,9 +62,9 @@ O nome ou a versão está errado, ou falta permissão. describe diz qual a image
 '''
 
 [guess]
-prompt = "Apagas à mão um pod de um Deployment com replicas: 2. O que acontece?"
-options = ["Nasce outro no lugar dele", "Fica só com um"]
-consequences = ["Certo: pediste dois, e ele trata de haver dois.", "Por instantes, sim. Logo a seguir, volta a haver dois."]
+prompt = "Um dos dois nós avaria de vez. O que acontece aos pods que lá estavam?"
+options = ["Nascem outros no nó que sobra", "Esperam que o nó volte"]
+consequences = ["Certo: ao fim de uns minutos, desiste dele e pede-os noutro lado.", "Espera uns minutos. Depois pede outros noutro lado."]
 teach = "O Kubernetes compara o que pediste com o que há, sem parar."
 
 [[exercises]]

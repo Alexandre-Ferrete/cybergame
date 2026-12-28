@@ -14,7 +14,7 @@ items = [
 [[intros.scenes]]
 kind = "terminal"
 title = "Correr outra vez"
-text = "À segunda, já não há nada a fazer."
+text = "Olha para changed."
 items = [
   { label = "ansible-playbook lojas.yml", note = "na primeira vez", output = "loja1 : ok=3  changed=2  failed=0" },
   { label = "ansible-playbook lojas.yml", note = "logo a seguir", output = "loja1 : ok=3  changed=0  failed=0" },
@@ -161,7 +161,7 @@ items = [
 [[intros.scenes]]
 kind = "terminal"
 title = "Há alguém atrás?"
-text = "É a primeira pergunta a fazer."
+text = "Aparece aqui cada pod que está pronto."
 items = [
   { label = "kubectl get endpoints bilhetes", note = "dois pods", output = "NAME       ENDPOINTS\nbilhetes   10.42.1.4:3000,10.42.2.7:3000" },
 ]
@@ -201,11 +201,11 @@ items = [
 ]
 [[intros.scenes]]
 kind = "compare"
-title = "Mudar à mão"
-text = "kubectl scale, às três da manhã."
+title = "Fora da imagem"
+text = "A mesma imagem, em testes e em produção."
 items = [
-  { label = "Sem GitOps", note = "fica assim, e ninguém sabe porquê" },
-  { label = "Com GitOps", note = "volta atrás em segundos" },
+  { label = "ConfigMap", note = "o horário, a morada" },
+  { label = "Secret", note = "a senha, a chave" },
 ]
 
 [[intros]]

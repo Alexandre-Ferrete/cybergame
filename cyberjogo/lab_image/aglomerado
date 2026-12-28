@@ -1,5 +1,7 @@
 #!/bin/bash
 # Liga o Kubernetes dos exercícios e espera que os nós estejam prontos. As imagens vêm em /etc/cyberjogo/imagens.json.
+# Sem DNS: um nome que não existe falha logo, em vez de esperar 12 segundos por uma resposta.
+: > /etc/resolv.conf
 export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 ip addr add 10.10.0.1/32 dev lo && ip route add default dev lo src 10.10.0.1 || exit 1
 [ -s /etc/cyberjogo/imagens.json ] || { mkdir -p /etc/cyberjogo; echo '{}' > /etc/cyberjogo/imagens.json; }

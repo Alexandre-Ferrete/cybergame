@@ -15,16 +15,16 @@ title = "Antes de começar"
 text = '''
 Este boss junta o Ansible e o Terraform.
 
-Aqui o Terraform escreve o inventário do Ansible: um diz que máquinas há, o outro configura-as.
+Um cria, o outro configura. Lê o que está em ~/infra antes de mexeres.
 
 Não há tempo limite. Se te perderes, os manuais dos níveis 31 a 34 estão no caderno.
 '''
 
 [guess]
-prompt = "O inventário vem do Terraform. Falta lá um balcão. Onde mexes?"
-options = ["No que o Terraform lê", "No hosts.ini, à mão"]
-consequences = ["Certo: o hosts.ini é um resultado. Muda-se a origem.", "No próximo apply, a tua linha desaparecia."]
-teach = "Um ficheiro gerado não se edita: muda-se o que o gera."
+prompt = "Um playbook falha a meio. O que já tinha feito nas máquinas?"
+options = ["Fica feito", "É desfeito sozinho"]
+consequences = ["Certo: não há volta atrás. Corrige-se e corre-se outra vez.", "O Ansible não desfaz nada. As máquinas ficam a meio."]
+teach = "É por isso que um playbook tem de poder correr em máquinas já meio configuradas."
 
 [boss]
 tool = "Planta da biblioteca"
@@ -354,18 +354,18 @@ host = "balcao2"
 [[exercises.goals]]
 name = "Correr outra vez não falha e não muda nada"
 test = '''
-r=$(runuser -l ops -c 'cd infra && ansible-playbook site.yml') && echo "$r" | grep -q changed= && ! echo "$r" | grep -Eq 'changed=[1-9]'
+r=$(runuser -l ops -c 'cd infra && ansible-playbook site.yml --check') && ! echo "$r" | grep -Eq 'changed=[1-9]' && r=$(runuser -l ops -c 'cd infra && ansible-playbook site.yml') && echo "$r" | grep -q changed= && ! echo "$r" | grep -Eq 'changed=[1-9]'
 '''
 [[exercises.goals]]
 name = "Uma mudança na configuração faz o nginx relê-la"
 test = '''
-runuser -l ops -c 'ssh -o StrictHostKeyChecking=no ops@10.42.1.32 "sudo sed -i s/8080/8099/ /etc/nginx/conf.d/site.conf; sudo nginx -s reload"' 2>/dev/null; sleep 0.3; runuser -l ops -c 'cd infra && ansible-playbook site.yml' >/dev/null; sleep 0.4; curl -s -m2 http://10.42.1.32:8080/ | grep -q aberta
+curl -s -m2 http://10.42.1.31:8080/ | grep -q aberta || exit 1; runuser -l ops -c 'ssh -o StrictHostKeyChecking=no ops@10.42.1.31 "sudo sed -i s/8080/8099/ /etc/nginx/conf.d/site.conf; sudo nginx -s reload"' 2>/dev/null; sleep 0.3; runuser -l ops -c 'cd infra && ansible-playbook site.yml --limit balcao1' >/dev/null; sleep 0.4; curl -s -m2 http://10.42.1.31:8080/ | grep -q aberta
 '''
 
 [[exercises]]
 type = "lab"
 prompt = '''
-O plano de ~/infra quer criar três balcões que já existem. Os balcões estão a ser usados: não podem ser refeitos. Procura o que falta na pasta e devolve ao Terraform a memória dele.
+O plano de ~/infra quer criar três balcões que já existem e estão a ser usados. Não podem ser refeitos. Descobre porquê e resolve: no fim, o plano não tem nada por fazer.
 '''
 setup = '''
 mkdir -p /home/ops/infra /srv/balcoes; cd /home/ops/infra

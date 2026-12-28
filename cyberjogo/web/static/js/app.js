@@ -300,7 +300,7 @@ function drawIntro(data) {
     hook && h("p", { class: "prompt" }, hook),
     kept > 0 && h("p", { class: "muted" }, plural(kept, "máquina já resolvida", "máquinas já resolvidas") + ": não tens de as repetir."),
     h("p", { class: "muted" }, plural(tickets, "ticket", "tickets") + " na fila" + (minutes ? `, cerca de ${minutes} minutos` : "") + ". "
-      + (boss ? T("O sistema aguenta") + ` ${plural(allowed, "falha", "falhas")}.` : ""))]);
+      + (boss && allowed ? T("O sistema aguenta") + ` ${plural(allowed, "falha", "falhas")}.` : ""))]);
 }
 
 /** Capa e cenas, uma de cada vez. `finish` corre no fim ou ao saltar. */
