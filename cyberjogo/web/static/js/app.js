@@ -3,6 +3,8 @@
    Todo o texto entra com textContent (nunca innerHTML). */
 
 const TOKEN = document.querySelector('meta[name="jogo-token"]').content;
+const PLAYER = document.querySelector('meta[name="jogo-jogador"]').content;
+const SEX = document.querySelector('meta[name="jogo-sexo"]').content;
 const AREA = document.querySelector('meta[name="jogo-area"]').content;
 const $ = (id) => document.getElementById(id);
 const main = $("main"), hud = $("hud"), wiki = $("wiki"), dialog = $("dialog"), toastBox = $("toast");
@@ -126,8 +128,8 @@ function drawHud(header) {
   const before = old ? old.style.getPropertyValue("--v") : 0;
   const xpBar = bar(Number(before));
   hud.replaceChildren(
-    h("span", { class: "rank" }, header.rank),
-    h("span", { class: "xp", title: header.rank_next ? `Próximo cargo: ${header.rank_next}` : "Cargo máximo" }, xpBar,
+    h("span", { class: "player" }, PLAYER), h("span", { class: "rank" }, jobTitle(header.rank, SEX)),
+    h("span", { class: "xp", title: header.rank_next ? `Próximo cargo: ${jobTitle(header.rank_next, SEX)}` : "Cargo máximo" }, xpBar,
       h("b", { class: "mono" }, header.xp_next ? `${header.xp}/${header.xp_next} XP` : `${header.xp} XP`)),
     stat("Níveis", `${header.levels_done}/${header.levels_total}`),
     stat("Semana", `${header.week.done}/${header.week.goal}`),
@@ -655,7 +657,7 @@ function drawResult(data) {
       h("span", { class: "muted small" }, r.stars < 2 ? "  A segunda ganha-se com tudo resolvido e, no máximo, uma falha à primeira." : "")),
     h("p", null, h("b", null, `+${r.xp} XP`), r.passed && r.xp === 0 ? h("span", { class: "muted" }, "  Só há XP quando melhoras o teu resultado.") : "",
       r.week_counted ? h("span", { class: "muted" }, "  Contou para a semana.") : ""),
-    r.rank_up && h("p", { class: "notice" }, "Subiste de cargo: " + r.rank_up),
+    r.rank_up && h("p", { class: "notice" }, "Subiste de cargo: " + jobTitle(r.rank_up, SEX)),
     r.loot.length > 0 && h("div", { class: "ruled gold" }, h("h3", null, "Novo no inventário"),
       r.loot.map((item) => h("p", null, item.kind + ": ", h("b", { class: item.kind === "Flag" ? "mono" : "" }, item.name)))),
     r.failed.length > 0 && h("div", { class: "ruled bad" }, h("h3", null, T("Vulnerabilidade exposta: a rever")),

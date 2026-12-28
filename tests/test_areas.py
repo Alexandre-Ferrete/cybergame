@@ -141,7 +141,8 @@ class TestCommand(unittest.TestCase):
     def test_the_browser_opens_every_area_with_its_own_progress(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(server, "serve", return_value=None) as serve:
             self.assertEqual(self.run_cli("--web", "--estados", folder)[0], 0)
-            _found, games, port, maps = serve.call_args.args
+            _found, seats, port, maps = serve.call_args.args
+            games = seats.games
             self.assertEqual({name: game.state_path for name, game in games.items()},
                              {name: Path(folder) / name / "progresso.json" for name in ("base", "cyber", "devops")})
             self.assertEqual(set(maps) & {"cyber", "devops"}, {"cyber", "devops"})
@@ -241,7 +242,7 @@ class TestServer(unittest.TestCase):
             "sem token": {"X_Cyberjogo_Token": None}, "token errado": {"X_Cyberjogo_Token": "x"},
             "outro host": {"Host": "mau.example"},
         }.items():
-            for path, body in (("/api/quit", {}), ("/api/look", {"part": "cor", "value": "rosa"}), ("/api/devops/chapter/skip", {"chapter": "base:1", "skipped": True}), ("/api/devops/week", {"goal": 9}),
+            for path, body in (("/api/quit", {}), ("/api/look", {"look": {"cor": "rosa"}}), ("/api/devops/chapter/skip", {"chapter": "base:1", "skipped": True}), ("/api/devops/week", {"goal": 9}),
                                *((f"/api/devops/lab/{name}", {"attempt": "x", "text": "ls\n"}) for name in LAB_ROUTES)):
                 with self.subTest(name, path=path):
                     self.assertIn(self.ask("POST", path, body, **changed)[0], (403, 421))
@@ -250,24 +251,31 @@ class TestServer(unittest.TestCase):
         self.assertFalse(self.stopped.is_set())
         self.assertNotEqual(self.games["devops"].state["weekly"]["goal"], 9)
 
+    ORIGINAL = {part: options[0] for part, options in look.PARTS.items()}
+
     def shown_look(self):
-        return re.search(r'name="jogo-personagem" content="([^"]*)"', self.ask("GET", "/")[2])[1]
+        kept = re.search(r'name="jogo-personagem" content="([^"]*)"', self.ask("GET", "/")[2])[1].split(" ")
+        self.assertEqual(len(kept), len(look.PARTS))
+        return dict(zip(look.PARTS, kept))
 
     def test_the_character_keeps_what_the_player_chooses(self):
         base = self.games["base"]
         self.addCleanup(base.state.pop, "personagem", None)
-        self.assertEqual(self.shown_look(), "normal castanho sorridente medio")
-        for part, value in (("cabelo", "calvo"), ("cor", "rosa"), ("cara", "barba"), ("tamanho", "grande")):
-            status, _headers, text = self.ask("POST", "/api/look", {"part": part, "value": value})
-            self.assertEqual((status, json.loads(text)["look"][part]), (200, value))
-        self.assertEqual(self.shown_look(), "calvo rosa barba grande")
+        self.assertEqual(self.shown_look(), self.ORIGINAL)
+        chosen = {part: options[-1] for part, options in look.PARTS.items()}
+        first = {"sexo": chosen["sexo"]}
+        status, _headers, text = self.ask("POST", "/api/look", {"look": first})
+        self.assertEqual((status, json.loads(text)["look"]), (200, {**self.ORIGINAL, **first}))
+        self.assertEqual(self.ask("POST", "/api/look", {"look": chosen})[0], 200)
+        self.assertEqual(self.shown_look(), chosen)
         saved, warning = progress.load(base.state_path, datetime.now())
         self.assertIsNone(warning)
-        self.assertEqual(saved["personagem"], {"cabelo": "calvo", "cor": "rosa", "cara": "barba", "tamanho": "grande"})
+        self.assertEqual(saved["personagem"], chosen)
 
     def test_a_look_that_does_not_exist_changes_nothing(self):
-        for body in ({"part": "cabelo", "value": "azul"}, {"part": "xp", "value": "normal"}, {"part": "cor", "value": '"><script>'},
-                     {"part": "cor"}, {"part": "cor", "value": 1}, {"part": "cor", "value": "rosa", "xp": "9"}):
+        for body in ({"look": {"cabelo": "magenta"}}, {"look": {"xp": "normal"}}, {"look": {"cor": '"><script>'}},
+                     {"look": {}}, {"look": {"cor": 1}}, {"look": {"cor": "rosa"}, "xp": "9"},
+                     {"look": {"cor": "rosa", "cabelo": "magenta"}}, {"part": "cor", "value": "rosa"}):
             with self.subTest(body):
                 self.assertIn(self.ask("POST", "/api/look", body)[0], (400, 404))
         self.assertNotIn("personagem", self.games["base"].state)
@@ -275,26 +283,49 @@ class TestServer(unittest.TestCase):
     def test_a_damaged_look_falls_back_to_the_original(self):
         base = self.games["base"]
         self.addCleanup(base.state.pop, "personagem", None)
-        for damaged in ("x", None, ["rosa"], {"cabelo": ["liso"], "cor": '"><script>', "cara": 3}):
+        for damaged in ("x", None, ["rosa"], {"cabelo": ["liso"], "cor": '"><script>', "cara": 3}, {"cara": ["barba"]}):
             with self.subTest(damaged):
                 base.state["personagem"] = damaged
-                self.assertEqual(self.shown_look(), "normal castanho sorridente medio")
+                self.assertEqual(self.shown_look(), self.ORIGINAL)
+
+    def test_glasses_and_beards_of_the_previous_version_are_kept(self):
+        base = self.games["base"]
+        self.addCleanup(base.state.pop, "personagem", None)
+        for face, part, value in (("oculos", "oculos", "quadrados"), ("barba", "barba", "cheia")):
+            with self.subTest(face):
+                base.state["personagem"] = {"cabelo": "liso", "cor": "rosa", "cara": face, "tamanho": "grande"}
+                self.assertEqual(self.shown_look(), {**self.ORIGINAL, "cabelo": "liso", "cor": "rosa",
+                                                     "tamanho": "grande", part: value})
 
     def test_every_look_has_a_drawing_a_name_and_a_colour(self):
         web = ROOT / "cyberjogo" / "web"
         menu, script, style = ((web / name).read_text(encoding="utf-8")
                                for name in ("templates/menu.html", "static/js/menu.js", "static/css/menu.css"))
-        table = script[script.index("const PARTS"):script.index("const SIZES")]
+        table = script[script.index("const PARTS"):script.index("const GROUPS")]
+        groups = script[script.index("const GROUPS"):script.index("const COLOURS")]
+        colours = re.findall(r'"(\w+)"', re.search(r"const COLOURS = .*", script)[0])
         self.assertEqual(re.findall(r"^  (\w+): \[", table, re.M), list(look.PARTS))
+        self.assertEqual(sorted(re.findall(r'"(\w+)"', groups)), sorted(look.PARTS))
+        for rule in re.findall(r'data-(?:only|not)="([^"]*)"', menu):
+            for part, option in (one.split(":") for one in rule.split()):
+                self.assertIn(option, look.PARTS[part])
         for part, options in look.PARTS.items():
             row = re.search(rf"^  {part}: .*$", table, re.M)[0]
             for option in options:
                 with self.subTest(part=part, option=option):
                     self.assertRegex(row, rf"\b{option}: \"")
-                    if part in ("cabelo", "cara"):
-                        self.assertIn(f"{part}:{option}", menu)
-                    elif part == "cor":
-                        self.assertIn(f".hair-{option} ", style)
+                    if part in colours:
+                        self.assertIn(f".{part}-{option} ", style)
+                    elif part != "tamanho" and option not in ("sem", "nada"):
+                        self.assertRegex(menu, rf'data-only="[^"]*\b{part}:{option}\b')
+
+    def test_every_rank_has_a_feminine_form_or_needs_none(self):
+        script = (ROOT / "cyberjogo/web/static/js/scenes.js").read_text(encoding="utf-8")
+        for area in ("cyber", "devops"):
+            for _threshold, name in rewards.RANKS:
+                word = BY_ID[area].say(name).split()[0]
+                with self.subTest(area=area, word=word):
+                    self.assertTrue(f'"{word}": "' in script or word in ("Analista", "Incident", "SRE"))
 
     def test_quit_stops_the_server_after_answering(self):
         self.addCleanup(self.stopped.clear)

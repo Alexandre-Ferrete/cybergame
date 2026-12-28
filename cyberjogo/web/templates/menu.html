@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="jogo-token" content="{{token}}">
+<meta name="jogo-jogador" content="{{jogador}}">
 <meta name="jogo-personagem" content="{{personagem}}">
 <title>Turno · Menu</title>
 <link rel="stylesheet" href="/static/css/app.css">
@@ -16,7 +17,8 @@
 <noscript>O jogo precisa de JavaScript ligado.</noscript>
 
 <!-- O personagem. Cada grupo data-gear é o equipamento de uma área: acende com o percurso dela.
-     data-only="cabelo:liso" só aparece com essa escolha (web/look.py); a classe hair leva a cor do cabelo. -->
+     data-only="cabelo:liso" só aparece com essa escolha (web/look.py) e data-not="cabeca:lenco" desaparece
+     com ela. As cores vêm de classes: hair, skin, eye, cloth e trousers (menu.css). -->
 <template id="figure">
 <svg class="figure" viewBox="0 -28 260 368" aria-hidden="true">
   <g data-body="">
@@ -25,51 +27,122 @@
     <rect class="shape" x="150" y="84" width="52" height="92" rx="8"/>
     <path class="mark" d="M160 104h32M160 124h32M160 144h32"/>
   </g>
-  <rect x="103" y="226" width="24" height="84" rx="9" fill="#1e3a5f"/>
-  <rect x="133" y="226" width="24" height="84" rx="9" fill="#1e3a5f"/>
+  <g data-only="roupa:vestido">
+    <path class="skin limb" d="M116 230v74M145 230v74"/>
+  </g>
+  <g data-not="roupa:vestido" class="trousers">
+    <rect x="103" y="226" width="24" height="84" rx="9"/>
+    <rect x="133" y="226" width="24" height="84" rx="9"/>
+  </g>
   <rect x="96" y="300" width="33" height="18" rx="8" fill="#475569"/>
   <rect x="131" y="300" width="33" height="18" rx="8" fill="#475569"/>
-  <path d="M97 160 68 206M163 160l32 46" stroke="#3b4d68" stroke-width="22" stroke-linecap="round"/>
-  <path d="M90 156q40-26 80 0l5 82H85z" fill="#475569"/>
-  <path d="M108 146q22 18 44 0l-4 14q-18 12-36 0z" fill="#334155"/>
-  <path d="M130 160v76M104 208h52" stroke="#334155" stroke-width="3"/>
+  <path data-only="roupa:casaco roupa:capuz roupa:camisa" class="sleeve" d="M97 160 68 206M163 160l32 46"/>
+  <g data-only="roupa:tshirt roupa:vestido">
+    <path class="skin limb" d="M97 160 68 206M163 160l32 46"/>
+    <path class="sleeve" d="M97 160l-11 17M163 160l11 16"/>
+  </g>
+  <path data-only="roupa:capuz" class="cloth-dark" d="M92 158c-4-36 80-36 76 0q-38 26-76 0z"/>
+  <path data-only="roupa:vestido" class="cloth" d="M100 212h60l19 62q-49 14-98 0z"/>
+  <path data-only="sexo:neutro" class="cloth" d="M90 156q40-26 80 0l5 82H85z"/>
+  <path data-only="sexo:feminino" class="cloth" d="M92 157q38-25 76 0c2 16-6 26-6 41 0 14 9 26 11 40H87c2-14 11-26 11-40 0-15-8-25-6-41z"/>
+  <path data-only="sexo:masculino" class="cloth" d="M83 158q47-32 94 0l-6 80H89z"/>
+  <g data-only="roupa:casaco">
+    <path class="cloth-dark" d="M108 146q22 18 44 0l-4 14q-18 12-36 0z"/>
+    <path class="seam" d="M130 160v76M104 208h52"/>
+  </g>
+  <g data-only="roupa:capuz">
+    <path class="seam" d="M106 236l6-28h36l6 28"/>
+    <path d="M121 154v20M139 154v16" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g data-only="roupa:camisa">
+    <path class="seam" d="M130 160v76"/>
+    <path d="M124 154h12l-3 9 5 32-8 9-8-9 5-32z" fill="#7f1d1d"/>
+    <path d="M110 146l20 12-13 13zM150 146l-20 12 13 13z" fill="#e2e8f0"/>
+  </g>
+  <path data-only="roupa:tshirt roupa:vestido" class="skin" d="M113 144h34q-3 20-17 20t-17-20z"/>
   <rect x="140" y="172" width="18" height="22" rx="3" fill="#e2e8f0"/>
   <path d="M144 180h10M144 186h7" stroke="#38bdf8" stroke-width="2.5"/>
   <g data-gear="base">
     <rect class="shape" x="94" y="172" width="32" height="24" rx="4"/>
     <path class="mark" d="M100 179l5 5-5 5M109 189h10"/>
   </g>
-  <path data-only="cabelo:liso" class="hair" d="M94 94C88 34 172 34 166 94l5 66q-12 8-26 2h-30q-14 6-26-2z"/>
-  <rect x="121" y="122" width="18" height="22" fill="#c98f69"/>
-  <rect x="99" y="58" width="62" height="74" rx="29" fill="#e0a981"/>
-  <g data-only="cara:barba">
+  <path data-only="cabelo:liso" data-not="cabeca:lenco" class="hair" d="M94 94C88 34 172 34 166 94l5 66q-12 8-26 2h-30q-14 6-26-2z"/>
+  <path data-only="cabelo:rabo" data-not="cabeca:lenco" class="hair" d="M152 58c26-6 36 18 30 44-3 18 2 28-8 42-10-6-14-18-12-34 2-18-2-30-10-36z"/>
+  <rect class="skin-dark" x="121" y="122" width="18" height="22"/>
+  <rect data-not="sexo:masculino" class="skin" x="99" y="58" width="62" height="74" rx="29"/>
+  <path data-only="sexo:masculino" class="skin" d="M98 88a32 30 0 0 1 64 0v22c0 14-15 23-24 23h-16c-9 0-24-9-24-23z"/>
+  <g data-only="barba:cheia">
     <path class="hair beard" d="M99 98c2 10 8 12 15 11q16-6 32 0c7 1 13-1 15-11v10c0 17-13 30-31 30s-31-13-31-30z"/>
-    <path d="M122 119q8 5 16 0" fill="none" stroke="#fecaca" stroke-width="3" stroke-linecap="round"/>
+    <ellipse class="skin" cx="130" cy="117" rx="13" ry="7"/>
   </g>
-  <path data-only="cabelo:normal" class="hair" d="M95 92c-4-34 14-50 36-50s40 14 34 50c-6-14-12-20-20-22-14 6-32 6-40 2-4 4-8 10-10 20z"/>
-  <path data-only="cabelo:liso" class="hair" d="M94 96c-5-38 14-54 36-54s41 16 36 54c-3-12-7-20-12-25-16 4-32 4-48 0-5 5-9 13-12 25z"/>
-  <g data-only="cabelo:encaracolado" class="hair">
-    <path d="M104 74c2-30 50-30 52 0q-26 6-52 0z"/>
-    <circle cx="97" cy="84" r="11"/><circle cx="98" cy="68" r="12"/><circle cx="107" cy="53" r="13"/><circle cx="122" cy="44" r="13"/>
-    <circle cx="139" cy="44" r="13"/><circle cx="153" cy="53" r="13"/><circle cx="162" cy="68" r="12"/><circle cx="163" cy="84" r="11"/>
-    <circle cx="112" cy="70" r="9"/><circle cx="130" cy="69" r="10"/><circle cx="148" cy="70" r="9"/>
+  <path data-only="barba:bigode" class="hair beard" d="M130 108c-6-4-17-2-19 5 6 2 13 1 19-1 6 2 13 3 19 1-2-7-13-9-19-5z"/>
+  <path data-only="barba:pera" class="hair beard" d="M120 124q10 5 20 0l-3 11q-7 6-14 0z"/>
+  <g data-not="cabeca:lenco">
+    <path data-only="cabelo:normal cabelo:rabo cabelo:carrapito" class="hair" d="M95 92c-4-34 14-50 36-50s40 14 34 50c-6-14-12-20-20-22-14 6-32 6-40 2-4 4-8 10-10 20z"/>
+    <path data-only="cabelo:liso cabelo:trancas" class="hair" d="M94 96c-5-38 14-54 36-54s41 16 36 54c-3-12-7-20-12-25-16 4-32 4-48 0-5 5-9 13-12 25z"/>
+    <path data-only="cabelo:rapado cabelo:crista" class="hair shaved" d="M98 88c-2-30 14-41 32-41s34 11 32 41c-3-10-7-16-13-19-12 4-26 4-38 0-6 3-10 9-13 19z"/>
+    <g data-not="cabeca:bone cabeca:gorro">
+      <circle data-only="cabelo:carrapito" class="hair" cx="130" cy="31" r="15"/>
+      <path data-only="cabelo:crista" class="hair" d="M119 66c-6-20-4-38 0-50l6 9 5-13 5 13 7-8c3 14 4 32-1 49q-11 4-22 0z"/>
+    </g>
+    <g data-only="cabelo:trancas" class="hair">
+      <ellipse cx="95" cy="104" rx="8" ry="10"/><ellipse cx="93" cy="120" rx="8" ry="10"/><ellipse cx="92" cy="136" rx="7" ry="10"/><ellipse cx="92" cy="151" rx="6" ry="9"/>
+      <ellipse cx="165" cy="104" rx="8" ry="10"/><ellipse cx="167" cy="120" rx="8" ry="10"/><ellipse cx="168" cy="136" rx="7" ry="10"/><ellipse cx="168" cy="151" rx="6" ry="9"/>
+    </g>
+    <g data-only="cabelo:encaracolado" class="hair">
+      <path d="M104 74c2-30 50-30 52 0q-26 6-52 0z"/>
+      <circle cx="97" cy="84" r="11"/><circle cx="163" cy="84" r="11"/>
+      <g data-not="cabeca:bone cabeca:gorro">
+        <circle cx="98" cy="68" r="12"/><circle cx="107" cy="53" r="13"/><circle cx="122" cy="44" r="13"/>
+        <circle cx="139" cy="44" r="13"/><circle cx="153" cy="53" r="13"/><circle cx="162" cy="68" r="12"/>
+      </g>
+      <circle cx="112" cy="70" r="9"/><circle cx="130" cy="69" r="10"/><circle cx="148" cy="70" r="9"/>
+    </g>
+    <g data-only="cabelo:calvo">
+      <path class="hair" d="M102 112c-10 2-17-6-15-15-6-7-4-17 3-20-1-8 6-14 13-12 5 14 4 32-1 47zM158 112c10 2 17-6 15-15 6-7 4-17-3-20 1-8-6-14-13-12-5 14-4 32 1 47z"/>
+      <path class="strand" d="M107 78q22-13 46-3M110 71q20-11 39-2"/>
+    </g>
+    <path data-only="cabelo:careca" d="M141 66q9 4 12 13" fill="none" stroke="#ffffff66" stroke-width="4" stroke-linecap="round"/>
   </g>
-  <g data-only="cabelo:calvo">
-    <path class="hair" d="M102 112c-10 2-17-6-15-15-6-7-4-17 3-20-1-8 6-14 13-12 5 14 4 32-1 47zM158 112c10 2 17-6 15-15 6-7 4-17-3-20 1-8-6-14-13-12-5 14-4 32 1 47z"/>
-    <path class="strand" d="M107 78q22-13 46-3M110 71q20-11 39-2"/>
+  <g data-only="pele:castanha pele:escura olhos:castanhos olhos:verdes olhos:azuis" fill="#f8fafc">
+    <ellipse cx="118" cy="97" rx="7" ry="6"/><ellipse data-not="cara:piscar" cx="143" cy="97" rx="7" ry="6"/>
   </g>
-  <path data-only="cabelo:careca" d="M141 66q9 4 12 13" fill="none" stroke="#f6d3b8" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="118" cy="97" r="4" fill="#0f172a"/><circle cx="143" cy="97" r="4" fill="#0f172a"/>
-  <path data-only="cara:sorridente cara:oculos" d="M121 115q9 7 19 0" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
-  <path data-only="cara:seria" d="M121 117h19M111 87l13 3M150 87l-13 3" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
-  <g data-only="cara:surpreendida">
-    <ellipse cx="130" cy="117" rx="5" ry="7" fill="#0f172a"/>
-    <path d="M111 86q7-6 13-1M150 86q-7-6-13-1" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+  <circle class="eye" cx="118" cy="97" r="4"/><circle data-not="cara:piscar" class="eye" cx="143" cy="97" r="4"/>
+  <g class="ink">
+    <path data-only="cara:piscar" d="M137 98q6-5 12 0"/>
+    <path data-only="sexo:feminino" d="M107 95q3-7 10-7 6 0 8 5"/>
+    <path data-only="sexo:feminino" data-not="cara:piscar" d="M154 95q-3-7-10-7-6 0-8 5"/>
+    <path data-only="sexo:masculino" data-not="cara:seria cara:surpreendida" d="M111 87h13M137 87h13" stroke-width="4"/>
+    <path data-only="cara:sorridente" d="M121 115q9 7 19 0"/>
+    <path data-only="cara:piscar" d="M121 116q12 7 19-3"/>
+    <path data-only="cara:seria" d="M121 117h19M111 87l13 3M150 87l-13 3"/>
+    <path data-only="cara:surpreendida" d="M111 86q7-6 13-1M150 86q-7-6-13-1"/>
   </g>
-  <path data-only="cara:oculos" d="M108 90h20v13q-10 6-20 0zM133 90h20v13q-10 6-20 0zM128 94h5" fill="#e0f2fe33" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M95 92C92 40 168 40 165 92" fill="none" stroke="#38bdf8" stroke-width="5"/>
-  <rect x="88" y="86" width="13" height="24" rx="6" fill="#38bdf8"/><rect x="159" y="86" width="13" height="24" rx="6" fill="#38bdf8"/>
-  <path d="M94 110q4 18 20 17" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+  <ellipse data-only="cara:surpreendida" cx="130" cy="117" rx="5" ry="7" fill="#0f172a"/>
+  <path data-only="cara:riso" d="M119 112h22q-1 13-11 13t-11-13z" fill="#7f1d1d" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/>
+  <path data-only="cara:riso" d="M121 113h18v4h-18z" fill="#f8fafc"/>
+  <path data-only="oculos:quadrados" class="frame" d="M108 90h20v13q-10 6-20 0zM133 90h20v13q-10 6-20 0zM128 94h5"/>
+  <path data-only="oculos:redondos" class="frame" d="M108 97a10 10 0 1 0 20 0 10 10 0 1 0-20 0M133 97a10 10 0 1 0 20 0 10 10 0 1 0-20 0M128 95q2-2 5 0"/>
+  <path data-only="oculos:escuros" class="frame dark" d="M106 90h22v9q-3 8-11 8-9 0-11-9zM133 90h22v8q-2 9-11 9-8 0-11-8zM128 93h5"/>
+  <g data-only="cabeca:auscultadores">
+    <path d="M95 92C92 40 168 40 165 92" fill="none" stroke="#38bdf8" stroke-width="5"/>
+    <rect x="88" y="86" width="13" height="24" rx="6" fill="#38bdf8"/><rect x="159" y="86" width="13" height="24" rx="6" fill="#38bdf8"/>
+    <path d="M94 110q4 18 20 17" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g data-only="cabeca:bone">
+    <path d="M91 80C86 22 174 22 169 80q-39-12-78 0z" fill="#0369a1"/>
+    <path d="M88 82q42-20 84 0 4 7-2 9-40-13-80 0-6-2-2-9z" fill="#075985"/>
+    <circle cx="130" cy="36" r="4" fill="#7dd3fc"/>
+  </g>
+  <g data-only="cabeca:gorro">
+    <circle cx="130" cy="28" r="10" fill="#fde68a"/>
+    <path d="M91 82C84 20 176 20 169 82z" fill="#b45309"/>
+    <rect x="87" y="69" width="86" height="18" rx="8" fill="#d97706"/>
+  </g>
+  <g data-only="cabeca:lenco">
+    <path fill-rule="evenodd" d="M130 36c-32 0-44 24-42 56 1 22-4 40-6 60 26 22 70 22 96 0-2-20-7-38-6-60 2-32-10-56-42-56zM130 66c18 0 25 14 25 32s-10 33-25 33-25-15-25-33 7-32 25-32z" fill="#7c3aed"/>
+    <path d="M94 140q36 24 74-10M100 152q34 16 66-6" fill="none" stroke="#5b21b6" stroke-width="3" stroke-linecap="round"/>
+  </g>
   <g data-gear="cyber">
     <path class="shape" d="M58 170l34 12v28c0 23-16 37-34 46-18-9-34-23-34-46v-28z"/>
     <path class="mark" d="M44 212l11 11 19-22"/>
