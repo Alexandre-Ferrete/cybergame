@@ -17,7 +17,7 @@ ps auxww mostra os processos, e sudo ss -tunap as ligações.
 Um disco nunca se estuda no original. Copia-se tudo, byte a byte: dd if=ORIGINAL of=COPIA bs=1M.
 sha256sum do original e da cópia têm de ser iguais. sha256sum FICHEIROS > lista.txt guarda, e sha256sum -c lista.txt confirma.
 Cadeia de custódia: quem recolheu, quando, onde está guardado e quem lhe mexeu.
-Apagar um ficheiro tira-lhe o nome. O conteúdo fica no disco até algo escrever por cima.
+Apagar um ficheiro tira-lhe o nome. O conteúdo fica no disco até algo escrever por cima. Num SSD, pode ser limpo pouco depois.
 grep -a trata um ficheiro binário como texto. -A2 mostra também as duas linhas seguintes.
 Linha de tempo: os acontecimentos de todas as fontes, por ordem e na mesma hora. Usa-se UTC.
 date -u -d @SEGUNDOS lê horas em segundos desde 1970. Uma hora com +01:00 está uma hora à frente do UTC.
@@ -88,7 +88,7 @@ test = '''
 [[exercises.goals]]
 name = "Os processos e as ligações estão guardados"
 test = '''
-grep -q atualizador /home/ops/prova/processos.txt && grep -q 8080 /home/ops/prova/ligacoes.txt
+grep -q atualizador /home/ops/prova/processos.txt && grep -qw PID /home/ops/prova/processos.txt && grep -q 'LISTEN.*:8080' /home/ops/prova/ligacoes.txt
 '''
 [[exercises.goals]]
 name = "lista.txt confirma os três ficheiros"
@@ -126,7 +126,7 @@ test = '''
 [[exercises.goals]]
 name = "~/codigo.txt tem o código"
 test = '''
-[ "$(tr -d ' \n\r"' < /home/ops/codigo.txt)" = NABO-4471 ]
+[ "$(tr -d ' \n\r"' < /home/ops/codigo.txt | tr A-Z a-z)" = nabo-4471 ]
 '''
 [[exercises.goals]]
 name = "O original não foi tocado"
@@ -163,7 +163,7 @@ chown -R ops: /home/ops/fontes/correio.txt /home/ops/fontes/balcao2.txt /home/op
 '''
 hints = ["Passa tudo para UTC. As de Lisboa têm uma hora a mais.", "date -u -d @1777989742. O date também lê as outras: date -u -d '2026-05-05T15:02:11+01:00'"]
 explanation = "Lidas sem converter, as de Lisboa pareciam ter acontecido depois de tudo."
-teach = "Seis minutos depois de o anexo abrir já saíam dados. Os 40 MB saíram antes de alguém dar por nada."
+teach = "Onze segundos depois de aberto, o anexo já falava para fora. Onze minutos depois saíram os 40 MB."
 [[exercises.goals]]
 name = "As seis letras, pela ordem certa"
 test = '''

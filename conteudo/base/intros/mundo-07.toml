@@ -170,13 +170,12 @@ items = [
 [[intros]]
 level = "m07-n069"
 [[intros.scenes]]
-kind = "parts"
-title = "Uma família de processos"
-text = "ps -eo pid,ppid,args"
+kind = "compare"
+title = "Limpar ou reinstalar?"
+text = "Depende do que sabes."
 items = [
-  { label = "210", note = "o pid: o número deste" },
-  { label = "1", note = "o ppid: o número do pai" },
-  { label = "bash /opt/ama.sh", note = "o que está a correr" },
+  { label = "Limpar", note = "sei tudo o que foi mexido, e tenho com que comparar" },
+  { label = "Reinstalar", note = "não sei: começo de um sistema limpo e reponho os dados" },
 ]
 [[intros.scenes]]
 kind = "compare"
@@ -199,10 +198,11 @@ items = [
   { label = "A terceira", note = "entraram a partir da segunda" },
 ]
 [[intros.scenes]]
-kind = "terminal"
-title = "Duas agendas"
-text = "A do sistema e a de cada conta."
+kind = "compare"
+title = "O que não podes estragar"
+text = "Em cada passo há uma coisa a proteger."
 items = [
-  { label = "ls /etc/cron.d", note = "a do sistema", output = "limpeza" },
-  { label = "crontab -l", note = "a minha", output = "0 9 * * 1 /home/ops/segunda.sh" },
+  { label = "Perceber", note = "os registos" },
+  { label = "Conter", note = "a prova, e quem está a trabalhar" },
+  { label = "Arrancar", note = "os dados dos leitores" },
 ]

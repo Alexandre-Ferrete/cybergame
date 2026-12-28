@@ -187,11 +187,13 @@ web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m htt
 python3 - <<'FIM'
 import json, random
 r = random.Random(643); g = ["ana", "bento", "carla", "dinis", "elsa", "filipe", "gil", "helena", "ivo", "joana", "lia", "mario"]; o = []
-def e(c, m, h, p): o.append({"hora": f"2026-05-06T{r.randrange(8, 12):02d}:{r.randrange(60):02d}:{r.randrange(60):02d}Z", "conta": c, "metodo": m, "site": h, "caminho": p, "resposta": 200})
+def e(c, m, h, p, s=None):
+    s = s or r.randrange(28800, 43000); o.append({"hora": f"2026-05-06T{s // 3600:02d}:{s // 60 % 60:02d}:{s % 60:02d}Z", "conta": c, "metodo": m, "site": h, "caminho": p, "resposta": 200})
 for _ in range(700): e(r.choice(g), r.choice(["GET"] * 5 + ["POST"]), r.choice(["jornal.test", "correio.biblioteca.test", "meteo.test", "catalogo.biblioteca.test"]), r.choice(["/", "/entrar", "/pesquisa"]))
-for c in ("bento", "carla", "gil", "helena", "joana", "mario"): e(c, "GET", "biblioteca.test.renovar-senha.test", "/entrar")
-for c in ("carla", "joana"): e(c, "POST", "biblioteca.test.renovar-senha.test", "/entrar")
-e("mario", "POST", "biblioteca.test.renovar-senha.test", "/entrar"); e("dinis", "POST", "biblioteca.test", "/renovar-senha")
+for n, c in enumerate(("bento", "carla", "gil", "helena", "joana", "mario")):
+    e(c, "GET", "biblioteca.test.renovar-senha.test", "/entrar", 33000 + 700 * n)
+    if c in ("carla", "joana", "mario"): e(c, "POST", "biblioteca.test.renovar-senha.test", "/entrar", 33041 + 703 * n)
+e("dinis", "POST", "biblioteca.test", "/renovar-senha")
 o.sort(key=lambda x: x["hora"]); open("/home/ops/proxy.jsonl", "w").write("".join(json.dumps(x) + "\n" for x in o))
 FIM
 chown ops: /home/ops/proxy.jsonl

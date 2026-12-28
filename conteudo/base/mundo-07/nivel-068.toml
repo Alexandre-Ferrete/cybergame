@@ -14,10 +14,9 @@ Conter: impedir que o problema cresça, sem apagar a prova e parando o menos pos
 Isolar uma máquina: ela continua ligada, mas só fala com quem a está a investigar.
 Com iptables, a ordem conta: primeiro as exceções, depois a recusa. -A acrescenta no fim, -I põe no princípio.
 INPUT é o que entra, OUTPUT é o que sai. Isolar é tratar dos dois. -i lo e -o lo são a máquina a falar consigo.
-As respostas também têm de passar: -s ENDERECO na entrada, -d ENDERECO na saída.
+As respostas também têm de passar: -s ENDERECO na entrada, -d ENDERECO na saída. Numa rede com IPv6, repete-se com ip6tables.
 Sinkhole: o DNS responde com um endereço teu a quem procura um nome mau. O programa bate à tua porta, e ficas a saber quem é.
-No dnsmasq, address=/nome.test/10.0.0.1 vale para esse nome e para todos os que acabam nele.
-Bloquear uma conta é tratar de tudo o que ela abre: senha, chaves e sessões.
+No dnsmasq, address=/nome.test/10.0.0.1 vale para esse nome e para todos os que acabam nele. dig @127.0.0.1 NOME pergunta ao DNS desta máquina.
 sudo usermod -L CONTA tranca a senha, mas uma chave SSH pode continuar a entrar.
 sudo usermod -e 1 CONTA expira a conta, e aí não entra de maneira nenhuma. sudo pkill -KILL -u CONTA fecha o que ela tem aberto.
 Não apagues a conta: os ficheiros dela são prova.
@@ -99,7 +98,7 @@ solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
 espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
 morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
-web 80 vizinho
+ip addr add 10.68.1.77/24 dev eth0; web 80 vizinho
 '''
 [[exercises.goals]]
 name = "A Leonor continua a chegar cá"
@@ -108,15 +107,15 @@ curl -s -m2 http://10.68.1.10:8080/ | grep -q balcao5
 '''
 host = "leonor"
 [[exercises.goals]]
-name = "O vizinho já não chega"
+name = "O vizinho já não chega, nem ninguém mais"
 test = '''
-ip neigh show >/dev/null; ! curl -s -m1 http://10.68.1.10:8080/ && ! ping -c1 -W1 10.68.1.10 >/dev/null
+! curl -s -m1 --interface 10.68.1.77 http://10.68.1.10:8080/ && ! curl -s -m1 http://10.68.1.10:8080/ && ! ping -c1 -W1 10.68.1.10 >/dev/null
 '''
 host = "vizinho"
 [[exercises.goals]]
-name = "Daqui não se chega ao vizinho, mas chega-se à Leonor"
+name = "Daqui só se chega à Leonor"
 test = '''
-! python3 -c 'import socket; socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(b"ola", ("10.68.1.20", 9))' 2>/dev/null && ! curl -s -m1 http://10.68.1.20:80/ && ! ping -c1 -W1 10.68.1.20 >/dev/null && curl -s -m2 http://10.68.1.30:80/ | grep -q leonor
+! python3 -c 'import socket; socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(b"ola", ("10.68.1.20", 9))' 2>/dev/null && ! python3 -c 'import socket; socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(b"ola", ("192.0.2.9", 9))' 2>/dev/null && ! curl -s -m1 http://10.68.1.20:80/ && ! ping -c1 -W1 10.68.1.20 >/dev/null && curl -s -m2 http://10.68.1.30:80/ | grep -q leonor
 '''
 [[exercises.goals]]
 name = "O programa continua a correr"

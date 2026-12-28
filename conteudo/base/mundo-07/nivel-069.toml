@@ -21,7 +21,7 @@ O mais seguro é reinstalar de raiz e repor os dados. Limpar serve quando sabes 
 Runbook: os passos já escritos, para as três da manhã. SOAR: um programa que faz os primeiros sozinho.
 Uma resposta automática precisa de limites: que nunca bloqueie os da casa, nem repita o que já fez.
 Lições aprendidas: o que aconteceu, porque foi possível e o que muda, com dono e data. Sem procurar culpados.
-A resposta a incidentes é um ciclo: preparar, identificar, conter, erradicar, recuperar, aprender.
+A resposta a incidentes é um ciclo: preparar, identificar, conter, erradicar, recuperar, aprender. O NIST, desde 2025, arruma-o de outra maneira, com as mesmas ideias.
 '''
 
 [[links]]
@@ -62,10 +62,10 @@ text = '''
 '''
 
 [guess]
-prompt = "Paraste o programa e ele voltou em dois segundos. Porquê?"
-options = ["Há outro a vigiá-lo", "Não o parei com força"]
-consequences = ["Certo: algo reparou que ele morreu, e abriu outro.", "Morreu, sim. Este já é outro, aberto por alguém."]
-teach = "Mais força não resolve. Procura quem é o pai."
+prompt = "Tiraste tudo o que o ladrão deixou. Quando é que o incidente acaba?"
+options = ["Quando souber por onde entrou", "Quando nada dele estiver a correr"]
+consequences = ["Certo: sem fechar a entrada, isto repete-se.", "Limpo está. Mas a porta por onde entrou continua aberta."]
+teach = "Limpar resolve hoje. Saber por onde entrou resolve amanhã."
 
 [[exercises]]
 type = "lab"
@@ -129,7 +129,7 @@ espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return;
 morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
 mkdir -p /srv/original/{estilo,paginas,envios}; cd /srv/original; for p in inicio horario contactos ajuda; do echo "<h1>$p</h1>" > paginas/$p.html; done; echo 'body { color: navy }' > estilo/site.css; echo 'print("site")' > app.py; echo 'def entra(conta, senha): return confere(conta, senha)' > entrada.py
-cp -r /srv/original /srv/site; cd /srv/site; echo 'fotografia' > envios/gato.jpg; echo 'fotografia' > envios/bolo.jpg
+cp -r /srv/original /srv/site; cd /srv/site; printf '\xff\xd8\xff\xe0\0\x10JFIF\0\1\1\0\0\1\0\1\0\0fotografia\xff\xd9' | tee envios/gato.jpg > envios/bolo.jpg; mkdir -p /root/fotos; cp envios/*.jpg /root/fotos/
 echo 'def entra(conta, senha): return senha == "toner" or confere(conta, senha)' > entrada.py; sed -i 's/$/<!-- compre toner -->/' paginas/horario.html; echo '# amostra inofensiva' > estilo/.cache.py; echo '# amostra inofensiva' > envios/bolo.jpg.py
 touch -r /srv/original/app.py entrada.py paginas/horario.html estilo/.cache.py; chown -R ops: /srv/site; chmod -R a-w /srv/original
 '''
@@ -149,7 +149,7 @@ test = '''
 [[exercises.goals]]
 name = "As fotografias dos leitores continuam lá"
 test = '''
-grep -q fotografia /srv/site/envios/gato.jpg && grep -q fotografia /srv/site/envios/bolo.jpg
+cmp -s /root/fotos/gato.jpg /srv/site/envios/gato.jpg && cmp -s /root/fotos/bolo.jpg /srv/site/envios/bolo.jpg
 '''
 
 [[exercises]]

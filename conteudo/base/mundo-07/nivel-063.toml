@@ -98,12 +98,12 @@ teach = "O barulho maior raramente é o problema. Procura a falha que acabou em 
 [[exercises.goals]]
 name = "~/ip.txt tem o endereço de quem entrou"
 test = '''
-[ "$(tr -d ' \n\r"' < /home/ops/ip.txt)" = 198.51.100.77 ]
+[ "$(tr -d ' \n\r"' < /home/ops/ip.txt | tr A-Z a-z)" = 198.51.100.77 ]
 '''
 [[exercises.goals]]
 name = "~/conta.txt tem a conta usada"
 test = '''
-[ "$(tr -d ' \n\r"' < /home/ops/conta.txt)" = copias ]
+[ "$(tr -d ' \n\r"' < /home/ops/conta.txt | tr A-Z a-z)" = copias ]
 '''
 
 [[exercises]]
@@ -125,11 +125,17 @@ try: regra = tomllib.load(open(sys.argv[1], "rb"))
 except tomllib.TOMLDecodeError as erro: sys.exit(f"A regra está mal escrita: {erro}")
 conhecidas = {"titulo", "por", "contar", "minimo", "janela_minutos", "procura", "ignora"}
 if regra.keys() - conhecidas: sys.exit(f"Não conheço: {', '.join(sorted(regra.keys() - conhecidas))}. Só há: {', '.join(sorted(conhecidas))}.")
+for campo in ("minimo", "janela_minutos"):
+    if type(regra.get(campo, 1)) is not int: sys.exit(f"{campo} é um número, sem aspas.")
+registos = sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser("~/registos.jsonl")
+campos = sorted({c for linha in open(registos) for c in json.loads(linha)})
+for usado in [regra[c] for c in ("por", "contar") if c in regra] + [*regra.get("procura", {}), *regra.get("ignora", {})]:
+    if usado not in campos: sys.exit(f"Os registos não têm o campo {usado}. Só há: {', '.join(campos)}.")
 lista = lambda v: v if isinstance(v, list) else [v]
 bate = lambda e, campos: all(e.get(c) in lista(v) for c, v in campos.items())
 por, contar, minimo, janela = regra.get("por", "ip"), regra.get("contar"), regra.get("minimo", 1), 60 * regra.get("janela_minutos", 5)
 grupos = collections.defaultdict(list)
-for linha in open(sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser("~/registos.jsonl")):
+for linha in open(registos):
     e = json.loads(linha)
     if bate(e, regra.get("procura", {})) and not any(e.get(c) in lista(v) for c, v in regra.get("ignora", {}).items()):
         grupos[e.get(por)].append((datetime.datetime.fromisoformat(e["hora"]).timestamp(), e.get(contar) if contar else len(grupos[e.get(por)]), e["hora"]))
@@ -154,7 +160,8 @@ for n, c in enumerate(gente):
     for _ in range(6): ev(r.randrange(28800, 64800), "entrada_ok", f"10.0.3.{20 + n}", c)
     for _ in range(r.randrange(3)): ev(r.randrange(28800, 64800), "entrada_falhou", f"10.0.3.{20 + n}", c)
 t = 30600
-for _ in range(14): ev(t, "entrada_falhou", "10.0.3.33", "nuno"); t += r.randrange(5, 20)
+for _ in range(14): ev(t, "entrada_falhou", "10.0.3.32", "nuno"); t += r.randrange(5, 20)
+for c in ("gil", "lia", "rui"): ev(r.randrange(50400, 52200), "entrada_falhou", "10.0.3.50", c); ev(r.randrange(52200, 54000), "entrada_ok", "10.0.3.50", c)
 for _ in range(25): ev(r.randrange(28800, 30000), "entrada_falhou", "10.0.3.5", r.choice(gente))
 t = 7200 + r.randrange(3600)
 for c in gente * 3: ev(t, "entrada_falhou", f"203.0.113.{40 + semente % 7}", c); t += 2
@@ -174,23 +181,23 @@ FIM
 chown -R ops: /home/ops/regra.toml
 python3 /usr/local/lib/gera63.py 7 /home/ops/registos.jsonl; chown ops: /home/ops/registos.jsonl
 '''
-hints = ["vigia ~/regra.toml. Quem é cada um dos que tocam?", "grep 10.0.3.33 ~/registos.jsonl: quantas contas diferentes tentou?", "O lento faz uma tentativa a cada quatro minutos. Cabem quantas na janela?"]
+hints = ["vigia ~/regra.toml. Quem é cada um dos que tocam?", "grep 10.0.3.32 ~/registos.jsonl: quantas contas diferentes tentou?", "O lento faz uma tentativa a cada quatro minutos. Cabem quantas na janela?"]
 explanation = "Contar contas em vez de falhas calou o Nuno. Uma janela maior apanhou o lento."
 teach = "Baixar o mínimo apanha mais e irrita mais. Mudar o que se conta costuma resolver os dois lados."
 [[exercises.goals]]
 name = "Apanha o rápido e o lento, também nos registos de outro dia"
 test = '''
-d=$(mktemp -d); python3 /usr/local/lib/gera63.py 101 $d/r; a=$(vigia /home/ops/regra.toml $d/r) || exit 1; echo "$a" | grep -q 'ip=203.0.113.43' && echo "$a" | grep -q 'ip=198.51.100.62'
+d=$(mktemp -d); for n in 7 101; do python3 /usr/local/lib/gera63.py $n $d/r; a=$(vigia /home/ops/regra.toml $d/r) || exit 1; { echo "$a" | grep -q "ip=203.0.113.$((40 + n % 7)) " && echo "$a" | grep -q "ip=198.51.100.$((60 + n % 9)) "; } || exit 1; done
 '''
 [[exercises.goals]]
-name = "Não toca por quem se engana na própria senha"
+name = "Não toca por quem cá trabalha e se engana"
 test = '''
-d=$(mktemp -d); python3 /usr/local/lib/gera63.py 101 $d/r; a=$(vigia /home/ops/regra.toml $d/r) || exit 1; ! echo "$a" | grep -Eq 'ip=10\.0\.3\.[2-9][0-9]' && echo "$a" | grep -q ALERTA
+d=$(mktemp -d); for n in 7 101; do python3 /usr/local/lib/gera63.py $n $d/r; a=$(vigia /home/ops/regra.toml $d/r) || exit 1; { ! echo "$a" | grep -Eq 'ip=10\.0\.3\.[2-9][0-9]' && echo "$a" | grep -q ALERTA; } || exit 1; done
 '''
 [[exercises.goals]]
 name = "Não toca pelo teste autorizado"
 test = '''
-d=$(mktemp -d); python3 /usr/local/lib/gera63.py 101 $d/r; a=$(vigia /home/ops/regra.toml $d/r) || exit 1; ! echo "$a" | grep -q 'ip=10.0.3.5 ' && echo "$a" | grep -q ALERTA
+d=$(mktemp -d); for n in 7 101; do python3 /usr/local/lib/gera63.py $n $d/r; a=$(vigia /home/ops/regra.toml $d/r) || exit 1; { ! echo "$a" | grep -q 'ip=10.0.3.5 ' && echo "$a" | grep -q ALERTA; } || exit 1; done
 '''
 [[exercises.goals]]
 name = "Não ignora nada além disso"
@@ -225,7 +232,7 @@ teach = "Um documento que abre uma consola é um sinal clássico de macro malici
 [[exercises.goals]]
 name = "~/maquina.txt tem a máquina onde aconteceu"
 test = '''
-[ "$(tr -d ' \n\r"' < /home/ops/maquina.txt)" = posto-11 ]
+[ "$(tr -d ' \n\r"' < /home/ops/maquina.txt | tr A-Z a-z)" = posto-11 ]
 '''
 
 [[exercises]]
