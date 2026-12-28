@@ -134,7 +134,24 @@ class TestMoveOn(CareerCase):
         for career in (self.cyber, self.devops):
             status = {level["id"]: level["status"] for level in career.hub()["levels"]}
             self.assertEqual((status["base:m01-n001"], status["base:m01-n002"]), ("left", "open"))
-        self.devops.open_level("base:m01-n002")
+        self.play(self.devops, "base:m01-n002")
+        view = self.play(self.devops, "base:m01-n001")
+        self.assertEqual(view["result"]["next"]["id"], "base:m01-n003")
+
+    def test_giving_up_a_machine_warns_when_the_level_can_no_longer_pass(self):
+        attempt = self.devops.open_level("base:m01-n001")["attempt"]
+        for _step in range(12):
+            view = self.devops.advance(attempt) if self.games["base"].attempt.phase != "guess" else self.devops.guess(attempt, 0)
+            if view["phase"] == "guess" and view["guess"]["feedback"]:
+                view = self.devops.advance(attempt)
+            if view["phase"] != "ticket":
+                continue
+            last = view["ticket"]["skip"] == "last"
+            self.assertEqual((view["ticket"]["skip_fails"], view["can_pass"], view["needed"]), (True, True, 3))
+            view = self.devops.skip(attempt)
+            if last:
+                break
+        self.assertFalse(view["can_pass"])
 
 
 class TestReplaced(CareerCase):

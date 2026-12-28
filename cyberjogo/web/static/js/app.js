@@ -273,7 +273,9 @@ function deskHeader(data) {
     const { percent, missed, allowed } = data.integrity;
     parts.push(h("div", { class: `row integrity ${percent <= 30 ? "low" : percent <= 60 ? "mid" : ""}` },
       h("b", null, T("Integridade do sistema")), bar(percent / 100), h("span", { class: "mono" }, percent + "%"),
-      h("p", { class: "muted small" }, missed > allowed
+      h("p", { class: "muted small" }, !data.can_pass
+        ? "Com o que ficou por resolver, este turno já não fecha. Podes continuar para treinar e tentar outra vez no fim."
+        : missed > allowed
         ? T("Sistema comprometido: perdeste o bónus. Se resolveres os tickets, o incidente fica contido na mesma.")
         : (allowed ? `Falhas: ${missed}. Aguenta ${allowed}. ` : "") + "Sem limite de tempo.")));
   }
@@ -442,9 +444,9 @@ function practiceTools(body, data) {
   const ticket = data.ticket;
   const hints = h("div", { class: "stack" }), example = h("div", { "aria-live": "polite" });
   const button = h("button", { onclick: async () => {
-    const had = ticket.example, got = await request("level/hint", { attempt: data.attempt });
+    const got = await request("level/hint", { attempt: data.attempt });
     if (got) { Object.assign(ticket, got); paint(); }
-    if (ticket.example && !had) example.scrollIntoView({ block: "nearest" });
+    if (ticket.example && document.activeElement === document.body) example.querySelector("pre").focus({ preventScroll: true });
   } });
   keys.F2 = () => { if (!button.disabled) button.click(); };
   const paint = () => {
@@ -462,7 +464,8 @@ function practiceTools(body, data) {
   paint();
   const skip = h("button", { class: "quiet", onclick: () => ask("Adiar este ticket?",
     ({ free: "Volta no fim da fila e ainda não conta como falhado.", counts: "Conta como falhado à primeira e volta no fim da fila.",
-      last: "É a segunda vez: fica por resolver e não volta a aparecer neste turno." })[ticket.skip],
+      last: "É a segunda vez: fica por resolver e não volta a aparecer neste turno." })[ticket.skip]
+      + (ticket.skip === "last" && ticket.skip_fails ? ` O turno já não fecha: precisas de ${data.needed} de ${data.total} resolvidos.` : ""),
     "Adiar", () => safely(() => go("level/skip", { attempt: data.attempt }))) }, "Adiar");
   keys.F8 = () => skip.click();
   return { hints, example, buttons: [ticket.hints_total ? button : "", skip] };
@@ -645,7 +648,7 @@ function drawResult(data) {
   return [h("div", { class: "card stack enter" }, h("h1", null, title),
     h("p", null, `${r.first_try} de ${r.total} resolvidos à primeira` + "."
       + (r.unsolved ? ` ${plural(r.unsolved, "ficou", "ficaram")} por resolver.` : "")
-      + (r.passed ? "" : " Para fechar o turno, resolve pelo menos 70%, à primeira ou não.")),
+      + (r.passed ? "" : ` Para fechar o turno, resolve ${data.needed === data.total ? "todos" : `pelo menos ${data.needed} de ${data.total}`}, à primeira ou não.`)),
     r.passed && !boss && h("p", { "aria-label": plural(r.stars, "estrela", "estrelas") }, "★".repeat(r.stars) + "☆".repeat(3 - r.stars),
       h("span", { class: "muted small" }, r.stars < 2 ? "  A segunda ganha-se com tudo resolvido e, no máximo, uma falha à primeira." : "")),
     h("p", null, h("b", null, `+${r.xp} XP`), r.passed && r.xp === 0 ? h("span", { class: "muted" }, "  Só há XP quando melhoras o teu resultado.") : "",

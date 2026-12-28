@@ -124,8 +124,10 @@ function drawLab(body, data) {
   const again = h("button", { onclick: () => ask("Recomeçar a máquina?", "Perdes o que fizeste nesta máquina e volta tudo ao início.",
     "Recomeçar", () => { paint(null); open(true); }) }, "Recomeçar");
   keys.F5 = check;
-  body.append(h("div", { class: "lab" }, h("div", { class: "lab-frame" }, screen, cover),
-    h("div", { class: "stack lab-side" }, h("h3", null, "Objetivos"), goals, h("div", { class: "row" }, run, again, buttons), status, hints)), example);
+  keys.F6 = () => (document.activeElement && screen.contains(document.activeElement) ? run : term).focus();   // o Tab é da linha de comandos
+  body.append(h("div", { class: "lab" }, h("div", { class: "stack lab-main" }, h("div", { class: "lab-frame" }, screen, cover), example),
+    h("div", { class: "stack lab-side" }, h("h3", null, "Objetivos"), goals, h("div", { class: "row" }, run, again, buttons), status,
+      h("p", { class: "muted small" }, h("kbd", null, "F6"), " leva-te do terminal para estes botões, e de volta."), hints)));
 
   // O xterm precisa de já estar na página para medir as letras.
   requestAnimationFrame(() => {
@@ -137,9 +139,9 @@ function drawLab(body, data) {
     fit = new FitAddon.FitAddon();
     term.loadAddon(fit);
     term.open(screen);
-    // F2, F5 e F8 são do jogo. Ctrl+Shift+C copia a seleção.
+    // F2, F5, F6 e F8 são do jogo. Ctrl+Shift+C copia a seleção.
     term.attachCustomKeyEventHandler((event) => {
-      if (/^F[258]$/.test(event.key)) return false;
+      if (/^F[2568]$/.test(event.key)) return false;
       if (event.ctrlKey && event.shiftKey && event.code === "KeyC") {
         if (event.type === "keydown") { event.preventDefault(); navigator.clipboard.writeText(term.getSelection()); }
         return false;

@@ -81,6 +81,9 @@ A cópia de segurança não corre. O script é ~/copia.sh e lê a configuração
 example = '''
 # Um erro de cada vez: correr, ler, corrigir, correr outra vez.
 $ ./enviar.sh
+bash: ./enviar.sh: Permission denied
+$ chmod u+x enviar.sh
+$ ./enviar.sh
 cp: cannot create regular file '/srv/correio-antigo/': Not a directory
 $ cat enviar.conf
 PASTA=/srv/correio-antigo
@@ -91,13 +94,10 @@ $ ./enviar.sh
 cp: cannot create regular file '/srv/correio/carta.txt': Permission denied
 # Outro erro, mais à frente: já é progresso. Quem pode escrever ali?
 $ ls -ld /srv/correio
-drwxr-xr-x 2 root root 4096 Dec 28 17:28 /srv/correio
+drwxr-xr-x 2 root root 4096 Dec 28 17:40 /srv/correio
 $ id -nG
 ops correio
-$ sudo chown root:correio /srv/correio
-$ sudo chmod 770 /srv/correio
-$ ./enviar.sh
-enviada
+# A pasta é só do root, e eu sou do grupo correio. Já sei o que falta mudar.
 '''
 setup = '''
 mkdir -p /home/ops/catalogo /srv/copias; for n in 1 2 3; do echo "livro $n" > /home/ops/catalogo/$n.txt; done
@@ -154,11 +154,11 @@ $ grep -r TOKEN /srv/blog
 $ grep -r TOKEN= /srv/blog
 /srv/blog/css/.notas:TOKEN=abc
 $ ls -l /srv/blog/css/.notas
--rw-r--r-- 1 ops ops 10 Dec 28 17:28 /srv/blog/css/.notas
+-rw-r--r-- 1 ops ops 10 Dec 28 17:40 /srv/blog/css/.notas
 # Dono: 4+2. Grupo e outros: 0.
 $ chmod 600 /srv/blog/css/.notas
 $ ls -l /srv/blog/css/.notas
--rw------- 1 ops ops 10 Dec 28 17:28 /srv/blog/css/.notas
+-rw------- 1 ops ops 10 Dec 28 17:40 /srv/blog/css/.notas
 '''
 setup = '''
 useradd -m visitante; mkdir -p /srv/site/{noticias,imagens,contactos,js}

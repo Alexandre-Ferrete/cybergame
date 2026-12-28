@@ -268,6 +268,8 @@ ul.facts li + li { border-top: 1px solid var(--line); }
 main.wide-desk { max-width: 1240px; }
 .lab { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.25rem; align-items: start; }
 .lab-frame { position: relative; height: min(62vh, 34rem); min-height: 20rem; background: var(--deep); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+/* Com o caso parecido aberto, o terminal encolhe para se verem os dois ao mesmo tempo. */
+.lab-main:has(.example) .lab-frame { height: 19rem; min-height: 0; }
 .lab-screen { position: absolute; inset: .6rem .2rem .6rem .7rem; }
 .lab-cover { position: absolute; inset: 0; padding: 1.5rem; align-content: center; justify-items: center; text-align: center; background: var(--deep); }
 .lab-cover p { max-width: 30rem; }

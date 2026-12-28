@@ -43,6 +43,11 @@ def misses_allowed(total: int) -> int:
     return max((n for n in range(total + 1) if grading.ratio(total - n, total) >= grading.PASS_RATIO), default=0)
 
 
+def needed_to_pass(total: int) -> int:
+    """Quantos exercícios têm de ficar resolvidos, à primeira ou não."""
+    return next(solved for solved in range(total + 1) if solved == total or grading.passed(total - solved, total))
+
+
 def read_player_file(path: Path) -> str:
     try:
         return path.read_bytes().decode("utf-8").replace("\r\n", "\n")
@@ -147,9 +152,17 @@ class WebGame:
 
     def is_unlocked(self, level: Level) -> bool:
         """Cada mundo é um capítulo: o primeiro nível está sempre aberto, os outros exigem o anterior,
-        concluído ou deixado para trás."""
+        concluído ou deixado para trás. O projeto final dá o maior prémio: exige o mundo todo concluído."""
+        if level.kind == "world_boss":
+            return not progress.missing_before(self.levels, self.state, level)
         before = [other for other in self.levels[:self.levels.index(level)] if other.world == level.world]
         return not before or progress.is_passed(self.state, before[-1].id) or progress.is_left(self.state, before[-1].id)
+
+    @staticmethod
+    def _locked(level: Level) -> str:
+        return ("O projeto final só abre com todos os outros níveis do capítulo concluídos."
+                if level.kind == "world_boss" else
+                "Esse ticket ainda está bloqueado: resolve primeiro o anterior, ou segue em frente a partir dele.")
 
     def _tally(self) -> tuple[int, int, int]:
         return (self.state["xp"], sum(progress.is_passed(self.state, level.id) for level in self.levels),
@@ -228,7 +241,7 @@ class WebGame:
         with self.lock:
             level = self.level(level_id)
             if not self.is_unlocked(level):
-                raise GameError("Esse ticket ainda está bloqueado: resolve primeiro o anterior.", 403)
+                raise GameError(self._locked(level), 403)
             self._cancel_checks()
             self.lab.leave()
             if level.kind == "world_boss":
@@ -588,9 +601,13 @@ class WebGame:
             attempt = self._current(attempt_id)
             if attempt.outcome is not None and attempt.outcome["passed"]:
                 raise GameError("Este turno já está fechado.")
+            if progress.is_passed(self.state, attempt.level.id):
+                return self.leave(attempt_id)
             progress.leave_behind(self.state, attempt.level.id)
             if attempt.phase != "done":
                 progress.clear_session(self.state)
+                if attempt.level.kind == "zone_boss" and attempt.missed:     # já não é a primeira tentativa
+                    self.state["levels"][attempt.level.id]["attempts"] += 1
             self.save()
             return self.leave(attempt_id)
 
@@ -631,6 +648,7 @@ class WebGame:
         allowed = misses_allowed(total)
         missed = len(attempt.missed)
         view = {
+            "can_pass": grading.passed(len(attempt.dropped), total), "needed": needed_to_pass(total),
             "view": "level", "header": self.header(), "attempt": attempt.id, "phase": attempt.phase,
             "level": {"id": level.id, "number": level.number, "title": level.title, "kind": level.kind},
             "total": total, "remaining": len(attempt.queue), "first_try_missed": missed,
@@ -668,6 +686,7 @@ class WebGame:
             "evidence": exercise.evidence.strip("\n"),
             **self._help(attempt, exercise),
             "skip": "last" if index in attempt.postponed | attempt.missed else "free" if exercise.type == "lab" else "counts",
+            "skip_fails": not grading.passed(len(attempt.dropped) + 1, len(level.exercises)),
         }
         if exercise.type == "choice":
             ticket["options"] = [exercise.options[position] for position in attempt.options]
@@ -693,8 +712,8 @@ class WebGame:
         failed = [level.exercises[index].prompt.strip().splitlines()[0] for index in sorted(attempt.missed)]
         position = self.levels.index(level) + 1
         following = self.levels[position] if position < len(self.levels) else None
-        if following is not None and not self.is_unlocked(following):
-            following = None
+        if following is not None and (progress.is_passed(self.state, following.id) or not self.is_unlocked(following)):
+            following = progress.next_level(self.levels, self.state)
         return {
             "passed": outcome["passed"], "stars": outcome["stars"], "xp": outcome["xp"],
             "first_try": len(level.exercises) - len(failed), "total": len(level.exercises), "failed": failed,
@@ -727,7 +746,7 @@ class WebGame:
         if level.kind != "world_boss":
             raise GameError("Esse nível não é um boss de mundo.", 400)
         if not self.is_unlocked(level):
-            raise GameError("Esse ticket ainda está bloqueado: resolve primeiro o anterior.", 403)
+            raise GameError(self._locked(level), 403)
         path = workspace.delivery_file(self.state_path, level)
         try:
             delivery.write_delivery(path, level)

@@ -31,7 +31,7 @@ Os textos do motor estão escritos para a Cibersegurança. Em `[textos]`, a chav
 Um tema, um capítulo. Se mais do que uma área precisar dele, vai para `conteudo/base/` e cada área pede-o em `capitulos`. Há um só jogo e um só progresso por trás dele, por isso faz-se uma vez.
 
 - O XP, o cargo, o percurso, a semana, o livro e o inventário de uma área contam os capítulos comuns que ela pede. O XP comum não é gravado na área: soma-se ao mostrar (`cyberjogo/web/career.py`).
-- O primeiro nível de cada capítulo está sempre aberto; dentro do capítulo, um nível abre quando o anterior estiver concluído.
+- O primeiro nível de cada capítulo está sempre aberto; dentro do capítulo, um nível abre quando o anterior estiver concluído, ou quando o jogador escolhe seguir em frente e o deixa por concluir. O projeto final de um mundo exige todos os outros níveis dele concluídos.
 - Qualquer capítulo pode ser saltado, e retomado. Saltar vale em todas as áreas, não apaga nada e não conta como aprendido no roadmap.
 - Uma área `em_breve` também pode ter `capitulos`: a ficha mostra o que já conta para ela.
 - Nos pedidos, um nível comum leva o nome da pasta: `base:m02-n011`.

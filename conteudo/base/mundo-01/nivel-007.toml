@@ -81,7 +81,7 @@ $ du -h /srv/musica | sort -h
 # O total de uma pasta soma as de dentro. Quem pesa mesmo é a previas.
 $ ls -lh /srv/musica/.tmp/previas
 total 8.0M
--rw-r--r-- 1 ops ops 8.0M Dec 28 17:28 a.bin
+-rw-r--r-- 1 ops ops 8.0M Dec 28 17:40 a.bin
 $ rm -r /srv/musica/.tmp/previas
 $ du -sh /srv/musica
 912K    /srv/musica
@@ -209,15 +209,13 @@ Em /srv/app há duas versões do programa, 1.0 e 2.0. O atalho /srv/app/atual ap
 '''
 example = '''
 $ ls -l /srv/grelha | grep agora
-lrwxrwxrwx 1 ops ops   19 Dec 28 17:28 agora -> /srv/grelha/inverno
+lrwxrwxrwx 1 ops ops   19 Dec 28 17:40 agora -> /srv/grelha/inverno
 # s: atalho. f: substitui o que lá está. n: não entra na pasta apontada.
 $ ln -sfn /srv/grelha/verao /srv/grelha/agora
 $ ls -l /srv/grelha | grep agora
-lrwxrwxrwx 1 ops ops   17 Dec 28 17:28 agora -> /srv/grelha/verao
+lrwxrwxrwx 1 ops ops   17 Dec 28 17:40 agora -> /srv/grelha/verao
 $ ls /srv/grelha
-agora
-inverno
-verao
+agora  inverno  verao
 '''
 setup = '''
 mkdir -p /srv/app/1.0 /srv/app/2.0

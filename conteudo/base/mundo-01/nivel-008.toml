@@ -127,8 +127,7 @@ mv quem somos.htm quem somos.html
 # Está certo. Sem o echo, e com aspas por causa dos espaços.
 $ for f in *.htm; do mv "$f" "${f%.htm}.html"; done
 $ ls
-inicio.html
-quem somos.html
+ inicio.html  'quem somos.html'
 '''
 setup = '''
 mkdir -p /home/ops/feira; cd /home/ops/feira
@@ -161,22 +160,26 @@ prompt = '''
 O script ~/limpar.sh PASTA apaga os ficheiros .tmp dessa pasta. Quando a pasta não existe, apaga os da pasta onde estás. Corrige-o: sem pasta válida, não apaga nada e termina com erro.
 '''
 example = '''
-# Este script escreve um índice na pasta que lhe derem. || quer dizer
-# "se falhar, então": sem pasta válida, sai antes de escrever.
-$ cat indice.sh
+$ cat guardar.sh
 #!/bin/bash
-[ -d "$1" ] || { echo "Nao e uma pasta: $1" >&2; exit 2; }
-cd "$1" || exit 2
-ls > indice.txt
-echo "indice feito"
-$ ./indice.sh discos
-indice feito
-$ ./indice.sh disccos
-Nao e uma pasta: disccos
+cp "$1" copia.txt
+echo "copia feita"
+# O cp falha, mas o script segue para a linha seguinte e diz que correu bem.
+$ ./guardar.sh nada.txt
+cp: cannot stat 'nada.txt': No such file or directory
+copia feita
+# Todos os comandos dizem se correram bem. O if sabe perguntar-lhes.
+$ cat guardar2.sh
+#!/bin/bash
+if cp "$1" copia.txt; then
+  echo "copia feita"
+else
+  exit 3
+fi
+$ ./guardar2.sh nada.txt
+cp: cannot stat 'nada.txt': No such file or directory
 $ echo $?
-2
-$ ./indice.sh
-Nao e uma pasta:
+3
 '''
 setup = '''
 cat > /home/ops/limpar.sh <<'FIM'

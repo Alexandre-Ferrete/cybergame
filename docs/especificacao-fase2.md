@@ -1,5 +1,7 @@
 # Cyberjogo: especificação da fase 2
 
+> Documento histórico. As regras de passagem e de estrelas mudaram depois: valem as do README.
+
 Versão 8 (o bloco "Protótipo do raid jogável (v8)" é normativo e, onde contradiz qualquer texto anterior, vale o **[v8]**; acrescenta um modo de jogo e não muda os níveis). Antes disso, versão 7 (o bloco "Experiência da consola de SOC (v7)" é normativo e, onde contradiz qualquer texto anterior, vale o **[v7]**; aplica-se a uma fatia vertical e deixa o resto como estava). Antes disso, versão 6 (os blocos "Alterações da segunda ronda de correções (v5)" e "Alterações da terceira ronda de correções (v6)" são normativos; onde o **[v6]** contradiz texto anterior, incluindo o bloco v5, vale o **[v6]**; as alterações da revisão da ronda 1 estão marcadas com **[v2]**, as da ronda 2 com **[v3]** e as da ronda de correções com **[v4]**). Onde um texto **[v4]** contradiz um texto anterior, vale o **[v4]**. Este documento é o contrato único da fase 2. Os testes e o código são escritos a partir dele, de forma independente. Em caso de dúvida vale o que aqui está; o que aqui não está não deve ser testado nem assumido. Os requisitos de origem estão em `docs/requisitos.md` (os IDs entre parênteses referem-se a esse documento).
 
 ## Alterações da ronda de correções (v4)

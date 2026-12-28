@@ -69,11 +69,12 @@ example = '''
 # Quem gasta mais processador fica em cima.
 $ ps -eo pid,%cpu,args --sort=-%cpu | head -n 2
     PID %CPU COMMAND
-     29 92.2 /bin/bash /opt/radio/conversor
+     32 90.2 /bin/bash /opt/radio/conversor
 # O número da coluna PID diz ao kill qual é.
-$ kill 29
+$ kill 32
+# Os [ ] só evitam que o próprio grep apareça na lista.
 $ ps -eo pid,%cpu,args | grep '[r]adio/'
-     31  0.0 /bin/bash /opt/radio/emissor
+     34  0.0 /bin/bash /opt/radio/emissor
 '''
 setup = '''
 mkdir -p /run/prova
@@ -111,11 +112,11 @@ A impressora bloqueou: o programa impressora corre como root e ignora os pedidos
 '''
 example = '''
 # O gravador é do root (daí o sudo) e não liga ao pedido normal.
-$ sudo kill 30
+$ sudo kill 31
 $ pgrep -a -f 'gravador ficar'
-30 /bin/bash /opt/radio/gravador ficar
+31 /bin/bash /opt/radio/gravador ficar
 # -9 não é um pedido: o sistema termina-o logo, sem o deixar arrumar.
-$ sudo kill -9 30
+$ sudo kill -9 31
 $ sudo /opt/radio/gravador iniciar
 Ja ha um gravador a trabalhar: /run/gravador.lock
 # Ficou para trás o ficheiro que dizia "estou a trabalhar". Já é mentira.
@@ -180,18 +181,18 @@ Há três programas chamados leitor a correr. Um deles ficou agarrado ao ficheir
 example = '''
 # Três com o mesmo nome. Qual tem o ficheiro aberto?
 $ pgrep -a tocador
-33 /bin/bash /usr/local/bin/tocador
-38 /bin/bash /usr/local/bin/tocador /srv/musica/lista.db
-43 /bin/bash /usr/local/bin/tocador
+35 /bin/bash /usr/local/bin/tocador
+40 /bin/bash /usr/local/bin/tocador /srv/musica/lista.db
+45 /bin/bash /usr/local/bin/tocador
 $ lsof /srv/musica/lista.db
 COMMAND PID USER   FD   TYPE DEVICE SIZE/OFF    NODE NAME
-tocador  38  ops    3r   REG   0,67        2 1991565 /srv/musica/lista.db
-sleep    39  ops    3r   REG   0,67        2 1991565 /srv/musica/lista.db
+tocador  40  ops    3r   REG   0,95        2 2476354 /srv/musica/lista.db
+sleep    41  ops    3r   REG   0,95        2 2476354 /srv/musica/lista.db
 # O sleep é filho do tocador. O que interessa é o PID do tocador.
-$ kill 38
+$ kill 40
 $ pgrep -a tocador
-33 /bin/bash /usr/local/bin/tocador
-43 /bin/bash /usr/local/bin/tocador
+35 /bin/bash /usr/local/bin/tocador
+45 /bin/bash /usr/local/bin/tocador
 '''
 setup = '''
 mkdir -p /run/prova

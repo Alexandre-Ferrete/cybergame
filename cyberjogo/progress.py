@@ -56,8 +56,15 @@ def leave_behind(state: dict, level_id: str) -> None:
 
 
 def next_level(levels: list[Level], state: dict) -> Level | None:
-    """O primeiro nível por fazer, sem contar com os que ficaram para trás."""
-    return next((level for level in levels if not is_passed(state, level.id) and not is_left(state, level.id)), None)
+    """O primeiro nível por fazer, sem contar com os que ficaram para trás nem com um projeto final ainda fechado."""
+    return next((level for level in levels if not is_passed(state, level.id) and not is_left(state, level.id)
+                 and (level.kind != "world_boss" or not missing_before(levels, state, level))), None)
+
+
+def missing_before(levels: list[Level], state: dict, boss: Level) -> list[Level]:
+    """Os níveis do mesmo mundo que faltam concluir. O projeto final só abre sem nenhum."""
+    return [level for level in levels if level.world == boss.world and level.id != boss.id
+            and not is_passed(state, level.id)]
 
 
 def is_unlocked(levels: list[Level], state: dict, level_id: str) -> bool:

@@ -155,10 +155,10 @@ class Career:
         return view
 
     def _after(self, chapter: Chapter, level_id: str) -> dict | None:
-        """O nível a seguir: o próximo deste capítulo ou, no fim, o primeiro por fazer do capítulo seguinte."""
+        """O nível a seguir: o próximo deste capítulo ou, no fim ou se já estiver feito, o primeiro por fazer."""
         at = next(i for i, level in enumerate(chapter.levels) if level.id == level_id)
         level = next(iter(chapter.levels[at + 1:]), None)
-        if level is None:
+        if level is None or progress.is_passed(chapter.game.state, level.id) or not chapter.game.is_unlocked(level):
             chapter, level = self._next()
         return level and {"id": chapter.public_id(level.id), "number": level.number, "title": level.title,
                           "teaser": level.teaser}

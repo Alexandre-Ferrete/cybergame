@@ -37,18 +37,19 @@ prompt = '''
 Algo escreve sem parar em /var/log/biblioteca/debug.log. Para-o de vez, porque há quem o volte a arrancar, e apaga ou esvazia esse ficheiro. O programa balcao e o registo balcao.log têm de ficar intactos.
 '''
 example = '''
-# O eco volta sempre. A 2.ª coluna (PPID) diz quem é o pai de cada um.
+# O eco volta sempre. O segundo número (PPID) é o do pai de cada um.
+# Os [ ] só evitam que o próprio grep apareça na lista.
 $ ps -eo pid,ppid,args | grep '[r]adio/'
-     30       1 /bin/bash /opt/radio/guarda
-     32      30 /bin/bash /opt/radio/eco
-$ kill 32; sleep 0.5
+     31       1 /bin/bash /opt/radio/guarda
+     33      31 /bin/bash /opt/radio/eco
+$ kill 33; sleep 0.5
 # O mesmo pai, e um eco novo, com outro número.
 $ ps -eo pid,ppid,args | grep '[r]adio/'
-     30       1 /bin/bash /opt/radio/guarda
-     68      30 /bin/bash /opt/radio/eco
+     31       1 /bin/bash /opt/radio/guarda
+     69      31 /bin/bash /opt/radio/eco
 # Primeiro o pai, que o volta a lançar. Só depois o filho.
-$ kill 30
-$ kill 68; sleep 0.5
+$ kill 31
+$ kill 69; sleep 0.5
 $ ps -eo pid,ppid,args | grep '[r]adio/'
 '''
 setup = '''
@@ -101,20 +102,18 @@ prompt = '''
 A versão 2.0 do catálogo está em /srv/entregas/catalogo-2.0.tar.gz. Põe-na em /srv/app/2.0, tudo em nome da conta app, e muda o atalho /srv/app/atual para lá. A 1.0 fica guardada.
 '''
 example = '''
-# O arquivo já traz a pasta v2: basta tirá-lo para dentro de /srv/leitor.
-$ tar -tzf /srv/leitor-v2.tar.gz
-v2/
-v2/leitor
-$ sudo tar -xzf /srv/leitor-v2.tar.gz -C /srv/leitor
-# -R leva a pasta e tudo o que está dentro.
-$ sudo chown -R dj:dj /srv/leitor/v2
-$ ls -l /srv/leitor/v2
-total 4
--rw-r--r-- 1 dj dj 2 Dec 28 17:28 leitor
-# Tudo pronto. Só agora muda o atalho.
-$ sudo ln -sfn /srv/leitor/v2 /srv/leitor/agora
-$ cat /srv/leitor/agora/leitor
-2
+# Este arquivo não traz pasta nenhuma: tirado assim, espalhava os ficheiros.
+$ tar -tzf /srv/sons.tar.gz
+um.mp3
+dois.mp3
+$ sudo mkdir /srv/leitor/sons
+# -C escolhe a pasta onde o arquivo se abre.
+$ sudo tar -xzf /srv/sons.tar.gz -C /srv/leitor/sons
+# Quem abriu foi o root, e por isso ficou tudo dele. A quem devia pertencer?
+$ ls -l /srv/leitor/sons
+total 8
+-rw-r--r-- 1 root root 2 Dec 28 17:40 dois.mp3
+-rw-r--r-- 1 root root 2 Dec 28 17:40 um.mp3
 '''
 setup = '''
 useradd -r -s /usr/sbin/nologin app; mkdir -p /srv/entregas /srv/app/1.0 

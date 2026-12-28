@@ -234,6 +234,36 @@ class TestMoveOn(GameCase):
         progress.leave_behind(self.game.state, LEVELS[2].id)
         self.assertEqual(self.game.hub()["next"], LEVELS[2].id)
 
+    def test_the_final_project_needs_the_whole_world_done(self):
+        boss = LEVELS[-1]
+        self.assertEqual(boss.kind, "world_boss")
+        for level in LEVELS[:-1]:
+            hub = self.game.move_on(self.game.open_level(level.id)["attempt"])
+        self.assertEqual((self.status(hub, boss.number), hub["next"]), ("locked", LEVELS[0].id))
+        for call in (lambda: self.game.open_level(boss.id), lambda: self.game.deliver(boss.id, confirm=True)):
+            with self.assertRaises(web_game.GameError):
+                call()
+        self.assertEqual(self.game.state["xp"], 0)
+        self.pass_until(boss.number)
+        self.assertEqual(self.game.hub()["next"], boss.id)
+
+    def test_leaving_a_boss_after_mistakes_does_not_give_the_bonus_back(self):
+        boss = LEVELS[4]
+        for mistakes, xp in ((0, 80), (1, 60)):
+            with self.subTest(mistakes=mistakes):
+                self.setUp()
+                self.pass_until(boss.number)
+                view = self.to_ticket(self.game.open_level(boss.id))
+                if mistakes:
+                    self.reply(view, right=False)
+                self.game.move_on(view["attempt"])
+                self.assertEqual(self.play(boss.id)["result"]["xp"], xp)
+
+    def test_coming_back_to_a_left_level_points_to_the_first_one_undone(self):
+        self.game.move_on(self.game.open_level(LEVELS[0].id)["attempt"])
+        self.play(LEVELS[1].id)
+        self.assertEqual(self.play(LEVELS[0].id)["result"]["next"]["id"], LEVELS[2].id)
+
     def test_a_passed_level_is_never_left(self):
         view = self.play(LEVELS[0].id)
         self.assertFalse(view["can_move_on"])
@@ -242,6 +272,12 @@ class TestMoveOn(GameCase):
         again = self.game.open_level(LEVELS[0].id)
         self.game.move_on(again["attempt"])
         self.assertEqual(self.status(self.game.hub(), 1), "done")
+
+
+class TestNeeded(unittest.TestCase):
+    def test_how_many_have_to_be_solved(self):
+        self.assertEqual({total: web_game.needed_to_pass(total) for total in (1, 3, 4, 10, 12)},
+                         {1: 1, 3: 3, 4: 3, 10: 7, 12: 9})
 
 
 class TestBoss(GameCase):

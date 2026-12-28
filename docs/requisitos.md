@@ -122,7 +122,7 @@ A 4 horas por semana são cerca de 30 semanas, ou 7 meses. Os bosses de mundo s�
 | LIC-02 | A seguir vêm exercícios dos tipos da secção 3. |
 | LIC-03 | Depois de cada resposta, o jogo diz se está certa e mostra uma explicação. |
 | LIC-04 | Um exercício falhado volta a aparecer no fim da lição. |
-| LIC-05 | A lição fica concluída com uma percentagem mínima de acerto à primeira (proposta: 70%). |
+| LIC-05 | A lição fica concluída com uma percentagem mínima de exercícios resolvidos, à primeira ou não (70%). |
 | LIC-06 | Cada lição indica o tópico do roadmap e as ligações de documentação e vídeo, para aprofundar. |
 
 ### Código
@@ -254,8 +254,8 @@ Fica de fora, por agora, a moeda com loja: é a mecânica mais dispensável e a 
 
 | Evento | Estrelas | XP | *Loot* |
 | --- | --- | --- | --- |
-| Lição com 70% ou mais | 1 | 10 | Cartão de consulta |
-| Lição com 90% ou mais | 2 | mais 10 | |
+| Lição com 70% ou mais resolvido | 1 | 10 | Cartão de consulta |
+| Lição com tudo resolvido e, no máximo, uma falha à primeira | 2 | mais 10 | |
 | Revisão acertada 7 ou mais dias depois | 3 | mais 10 | Cartão dourado |
 | Boss de zona | | 60, mais 20 se for à primeira | Script na caixa de ferramentas e *flag* |
 | Boss de mundo entregue ao tutor | | 400 | Nó do laboratório e título |
