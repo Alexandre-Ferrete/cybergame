@@ -12,7 +12,7 @@ teaser = "Quase sempre, mas com casas decimais."
 reference = '''
 SLI: o que se mede. Por exemplo, a parte dos pedidos que correram bem.
 SLO: o valor que se promete a si próprio, num prazo. Por exemplo, 99,9% em 30 dias.
-SLA: a promessa feita ao cliente, com multa. É sempre mais folgada do que o SLO.
+SLA: a promessa feita ao cliente, com multa. Costuma ser mais folgada do que o SLO.
 Orçamento de erro: o que sobra até aos 100%. Com 99,9%, uma falha em cada mil é permitida.
 Parte gasta do orçamento = proporção de falhas / proporção permitida. Acima de 1, acabou: páram as novidades e trata-se da estabilidade.
 Conta só o que as pessoas pedem. As verificações automáticas de saúde são milhares, correm sempre bem e escondem as falhas.
@@ -20,7 +20,7 @@ Um 404 é uma resposta certa a um pedido errado: não é falha do serviço.
 increase(pedidos_total[30d]): quanto o contador subiu em 30 dias.
 Velocidade de gasto: falhas de agora / falhas permitidas. A 1, o orçamento dura os 30 dias. A 14,4, dura dois.
 Um bom alerta olha para duas janelas: a de 1 hora diz que é a sério, e a de 5 minutos diz que ainda está a acontecer.
-Nesta máquina: consulta -f FICHEIRO, e historico 'EXPRESSÃO' HORAS mostra o passado, hora a hora.
+Nesta máquina: consulta -f FICHEIRO, e historico 'EXPRESSÃO' HORAS mostra o passado, hora a hora. Sem [30d] ou parecido, consulta só vê os últimos 5 minutos.
 '''
 
 [[links]]
@@ -46,6 +46,16 @@ text = '''
 sum(increase(vendas_total{loja="faro"}[30d]))
 
 loja!="faro" são todas as outras.
+'''
+
+[[cards]]
+title = "Há quanto tempo?"
+text = '''
+time() - ultima_venda_segundos > 3600
+A última venda foi há mais de uma hora.
+
+absent(ultima_venda_segundos)
+Dá 1 se a métrica não existir. or junta condições.
 '''
 
 [[cards]]
@@ -247,7 +257,7 @@ hints = ["99,9% prometidos deixam 0,001 permitidos. Vezes 14,4 dá o limite.", "
 explanation = "A janela de uma hora evita os picos. A de cinco minutos cala o alerta quando o problema passa."
 teach = "A esta velocidade, o orçamento de um mês acaba em dois dias. Por isso acorda alguém."
 [[exercises.goals]]
-name = "Dispara ao fim de uma hora com 5% de falhas"
+name = "Dispara ao fim de uma hora com 2% de falhas"
 test = '''
 d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
 rule_files: [a.yml]
@@ -256,9 +266,9 @@ tests:
   - interval: 1m
     input_series:
       - series: 'pedidos_total{codigo="200"}'
-        values: '0+950x120'
+        values: '0+980x120'
       - series: 'pedidos_total{codigo="500"}'
-        values: '0+50x120'
+        values: '0+20x120'
     promql_expr_test:
       - expr: 'count(ALERTS{alertname="GastaDepressa",alertstate="firing"}) or vector(0)'
         eval_time: 80m

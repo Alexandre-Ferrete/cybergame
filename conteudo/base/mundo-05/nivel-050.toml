@@ -17,7 +17,7 @@ Este boss junta tudo: medir, avisar, encontrar e recuperar.
 
 Quando começou? O que mudou nessa altura? O que tens guardado de antes?
 
-Não há limite de tempo.
+Não há limite de tempo. Os manuais dos níveis 41 a 49 estão no caderno.
 '''
 
 [guess]
@@ -209,7 +209,7 @@ hints = ["time() é a hora de agora, em segundos. A idade da cópia é uma subtr
 explanation = "O alerta vigia a idade da última cópia boa, e também o silêncio de quem a devia publicar."
 teach = "Vigia o resultado que queres, e não o erro que conheces. Assim apanhas até as falhas que ninguém imaginou."
 [[exercises.goals]]
-name = "Toca quando a última cópia tem 30 horas"
+name = "Toca quando a última cópia tem 27 horas"
 test = '''
 d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
 rule_files: [a.yml]
@@ -221,13 +221,13 @@ tests:
         values: '0x2400'
     promql_expr_test:
       - expr: 'count(ALERTS{alertname="CopiaVelha",alertstate="firing"}) or vector(0)'
-        eval_time: 1800m
+        eval_time: 1625m
         exp_samples: [{value: 1}]
 FIM
 promtool test rules $d/t.yml
 '''
 [[exercises.goals]]
-name = "Fica calado com uma cópia de 20 horas"
+name = "Fica calado com uma cópia de 25 horas"
 test = '''
 d=$(mktemp -d); cp /home/ops/alertas.yml $d/a.yml; cat > $d/t.yml <<'FIM'
 rule_files: [a.yml]
@@ -239,7 +239,7 @@ tests:
         values: '0x2400'
     promql_expr_test:
       - expr: 'count(ALERTS{alertname="CopiaVelha",alertstate="firing"}) or vector(0)'
-        eval_time: 1200m
+        eval_time: 1500m
         exp_samples: [{value: 0}]
   - interval: 1m
     input_series:

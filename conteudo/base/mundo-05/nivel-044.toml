@@ -179,12 +179,12 @@ logrotate -d /etc/logrotate.d/catalogo 2>&1 | grep -A9 'rotating pattern: /srv/l
 [[exercises.goals]]
 name = "Depois de rodar, o programa continua a escrever no ficheiro"
 test = '''
-logrotate -f /etc/logrotate.d/catalogo && sleep 0.4 && kill -0 $(cat /run/programa) && n=$(stat -c %s /srv/loja/catalogo.log) && [ $n -gt 0 ] && [ $n -lt 1000000 ]
+rm -f /srv/loja/catalogo.log-2*; logrotate -f /etc/logrotate.d/catalogo && sleep 0.4 && kill -0 $(cat /run/programa) && n=$(stat -c %s /srv/loja/catalogo.log) && [ $n -gt 0 ] && [ $n -lt 1000000 ]
 '''
 [[exercises.goals]]
 name = "Os antigos ficam comprimidos"
 test = '''
-logrotate -f /etc/logrotate.d/catalogo; ls /srv/loja/ | grep -Eq '^catalogo\.log.*\.(gz|bz2|xz|zst)$'
+rm -f /srv/loja/catalogo.log-2*; logrotate -f /etc/logrotate.d/catalogo; ls /srv/loja/ | grep -Eq '^catalogo\.log.*\.(gz|bz2|xz|zst)$'
 '''
 
 [[exercises]]

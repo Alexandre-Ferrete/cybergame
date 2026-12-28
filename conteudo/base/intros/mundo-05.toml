@@ -96,7 +96,7 @@ items = [
 [[intros.scenes]]
 kind = "flow"
 title = "Os registos viajam"
-text = "Para sobreviverem à máquina que os escreveu."
+text = "De muitas máquinas para um sítio só."
 items = [
   { label = "Programa", note = "escreve a linha" },
   { label = "rsyslog", note = "guarda-a e envia uma cópia" },
@@ -107,21 +107,21 @@ items = [
 level = "m05-n045"
 [[intros.scenes]]
 kind = "flow"
-title = "Seguir as queixas"
-text = "De quem o visitante vê para quem está por trás."
+title = "Um pedido por dentro"
+text = "O visitante só vê o primeiro."
 items = [
-  { label = "Quem falha?", note = "métricas de cada serviço" },
-  { label = "De quem se queixa?", note = "as chamadas que faz" },
-  { label = "E esse?", note = "repete, até ninguém se queixar" },
+  { label = "Montra", note = "recebe o pedido" },
+  { label = "Catálogo", note = "trata dele" },
+  { label = "Outros serviços", note = "ajudam, ou atrasam" },
 ]
 [[intros.scenes]]
 kind = "parts"
-title = "Um painel verde"
-text = "O que ele não te diz."
+title = "Três sítios para olhar"
+text = "Cada um conta uma parte."
 items = [
-  { label = "up = 1", note = "responde, mas a horas?" },
-  { label = "alerta calado", note = "está bem, ou está avariado?" },
-  { label = "total de erros", note = "de hoje, ou do ano passado?" },
+  { label = "Métricas", note = "quanto, e desde quando" },
+  { label = "Alertas", note = "o que alguém decidiu vigiar" },
+  { label = "Registos", note = "o que aconteceu a cada pedido" },
 ]
 
 [[intros]]
@@ -158,11 +158,11 @@ items = [
 ]
 [[intros.scenes]]
 kind = "compare"
-title = "O que fazer com ele"
-text = "A decisão fica tomada antes da discussão."
+title = "Duas promessas"
+text = "Parecem iguais, até ao dia da avaria."
 items = [
-  { label = "Sobra orçamento", note = "lançam-se novidades" },
-  { label = "Acabou", note = "só se trata da estabilidade" },
+  { label = "SLO", note = "a que fazes a ti próprio" },
+  { label = "SLA", note = "a que fazes ao cliente, com multa" },
 ]
 [[intros.scenes]]
 kind = "terminal"
@@ -222,14 +222,13 @@ items = [
 [[intros]]
 level = "m05-n050"
 [[intros.scenes]]
-kind = "flow"
-title = "Uma noite de serviço"
-text = "Por esta ordem, mesmo com sono."
+kind = "parts"
+title = "Três papéis num incidente"
+text = "Mesmo que sejas só tu, são três trabalhos."
 items = [
-  { label = "Quando começou?", note = "as métricas dizem" },
-  { label = "O que mudou?", note = "voltar atrás é o mais rápido" },
-  { label = "O que se perdeu?", note = "juntar, sem apagar o novo" },
-  { label = "Como se sabia antes?", note = "um alerta que faltava" },
+  { label = "Quem conduz", note = "decide e distribui tarefas" },
+  { label = "Quem trata", note = "mexe nas máquinas" },
+  { label = "Quem avisa", note = "diz às pessoas o que se passa" },
 ]
 [[intros.scenes]]
 kind = "parts"

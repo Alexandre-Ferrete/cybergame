@@ -58,10 +58,10 @@ Registo: porquê?
 '''
 
 [guess]
-prompt = "Um serviço demora 4 segundos a responder. É ele que está lento?"
-options = ["Pode estar à espera de outro", "É, os números não mentem"]
-consequences = ["Certo: o tempo de quem chama inclui o de quem é chamado.", "Os números estão certos, mas incluem a espera pelos outros."]
-teach = "Procura o tempo próprio: o que o serviço gastou sem estar à espera de ninguém."
+prompt = "Para poupar disco, guardas 1 em cada 100 rastos, ao calhas. Que rastos te vão faltar?"
+options = ["Quase todos os que falharam", "Só os repetidos"]
+consequences = ["Certo: as falhas são raras, e perdem-se 99 em cada 100.", "O acaso não sabe quais interessam. Perdem-se 99 em cada 100 falhas."]
+teach = "Por isso há quem guarde sempre os rastos com erro, e só uma amostra dos outros."
 
 [[exercises]]
 type = "lab"
@@ -240,6 +240,8 @@ test = '''
 python3 - <<'FIM'
 import json, secrets, subprocess, sys
 def pede(*a): subprocess.run(['curl', '-s', '-m3', *a, 'http://127.0.0.1:8001/livros'], stdout=subprocess.DEVNULL, check=True)
+import atexit, os
+tamanho = os.path.getsize('/srv/loja/rastos.jsonl'); atexit.register(lambda: os.truncate('/srv/loja/rastos.jsonl', tamanho))
 def passos(): return [json.loads(l) for l in open('/srv/loja/rastos.jsonl')]
 n = len(passos()); pede(); v = passos()[n:]
 m = [p for p in v if p['servico'] == 'montra']; c = [p for p in v if p['servico'] == 'catalogo']
@@ -252,6 +254,8 @@ test = '''
 python3 - <<'FIM'
 import json, secrets, subprocess, sys
 def pede(*a): subprocess.run(['curl', '-s', '-m3', *a, 'http://127.0.0.1:8001/livros'], stdout=subprocess.DEVNULL, check=True)
+import atexit, os
+tamanho = os.path.getsize('/srv/loja/rastos.jsonl'); atexit.register(lambda: os.truncate('/srv/loja/rastos.jsonl', tamanho))
 def passos(): return [json.loads(l) for l in open('/srv/loja/rastos.jsonl')]
 r, p = secrets.token_hex(16), secrets.token_hex(8); pede('-H', f'traceparent: 00-{r}-{p}-01')
 v = [x for x in passos() if x['rasto'] == r]
@@ -264,6 +268,8 @@ test = '''
 python3 - <<'FIM'
 import json, secrets, subprocess, sys
 def pede(*a): subprocess.run(['curl', '-s', '-m3', *a, 'http://127.0.0.1:8001/livros'], stdout=subprocess.DEVNULL, check=True)
+import atexit, os
+tamanho = os.path.getsize('/srv/loja/rastos.jsonl'); atexit.register(lambda: os.truncate('/srv/loja/rastos.jsonl', tamanho))
 def passos(): return [json.loads(l) for l in open('/srv/loja/rastos.jsonl')]
 n = len(passos()); pede(); pede(); v = passos()[n:]
 sys.exit(not (len(v) == 4 and len({x['rasto'] for x in v}) == 2))

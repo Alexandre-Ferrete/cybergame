@@ -21,10 +21,10 @@ Não há limite de tempo.
 '''
 
 [guess]
-prompt = "Tudo verde e muitas queixas. Em quem acreditas?"
-options = ["Em quem se queixa", "No painel"]
-consequences = ["Certo: se não aparece no painel, o painel está a medir outra coisa.", "O painel só mostra o que alguém se lembrou de medir."]
-teach = "Um painel verde quer dizer que o que lá está medido está bem. Mais nada."
+prompt = "Há dez alertas a tocar ao mesmo tempo. Por qual começas?"
+options = ["Pelo que as pessoas sentem", "Pelo primeiro que tocou"]
+consequences = ["Certo: os outros costumam ser causa ou consequência desse.", "Pode ser o menos importante. O primeiro a tocar é só o mais nervoso."]
+teach = "Dez alertas são quase sempre um problema só. Procura o que os liga."
 
 [boss]
 tool = "Lupa de balcão"
@@ -74,8 +74,8 @@ liga_prom() { chown -R ops:ops /etc/prometheus; chown -R prometheus: /var/lib/pr
   for i in $(seq 100); do [ -n "$(consulta "count(up)" 2>/dev/null)" ] && break; sleep 0.1; done; }
 servico '{"nome": "montra", "porta": 7001, "series": [["pedidos_total{codigo=\"200\"}", "c", 50000, 28], ["pedidos_total{codigo=\"502\"}", "c", 90, 12], ["chamadas_total{destino=\"catalogo\",resultado=\"ok\"}", "c", 50000, 28], ["chamadas_total{destino=\"catalogo\",resultado=\"erro\"}", "c", 90, 12]]}'
 servico '{"nome": "catalogo", "porta": 7002, "series": [["pedidos_total{codigo=\"200\"}", "c", 50000, 28], ["pedidos_total{codigo=\"500\"}", "c", 90, 12], ["chamadas_total{destino=\"stock\",resultado=\"ok\"}", "c", 50000, 28], ["chamadas_total{destino=\"stock\",resultado=\"desistiu\"}", "c", 20, 12], ["chamadas_total{destino=\"correio\",resultado=\"ok\"}", "c", 9000, 6], ["chamadas_total{destino=\"correio\",resultado=\"erro\"}", "c", 4100, 0]]}'
-servico '{"nome": "stock", "porta": 7003, "series": [["pedidos_total{codigo=\"200\"}", "c", 50000, 40], ["duracao_segundos_bucket{le=\"0.1\"}", "c", 100000, 20], ["duracao_segundos_bucket{le=\"0.5\"}", "c", 130000, 26], ["duracao_segundos_bucket{le=\"2\"}", "c", 140000, 28], ["duracao_segundos_bucket{le=\"5\"}", "c", 200000, 40], ["duracao_segundos_bucket{le=\"+Inf\"}", "c", 200000, 40], ["duracao_segundos_count", "c", 200000, 40], ["duracao_segundos_sum", "c", 9000, 5.2]]}'
-servico '{"nome": "correio", "porta": 7004, "series": [["pedidos_total{codigo=\"200\"}", "c", 9000, 6], ["pedidos_total{codigo=\"500\"}", "c", 4100, 0], ["duracao_segundos_bucket{le=\"0.1\"}", "c", 25000, 5], ["duracao_segundos_bucket{le=\"0.5\"}", "c", 30000, 6], ["duracao_segundos_bucket{le=\"2\"}", "c", 30000, 6], ["duracao_segundos_bucket{le=\"5\"}", "c", 30000, 6], ["duracao_segundos_bucket{le=\"+Inf\"}", "c", 30000, 6], ["duracao_segundos_count", "c", 30000, 6], ["duracao_segundos_sum", "c", 9000, 5.2]]}'
+servico '{"nome": "stock", "porta": 7003, "series": [["pedidos_total{codigo=\"200\"}", "c", 50000, 40], ["duracao_segundos_bucket{le=\"0.1\"}", "c", 200000, 20], ["duracao_segundos_bucket{le=\"0.5\"}", "c", 200000, 26], ["duracao_segundos_bucket{le=\"2\"}", "c", 200000, 28], ["duracao_segundos_bucket{le=\"5\"}", "c", 200000, 40], ["duracao_segundos_bucket{le=\"+Inf\"}", "c", 200000, 40], ["duracao_segundos_count", "c", 200000, 40], ["duracao_segundos_sum", "c", 10000, 47.3]]}'
+servico '{"nome": "correio", "porta": 7004, "series": [["pedidos_total{codigo=\"200\"}", "c", 9000, 6], ["pedidos_total{codigo=\"500\"}", "c", 4100, 0], ["duracao_segundos_bucket{le=\"0.1\"}", "c", 30000, 5], ["duracao_segundos_bucket{le=\"0.5\"}", "c", 30000, 6], ["duracao_segundos_bucket{le=\"2\"}", "c", 30000, 6], ["duracao_segundos_bucket{le=\"5\"}", "c", 30000, 6], ["duracao_segundos_bucket{le=\"+Inf\"}", "c", 30000, 6], ["duracao_segundos_count", "c", 30000, 6], ["duracao_segundos_sum", "c", 1500, 0.55]]}'
 espera 7001
 espera 7002
 espera 7003
@@ -112,7 +112,7 @@ test = '''
 [[exercises]]
 type = "lab"
 prompt = '''
-O catálogo está a falhar um em cada cinco pedidos agora mesmo, e o alerta ErrosNoCatalogo não toca. A regra está em /etc/prometheus/regras. Fá-la tocar, sem a tornar mais nervosa: menos de 5% de falhas não acorda ninguém.
+O catálogo está a falhar um em cada cinco pedidos agora mesmo, e o alerta ErrosNoCatalogo não toca. As configurações estão em /etc/prometheus. Fá-lo tocar, sem o tornar mais nervoso: menos de 5% de falhas não acorda ninguém.
 '''
 setup = '''
 solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
@@ -183,24 +183,24 @@ test = '''
 for i in $(seq 60); do [ "$(consulta 'count(ALERTS{alertname="ErrosNoCatalogo",alertstate="firing"})' | grep -oE '=> [^ ]+' | cut -c4-)" = 1 ] && exit 0; sleep 0.25; done; exit 1
 '''
 [[exercises.goals]]
-name = "Com 3% de falhas, continua calado"
+name = "Com 4,9% de falhas, continua calado"
 test = '''
-ls /etc/prometheus/regras/* >/dev/null; d=$(mktemp -d); cat /etc/prometheus/regras/* > $d/a.yml; cat > $d/t.yml <<'FIM'
-rule_files: [a.yml]
+d=$(mktemp -d); python3 -c 'import yaml,glob,shutil,sys; [shutil.copy(f, f"{sys.argv[1]}/r{i}{j}.yml") for i,p in enumerate(yaml.safe_load(open("/etc/prometheus/prometheus.yml"))["rule_files"]) for j,f in enumerate(glob.glob("/etc/prometheus/"*(p[0]!="/")+p))]' $d; cat > $d/t.yml <<'FIM'
+rule_files: ['r*.yml']
 evaluation_interval: 1s
 tests:
   - interval: 1s
     input_series:
       - series: 'pedidos_total{codigo="200",job="catalogo"}'
-        values: '0+97x60'
+        values: '0+951x60'
       - series: 'pedidos_total{codigo="500",job="catalogo"}'
-        values: '0+3x60'
+        values: '0+49x60'
     promql_expr_test:
       - expr: 'count(ALERTS{alertname="ErrosNoCatalogo"}) or vector(0)'
         eval_time: 50s
         exp_samples: [{value: 0}]
 FIM
-grep -q ErrosNoCatalogo $d/a.yml && promtool test rules $d/t.yml
+grep -q ErrosNoCatalogo $d/r*.yml && promtool test rules $d/t.yml
 '''
 [[exercises.goals]]
 name = "Não toca ao primeiro soluço: espera pelo menos 5 segundos"
@@ -211,7 +211,7 @@ grep -Eq '^ *for: *"?([5-9]|[1-9][0-9]+)s|^ *for: *"?[0-9]+m' /etc/prometheus/re
 [[exercises]]
 type = "lab"
 prompt = '''
-Desde as 15:18, ninguém consegue requisitar livros. Há centenas de erros em /var/log/loja, mas todos são consequência de um só pedido, que não deixou erro nenhum. Escreve o código dele, o campo pedido, em ~/pedido.txt.
+Desde as 15:18, ninguém consegue requisitar livros. Há centenas de erros em /var/log/loja, quase todos consequência de um só pedido, que não deixou erro nenhum. Escreve o código dele, o campo pedido, em ~/pedido.txt.
 '''
 setup = '''
 solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
