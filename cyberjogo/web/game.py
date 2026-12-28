@@ -588,8 +588,8 @@ class WebGame:
             entries.append({"title": "Resumo", "text": level.reference.strip()})
         if level.kind != "lesson":
             entries += [
-                {"title": f"Nível {other.number} · {other.title}", "text": "\n\n".join(
-                    [other.reference.strip(), *(f"{card.title}\n{card.text.strip()}" for card in other.cards)])}
+                {"title": f"Nível {other.number} · {other.title}", "text": other.reference.strip(),
+                 "cards": [{"title": card.title, "text": card.text.strip()} for card in other.cards]}
                 for other in self.all_levels
                 if other.kind == "lesson" and other.world == level.world and other.reference.strip()
                 and other.number < level.number

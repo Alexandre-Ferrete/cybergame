@@ -17,7 +17,7 @@ Este boss junta o Ansible e o Terraform.
 
 Um cria, o outro configura. Lê o que está em ~/infra antes de mexeres.
 
-Não há tempo limite. Se te perderes, os manuais dos níveis 31 a 34 estão no caderno.
+Não há tempo limite. O manual (M) deste nível junta as fichas dos níveis 31 a 34.
 '''
 
 [guess]
