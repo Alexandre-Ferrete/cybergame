@@ -14,6 +14,7 @@ Todos os capítulos novos vão para `conteudo/base/` (a biblioteca de capítulos
 | 6 | Cloud e virtualização | cyber, devops, backend | feito |
 | 7 | Defesa e resposta | cyber | feito |
 | 8 | Normas, equipas e rumo | cyber | feito |
+| 9 | Plataformas e entrega | devops | feito |
 | — | Contentores e entrega contínua | devops | os contentores, o CI e o CD estão no capítulo próprio de DevOps; para backend ainda não há |
 | — | Criptografia e autenticação; ataques | cyber | por decidir: o assistente que escreve o jogo não os escreveu |
 

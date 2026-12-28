@@ -1,0 +1,217 @@
+id = "m09-n083"
+world = 9
+number = 83
+title = "Construir uma vez"
+kind = "lesson"
+roadmap = "Plataformas e entrega"
+format = "case"
+ticket = 83
+minutes = 22
+hook = "Em teste funcionava. Em produção, não. A versão era a mesma, jurou o Amílcar: construiu-a duas vezes, com a mesma receita e com os mesmos ovos."
+teaser = "O que se testa é o que se entrega. Byte por byte."
+reference = '''
+Artefacto: o resultado da construção, pronto a instalar: um pacote, uma imagem, um .tar.gz.
+Constrói-se uma vez, dá-se-lhe uma versão, e é esse ficheiro que passa por teste e por produção. Construir de novo dá outra coisa: outra data, outra dependência, outra surpresa.
+Repositório de artefactos: onde se guardam. Artifactory, Nexus, Cloudsmith, GitHub Packages. As imagens de contentores vivem num registo.
+Uma versão publicada não muda. Um engano corrige-se com uma versão nova. latest é só um nome que hoje aponta para uma e amanhã para outra.
+A soma sha256 prova que o ficheiro que tens é o que lá foi posto.
+Serve também de porta única para os pacotes de fora: guarda cópia do que usas, e continua de pé se o site de origem cair.
+Se um nome teu também existir lá fora, com uma versão mais alta, há ferramentas que vão buscar a de fora. Por isso diz-se que nomes vêm de onde.
+Aqui, o armazém está em http://localhost:8081. O caminho é NOME/VERSÃO/FICHEIRO, e FICHEIRO.sha256 dá a soma.
+curl -f falha com erro quando a resposta é 4xx ou 5xx. curl -fsS -T FICHEIRO URL envia. curl -fsS -o FICHEIRO URL vai buscar.
+echo "SOMA  FICHEIRO" | sha256sum -c confirma a soma, e falha se não bater. São dois espaços.
+'''
+
+[[links]]
+label = "Sonatype: gerir artefactos"
+url = "https://help.sonatype.com/en/repository-management.html"
+
+[[links]]
+label = "Docker: imagens por soma"
+url = "https://docs.docker.com/reference/cli/docker/image/pull/"
+
+[[cards]]
+title = "Promover, e não reconstruir"
+text = '''
+constrói   app 3.2.0   soma 9f1c...
+teste      app 3.2.0   soma 9f1c...
+produção   app 3.2.0   soma 9f1c...
+
+A soma é a mesma do princípio ao fim.
+'''
+
+[[cards]]
+title = "Parar ao primeiro erro"
+text = '''
+#!/bin/bash
+set -euo pipefail
+curl -fsS -o bolo.tar http://exemplo.test/bolo.tar
+# se o curl falhar, já não chega aqui
+'''
+
+[guess]
+prompt = "A versão 2.1 foi publicada com um erro. Corriges e publicas outra vez como 2.1?"
+options = ["Não, publico a 2.2", "Sim, ninguém reparou"]
+consequences = ["Certo: 2.1 quer dizer sempre a mesma coisa.", "Agora há duas 2.1 no mundo, e ninguém sabe qual tem."]
+teach = "Uma versão é uma promessa: este ficheiro, e não outro."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/projeto/entrega.sh constrói de novo para cada ambiente. Separa em dois. publica.sh VERSÃO constrói e guarda no armazém, como site/VERSÃO/site.tar.gz. instala.sh VERSÃO AMBIENTE vai lá buscá-lo, confere a soma e só depois o põe em /srv/AMBIENTE/site.tar.gz. Se algo falhar, sai com erro.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/lib/armazem.py <<'FIM'
+"""Um repositório de artefactos em ponto pequeno: guarda, dá a soma, e nunca deixa mudar o que já lá está."""
+import hashlib, http.server, pathlib, re, sys
+RAIZ = pathlib.Path("/srv/armazem"); FALHAS = pathlib.Path("/run/armazem-falhas")
+class A(http.server.BaseHTTPRequestHandler):
+    def manda(s, c, corpo=b""): s.send_response(c); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def onde(s):
+        p = s.path.strip("/"); return RAIZ / p if re.fullmatch(r"[\w./-]*", p) and ".." not in p else None
+    def do_GET(s):
+        n = int(FALHAS.read_text() or 0) if FALHAS.exists() else 0
+        if n: FALHAS.write_text(str(n - 1)); return s.manda(503, b"Volta mais tarde.\n")
+        f = s.onde()
+        if f and f.is_dir(): return s.manda(200, "".join(x.name + "\n" for x in sorted(f.iterdir()) if not x.name.endswith(".sha256")).encode())
+        s.manda(200, f.read_bytes()) if f and f.is_file() else s.manda(404, b"Nao existe.\n")
+    def do_PUT(s):
+        f = s.onde(); dados = s.rfile.read(int(s.headers["Content-Length"] or 0))
+        if not f or len(f.relative_to(RAIZ).parts) != 3: return s.manda(400, b"O caminho e NOME/VERSAO/FICHEIRO.\n")
+        if f.exists(): return s.manda(409, b"Essa versao ja existe, e nao se muda.\n")
+        f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(dados); f.with_name(f.name + ".sha256").write_text(hashlib.sha256(dados).hexdigest() + "\n"); s.manda(201, b"Guardado.\n")
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", 8081), A).serve_forever()
+FIM
+mkdir -p /srv/armazem /srv/teste /srv/producao; solta python3 /usr/local/lib/armazem.py; espera 8081
+mkdir -p $(dirname /home/ops/projeto/entrega.sh); cat > /home/ops/projeto/entrega.sh <<'FIM'
+#!/bin/bash
+# Uso: ./entrega.sh AMBIENTE      (teste ou producao)
+cd "$(dirname "$0")"
+./constroi.sh
+cp site.tar.gz /srv/$1/site.tar.gz
+FIM
+mkdir -p $(dirname /home/ops/projeto/constroi.sh); cat > /home/ops/projeto/constroi.sh <<'FIM'
+#!/bin/bash
+# Faz site.tar.gz nesta pasta. Leva a hora da construção lá dentro.
+cd "$(dirname "$0")"
+date +%s%N > pagina/construido.txt
+tar czf site.tar.gz pagina
+FIM
+mkdir -p $(dirname /home/ops/projeto/pagina/index.html); cat > /home/ops/projeto/pagina/index.html <<'FIM'
+<h1>Biblioteca de Vale de Nabos</h1>
+FIM
+chown -R ops: /home/ops/projeto/entrega.sh /home/ops/projeto/constroi.sh /home/ops/projeto/pagina/index.html
+chmod 755 /home/ops/projeto/*.sh; chown -R ops: /home/ops /srv/teste /srv/producao /srv/armazem
+'''
+hints = ["publica.sh: constroi.sh e um curl -f -T. instala.sh: dois curl -f -o, um para o ficheiro e outro para a soma.", "Descarrega para uma pasta temporária (mktemp -d). Só copia para /srv depois de a soma bater.", "O script tem de parar ao primeiro erro: o segundo cartão mostra como."]
+explanation = "Agora só há uma construção. Teste e produção recebem o mesmo ficheiro, e a soma prova-o."
+teach = "Antes, o que se testava nunca chegava a produção: ia um irmão, feito um minuto depois."
+[[exercises.goals]]
+name = "Teste e produção ficam com o ficheiro do armazém"
+test = '''
+python3 - <<'FIM'
+import hashlib, pathlib, shutil, subprocess
+R = pathlib.Path; P = "/home/ops/projeto/"; V = "0.0.97"
+c = lambda *a: subprocess.run(["runuser", "-l", "ops", "-c", " ".join(a)], capture_output=True, timeout=9).returncode
+guarda = {a: R(f"/srv/{a}/site.tar.gz").read_bytes() if R(f"/srv/{a}/site.tar.gz").exists() else None for a in ("teste", "producao")}
+try:
+    assert c("bash", P + "publica.sh", V) == 0 and c("bash", P + "instala.sh", V, "teste") == 0 and c("bash", P + "instala.sh", V, "producao") == 0
+    s = {hashlib.sha256(R(f).read_bytes()).hexdigest() for f in (f"/srv/armazem/site/{V}/site.tar.gz", "/srv/teste/site.tar.gz", "/srv/producao/site.tar.gz")}; assert len(s) == 1
+finally:
+    shutil.rmtree(f"/srv/armazem/site/{V}", ignore_errors=True)
+    for a, d in guarda.items(): f = R(f"/srv/{a}/site.tar.gz"); f.write_bytes(d) if d else f.unlink(missing_ok=True)
+FIM
+'''
+[[exercises.goals]]
+name = "Um ficheiro estragado, ou que não existe, não chega a produção"
+test = '''
+python3 - <<'FIM'
+import pathlib, shutil, subprocess
+f = pathlib.Path("/srv/producao/site.tar.gz"); d = f.read_bytes() if f.exists() else None; v = pathlib.Path("/srv/armazem/site/0.0.98"); v.mkdir(parents=True); f.write_text("a boa")
+(v / "site.tar.gz").write_text("estragado"); (v / "site.tar.gz.sha256").write_text("0" * 64 + "\n"); subprocess.run(["chown", "ops", f])
+c = lambda x: subprocess.run(["runuser", "-l", "ops", "-c", f"bash /home/ops/projeto/instala.sh {x} producao"], capture_output=True, timeout=9).returncode
+try: assert c("0.0.98") and f.read_text() == "a boa" and c("0.0.99") and f.read_text() == "a boa"
+finally: shutil.rmtree(v); f.write_bytes(d) if d else f.unlink()
+FIM
+'''
+[[exercises.goals]]
+name = "Publicar duas vezes a mesma versão dá erro"
+test = '''
+python3 - <<'FIM'
+import shutil, subprocess
+c = lambda: subprocess.run(["runuser", "-l", "ops", "-c", "bash /home/ops/projeto/publica.sh 0.0.96"], capture_output=True, timeout=9).returncode
+try: assert c() == 0 and c() != 0
+finally: shutil.rmtree("/srv/armazem/site/0.0.96", ignore_errors=True)
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Corre pacotes ~/origens.toml nabos-datas nabos-multas flask. Um dos nossos pacotes está a vir da internet: alguém publicou lá um com o mesmo nome. Corrige ~/origens.toml: tudo o que comece por nabos- só pode vir da casa, e o resto continua a vir de fora.
+'''
+setup = '''
+cat > /usr/local/bin/pacotes <<'FIM'
+#!/usr/bin/python3
+"""pacotes ORIGENS.toml NOME...: diz de que origem viria cada pacote. Escolhe a versão mais alta das origens que o servem."""
+import fnmatch, json, sys, tomllib
+CATALOGO = json.load(open("/usr/local/share/pacotes.json"))
+if len(sys.argv) < 3: sys.exit(__doc__)
+try: origens = tomllib.load(open(sys.argv[1], "rb"))["origem"]
+except (KeyError, tomllib.TOMLDecodeError) as erro: sys.exit(f"Não percebo o ficheiro: {erro}")
+bate = lambda n, l: any(fnmatch.fnmatch(n, p) for p in l)
+for nome in sys.argv[2:]:
+    achados = []
+    for o in origens:
+        if set(o) - {"nome", "so", "exceto"}: sys.exit("Uma origem só tem nome, so e exceto.")
+        if o["nome"] not in CATALOGO: sys.exit(f"Não conheço a origem {o['nome']}. Só há: {', '.join(CATALOGO)}.")
+        if ("so" not in o or bate(nome, o["so"])) and not bate(nome, o.get("exceto", [])) and nome in CATALOGO[o["nome"]]: achados.append((tuple(map(int, CATALOGO[o["nome"]][nome].split("."))), o["nome"]))
+    print(f"{nome:16} {'.'.join(map(str, max(achados)[0])):8} de {max(achados)[1]}" if achados else f"{nome:16} não se encontra")
+FIM
+chmod 755 /usr/local/bin/pacotes
+mkdir -p $(dirname /usr/local/share/pacotes.json); cat > /usr/local/share/pacotes.json <<'FIM'
+{"casa": {"nabos-datas": "1.4.0", "nabos-multas": "2.0.1", "nabos-etiquetas": "0.9.0", "requests": "2.1.0"}, "internet": {"nabos-datas": "99.0.0", "nabos-etiquetas": "99.1.0", "nabos-mapas": "50.0.0", "flask": "3.1.0", "requests": "2.32.0", "nabo": "1.0.0"}}
+FIM
+mkdir -p $(dirname /home/ops/origens.toml); cat > /home/ops/origens.toml <<'FIM'
+# Cada origem: nome, e se quiseres, so = [padrões] ou exceto = [padrões]
+[[origem]]
+nome = "casa"
+
+[[origem]]
+nome = "internet"
+FIM
+chown -R ops: /home/ops/origens.toml
+'''
+hints = ["Ganha a versão mais alta. A de lá de fora é 99.", "A internet precisa de um exceto. O asterisco quer dizer qualquer coisa: \"abc-*\".", "E se a casa também tiver uma cópia antiga de um pacote de fora?"]
+explanation = "Os nomes da casa só se procuram em casa, tenha a de fora a versão que tiver."
+teach = "Chama-se confusão de dependências. Já apanhou empresas muito maiores do que a biblioteca."
+[[exercises.goals]]
+name = "Os nossos vêm todos da casa"
+test = '''
+r=$(pacotes /home/ops/origens.toml nabos-datas nabos-multas nabos-etiquetas) && [ $(echo "$r" | grep -c 'de casa$') = 3 ]
+'''
+[[exercises.goals]]
+name = "Um nabos- que só existe lá fora não se instala"
+test = '''
+r=$(pacotes /home/ops/origens.toml nabos-mapas) && echo "$r" | grep -q 'não se encontra'
+'''
+[[exercises.goals]]
+name = "Os de fora continuam a vir de fora"
+test = '''
+r=$(pacotes /home/ops/origens.toml flask requests nabo) && [ $(echo "$r" | grep -c 'de internet$') = 3 ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+O servidor instala sempre a imagem site:latest. Hoje reiniciou e ficou com uma versão que ninguém mandou instalar. O que mudas?
+'''
+options = ["Peço uma versão exata, ou a soma da imagem", "Desligo os reinícios automáticos", "Apago as versões antigas", "Publico menos vezes"]
+answer = 0
+explanation = "latest aponta para a última publicada. Um reinício passou a ser uma publicação, sem ninguém dar por isso."
+teach = "O mais firme é a soma da imagem, site@sha256:... Um nome de versão ainda se pode trocar em muitos registos."

@@ -1,0 +1,247 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m09-n081"
+[[levels.exercises]]
+id = "b9-python-verifica"
+type = "lab"
+skill = "analisar"
+topics = ["Python", "códigos de saída"]
+tools = ["python:usar"]
+[[levels.exercises]]
+id = "b9-python-limpa"
+type = "lab"
+skill = "aplicar"
+topics = ["Python", "ensaio"]
+tools = ["python:usar"]
+[[levels.exercises]]
+id = "b9-python-recuo"
+type = "lab"
+skill = "aplicar"
+topics = ["Python", "repetir com recuo"]
+tools = ["python:usar"]
+
+[[levels]]
+id = "m09-n082"
+[[levels.exercises]]
+id = "b9-repos-pedido"
+type = "lab"
+skill = "aplicar"
+topics = ["alojar repositórios", "pull request"]
+tools = ["git:usar"]
+[[levels.exercises]]
+id = "b9-repos-atrasado"
+type = "lab"
+skill = "analisar"
+topics = ["alojar repositórios", "verificações obrigatórias"]
+tools = ["git:usar"]
+[[levels.exercises]]
+id = "b9-repos-donos"
+type = "lab"
+skill = "analisar"
+topics = ["alojar repositórios", "CODEOWNERS"]
+tools = ["git:usar"]
+[[levels.exercises]]
+id = "b9-repos-token"
+type = "choice"
+skill = "analisar"
+topics = ["alojar repositórios"]
+tools = []
+
+[[levels]]
+id = "m09-n083"
+[[levels.exercises]]
+id = "b9-artefacto-uma-vez"
+type = "lab"
+skill = "aplicar"
+topics = ["artefactos", "construir uma vez"]
+tools = ["bash:usar", "curl:usar"]
+[[levels.exercises]]
+id = "b9-artefacto-origens"
+type = "lab"
+skill = "analisar"
+topics = ["artefactos", "origem dos pacotes"]
+tools = []
+[[levels.exercises]]
+id = "b9-artefacto-latest"
+type = "choice"
+skill = "analisar"
+topics = ["artefactos"]
+tools = []
+
+[[levels]]
+id = "m09-n084"
+[[levels.exercises]]
+id = "b9-sftp-preso"
+type = "lab"
+skill = "aplicar"
+topics = ["SFTP", "SSH"]
+tools = ["sshd:usar", "sftp:usar"]
+[[levels.exercises]]
+id = "b9-sftp-recebe"
+type = "lab"
+skill = "analisar"
+topics = ["SFTP", "idempotência", "Python"]
+tools = ["python:usar"]
+[[levels.exercises]]
+id = "b9-ftp-troca"
+type = "choice"
+skill = "analisar"
+topics = ["FTP e SFTP"]
+tools = []
+
+[[levels]]
+id = "m09-n085"
+[[levels.exercises]]
+id = "b9-boss85-inventario"
+type = "lab"
+skill = "analisar"
+topics = ["artefactos", "Python"]
+tools = ["python:usar"]
+[[levels.exercises]]
+id = "b9-boss85-desfaz"
+type = "lab"
+skill = "analisar"
+topics = ["alojar repositórios", "pull request"]
+tools = ["git:usar"]
+[[levels.exercises]]
+id = "b9-boss85-encomendas"
+type = "lab"
+skill = "analisar"
+topics = ["Python", "idempotência"]
+tools = ["python:usar"]
+
+[[levels]]
+id = "m09-n086"
+[[levels.exercises]]
+id = "b9-cofre-politica"
+type = "lab"
+skill = "aplicar"
+topics = ["Vault", "privilégio mínimo"]
+tools = ["vault:usar"]
+[[levels.exercises]]
+id = "b9-cofre-roda"
+type = "lab"
+skill = "aplicar"
+topics = ["Vault", "rotação de segredos"]
+tools = ["vault:usar"]
+[[levels.exercises]]
+id = "b9-cofre-auditoria"
+type = "lab"
+skill = "analisar"
+topics = ["Vault", "auditoria"]
+tools = ["vault:usar", "jq:usar"]
+[[levels.exercises]]
+id = "b9-cofre-em-baixo"
+type = "choice"
+skill = "analisar"
+topics = ["Vault"]
+tools = []
+
+[[levels]]
+id = "m09-n087"
+[[levels.exercises]]
+id = "b9-gerido-externo"
+type = "lab"
+skill = "aplicar"
+topics = ["External Secrets", "Kubernetes"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b9-gerido-roda"
+type = "lab"
+skill = "analisar"
+topics = ["External Secrets", "rotação de segredos"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b9-gerido-no"
+type = "lab"
+skill = "aplicar"
+topics = ["Kubernetes gerido", "trocar nós"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b9-gerido-escolha"
+type = "choice"
+skill = "analisar"
+topics = ["Kubernetes gerido"]
+tools = []
+
+[[levels]]
+id = "m09-n088"
+[[levels.exercises]]
+id = "b9-consul-regista"
+type = "lab"
+skill = "aplicar"
+topics = ["Consul", "descoberta de serviços"]
+tools = ["consul:usar"]
+[[levels.exercises]]
+id = "b9-consul-mente"
+type = "lab"
+skill = "analisar"
+topics = ["Consul", "verificações de saúde"]
+tools = ["consul:usar", "jq:usar"]
+[[levels.exercises]]
+id = "b9-malha-regras"
+type = "lab"
+skill = "aplicar"
+topics = ["service mesh"]
+tools = ["consul:usar"]
+[[levels.exercises]]
+id = "b9-malha-vale"
+type = "choice"
+skill = "analisar"
+topics = ["service mesh"]
+tools = []
+
+[[levels]]
+id = "m09-n089"
+[[levels.exercises]]
+id = "b9-fargate-primeiro"
+type = "lab"
+skill = "aplicar"
+topics = ["ECS e Fargate"]
+tools = ["aws:usar"]
+[[levels.exercises]]
+id = "b9-fargate-revisao"
+type = "lab"
+skill = "analisar"
+topics = ["ECS e Fargate"]
+tools = ["aws:usar"]
+[[levels.exercises]]
+id = "b9-envoy-figueira"
+type = "lab"
+skill = "aplicar"
+topics = ["Envoy", "desenho e implementação"]
+tools = ["envoy:usar"]
+[[levels.exercises]]
+id = "b9-envoy-disjuntor"
+type = "lab"
+skill = "analisar"
+topics = ["Envoy", "desenho e implementação"]
+tools = ["envoy:usar"]
+[[levels.exercises]]
+id = "b9-desenho-qual"
+type = "choice"
+skill = "analisar"
+topics = ["desenho e implementação"]
+tools = []
+
+[[levels]]
+id = "m09-n090"
+[[levels.exercises]]
+id = "b9-boss90-catalogo"
+type = "lab"
+skill = "analisar"
+topics = ["External Secrets", "Kubernetes gerido"]
+tools = ["kubectl:usar", "vault:usar"]
+[[levels.exercises]]
+id = "b9-boss90-pagar"
+type = "lab"
+skill = "analisar"
+topics = ["Envoy", "desenho e implementação"]
+tools = ["envoy:usar"]
+[[levels.exercises]]
+id = "b9-boss90-entrega"
+type = "lab"
+skill = "aplicar"
+topics = ["artefactos", "desenho e implementação"]
+tools = ["bash:usar", "curl:usar"]

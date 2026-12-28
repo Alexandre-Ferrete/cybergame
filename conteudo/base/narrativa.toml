@@ -344,3 +344,43 @@ elenco = ["leonor", "amilcar", "bibi"]
 quem = "leonor"
 fala = "Ele nunca tocou numa máquina. Nota-se: nenhuma se queixou dele."
 elenco = ["bibi", "amilcar", "leonor"]
+[niveis.m09-n081]
+quem = "amilcar"
+fala = "O meu programa nunca deu um erro. Também nunca deu mais nada."
+elenco = ["leonor", "leonor", "bibi"]
+[niveis.m09-n082]
+quem = "amilcar"
+fala = "Das dez às menos seis é um horário moderno. Trabalha-se para trás."
+elenco = ["leonor", "bibi", "leonor", "bibi"]
+[niveis.m09-n083]
+quem = "leonor"
+fala = "Pedi-lhe a versão de teste. Trouxe-me a prima dela."
+elenco = ["leonor", "bibi", "amilcar"]
+[niveis.m09-n084]
+quem = "bibi"
+fala = "O senhor da tipografia corrigiu-me um trabalho de casa. Tive Bom."
+elenco = ["leonor", "amilcar", "bibi"]
+[niveis.m09-n085]
+quem = "amilcar"
+fala = "O café tapou só a página das versões. O resto lê-se muito bem."
+elenco = ["bibi", "leonor", "amilcar"]
+[niveis.m09-n086]
+quem = "amilcar"
+fala = "Final dois, porque o final já tinha sido o último."
+elenco = ["leonor", "leonor", "bibi", "amilcar"]
+[niveis.m09-n087]
+quem = "bibi"
+fala = "Perguntei se o senhorio também arranjava os trabalhos de casa."
+elenco = ["leonor", "amilcar", "leonor", "bibi"]
+[niveis.m09-n088]
+quem = "amilcar"
+fala = "Era um armário muito calado. Pensei que estivesse a processar."
+elenco = ["leonor", "bibi", "leonor", "amilcar"]
+[niveis.m09-n089]
+quem = "amilcar"
+fala = "O bolo diz Parabéns Catálogo Novo. Tem validade até domingo."
+elenco = ["leonor", "bibi", "leonor", "bibi", "leonor"]
+[niveis.m09-n090]
+quem = "leonor"
+fala = "O senhor presidente perguntou o que era aquele cabo. Eu disse que era decorativo."
+elenco = ["leonor", "bibi", "amilcar"]

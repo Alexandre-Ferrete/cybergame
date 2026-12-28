@@ -98,7 +98,7 @@ class TestOnce(CareerCase):
         for career, area in ((self.cyber, "cyber"), (self.devops, "devops")):
             self.assertEqual(keys(career), [key if ":" in key else f"{area}:{key}" for key in AREAS[area].chapters])
         self.assertEqual((keys(self.cyber)[0], keys(self.cyber)[-1]), ("base:1", "cyber:1"))
-        self.assertEqual((keys(self.devops)[0], keys(self.devops)[-1]), ("base:1", "devops:1"))
+        self.assertEqual((keys(self.devops)[0], keys(self.devops)[-2:]), ("base:1", ["devops:1", "base:9"]))
 
     def test_a_shared_level_done_in_one_area_is_done_in_the_others(self):
         view = self.play(self.devops, "base:m01-n001")
@@ -236,8 +236,9 @@ class TestPath(CareerCase):
         self.finish("base:1")
         view = self.play(self.devops, "base:m01-n010")
         self.assertEqual(view["result"]["next"]["id"], "base:m02-n011")
-        for chapter in self.devops.chapters[1:-1]:
-            self.finish(chapter.key)
+        before = [chapter.key for chapter in self.devops.chapters]
+        for key in before[1:before.index("devops:1")]:
+            self.finish(key)
         self.assertEqual(self.devops.hub()["next"], "m01-n003")
 
     def test_a_level_left_halfway_is_resumed_from_any_area(self):
@@ -261,8 +262,9 @@ class TestPath(CareerCase):
         for level in self.games["devops"].levels:
             progress.record_result(self.games["devops"].state, level.id, 1.0, 2, NOW)
         self.assertFalse(self.devops.hub()["header"]["week"]["idle"])
-        for chapter in self.devops.chapters[:-1]:
-            self.devops.skip_chapter(chapter.key, True)
+        for chapter in self.devops.chapters:
+            if chapter.key != "devops:1":
+                self.devops.skip_chapter(chapter.key, True)
         self.assertTrue(self.devops.hub()["header"]["week"]["idle"])
 
 
@@ -294,7 +296,7 @@ class TestSkip(CareerCase):
     def test_own_chapters_can_be_skipped_and_unknown_ones_cannot(self):
         self.devops.skip_chapter("devops:1", True)
         self.assertEqual(self.chapter(self.devops, "devops:1")["state"], "skipped")
-        for key in ("cyber:1", "base:9", ""):
+        for key in ("cyber:1", "base:8", "base:99", ""):
             with self.subTest(key), self.assertRaises(GameError):
                 self.devops.skip_chapter(key, True)
 

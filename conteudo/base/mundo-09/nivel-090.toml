@@ -1,0 +1,534 @@
+id = "m09-n090"
+world = 9
+number = 90
+title = "Boss: a inauguração"
+kind = "zone_boss"
+roadmap = "Plataformas e entrega"
+format = "case"
+ticket = 90
+minutes = 30
+hook = "O novo sistema da biblioteca abre hoje, com fita, tesoura e o senhor presidente. O Amílcar já cortou um cabo, para treinar. Era o cabo certo, disse ele."
+teaser = "Cortou-se a fita. Desta vez, era mesmo a fita."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Três passos: o catálogo no Kubernetes, os pagamentos atrás do Envoy, e um programa de entrega que saiba voltar atrás.
+
+Não há limite de tempo. O manual (M) deste nível junta as fichas dos níveis 86 a 89.
+'''
+
+[guess]
+prompt = "Publicaste, e correu mal. O que conta mais?"
+options = ["Voltar depressa ao que funcionava", "Descobrir já a causa"]
+consequences = ["Certo: a causa ainda lá está amanhã, e sem fila à porta.", "Com o presidente à porta, de tesoura na mão?"]
+teach = "Uma boa entrega é a que se desfaz em segundos."
+
+[boss]
+tool = "Tesoura da fita"
+flag = "FLAG{desfaz_se_em_segundos}"
+emblem = ["##......##", ".##....##.", "..##..##..", "...####...", "...####...", ".###..###.", ".#.#..#.#.", ".###..###."]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+http://catalogo não responde: falta-lhe um Secret que devia vir do cofre. Descobre porquê, e põe-no de pé, a partir de ~/loja. Depois esvazia o no1, que o fornecedor quer trocar já: o drain não acaba, e o catálogo não pode ficar sem nenhuma cópia pronta.
+'''
+cluster = true
+setup = '''
+cat > /tmp/crd.yaml <<'FIM'
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata: {name: externalsecrets.external-secrets.io}
+spec:
+  group: external-secrets.io
+  scope: Namespaced
+  names: {kind: ExternalSecret, plural: externalsecrets, singular: externalsecret, shortNames: [es]}
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      subresources: {status: {}}
+      additionalPrinterColumns: [{name: Store, type: string, jsonPath: .spec.secretStoreRef.name}, {name: Refresh, type: string, jsonPath: .spec.refreshInterval}, {name: Status, type: string, jsonPath: ".status.conditions[0].reason"}, {name: Ready, type: string, jsonPath: ".status.conditions[0].status"}]
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            status: {type: object, x-kubernetes-preserve-unknown-fields: true}
+            spec:
+              type: object
+              required: [secretStoreRef, data]
+              properties:
+                refreshInterval: {type: string, default: 1h}
+                secretStoreRef: {type: object, required: [name], properties: {name: {type: string}, kind: {type: string, default: SecretStore}}}
+                target: {type: object, properties: {name: {type: string}}}
+                data: {type: array, items: {type: object, required: [secretKey, remoteRef], properties: {secretKey: {type: string}, remoteRef: {type: object, required: [key], properties: {key: {type: string}, property: {type: string}}}}}}
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata: {name: secretstores.external-secrets.io}
+spec:
+  group: external-secrets.io
+  scope: Namespaced
+  names: {kind: SecretStore, plural: secretstores, singular: secretstore, shortNames: [ss]}
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema: {openAPIV3Schema: {type: object, properties: {spec: {type: object, x-kubernetes-preserve-unknown-fields: true}}}}
+FIM
+cat > /usr/local/lib/externos.py <<'FIM'
+"""O operador: lê os ExternalSecret, vai ao cofre, e escreve os Secret."""
+import base64, json, re, sys, time, urllib.request
+sys.path.insert(0, "/usr/local/lib")
+from no import Api, now
+api, G, visto = Api(), "/apis/external-secrets.io/v1", {}
+segundos = lambda t: sum(int(n) * {"h": 3600, "m": 60, "s": 1}[u] for n, u in re.findall(r"(\d+)([hms])", t))
+def cofre(loja, chave):
+    p = loja["spec"]["provider"]["vault"]; r = p["auth"]["tokenSecretRef"]; s = api("GET", f"/api/v1/namespaces/default/secrets/{r['name']}")
+    q = urllib.request.Request(f"{p['server']}/v1/{p['path']}/data/{chave}", headers={"X-Vault-Token": base64.b64decode(s["data"][r["key"]]).decode()})
+    return json.load(urllib.request.urlopen(q, timeout=3))["data"]["data"]
+def trata(e):
+    m, s = e["metadata"], e["spec"]; marca = (m["generation"], m.get("annotations", {}).get("force-sync")); antes = visto.get(m["uid"]); alvo = (s.get("target") or {}).get("name") or m["name"]; espera = segundos(s["refreshInterval"])
+    ha = api("GET", f"/api/v1/namespaces/default/secrets/{alvo}")
+    if antes and antes[0] == marca and (antes[2] and ha or time.time() - antes[1] < 3) and (not espera or time.time() - antes[1] < max(espera, 1)): return
+    try:
+        loja = api("GET", f"{G}/namespaces/default/secretstores/{s['secretStoreRef']['name']}")
+        if not loja: raise LookupError(f"não há SecretStore com o nome {s['secretStoreRef']['name']}")
+        dados = {}
+        for d in s["data"]:
+            r = d["remoteRef"]
+            try: lido = cofre(loja, r["key"])
+            except OSError as erro: raise LookupError(f"o cofre não dá {r['key']}: {erro}")
+            if r.get("property") and r["property"] not in lido: raise LookupError(f"{r['key']} não tem {r['property']}")
+            dados[d["secretKey"]] = str(lido[r["property"]]) if r.get("property") else json.dumps(lido)
+        novo = {"apiVersion": "v1", "kind": "Secret", "metadata": {"name": alvo, "ownerReferences": [{"apiVersion": "external-secrets.io/v1", "kind": "ExternalSecret", "name": m["name"], "uid": m["uid"], "controller": True}]}, "data": {k: base64.b64encode(v.encode()).decode() for k, v in dados.items()}}
+        base = "/api/v1/namespaces/default/secrets"
+        api("PUT", f"{base}/{alvo}", novo) if ha else api("POST", base, novo)
+        estado, razao, texto = "True", "SecretSynced", "secret synced"
+    except (LookupError, KeyError, TypeError) as erro: estado, razao, texto = "False", "SecretSyncedError", str(erro)
+    visto[m["uid"]] = (marca, time.time(), estado == "True")
+    api("PATCH", f"{G}/namespaces/default/externalsecrets/{m['name']}/status", {"status": {"refreshTime": now(), "conditions": [{"type": "Ready", "status": estado, "reason": razao, "message": texto}]}}, "application/merge-patch+json")
+while True:
+    try:
+        for e in (api("GET", f"{G}/namespaces/default/externalsecrets") or {"items": []})["items"]: trata(e)
+    except Exception as erro: print(now(), repr(erro), flush=True)
+    time.sleep(0.4)
+FIM
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+export VAULT_TOKEN=raiz-do-jogo
+: > /var/log/cofre.log; solta vault server -dev -dev-no-store-token -dev-root-token-id=raiz-do-jogo; espera 8200
+for i in $(seq 50); do vault secrets list >/dev/null 2>&1 && break; sleep 0.1; done
+echo 'path "*" { capabilities = ["create", "read", "update", "patch", "delete", "list", "sudo"] }' | vault policy write administra - >/dev/null
+vault token create -policy=administra -no-default-policy -display-name=ops -ttl=700h -field=token > /home/ops/.vault-token; chmod 600 /home/ops/.vault-token; chown ops: /home/ops/.vault-token
+politica() { printf '%s\n' "$2" | vault policy write "$1" - >/dev/null; }
+unset VAULT_TOKEN_X
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo 2.0, com a senha numero {SENHA_VERSAO}", "needs": ["BD_SENHA", "SENHA_VERSAO"]}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > catalogo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: catalogo
+  template:
+    metadata:
+      labels:
+        app: catalogo
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:2.0
+          env:
+            - name: SENHA_VERSAO
+              valueFrom:
+                secretKeyRef:
+                  name: catalogo-bd
+                  key: versao
+            - name: BD_SENHA
+              valueFrom:
+                secretKeyRef:
+                  name: catalogo-bd
+                  key: senha
+          readinessProbe:
+            httpGet: { path: /saude, port: 5000 }
+            periodSeconds: 1
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalogo
+spec:
+  selector:
+    app: catalogo
+  ports:
+    - port: 80
+      targetPort: 5000
+FIM
+cat > cofre.yaml <<'FIM'
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: cofre
+spec:
+  provider:
+    vault:
+      server: http://127.0.0.1:8200
+      path: secret
+      version: v2
+      auth:
+        tokenSecretRef:
+          name: cofre-token
+          key: token
+FIM
+cat > segredo.yaml <<'FIM'
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: catalogo-bd
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: cofre
+    kind: SecretStore
+  target:
+    name: catalogo-bd
+  data:
+    - secretKey: senha
+      remoteRef:
+        key: catalogo/base
+        property: senha
+    - secretKey: versao
+      remoteRef:
+        key: catalogo/base
+        property: numero
+FIM
+cat > pdb.yaml <<'FIM'
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: catalogo
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: catalogo
+FIM
+
+chown -R ops:ops /home/ops
+kubectl apply -f /tmp/crd.yaml >/dev/null && kubectl wait --for=condition=Established crd --all --timeout=10s >/dev/null || exit 1
+politica le-catalogo 'path "secret/data/catalogo/*" { capabilities = ["read"] }'
+kubectl create secret generic cofre-token --from-literal=token=$(vault token create -policy=le-catalogo -field=token) >/dev/null
+printf '#!/bin/sh\nexec python3 /usr/local/lib/externos.py >/var/log/externos.log 2>&1\n' > /tmp/x; vault kv put secret/catalogo/bd senha=almourol-12-ponte versao=7 >/dev/null
+solta python3 /usr/local/lib/externos.py
+cd /home/ops/loja; kubectl apply -f . >/dev/null || exit 1
+chown -R ops: /home/ops
+'''
+hints = ["kubectl describe es catalogo-bd diz o que o cofre respondeu. Depois de corrigir, lê outra vez.", "vault kv list secret/catalogo e vault kv get mostram os nomes certos.", "Com 2 cópias e uma regra que exige 2, quantas pode o drain tirar?"]
+explanation = "Dois nomes errados no pedido ao cofre, e uma regra tão apertada que não deixava trabalhar."
+teach = "Uma regra que nunca deixa tirar um pod acaba por ser contornada à força, no pior dia."
+[[exercises.goals]]
+name = "O Secret vem do cofre, e o catálogo responde"
+test = '''
+python3 - <<'FIM'
+import base64, json, pathlib, subprocess
+def k(*a): r = subprocess.run(["kubectl", *a, "-o", "json"], capture_output=True, text=True); return json.loads(r.stdout) if r.returncode == 0 else None
+def cofre(c): return json.loads(subprocess.run(["vault", "kv", "get", "-format=json", "secret/" + c], capture_output=True, text=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/root", "VAULT_TOKEN": "raiz-do-jogo"}).stdout)["data"]["data"]
+import time
+s = k("get", "secret", "catalogo-bd"); assert s["metadata"]["ownerReferences"][0]["kind"] == "ExternalSecret" and base64.b64decode(s["data"]["senha"]).decode() == cofre("catalogo/bd")["senha"]
+def ok(): return "numero 7" in subprocess.run(["curl", "-fs", "-m", "1", "http://catalogo"], capture_output=True, text=True).stdout
+assert any(ok() or time.sleep(.3) for _ in range(15))
+FIM
+'''
+[[exercises.goals]]
+name = "O no1 está vazio e fechado"
+test = '''
+python3 - <<'FIM'
+import base64, json, pathlib, subprocess
+def k(*a): r = subprocess.run(["kubectl", *a, "-o", "json"], capture_output=True, text=True); return json.loads(r.stdout) if r.returncode == 0 else None
+def cofre(c): return json.loads(subprocess.run(["vault", "kv", "get", "-format=json", "secret/" + c], capture_output=True, text=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/root", "VAULT_TOKEN": "raiz-do-jogo"}).stdout)["data"]["data"]
+assert k("get", "node", "no1")["spec"].get("unschedulable") and not [p for p in k("get", "pods", "-A")["items"] if p["spec"].get("nodeName") == "no1"]
+FIM
+'''
+[[exercises.goals]]
+name = "Continua a haver 2 cópias, e uma regra que guarda uma"
+test = '''
+python3 - <<'FIM'
+import base64, json, pathlib, subprocess
+def k(*a): r = subprocess.run(["kubectl", *a, "-o", "json"], capture_output=True, text=True); return json.loads(r.stdout) if r.returncode == 0 else None
+def cofre(c): return json.loads(subprocess.run(["vault", "kv", "get", "-format=json", "secret/" + c], capture_output=True, text=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/root", "VAULT_TOKEN": "raiz-do-jogo"}).stdout)["data"]["data"]
+import time
+p = k("get", "pdb", "catalogo"); assert p["status"]["desiredHealthy"] == 1 and p["status"]["expectedPods"] == 2 and not k("get", "node", "no2")["spec"].get("unschedulable")
+assert any(k("get", "deployment", "catalogo")["status"].get("readyReplicas") == 2 or time.sleep(.3) for _ in range(15))
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Dona Rosa pagou uma multa e cobraram-lhe três. O Envoy repete tudo o que dá erro, e POST /pagar não se pode repetir: quando a cópia responde 503, o dinheiro às vezes já saiu. Corrige ~/envoy.yaml. As leituras (GET) continuam a ser repetidas, também em /pagar.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+programa() { solta python3 /usr/local/lib/programa.py "$@"; espera $2; }
+mkdir -p /run/programas
+cat > /usr/local/lib/programa.py <<'FIM'
+"""programa.py NOME PORTA: um programa da casa. Conta os pedidos em /run/programas/PORTA.log."""
+import http.server, pathlib, sys, time
+nome, porta, dir_ = sys.argv[1], int(sys.argv[2]), pathlib.Path("/run/programas")
+class S(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        s.rfile.read(int(s.headers.get("Content-Length") or 0))
+        with open(dir_ / f"{porta}.log", "a") as f: f.write(f"{s.command} {s.path}\n")
+        if (dir_ / f"{porta}.lento").exists(): time.sleep(4)
+        c = 503 if (dir_ / f"{porta}.mal").exists() else 200
+        t = f"{nome}: {s.path}\n".encode() if c == 200 else b"avariado\n"
+        s.send_response(c); s.send_header("Content-Length", str(len(t))); s.end_headers(); s.wfile.write(t)
+    do_POST = do_GET
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", porta), S).serve_forever()
+FIM
+cat > /usr/local/bin/liga-envoy <<'FIM'
+#!/bin/bash
+# Confere ~/envoy.yaml e volta a ligar o Envoy com ele.
+envoy --mode validate -l error -c /home/ops/envoy.yaml >/dev/null || exit 1
+sudo pkill -x envoy; while pgrep -x envoy >/dev/null; do sleep 0.05; done
+sudo sh -c 'setsid envoy -l error --concurrency 1 -c /home/ops/envoy.yaml </dev/null >/var/log/envoy.log 2>&1 &'
+for i in $(seq 100); do curl -fs localhost:9901/ready >/dev/null 2>&1 && { echo 'Ligado, em http://localhost:8000'; exit 0; }; sleep 0.05; done
+echo 'Não arrancou:'; sudo cat /var/log/envoy.log; exit 1
+FIM
+chmod 755 /usr/local/bin/liga-envoy
+mkdir -p $(dirname /home/ops/envoy.yaml); cat > /home/ops/envoy.yaml <<'FIM'
+static_resources:
+  listeners:
+    - address: {socket_address: {address: 127.0.0.1, port_value: 8000}}
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: entrada
+                http_filters:
+                  - name: envoy.filters.http.router
+                    typed_config: {"@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router}
+                route_config:
+                  virtual_hosts:
+                    - name: biblioteca
+                      domains: ["*"]
+                      # ---- as rotas: ganha a primeira que bater certo
+                      routes:
+                        - match: {prefix: /}
+                          route: {cluster: multas, timeout: 3s, retry_policy: {retry_on: 5xx, num_retries: 2}}
+  clusters:
+    - name: multas
+      connect_timeout: 1s
+      load_assignment:
+        cluster_name: multas
+        endpoints:
+          - lb_endpoints:
+              - endpoint: {address: {socket_address: {address: 127.0.0.1, port_value: 8011}}}
+              - endpoint: {address: {socket_address: {address: 127.0.0.1, port_value: 8012}}}
+admin:
+  address: {socket_address: {address: 127.0.0.1, port_value: 9901}}
+FIM
+chown -R ops: /home/ops/envoy.yaml
+chown -R ops: /home/ops
+programa multas 8011; programa multas 8012; touch /run/programas/8012.mal; runuser -u ops -- liga-envoy >/dev/null || exit 1
+'''
+hints = ["Uma rota pode olhar para o método. No Envoy, o método é um cabeçalho chamado :method.", "match: {prefix: /pagar, headers: [{name: \":method\", string_match: {exact: POST}}]}", "A rota nova vem antes da geral, e não traz retry_policy."]
+explanation = "Ler duas vezes não faz mal. Pagar duas vezes, sim."
+teach = "O remédio completo é um número único por pagamento: quem o receber duas vezes cobra uma."
+[[exercises.goals]]
+name = "Cada pagamento chega uma só vez, mesmo que falhe"
+test = '''
+python3 - <<'FIM'
+import collections, contextlib, pathlib, subprocess, time, urllib.error, urllib.request
+D = pathlib.Path("/run/programas")
+def pede(p, dados=None, t=5):
+    try:
+        r = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000" + p, data=dados), timeout=t); return r.status, r.read().decode()
+    except urllib.error.HTTPError as e: return e.code, e.read().decode()
+    except OSError: return 0, ""
+def vistos(porta): f = D / f"{porta}.log"; return f.read_text().splitlines() if f.exists() else []
+@contextlib.contextmanager
+def estado(*quer):
+    antes = {f.name for f in D.glob("*.*") if f.suffix in (".mal", ".lento")}
+    def poe(m): [(D / n).unlink(missing_ok=True) for n in antes | set(quer)]; [(D / n).touch() for n in m]
+    poe(quer)
+    try: yield
+    finally: poe(antes)
+with estado("8011.mal", "8012.mal"):
+    a = len(vistos(8011)) + len(vistos(8012)); c = [pede(p, b"euros=2")[0] for p in ("/pagar", "/pagar?multa=9") * 3]; assert all(x >= 500 for x in c) and len(vistos(8011)) + len(vistos(8012)) - a == 6
+FIM
+'''
+[[exercises.goals]]
+name = "As leituras continuam sem erros"
+test = '''
+python3 - <<'FIM'
+import collections, contextlib, pathlib, subprocess, time, urllib.error, urllib.request
+D = pathlib.Path("/run/programas")
+def pede(p, dados=None, t=5):
+    try:
+        r = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000" + p, data=dados), timeout=t); return r.status, r.read().decode()
+    except urllib.error.HTTPError as e: return e.code, e.read().decode()
+    except OSError: return 0, ""
+def vistos(porta): f = D / f"{porta}.log"; return f.read_text().splitlines() if f.exists() else []
+@contextlib.contextmanager
+def estado(*quer):
+    antes = {f.name for f in D.glob("*.*") if f.suffix in (".mal", ".lento")}
+    def poe(m): [(D / n).unlink(missing_ok=True) for n in antes | set(quer)]; [(D / n).touch() for n in m]
+    poe(quer)
+    try: yield
+    finally: poe(antes)
+with estado("8012.mal"): assert [pede(p)[0] for p in ("/multas", "/pagar/recibo", "/pagar", "/") * 6] == [200] * 24
+FIM
+'''
+[[exercises.goals]]
+name = "Quando está tudo bem, paga-se"
+test = '''
+python3 - <<'FIM'
+import collections, contextlib, pathlib, subprocess, time, urllib.error, urllib.request
+D = pathlib.Path("/run/programas")
+def pede(p, dados=None, t=5):
+    try:
+        r = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000" + p, data=dados), timeout=t); return r.status, r.read().decode()
+    except urllib.error.HTTPError as e: return e.code, e.read().decode()
+    except OSError: return 0, ""
+def vistos(porta): f = D / f"{porta}.log"; return f.read_text().splitlines() if f.exists() else []
+@contextlib.contextmanager
+def estado(*quer):
+    antes = {f.name for f in D.glob("*.*") if f.suffix in (".mal", ".lento")}
+    def poe(m): [(D / n).unlink(missing_ok=True) for n in antes | set(quer)]; [(D / n).touch() for n in m]
+    poe(quer)
+    try: yield
+    finally: poe(antes)
+with estado(): assert [pede("/pagar", b"euros=2")[0] for _ in range(6)] == [200] * 6
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Escreve ~/entrega.sh VERSÃO. Vai buscar site/VERSÃO/site.tar.gz ao armazém, confere a soma, abre-o em /srv/site/VERSÃO e aponta /srv/site/atual para lá. Se http://localhost:8000/saude não responder bem a seguir, volta a apontar para a anterior e sai com erro. Entrega a 2.0; a 2.1 vem avariada.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/lib/armazem.py <<'FIM'
+"""Um repositório de artefactos em ponto pequeno: guarda, dá a soma, e nunca deixa mudar o que já lá está."""
+import hashlib, http.server, pathlib, re, sys
+RAIZ = pathlib.Path("/srv/armazem"); FALHAS = pathlib.Path("/run/armazem-falhas")
+class A(http.server.BaseHTTPRequestHandler):
+    def manda(s, c, corpo=b""): s.send_response(c); s.send_header("Content-Length", str(len(corpo))); s.end_headers(); s.wfile.write(corpo)
+    def onde(s):
+        p = s.path.strip("/"); return RAIZ / p if re.fullmatch(r"[\w./-]*", p) and ".." not in p else None
+    def do_GET(s):
+        n = int(FALHAS.read_text() or 0) if FALHAS.exists() else 0
+        if n: FALHAS.write_text(str(n - 1)); return s.manda(503, b"Volta mais tarde.\n")
+        f = s.onde()
+        if f and f.is_dir(): return s.manda(200, "".join(x.name + "\n" for x in sorted(f.iterdir()) if not x.name.endswith(".sha256")).encode())
+        s.manda(200, f.read_bytes()) if f and f.is_file() else s.manda(404, b"Nao existe.\n")
+    def do_PUT(s):
+        f = s.onde(); dados = s.rfile.read(int(s.headers["Content-Length"] or 0))
+        if not f or len(f.relative_to(RAIZ).parts) != 3: return s.manda(400, b"O caminho e NOME/VERSAO/FICHEIRO.\n")
+        if f.exists(): return s.manda(409, b"Essa versao ja existe, e nao se muda.\n")
+        f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(dados); f.with_name(f.name + ".sha256").write_text(hashlib.sha256(dados).hexdigest() + "\n"); s.manda(201, b"Guardado.\n")
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", 8081), A).serve_forever()
+FIM
+mkdir -p /srv/armazem /srv/teste /srv/producao; solta python3 /usr/local/lib/armazem.py; espera 8081
+mkdir -p /srv/site/1.0; echo 'Biblioteca 1.0' > /srv/site/1.0/index.html; ln -s /srv/site/1.0 /srv/site/atual
+cat > /usr/local/bin/faz-versao <<'FIM'
+#!/bin/bash
+# faz-versao N [avariada|estragada]: usado pelo jogo para encher o armazém
+d=/srv/armazem/site/$1; t=$(mktemp -d); mkdir -p $d; echo "Biblioteca $1" > $t/index.html; [ "$2" != avariada ] || touch $t/avariado
+tar czf $d/site.tar.gz -C $t .; sha256sum < $d/site.tar.gz | cut -d' ' -f1 > $d/site.tar.gz.sha256; [ "$2" != estragada ] || echo x >> $d/site.tar.gz; rm -r $t; chmod -R a+rX $d
+FIM
+chmod 755 /usr/local/bin/faz-versao; faz-versao 2.0; faz-versao 2.1 avariada
+mkdir -p $(dirname /usr/local/lib/site.py); cat > /usr/local/lib/site.py <<'FIM'
+import http.server, pathlib
+A = pathlib.Path("/srv/site/atual")
+class S(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        try: t = (A / "index.html").read_text(); c = 500 if (A / "avariado").exists() else 200
+        except OSError: t, c = "nada\n", 500
+        s.send_response(c); s.end_headers(); s.wfile.write(t.encode() if c == 200 else b"avariado\n")
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", 8000), S).serve_forever()
+FIM
+solta python3 /usr/local/lib/site.py; espera 8000; chown -Rh ops: /srv/site
+'''
+hints = ["Os passos de buscar e conferir são os do nível 83. O armazém está em http://localhost:8081.", "readlink /srv/site/atual diz para onde aponta: guarda-o antes de mudar. ln -sfn ALVO /srv/site/atual muda.", "if ! curl -fsS http://localhost:8000/saude; then ... exit 1; fi"]
+explanation = "Busca, confere, troca, pergunta, e volta atrás se for preciso. Os pipelines a sério fazem isto."
+teach = "A versão anterior continua no disco. É por isso que voltar atrás demora menos de um segundo."
+[[exercises.goals]]
+name = "A 2.0 está no ar"
+test = '''
+curl -fs localhost:8000/ | grep -q 'Biblioteca 2.0'
+'''
+[[exercises.goals]]
+name = "Uma versão boa entra, e fica"
+test = '''
+python3 - <<'FIM'
+import os, pathlib, shutil, subprocess
+A = pathlib.Path("/srv/site/atual"); antes = os.readlink(A)
+def faz(*a): subprocess.run(["faz-versao", *a], check=True)
+def entrega(v): return subprocess.run(["runuser", "-l", "ops", "-c", f"bash /home/ops/entrega.sh {v}"], capture_output=True, timeout=9).returncode
+def pagina(): return subprocess.run(["curl", "-s", "localhost:8000/"], capture_output=True, text=True).stdout.strip()
+def limpa():
+    A.unlink(missing_ok=True); A.symlink_to(antes); subprocess.run(["chown", "-h", "ops:", A])
+    for v in ("9.1", "9.2", "9.3", "9.4"): shutil.rmtree(f"/srv/site/{v}", ignore_errors=True); shutil.rmtree(f"/srv/armazem/site/{v}", ignore_errors=True)
+try:
+    faz("9.1"); faz("9.2"); assert entrega("9.1") == 0 and pagina() == "Biblioteca 9.1" and entrega("9.2") == 0 and pagina() == "Biblioteca 9.2" and A.is_symlink()
+finally: limpa()
+FIM
+'''
+[[exercises.goals]]
+name = "Uma avariada volta atrás, e dá erro"
+test = '''
+python3 - <<'FIM'
+import os, pathlib, shutil, subprocess
+A = pathlib.Path("/srv/site/atual"); antes = os.readlink(A)
+def faz(*a): subprocess.run(["faz-versao", *a], check=True)
+def entrega(v): return subprocess.run(["runuser", "-l", "ops", "-c", f"bash /home/ops/entrega.sh {v}"], capture_output=True, timeout=9).returncode
+def pagina(): return subprocess.run(["curl", "-s", "localhost:8000/"], capture_output=True, text=True).stdout.strip()
+def limpa():
+    A.unlink(missing_ok=True); A.symlink_to(antes); subprocess.run(["chown", "-h", "ops:", A])
+    for v in ("9.1", "9.2", "9.3", "9.4"): shutil.rmtree(f"/srv/site/{v}", ignore_errors=True); shutil.rmtree(f"/srv/armazem/site/{v}", ignore_errors=True)
+try:
+    faz("9.1"); faz("9.3", "avariada"); assert entrega("9.1") == 0 and entrega("9.3") != 0 and pagina() == "Biblioteca 9.1" and A.is_symlink()
+finally: limpa()
+FIM
+'''
+[[exercises.goals]]
+name = "Uma estragada, ou que não existe, não chega a entrar"
+test = '''
+python3 - <<'FIM'
+import os, pathlib, shutil, subprocess
+A = pathlib.Path("/srv/site/atual"); antes = os.readlink(A)
+def faz(*a): subprocess.run(["faz-versao", *a], check=True)
+def entrega(v): return subprocess.run(["runuser", "-l", "ops", "-c", f"bash /home/ops/entrega.sh {v}"], capture_output=True, timeout=9).returncode
+def pagina(): return subprocess.run(["curl", "-s", "localhost:8000/"], capture_output=True, text=True).stdout.strip()
+def limpa():
+    A.unlink(missing_ok=True); A.symlink_to(antes); subprocess.run(["chown", "-h", "ops:", A])
+    for v in ("9.1", "9.2", "9.3", "9.4"): shutil.rmtree(f"/srv/site/{v}", ignore_errors=True); shutil.rmtree(f"/srv/armazem/site/{v}", ignore_errors=True)
+try:
+    faz("9.1"); faz("9.4", "estragada"); assert entrega("9.1") == 0 and entrega("9.4") != 0 and pagina() == "Biblioteca 9.1" and entrega("9.2") != 0 and pagina() == "Biblioteca 9.1"
+finally: limpa()
+FIM
+'''

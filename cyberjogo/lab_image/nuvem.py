@@ -42,6 +42,7 @@ def servidor():
                 raise access_control.CreateAccessKeyFailure(reason="InvalidId")
 
     access_control.IAMUserAccessKey.__init__ = com_estado
+    regras_do_fargate()
     app = DomainDispatcherApplication(create_backend_app)
 
     def todos_podem(bucket, acao, recurso):
@@ -95,6 +96,44 @@ def servidor():
         return [b"" if environ["REQUEST_METHOD"] == "HEAD" else body]
 
     run_simple("127.0.0.1", 4566, entrada, threaded=True)
+
+
+def regras_do_fargate():
+    """O que o ECS verdadeiro recusa numa tarefa Fargate, com as mensagens dele."""
+    import inspect
+    from moto.ecs.exceptions import EcsClientException, InvalidParameterException
+    from moto.ecs.models import EC2ContainerServiceBackend as Ecs
+    registar, criar = Ecs.register_task_definition, Ecs.create_service
+    memorias = {"256": (512, 1024, 2048), "512": range(1024, 4097, 1024), "1024": range(2048, 8193, 1024),
+                "2048": range(4096, 16385, 1024), "4096": range(8192, 30721, 1024)}
+
+    def registar_com_regras(self, *a, **k):
+        k = inspect.signature(registar).bind(self, *a, **k).arguments
+        k.pop("self")
+        if "FARGATE" in (k.get("requires_compatibilities") or []):
+            cpu, memoria = k.get("cpu"), k.get("memory")
+            if k.get("network_mode") != "awsvpc":
+                raise EcsClientException("Fargate only supports network mode 'awsvpc'.")
+            if not cpu or not memoria:
+                raise EcsClientException("Fargate requires that 'cpu' and 'memory' be defined at the task level.")
+            if not str(memoria).isdigit() or int(memoria) not in memorias.get(str(cpu), ()):
+                raise EcsClientException("No Fargate configuration exists for given values: "
+                                         f"{cpu} CPU, {memoria} memory. See the Amazon ECS documentation for the valid values.")
+            if any(c.get("secrets") for c in k["container_definitions"]) and not k.get("execution_role_arn"):
+                raise EcsClientException("When you are specifying container secrets, you must also specify a value for 'executionRoleArn'.")
+        return registar(self, **k)
+
+    def criar_com_regras(self, *a, **k):
+        k = inspect.signature(criar).bind(self, *a, **k).arguments
+        k.pop("self")
+        tarefa = self.describe_task_definition(k["task_definition_str"]) if k.get("task_definition_str") else None
+        if tarefa and k.get("launch_type") == "FARGATE" and "FARGATE" not in (tarefa.requires_compatibilities or []):
+            raise InvalidParameterException("Task definition does not support launch_type FARGATE.")
+        if tarefa and tarefa.network_mode == "awsvpc" and not k.get("network_configuration"):
+            raise InvalidParameterException("Network Configuration must be provided when networkMode 'awsvpc' is specified.")
+        return criar(self, **k)
+
+    Ecs.register_task_definition, Ecs.create_service = registar_com_regras, criar_com_regras
 
 
 def cliente(servico, chave=None, regiao=REGIAO):

@@ -1,0 +1,569 @@
+id = "m09-n087"
+world = 9
+number = 87
+title = "Um Kubernetes com senhorio"
+kind = "lesson"
+roadmap = "Plataformas e entrega"
+format = "case"
+ticket = 87
+minutes = 24
+hook = "O contrato diz: o fornecedor trata do Kubernetes. O Amílcar pôs os pés na mesa. À noite, o fornecedor levou uma das máquinas para arranjar."
+teaser = "O senhorio arranja o telhado. A casa continua a ser tua."
+reference = '''
+Kubernetes gerido: EKS na AWS, GKE no Google, AKS no Azure. O fornecedor trata do plano de controlo: a API, a base de dados dela, as cópias. Os teus programas, permissões e pedidos de memória continuam contigo. Os nós são teus, ou dele, conforme o que escolheres.
+As versões saem três vezes por ano e deixam de ter suporte: subir de versão é trabalho de rotina. Primeiro o plano de controlo, depois os nós, uma versão de cada vez.
+Entre versões, há apiVersion que desaparecem. Um manifesto antigo passa a ser recusado: no matches for kind. kubectl api-resources mostra as que há.
+Trocar um nó: kubectl cordon NÓ não deixa entrar pods novos. kubectl drain NÓ --ignore-daemonsets também tira os que lá estão. kubectl uncordon NÓ volta a abri-lo.
+PodDisruptionBudget (PDB): quantos pods têm de ficar de pé durante estas mudanças. O drain espera, se for preciso. Com 1 cópia e minAvailable: 1, espera para sempre.
+Num PDB: spec.minAvailable e spec.selector.matchLabels, com os labels dos pods. Cria-se com kubectl create pdb NOME --selector=app=X --min-available=N.
+External Secrets: um programa que vai a um cofre de fora e escreve um Secret no Kubernetes. O SecretStore diz qual é o cofre; o ExternalSecret, o que ir buscar. No Git fica só o pedido, nunca o valor.
+Volta ao cofre a cada refreshInterval. Para não esperar: kubectl annotate es NOME force-sync=$(date +%s) --overwrite.
+As variáveis de um pod leem-se quando ele nasce. Secret novo, pod velho: senha velha. kubectl rollout restart deployment/NOME.
+Neste jogo, o External Secrets é uma versão pequena, com os mesmos objetos.
+'''
+
+[[links]]
+label = "Kubernetes: esvaziar um nó"
+url = "https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/"
+
+[[links]]
+label = "External Secrets"
+url = "https://external-secrets.io/latest/introduction/overview/"
+
+[[cards]]
+title = "Um pedido ao cofre"
+text = '''
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: rega}
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {name: estufa, kind: SecretStore}
+  target: {name: rega}
+  data:
+    - secretKey: codigo
+      remoteRef: {key: jardim/rega, property: codigo}
+'''
+
+[[cards]]
+title = "O que fica de pé"
+text = '''
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: bilhetes}
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels: {app: bilhetes}
+'''
+
+[guess]
+prompt = "O Kubernetes é gerido pelo fornecedor. O teu programa caiu às três da manhã. Quem se levanta?"
+options = ["Eu", "O fornecedor"]
+consequences = ["Certo: ele trata da máquina, tu do que lá corre.", "Ele vê a máquina de pé, e volta a dormir."]
+teach = "Gerido quer dizer: gerem o Kubernetes. O resto não vinha no contrato."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo espera por um Secret chamado catalogo-bd, com as chaves senha e versao. Os valores estão no cofre, em catalogo/bd, com os mesmos nomes, e já há um SecretStore chamado cofre. Escreve ~/loja/segredo.yaml para o External Secrets os trazer, e aplica-o. Os valores não ficam em nenhum ficheiro.
+'''
+cluster = true
+setup = '''
+cat > /tmp/crd.yaml <<'FIM'
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata: {name: externalsecrets.external-secrets.io}
+spec:
+  group: external-secrets.io
+  scope: Namespaced
+  names: {kind: ExternalSecret, plural: externalsecrets, singular: externalsecret, shortNames: [es]}
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      subresources: {status: {}}
+      additionalPrinterColumns: [{name: Store, type: string, jsonPath: .spec.secretStoreRef.name}, {name: Refresh, type: string, jsonPath: .spec.refreshInterval}, {name: Status, type: string, jsonPath: ".status.conditions[0].reason"}, {name: Ready, type: string, jsonPath: ".status.conditions[0].status"}]
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            status: {type: object, x-kubernetes-preserve-unknown-fields: true}
+            spec:
+              type: object
+              required: [secretStoreRef, data]
+              properties:
+                refreshInterval: {type: string, default: 1h}
+                secretStoreRef: {type: object, required: [name], properties: {name: {type: string}, kind: {type: string, default: SecretStore}}}
+                target: {type: object, properties: {name: {type: string}}}
+                data: {type: array, items: {type: object, required: [secretKey, remoteRef], properties: {secretKey: {type: string}, remoteRef: {type: object, required: [key], properties: {key: {type: string}, property: {type: string}}}}}}
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata: {name: secretstores.external-secrets.io}
+spec:
+  group: external-secrets.io
+  scope: Namespaced
+  names: {kind: SecretStore, plural: secretstores, singular: secretstore, shortNames: [ss]}
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema: {openAPIV3Schema: {type: object, properties: {spec: {type: object, x-kubernetes-preserve-unknown-fields: true}}}}
+FIM
+cat > /usr/local/lib/externos.py <<'FIM'
+"""O operador: lê os ExternalSecret, vai ao cofre, e escreve os Secret."""
+import base64, json, re, sys, time, urllib.request
+sys.path.insert(0, "/usr/local/lib")
+from no import Api, now
+api, G, visto = Api(), "/apis/external-secrets.io/v1", {}
+segundos = lambda t: sum(int(n) * {"h": 3600, "m": 60, "s": 1}[u] for n, u in re.findall(r"(\d+)([hms])", t))
+def cofre(loja, chave):
+    p = loja["spec"]["provider"]["vault"]; r = p["auth"]["tokenSecretRef"]; s = api("GET", f"/api/v1/namespaces/default/secrets/{r['name']}")
+    q = urllib.request.Request(f"{p['server']}/v1/{p['path']}/data/{chave}", headers={"X-Vault-Token": base64.b64decode(s["data"][r["key"]]).decode()})
+    return json.load(urllib.request.urlopen(q, timeout=3))["data"]["data"]
+def trata(e):
+    m, s = e["metadata"], e["spec"]; marca = (m["generation"], m.get("annotations", {}).get("force-sync")); antes = visto.get(m["uid"]); alvo = (s.get("target") or {}).get("name") or m["name"]; espera = segundos(s["refreshInterval"])
+    ha = api("GET", f"/api/v1/namespaces/default/secrets/{alvo}")
+    if antes and antes[0] == marca and (antes[2] and ha or time.time() - antes[1] < 3) and (not espera or time.time() - antes[1] < max(espera, 1)): return
+    try:
+        loja = api("GET", f"{G}/namespaces/default/secretstores/{s['secretStoreRef']['name']}")
+        if not loja: raise LookupError(f"não há SecretStore com o nome {s['secretStoreRef']['name']}")
+        dados = {}
+        for d in s["data"]:
+            r = d["remoteRef"]
+            try: lido = cofre(loja, r["key"])
+            except OSError as erro: raise LookupError(f"o cofre não dá {r['key']}: {erro}")
+            if r.get("property") and r["property"] not in lido: raise LookupError(f"{r['key']} não tem {r['property']}")
+            dados[d["secretKey"]] = str(lido[r["property"]]) if r.get("property") else json.dumps(lido)
+        novo = {"apiVersion": "v1", "kind": "Secret", "metadata": {"name": alvo, "ownerReferences": [{"apiVersion": "external-secrets.io/v1", "kind": "ExternalSecret", "name": m["name"], "uid": m["uid"], "controller": True}]}, "data": {k: base64.b64encode(v.encode()).decode() for k, v in dados.items()}}
+        base = "/api/v1/namespaces/default/secrets"
+        api("PUT", f"{base}/{alvo}", novo) if ha else api("POST", base, novo)
+        estado, razao, texto = "True", "SecretSynced", "secret synced"
+    except (LookupError, KeyError, TypeError) as erro: estado, razao, texto = "False", "SecretSyncedError", str(erro)
+    visto[m["uid"]] = (marca, time.time(), estado == "True")
+    api("PATCH", f"{G}/namespaces/default/externalsecrets/{m['name']}/status", {"status": {"refreshTime": now(), "conditions": [{"type": "Ready", "status": estado, "reason": razao, "message": texto}]}}, "application/merge-patch+json")
+while True:
+    try:
+        for e in (api("GET", f"{G}/namespaces/default/externalsecrets") or {"items": []})["items"]: trata(e)
+    except Exception as erro: print(now(), repr(erro), flush=True)
+    time.sleep(0.4)
+FIM
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+export VAULT_TOKEN=raiz-do-jogo
+: > /var/log/cofre.log; solta vault server -dev -dev-no-store-token -dev-root-token-id=raiz-do-jogo; espera 8200
+for i in $(seq 50); do vault secrets list >/dev/null 2>&1 && break; sleep 0.1; done
+echo 'path "*" { capabilities = ["create", "read", "update", "patch", "delete", "list", "sudo"] }' | vault policy write administra - >/dev/null
+vault token create -policy=administra -no-default-policy -display-name=ops -ttl=700h -field=token > /home/ops/.vault-token; chmod 600 /home/ops/.vault-token; chown ops: /home/ops/.vault-token
+politica() { printf '%s\n' "$2" | vault policy write "$1" - >/dev/null; }
+unset VAULT_TOKEN_X
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo 2.0, com a senha numero {SENHA_VERSAO}", "needs": ["BD_SENHA", "SENHA_VERSAO"]}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > catalogo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: catalogo
+  template:
+    metadata:
+      labels:
+        app: catalogo
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:2.0
+          env:
+            - name: SENHA_VERSAO
+              valueFrom:
+                secretKeyRef:
+                  name: catalogo-bd
+                  key: versao
+            - name: BD_SENHA
+              valueFrom:
+                secretKeyRef:
+                  name: catalogo-bd
+                  key: senha
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalogo
+spec:
+  selector:
+    app: catalogo
+  ports:
+    - port: 80
+      targetPort: 5000
+FIM
+cat > cofre.yaml <<'FIM'
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: cofre
+spec:
+  provider:
+    vault:
+      server: http://127.0.0.1:8200
+      path: secret
+      version: v2
+      auth:
+        tokenSecretRef:
+          name: cofre-token
+          key: token
+FIM
+
+chown -R ops:ops /home/ops
+kubectl apply -f /tmp/crd.yaml >/dev/null && kubectl wait --for=condition=Established crd --all --timeout=10s >/dev/null || exit 1
+politica le-catalogo 'path "secret/data/catalogo/*" { capabilities = ["read"] }'
+kubectl create secret generic cofre-token --from-literal=token=$(vault token create -policy=le-catalogo -field=token) >/dev/null
+printf '#!/bin/sh\nexec python3 /usr/local/lib/externos.py >/var/log/externos.log 2>&1\n' > /tmp/x; vault kv put secret/catalogo/bd senha=almourol-12-ponte versao=1 >/dev/null
+solta python3 /usr/local/lib/externos.py
+cd /home/ops/loja; kubectl apply -f . >/dev/null || exit 1
+chown -R ops: /home/ops
+'''
+hints = ["O primeiro cartão tem a forma. São duas entradas em data.", "kubectl get es diz se está pronto. kubectl describe es catalogo-bd diz o que falta.", "key é o caminho no cofre, sem secret/ à frente: o SecretStore já o diz."]
+explanation = "No Git ficou só o pedido. Quem o ler sabe onde está a senha, mas não a senha."
+teach = "O outro caminho, o Sealed Secrets, guarda no Git o próprio valor, mas fechado. O jogo só ensina este."
+[[exercises.goals]]
+name = "O Secret veio do cofre, pelo External Secrets"
+test = '''
+python3 - <<'FIM'
+import base64, json, pathlib, subprocess
+def k(*a): r = subprocess.run(["kubectl", *a, "-o", "json"], capture_output=True, text=True); return json.loads(r.stdout) if r.returncode == 0 else None
+def cofre(c): return json.loads(subprocess.run(["vault", "kv", "get", "-format=json", "secret/" + c], capture_output=True, text=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/root", "VAULT_TOKEN": "raiz-do-jogo"}).stdout)["data"]["data"]
+s = k("get", "secret", "catalogo-bd"); c = cofre("catalogo/bd"); assert {n: base64.b64decode(v).decode() for n, v in s["data"].items()}.items() >= c.items() and s["metadata"]["ownerReferences"][0]["kind"] == "ExternalSecret"
+FIM
+'''
+[[exercises.goals]]
+name = "O catálogo responde"
+test = '''
+for i in $(seq 30); do curl -fs -m 1 http://catalogo | grep -q 'numero 1' && exit 0; sleep 0.2; done; exit 1
+'''
+[[exercises.goals]]
+name = "O pedido está em ~/loja, e a senha não"
+test = '''
+grep -rqs 'kind: *ExternalSecret' /home/ops/loja && ! grep -rqsE 'almourol|YWxtb3Vyb2w' /home/ops/loja
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A senha número 2 já está no cofre há dez minutos. O http://catalogo continua a usar a número 1, e daqui a pouco ela deixa de valer. Faz com que use a 2 já, e que o External Secrets passe a ir ao cofre pelo menos de 5 em 5 minutos.
+'''
+cluster = true
+setup = '''
+cat > /tmp/crd.yaml <<'FIM'
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata: {name: externalsecrets.external-secrets.io}
+spec:
+  group: external-secrets.io
+  scope: Namespaced
+  names: {kind: ExternalSecret, plural: externalsecrets, singular: externalsecret, shortNames: [es]}
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      subresources: {status: {}}
+      additionalPrinterColumns: [{name: Store, type: string, jsonPath: .spec.secretStoreRef.name}, {name: Refresh, type: string, jsonPath: .spec.refreshInterval}, {name: Status, type: string, jsonPath: ".status.conditions[0].reason"}, {name: Ready, type: string, jsonPath: ".status.conditions[0].status"}]
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            status: {type: object, x-kubernetes-preserve-unknown-fields: true}
+            spec:
+              type: object
+              required: [secretStoreRef, data]
+              properties:
+                refreshInterval: {type: string, default: 1h}
+                secretStoreRef: {type: object, required: [name], properties: {name: {type: string}, kind: {type: string, default: SecretStore}}}
+                target: {type: object, properties: {name: {type: string}}}
+                data: {type: array, items: {type: object, required: [secretKey, remoteRef], properties: {secretKey: {type: string}, remoteRef: {type: object, required: [key], properties: {key: {type: string}, property: {type: string}}}}}}
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata: {name: secretstores.external-secrets.io}
+spec:
+  group: external-secrets.io
+  scope: Namespaced
+  names: {kind: SecretStore, plural: secretstores, singular: secretstore, shortNames: [ss]}
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema: {openAPIV3Schema: {type: object, properties: {spec: {type: object, x-kubernetes-preserve-unknown-fields: true}}}}
+FIM
+cat > /usr/local/lib/externos.py <<'FIM'
+"""O operador: lê os ExternalSecret, vai ao cofre, e escreve os Secret."""
+import base64, json, re, sys, time, urllib.request
+sys.path.insert(0, "/usr/local/lib")
+from no import Api, now
+api, G, visto = Api(), "/apis/external-secrets.io/v1", {}
+segundos = lambda t: sum(int(n) * {"h": 3600, "m": 60, "s": 1}[u] for n, u in re.findall(r"(\d+)([hms])", t))
+def cofre(loja, chave):
+    p = loja["spec"]["provider"]["vault"]; r = p["auth"]["tokenSecretRef"]; s = api("GET", f"/api/v1/namespaces/default/secrets/{r['name']}")
+    q = urllib.request.Request(f"{p['server']}/v1/{p['path']}/data/{chave}", headers={"X-Vault-Token": base64.b64decode(s["data"][r["key"]]).decode()})
+    return json.load(urllib.request.urlopen(q, timeout=3))["data"]["data"]
+def trata(e):
+    m, s = e["metadata"], e["spec"]; marca = (m["generation"], m.get("annotations", {}).get("force-sync")); antes = visto.get(m["uid"]); alvo = (s.get("target") or {}).get("name") or m["name"]; espera = segundos(s["refreshInterval"])
+    ha = api("GET", f"/api/v1/namespaces/default/secrets/{alvo}")
+    if antes and antes[0] == marca and (antes[2] and ha or time.time() - antes[1] < 3) and (not espera or time.time() - antes[1] < max(espera, 1)): return
+    try:
+        loja = api("GET", f"{G}/namespaces/default/secretstores/{s['secretStoreRef']['name']}")
+        if not loja: raise LookupError(f"não há SecretStore com o nome {s['secretStoreRef']['name']}")
+        dados = {}
+        for d in s["data"]:
+            r = d["remoteRef"]
+            try: lido = cofre(loja, r["key"])
+            except OSError as erro: raise LookupError(f"o cofre não dá {r['key']}: {erro}")
+            if r.get("property") and r["property"] not in lido: raise LookupError(f"{r['key']} não tem {r['property']}")
+            dados[d["secretKey"]] = str(lido[r["property"]]) if r.get("property") else json.dumps(lido)
+        novo = {"apiVersion": "v1", "kind": "Secret", "metadata": {"name": alvo, "ownerReferences": [{"apiVersion": "external-secrets.io/v1", "kind": "ExternalSecret", "name": m["name"], "uid": m["uid"], "controller": True}]}, "data": {k: base64.b64encode(v.encode()).decode() for k, v in dados.items()}}
+        base = "/api/v1/namespaces/default/secrets"
+        api("PUT", f"{base}/{alvo}", novo) if ha else api("POST", base, novo)
+        estado, razao, texto = "True", "SecretSynced", "secret synced"
+    except (LookupError, KeyError, TypeError) as erro: estado, razao, texto = "False", "SecretSyncedError", str(erro)
+    visto[m["uid"]] = (marca, time.time(), estado == "True")
+    api("PATCH", f"{G}/namespaces/default/externalsecrets/{m['name']}/status", {"status": {"refreshTime": now(), "conditions": [{"type": "Ready", "status": estado, "reason": razao, "message": texto}]}}, "application/merge-patch+json")
+while True:
+    try:
+        for e in (api("GET", f"{G}/namespaces/default/externalsecrets") or {"items": []})["items"]: trata(e)
+    except Exception as erro: print(now(), repr(erro), flush=True)
+    time.sleep(0.4)
+FIM
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+export VAULT_TOKEN=raiz-do-jogo
+: > /var/log/cofre.log; solta vault server -dev -dev-no-store-token -dev-root-token-id=raiz-do-jogo; espera 8200
+for i in $(seq 50); do vault secrets list >/dev/null 2>&1 && break; sleep 0.1; done
+echo 'path "*" { capabilities = ["create", "read", "update", "patch", "delete", "list", "sudo"] }' | vault policy write administra - >/dev/null
+vault token create -policy=administra -no-default-policy -display-name=ops -ttl=700h -field=token > /home/ops/.vault-token; chmod 600 /home/ops/.vault-token; chown ops: /home/ops/.vault-token
+politica() { printf '%s\n' "$2" | vault policy write "$1" - >/dev/null; }
+unset VAULT_TOKEN_X
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo 2.0, com a senha numero {SENHA_VERSAO}", "needs": ["BD_SENHA", "SENHA_VERSAO"]}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > catalogo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: catalogo
+  template:
+    metadata:
+      labels:
+        app: catalogo
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:2.0
+          env:
+            - name: SENHA_VERSAO
+              valueFrom:
+                secretKeyRef:
+                  name: catalogo-bd
+                  key: versao
+            - name: BD_SENHA
+              valueFrom:
+                secretKeyRef:
+                  name: catalogo-bd
+                  key: senha
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalogo
+spec:
+  selector:
+    app: catalogo
+  ports:
+    - port: 80
+      targetPort: 5000
+FIM
+cat > cofre.yaml <<'FIM'
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: cofre
+spec:
+  provider:
+    vault:
+      server: http://127.0.0.1:8200
+      path: secret
+      version: v2
+      auth:
+        tokenSecretRef:
+          name: cofre-token
+          key: token
+FIM
+cat > segredo.yaml <<'FIM'
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: catalogo-bd
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: cofre
+    kind: SecretStore
+  target:
+    name: catalogo-bd
+  data:
+    - secretKey: senha
+      remoteRef:
+        key: catalogo/bd
+        property: senha
+    - secretKey: versao
+      remoteRef:
+        key: catalogo/bd
+        property: versao
+FIM
+
+chown -R ops:ops /home/ops
+kubectl apply -f /tmp/crd.yaml >/dev/null && kubectl wait --for=condition=Established crd --all --timeout=10s >/dev/null || exit 1
+politica le-catalogo 'path "secret/data/catalogo/*" { capabilities = ["read"] }'
+kubectl create secret generic cofre-token --from-literal=token=$(vault token create -policy=le-catalogo -field=token) >/dev/null
+printf '#!/bin/sh\nexec python3 /usr/local/lib/externos.py >/var/log/externos.log 2>&1\n' > /tmp/x; vault kv put secret/catalogo/bd senha=almourol-12-ponte versao=1 >/dev/null
+solta python3 /usr/local/lib/externos.py
+cd /home/ops/loja; kubectl apply -f . >/dev/null || exit 1
+chown -R ops: /home/ops
+for i in $(seq 60); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 2 ] && break; sleep 0.2; done
+vault kv put secret/catalogo/bd senha=belver-77-torre versao=2 >/dev/null
+'''
+hints = ["São dois atrasos: do cofre para o Secret, e do Secret para os pods.", "Muda refreshInterval em ~/loja/segredo.yaml e aplica: mudar o pedido também o faz ir ao cofre.", "Os pods só leem as variáveis ao nascer."]
+explanation = "Dois passos, dois relógios. Uma senha nova só está em uso quando o último pod nasceu."
+teach = "Há quem deixe a senha antiga valer mais uma hora do que o maior destes relógios."
+[[exercises.goals]]
+name = "O catálogo usa a senha número 2"
+test = '''
+for v in $(seq 25); do n=0; for i in 1 2 3 4 5 6; do curl -fs -m 1 http://catalogo | grep -q 'numero 2' && n=$((n+1)); done; [ $n = 6 ] && exit 0; [ $n = 0 ] && exit 1; sleep 0.2; done; exit 1
+'''
+[[exercises.goals]]
+name = "O Secret está igual ao do cofre, e continua a vir de lá"
+test = '''
+python3 - <<'FIM'
+import base64, json, pathlib, subprocess
+def k(*a): r = subprocess.run(["kubectl", *a, "-o", "json"], capture_output=True, text=True); return json.loads(r.stdout) if r.returncode == 0 else None
+def cofre(c): return json.loads(subprocess.run(["vault", "kv", "get", "-format=json", "secret/" + c], capture_output=True, text=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/root", "VAULT_TOKEN": "raiz-do-jogo"}).stdout)["data"]["data"]
+s = k("get", "secret", "catalogo-bd"); assert {n: base64.b64decode(v).decode() for n, v in s["data"].items()}.items() >= cofre("catalogo/bd").items() and s["metadata"]["ownerReferences"][0]["kind"] == "ExternalSecret"
+FIM
+'''
+[[exercises.goals]]
+name = "Vai ao cofre pelo menos de 5 em 5 minutos"
+test = '''
+python3 - <<'FIM'
+import base64, json, pathlib, subprocess
+def k(*a): r = subprocess.run(["kubectl", *a, "-o", "json"], capture_output=True, text=True); return json.loads(r.stdout) if r.returncode == 0 else None
+def cofre(c): return json.loads(subprocess.run(["vault", "kv", "get", "-format=json", "secret/" + c], capture_output=True, text=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/root", "VAULT_TOKEN": "raiz-do-jogo"}).stdout)["data"]["data"]
+import re
+t = k("get", "externalsecret", "catalogo-bd")["spec"]["refreshInterval"]; assert 0 < sum(int(n) * {"h": 3600, "m": 60, "s": 1}[u] for n, u in re.findall(r"(\d+)([hms])", t)) <= 300
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O fornecedor vai trocar o nó no2. O catálogo tem 4 cópias, e 3 têm de estar sempre prontas: escreve essa regra em ~/loja, com o nome catalogo, e aplica-a. Depois esvazia o no2, e deixa-o fechado para a troca.
+'''
+cluster = true
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo {versao}"}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > catalogo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: catalogo
+  template:
+    metadata:
+      labels:
+        app: catalogo
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:2.0
+          readinessProbe:
+            httpGet: { path: /saude, port: 5000 }
+            periodSeconds: 1
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalogo
+spec:
+  selector:
+    app: catalogo
+  ports:
+    - port: 80
+      targetPort: 5000
+FIM
+kubectl apply -f . >/dev/null || exit 1
+
+chown -R ops:ops /home/ops
+for i in $(seq 60); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 4 ] && break; sleep 0.2; done
+'''
+hints = ["O segundo cartão tem a regra. Aplica-a antes de esvaziar.", "kubectl get pods -o wide mostra em que nó está cada um.", "kubectl drain no2 --ignore-daemonsets fecha e esvazia, um pod de cada vez, por causa da regra."]
+explanation = "O drain tirou um pod, esperou que nascesse outro, e só então tirou o seguinte."
+teach = "O fornecedor também respeita esta regra. Sem ela, tirava os pods todos ao mesmo tempo."
+[[exercises.goals]]
+name = "Há uma regra que guarda 3 cópias prontas"
+test = '''
+python3 - <<'FIM'
+import base64, json, pathlib, subprocess
+def k(*a): r = subprocess.run(["kubectl", *a, "-o", "json"], capture_output=True, text=True); return json.loads(r.stdout) if r.returncode == 0 else None
+def cofre(c): return json.loads(subprocess.run(["vault", "kv", "get", "-format=json", "secret/" + c], capture_output=True, text=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/root", "VAULT_TOKEN": "raiz-do-jogo"}).stdout)["data"]["data"]
+p = k("get", "pdb", "catalogo"); assert p["status"]["desiredHealthy"] == 3 and p["status"]["expectedPods"] == 4 and any("PodDisruptionBudget" in f.read_text() for f in pathlib.Path("/home/ops/loja").glob("*.y*ml"))
+FIM
+'''
+[[exercises.goals]]
+name = "O no2 está vazio, e não aceita pods"
+test = '''
+python3 - <<'FIM'
+import base64, json, pathlib, subprocess
+def k(*a): r = subprocess.run(["kubectl", *a, "-o", "json"], capture_output=True, text=True); return json.loads(r.stdout) if r.returncode == 0 else None
+def cofre(c): return json.loads(subprocess.run(["vault", "kv", "get", "-format=json", "secret/" + c], capture_output=True, text=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/root", "VAULT_TOKEN": "raiz-do-jogo"}).stdout)["data"]["data"]
+assert k("get", "node", "no2")["spec"].get("unschedulable") and not [p for p in k("get", "pods", "-A")["items"] if p["spec"].get("nodeName") == "no2"]
+FIM
+'''
+[[exercises.goals]]
+name = "O catálogo tem as 4 cópias prontas no outro nó"
+test = '''
+for i in $(seq 25); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 4 ] && break; sleep 0.2; done; [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 4 ] && curl -fs -m 2 http://catalogo | grep -q 2.0
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+O fornecedor avisa: a tua versão do Kubernetes acaba em março. O que fazes primeiro?
+'''
+options = ["Subo num ambiente de teste e vejo o que é recusado", "Espero por março", "Subo produção já, duas versões de uma vez", "Desligo as atualizações para sempre"]
+answer = 0
+explanation = "A maior parte das surpresas vem de manifestos com apiVersion que a versão nova já não aceita."
+teach = "Se não fizeres nada, muitos fornecedores sobem-na por ti, na data deles."

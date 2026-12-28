@@ -1,0 +1,215 @@
+id = "m09-n084"
+world = 9
+number = 84
+title = "A porta das encomendas"
+kind = "lesson"
+roadmap = "Plataformas e entrega"
+format = "case"
+ticket = 84
+minutes = 22
+hook = "A tipografia manda os cartazes por ficheiro. O Amílcar deu-lhes uma conta igual à dele. Ontem, a tipografia corrigiu-nos o horário, por simpatia."
+teaser = "Entra a encomenda. O estafeta fica à porta."
+reference = '''
+FTP: antigo, e passa tudo às claras, incluindo a senha. Usa várias ligações, o que complica as firewalls. FTPS é FTP com TLS.
+SFTP: transferência de ficheiros por SSH, numa só porta, a 22. Só tem o nome parecido com o FTP.
+sftp CONTA@MÁQUINA abre uma sessão: ls, cd, put FICHEIRO, get FICHEIRO.
+Uma conta só para transferir não precisa de consola. No fim do /etc/ssh/sshd_config, um bloco Match User NOME muda as regras só para essa conta.
+ForceCommand internal-sftp: faça o que fizer, só corre o SFTP.
+ChrootDirectory PASTA: para essa conta, a raiz do disco passa a ser essa pasta. A pasta, e todas acima dela, têm de ser do root, e mais ninguém pode escrever nelas. Lá dentro, uma subpasta pode ser da conta.
+AllowTcpForwarding no e X11Forwarding no fecham os túneis.
+sudo sshd -t diz se há erros. sudo pkill -HUP -o sshd manda reler.
+Quem envia demora. Se leres o ficheiro a meio, ficas com meio ficheiro. Combina-se um sinal: envia-se com outro nome e muda-se no fim, ou manda-se um segundo ficheiro com a soma.
+Receber duas vezes o mesmo não pode dar duas encomendas.
+'''
+
+[[links]]
+label = "Linux man pages: sshd_config"
+url = "https://man7.org/linux/man-pages/man5/sshd_config.5.html"
+
+[[links]]
+label = "Linux man pages: sftp-server"
+url = "https://man7.org/linux/man-pages/man8/sftp-server.8.html"
+
+[[cards]]
+title = "Só para uma conta"
+text = '''
+Match User fotografo
+    ForceCommand internal-sftp
+    ChrootDirectory /srv/fotos
+
+Tudo o que vier a seguir a um Match pertence-lhe: põe-no no fim.
+'''
+
+[[cards]]
+title = "Quem é dono de quê"
+text = '''
+drwxr-xr-x root       /srv/fotos           a raiz dele
+drwxr-xr-x fotografo  /srv/fotos/novas     aqui escreve
+'''
+
+[guess]
+prompt = "O fornecedor pede uma conta para enviar um ficheiro por dia. Que conta lhe dás?"
+options = ["Uma que só envia ficheiros", "Uma normal, é de confiança"]
+consequences = ["Certo: a confiança é nele, e não em quem lhe roubar a chave.", "E em quem lhe roubar a chave, também confias?"]
+teach = "Dá-se a cada um a porta de que precisa, e não a chave da casa."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A conta tipografia só precisa de pôr ficheiros em /srv/entregas/tipografia/entrada. Hoje tem uma consola e vê o disco todo. Prende-a a SFTP, com /srv/entregas/tipografia como raiz e sem túneis. As outras contas continuam como estão.
+'''
+network = "10.84.1.0/24"
+address = "10.84.1.10"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+useradd -m -s /bin/bash tipografia; usermod -p '*' tipografia
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+mkdir -p /home/tipografia/.ssh; ssh-keygen -y -f /tmp/par > /home/tipografia/.ssh/authorized_keys; cp /home/tipografia/.ssh/authorized_keys /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 700 /home/tipografia/.ssh; chmod 600 /home/tipografia/.ssh/authorized_keys /home/ops/.ssh/authorized_keys; chown -R tipografia: /home/tipografia; chown -R ops: /home/ops/.ssh
+mkdir -p /srv/entregas/tipografia/entrada; chown -R tipografia: /srv/entregas/tipografia; echo 'terca 10-18' > /srv/horario.txt
+sed -i 's/^Subsystem.*/Subsystem sftp internal-sftp/' /etc/ssh/sshd_config; usermod -p '*' ops; sshd_liga
+'''
+hints = ["O primeiro cartão tem quase o bloco todo. Falta fechar os túneis.", "Se o sshd recusar a pasta, vê de quem ela é: ls -ld /srv/entregas/tipografia.", "Antes de mandar reler, confere o ficheiro: o manual tem os dois comandos."]
+explanation = "Para a tipografia, o mundo é uma pasta com outra lá dentro. Chega-lhe."
+teach = "Se a chave deles for roubada, o ladrão pode mandar-nos cartazes. E mais nada."
+[[exercises.hosts]]
+name = "tipografia"
+address = "10.84.1.20"
+setup = '''
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+mv /tmp/par /home/ops/.ssh/id_ed25519; ssh-keygen -y -f /home/ops/.ssh/id_ed25519 > /home/ops/.ssh/id_ed25519.pub; chown -R ops:ops /home/ops/.ssh
+'''
+[[exercises.goals]]
+name = "A tipografia consegue entregar"
+test = '''
+n=p$RANDOM; echo ola > /tmp/$n; chmod 644 /tmp/$n; printf "put /tmp/$n /entrada/$n\nrm /entrada/$n\n" | runuser -u ops -- sftp -q -b - -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=3 tipografia@10.84.1.10 >/dev/null
+'''
+host = "tipografia"
+[[exercises.goals]]
+name = "Já não tem consola nem túneis"
+test = '''
+! runuser -u ops -- ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=3 tipografia@10.84.1.10 'echo entrei' 2>/dev/null | grep -q entrei; a=$?; (sleep 1; echo) | runuser -u ops -- ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=3 -W 10.84.1.10:22 tipografia@10.84.1.10 2>/dev/null | grep -q SSH; b=$?; [ $a = 0 ] && [ $b != 0 ]
+'''
+host = "tipografia"
+[[exercises.goals]]
+name = "Não vê o resto do disco"
+test = '''
+r=$(printf 'ls -1 /\n' | runuser -u ops -- sftp -q -b - -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=3 tipografia@10.84.1.10 2>/dev/null | grep -v '^sftp>'); [ "$(echo "$r" | tr -d '/ ')" = entrada ]
+'''
+host = "tipografia"
+[[exercises.goals]]
+name = "As outras contas entram como antes"
+test = '''
+runuser -u ops -- ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=3 ops@10.84.1.10 'cat /srv/horario.txt' 2>/dev/null | grep -q 10-18
+'''
+host = "tipografia"
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/recebe.py leva o que chega a ~/entrada para ~/prontos, mesmo que ainda vá a meio. Combinou-se com a tipografia: no fim de cada ficheiro.csv mandam ficheiro.csv.sha256. Sem ele, espera-se. Se a soma não bater, os dois vão para ~/rejeitados. Se bater, só o .csv vai para ~/prontos.
+'''
+setup = '''
+mkdir -p /home/ops/{entrada,prontos,rejeitados}; cd /home/ops/entrada; printf 'cartaz;50\nconvite;200\n' > junho.csv; sha256sum < junho.csv | cut -d' ' -f1 > junho.csv.sha256; printf 'cartaz;1' > julho.csv; printf 'postal;9\n' > maio.csv; echo postal | sha256sum | cut -d' ' -f1 > maio.csv.sha256
+mkdir -p $(dirname /home/ops/recebe.py); cat > /home/ops/recebe.py <<'FIM'
+"""Uso: python3 recebe.py [PASTA]     (a pasta tem entrada, prontos e rejeitados)"""
+import hashlib
+import sys
+from pathlib import Path
+
+casa = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.home()
+
+for ficheiro in casa.glob("entrada/*.csv"):
+    ficheiro.rename(casa / "prontos" / ficheiro.name)
+    print("pronto:", ficheiro.name)
+FIM
+chown -R ops: /home/ops/recebe.py
+chown -R ops: /home/ops
+'''
+hints = ["Para cada .csv, constrói o nome da soma: ficheiro.with_name(ficheiro.name + \".sha256\"). Se não existe, continue.", "hashlib.sha256(ficheiro.read_bytes()).hexdigest() dá a soma. A do ficheiro traz uma mudança de linha: .strip().", "Quando corre bem, a soma já não faz falta: unlink()."]
+explanation = "Só entra o que chegou inteiro, e correr duas vezes não faz mal a ninguém."
+teach = "Esperar uns segundos e torcer para que já tenha chegado também funciona. Até ao dia da internet lenta."
+[[exercises.goals]]
+name = "Os completos ficam prontos, e a entrada fica limpa deles"
+test = '''
+python3 - <<'FIM'
+import hashlib, pathlib, subprocess, tempfile
+c = pathlib.Path(tempfile.mkdtemp())
+for p in ("entrada", "prontos", "rejeitados"): (c / p).mkdir()
+def chega(n, t, soma=None): (c / "entrada" / n).write_text(t); soma is None or (c / "entrada" / (n + ".sha256")).write_text(soma + "\n")
+h = lambda t: hashlib.sha256(t.encode()).hexdigest()
+def corre(): subprocess.run(["chown", "-R", "ops", c]); return subprocess.run(["runuser", "-u", "ops", "--", "python3", "/home/ops/recebe.py", str(c)], capture_output=True, text=True, timeout=9)
+ve = lambda p: sorted(x.name for x in (c / p).iterdir())
+chega("a.csv", "um\n", h("um\n")); chega("b.csv", "dois\n", h("dois\n")); r = corre(); assert r.returncode == 0 and ve("prontos") == ["a.csv", "b.csv"] and ve("entrada") == [] and (c / "prontos/a.csv").read_text() == "um\n"
+FIM
+'''
+[[exercises.goals]]
+name = "Um que ainda vai a meio espera"
+test = '''
+python3 - <<'FIM'
+import hashlib, pathlib, subprocess, tempfile
+c = pathlib.Path(tempfile.mkdtemp())
+for p in ("entrada", "prontos", "rejeitados"): (c / p).mkdir()
+def chega(n, t, soma=None): (c / "entrada" / n).write_text(t); soma is None or (c / "entrada" / (n + ".sha256")).write_text(soma + "\n")
+h = lambda t: hashlib.sha256(t.encode()).hexdigest()
+def corre(): subprocess.run(["chown", "-R", "ops", c]); return subprocess.run(["runuser", "-u", "ops", "--", "python3", "/home/ops/recebe.py", str(c)], capture_output=True, text=True, timeout=9)
+ve = lambda p: sorted(x.name for x in (c / p).iterdir())
+chega("a.csv", "me"); r = corre(); assert r.returncode == 0 and ve("entrada") == ["a.csv"] and ve("prontos") == []
+chega("a.csv", "meio e fim\n", h("meio e fim\n")); corre(); assert ve("prontos") == ["a.csv"]
+FIM
+'''
+[[exercises.goals]]
+name = "Um estragado vai para os rejeitados, com a soma"
+test = '''
+python3 - <<'FIM'
+import hashlib, pathlib, subprocess, tempfile
+c = pathlib.Path(tempfile.mkdtemp())
+for p in ("entrada", "prontos", "rejeitados"): (c / p).mkdir()
+def chega(n, t, soma=None): (c / "entrada" / n).write_text(t); soma is None or (c / "entrada" / (n + ".sha256")).write_text(soma + "\n")
+h = lambda t: hashlib.sha256(t.encode()).hexdigest()
+def corre(): subprocess.run(["chown", "-R", "ops", c]); return subprocess.run(["runuser", "-u", "ops", "--", "python3", "/home/ops/recebe.py", str(c)], capture_output=True, text=True, timeout=9)
+ve = lambda p: sorted(x.name for x in (c / p).iterdir())
+chega("a.csv", "x\n", h("y\n")); chega("b.csv", "z\n", h("z\n")); r = corre(); assert r.returncode == 0 and ve("rejeitados") == ["a.csv", "a.csv.sha256"] and ve("prontos") == ["b.csv"] and ve("entrada") == []
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Uma impressora antiga só sabe falar FTP, sem cifra. Trocá-la, só para o ano. O que fazes até lá?
+'''
+options = ["Rede só dela, conta só dela, e data para acabar", "Dou-lhe a conta de administrador, para não falhar", "Abro o FTP à internet, com uma senha comprida", "Deixo como está: é só uma impressora"]
+answer = 0
+explanation = "Se a senha passa às claras, faz-se com que passe por muito pouca rede e não abra mais nada."
+teach = "A exceção fica escrita, com dono e data. É o que transforma um remendo numa decisão."

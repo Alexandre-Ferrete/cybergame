@@ -35,12 +35,34 @@ RUN --mount=type=secret,id=ca,required=false \
     && cd /opt/nuvem/lib/python3.12/site-packages && find awscli/examples -mindepth 1 -maxdepth 1 ! -name 'global_*' -exec rm -r {} + \
     && sed -i '/^    register_override_ssl_common_name(event_handlers)/d' awscli/handlers.py \
     && for pasta in awscli/botocore/data/*/ botocore/data/*/; do case " $(basename "$pasta") " in \
-         *' s3 '*|*' autoscaling '*|*' elb '*|*' elbv2 '*|*' kms '*|*' logs '*|*' ec2 '*|*' iam '*|*' sts '*|*' sqs '*|*' sdb '*|*' emr '*|*' cloudfront '*|*' sso '*|*' sso-oidc '*|*' signin '*|*' codedeploy '*|*' config '*|*' sagemaker-runtime '*|*' sms-voice '*) ;; \
+         *' s3 '*|*' ecs '*|*' autoscaling '*|*' elb '*|*' elbv2 '*|*' kms '*|*' logs '*|*' ec2 '*|*' iam '*|*' sts '*|*' sqs '*|*' sdb '*|*' emr '*|*' cloudfront '*|*' sso '*|*' sso-oidc '*|*' signin '*|*' codedeploy '*|*' config '*|*' sagemaker-runtime '*|*' sms-voice '*) ;; \
          *) rm -rf "$pasta" ;; esac; done \
     && python3 -c 'import gzip,json,pathlib; r=pathlib.Path("moto/ec2/resources"); usa=lambda n: n.startswith(("t3.","m5.","p3.")); \
 f=r/"instance_types.json.gz"; f.write_bytes(gzip.compress(json.dumps({k:v for k,v in json.loads(gzip.decompress(f.read_bytes())).items() if usa(k)}).encode())); \
 [f.write_bytes(gzip.compress(json.dumps([x for x in json.loads(gzip.decompress(f.read_bytes())) if usa(x["InstanceType"])]).encode())) for f in r.glob("instance_type_offerings/*/*.json.gz")]' \
     && (python3 -m compileall -q . || true)
+
+# Segredos, descoberta de serviços e proxy. O OpenBao é a versão livre do Vault, com os mesmos comandos.
+FROM ubuntu:24.04 AS plataforma
+ARG TARGETARCH
+WORKDIR /d
+RUN apt-get update -q && apt-get install -yq --no-install-recommends ca-certificates curl unzip >/dev/null
+RUN --mount=type=secret,id=ca,required=false \
+    if [ -s /run/secrets/ca ]; then export CURL_CA_BUNDLE=/run/secrets/ca; fi; \
+    case "$TARGETARCH" in amd64) e=x86_64 ;; *) e=aarch_64 ;; esac \
+    && curl -sSfL -o consul_$TARGETARCH.zip https://releases.hashicorp.com/consul/1.20.2/consul_1.20.2_linux_$TARGETARCH.zip \
+    && curl -sSfL -o bao_$TARGETARCH.deb https://github.com/openbao/openbao/releases/download/v2.1.1/bao_2.1.1_linux_$TARGETARCH.deb \
+    && curl -sSfL -o envoy_$TARGETARCH https://github.com/envoyproxy/envoy/releases/download/v1.32.3/envoy-1.32.3-linux-$e \
+    && printf '%s\n' \
+      '1bf7ddf332f02e6e36082b0fdf6c3e8ce12a391e7ec7dafd3237bb12766a7fd5  consul_amd64.zip' \
+      'c06a1c82888f9e27962f42af89f6ebc860f07f7ced0793ded4325f9b2c875f8b  consul_arm64.zip' \
+      '08ff1ec7034acf0f300793e2baeaf7298d558c900406123346ceeeb205f611f5  bao_amd64.deb' \
+      '66966e2864e22b187520c8ecfad0258632c11e7aed71d9275ffea9535c90545f  bao_arm64.deb' \
+      'd35f344e4745e1bb622723828aa072c24a6a09da3c2e6b5eca9c32aefcac4843  envoy_amd64' \
+      '7cfd4b11d3d12a2c9172fcac06b6f48e4bc21e60b48faacec2cc7564088be43e  envoy_arm64' \
+    | grep "_$TARGETARCH" | sha256sum -c \
+    && mkdir -p bin && unzip -q consul_*.zip consul -d bin && dpkg-deb -x bao_*.deb bao && install -m 755 "$(find bao -type f -name bao)" bin/vault \
+    && install -m 755 envoy_$TARGETARCH bin/envoy
 
 # A máquina dos laboratórios. Muda este ficheiro e o jogo volta a construí-la.
 FROM ubuntu:24.04
@@ -93,3 +115,8 @@ COPY --chmod=755 nuvem.py /usr/local/bin/nuvem
 # Defesa: assinaturas de ficheiros e deteção na rede
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends rsync suricata yara \
     && rm -rf /var/lib/apt/lists/*
+
+# Plataformas e entrega
+COPY --from=plataforma /d/bin/consul /d/bin/envoy /usr/local/bin/
+COPY --from=plataforma /d/bin/vault /usr/local/lib/cofre/vault
+RUN printf '#!/bin/sh\nexport VAULT_ADDR="${VAULT_ADDR:-http://127.0.0.1:8200}"\nexec /usr/local/lib/cofre/vault "$@"\n' > /usr/local/bin/vault && chmod 755 /usr/local/bin/vault

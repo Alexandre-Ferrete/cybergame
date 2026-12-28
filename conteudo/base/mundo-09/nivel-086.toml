@@ -1,0 +1,260 @@
+id = "m09-n086"
+world = 9
+number = 86
+title = "O cofre"
+kind = "lesson"
+roadmap = "Plataformas e entrega"
+format = "case"
+ticket = 86
+minutes = 24
+hook = "As senhas da biblioteca vivem todas num ficheiro chamado senhas_final_2.txt. O Amílcar pôs-lhe uma senha. A senha está no ficheiro."
+teaser = "Um cofre serve para abrir pouco, e para saber quem abriu."
+reference = '''
+Um cofre de segredos guarda-os num só sítio, dá a cada programa só os dele, com prazo, e escreve quem leu o quê. O mais conhecido é o Vault. Aqui corre o OpenBao, a versão livre dele, com os mesmos comandos.
+vault kv get secret/multas/bd lê. vault kv put secret/multas/bd campo=valor escreve uma versão nova, só com esses campos. vault kv patch muda um campo e deixa os outros.
+vault kv get -field=senha CAMINHO dá só o valor. vault kv list secret/ mostra o que há.
+Guarda versões: vault kv get -version=1 CAMINHO. vault kv metadata get CAMINHO lista-as. vault kv destroy -versions=1 CAMINHO apaga uma de vez.
+Política: que caminhos se podem ler ou mudar. O que não está escrito é recusado. vault policy write NOME ficheiro.hcl.
+Nas políticas, o caminho leva um data/ no meio: secret/multas/bd escreve-se secret/data/multas/bd.
+Token: a chave com que se entra. Tem políticas e prazo. vault token create -policy=NOME -ttl=8h -field=token mostra só o token novo.
+VAULT_TOKEN=... vault kv get ... experimenta com outro token. Sem isso, usas o teu, que é de administração.
+Accessor: um número que identifica um token sem deixar entrar com ele. vault token revoke -accessor NÚMERO acaba com esse token.
+Registo de auditoria: cada pedido fica escrito, em JSON, uma linha por pedido. jq lê-o.
+Numa casa a sério, um programa entra com a identidade que já tem (a do Kubernetes, ou a da nuvem) e recebe um token curto.
+'''
+
+[[links]]
+label = "OpenBao: políticas"
+url = "https://openbao.org/docs/concepts/policies/"
+
+[[links]]
+label = "Vault: segredos com versões"
+url = "https://developer.hashicorp.com/vault/docs/secrets/kv/kv-v2"
+
+[[cards]]
+title = "Uma política"
+text = '''
+# jardineiro.hcl
+path "secret/data/estufa/rega" {
+  capabilities = ["read"]
+}
+
+Só lê aquele segredo. Os outros, nem sabe se existem.
+'''
+
+[[cards]]
+title = "Uma linha do registo, mais curta"
+text = '''
+{"type": "response",
+ "auth": {"display_name": "token-estufa",
+          "accessor": "Jk3..."},
+ "request": {"operation": "read",
+             "path": "secret/data/estufa/rega"}}
+
+Se foi recusado, traz também "error".
+'''
+
+[guess]
+prompt = "Puseste as senhas todas num cofre e deste a cada programa a chave do cofre inteiro. Melhorou?"
+options = ["Pouco: todos leem tudo", "Muito: estão num cofre"]
+consequences = ["Certo: agora há um só sítio para roubar.", "Num cofre em que todos têm a chave mestra."]
+teach = "O cofre vale pelas políticas que lhe pões."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O programa das multas precisa de ler secret/multas/bd, e mais nada. Escreve uma política chamada multas, cria com ela um token que dure no máximo 24 horas, e guarda-o em ~/multas.token.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+export VAULT_TOKEN=raiz-do-jogo
+: > /var/log/cofre.log; solta vault server -dev -dev-no-store-token -dev-root-token-id=raiz-do-jogo; espera 8200
+for i in $(seq 50); do vault secrets list >/dev/null 2>&1 && break; sleep 0.1; done
+echo 'path "*" { capabilities = ["create", "read", "update", "patch", "delete", "list", "sudo"] }' | vault policy write administra - >/dev/null
+vault token create -policy=administra -no-default-policy -display-name=ops -ttl=700h -field=token > /home/ops/.vault-token; chmod 600 /home/ops/.vault-token; chown ops: /home/ops/.vault-token
+politica() { printf '%s\n' "$2" | vault policy write "$1" - >/dev/null; }
+vault kv put secret/multas/bd utilizador=multas senha=carcavelos-88 >/dev/null; vault kv put secret/multas/banco chave=9f-banco >/dev/null; vault kv put secret/catalogo/bd senha=almourol-12 >/dev/null; vault kv put secret/multas/bd2 senha=velha >/dev/null
+'''
+hints = ["O primeiro cartão tem a forma da política. Repara no data/ do caminho.", "Escreve a política num ficheiro .hcl, e depois vault policy write NOME ficheiro.hcl.", "Um * no fim do caminho apanha mais do que parece."]
+explanation = "Se este token fugir, leva um segredo e dura um dia. Ontem levava tudo, para sempre."
+teach = "Política a mais não dá erro. Ninguém se queixa de conseguir ler. É preciso ir ver."
+[[exercises.goals]]
+name = "O token lê o segredo das multas"
+test = '''
+export VAULT_TOKEN=raiz-do-jogo
+python3 - <<'FIM'
+import json, pathlib, subprocess
+def v(*a, t=None):
+    r = subprocess.run(["vault", *a], capture_output=True, text=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/root", "VAULT_FORMAT": "json", "VAULT_TOKEN": t or "raiz-do-jogo"}); return json.loads(r.stdout or "null") if r.returncode == 0 else None
+le = lambda c, t=None: (v("kv", "get", "-mount=secret", c, t=t) or {}).get("data", {}).get("data")
+t = pathlib.Path("/home/ops/multas.token").read_text().strip(); assert t != "raiz-do-jogo" and (le("multas/bd", t) or {}).get("senha")
+FIM
+'''
+[[exercises.goals]]
+name = "Não lê os outros, e não muda nenhum"
+test = '''
+export VAULT_TOKEN=raiz-do-jogo
+python3 - <<'FIM'
+import json, pathlib, subprocess
+def v(*a, t=None):
+    r = subprocess.run(["vault", *a], capture_output=True, text=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/root", "VAULT_FORMAT": "json", "VAULT_TOKEN": t or "raiz-do-jogo"}); return json.loads(r.stdout or "null") if r.returncode == 0 else None
+le = lambda c, t=None: (v("kv", "get", "-mount=secret", c, t=t) or {}).get("data", {}).get("data")
+t = pathlib.Path("/home/ops/multas.token").read_text().strip(); assert v("token", "lookup", t)
+c = lambda p: set(subprocess.run(["vault", "token", "capabilities", t, p], capture_output=True, text=True).stdout.replace(",", " ").split())
+assert c("secret/data/multas/bd") == {"read"} and all(c(p) == {"deny"} for p in ("secret/data/multas/banco", "secret/data/multas/bd2", "secret/data/catalogo/bd", "secret/data/outro", "sys/policies/acl/multas", "secret/metadata/multas/banco"))
+FIM
+'''
+[[exercises.goals]]
+name = "Dura no máximo 24 horas"
+test = '''
+export VAULT_TOKEN=raiz-do-jogo
+python3 - <<'FIM'
+import json, pathlib, subprocess
+def v(*a, t=None):
+    r = subprocess.run(["vault", *a], capture_output=True, text=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/root", "VAULT_FORMAT": "json", "VAULT_TOKEN": t or "raiz-do-jogo"}); return json.loads(r.stdout or "null") if r.returncode == 0 else None
+le = lambda c, t=None: (v("kv", "get", "-mount=secret", c, t=t) or {}).get("data", {}).get("data")
+d = v("token", "lookup", pathlib.Path("/home/ops/multas.token").read_text().strip())["data"]; assert 0 < d["creation_ttl"] <= 86400 and "multas" in d["policies"]
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A senha das multas, em secret/multas/bd, foi parar a um e-mail. Troca-a por uma nova, com 16 caracteres ou mais, sem o site parar por mais de um instante. muda-senha NOVA muda-a na base de dados. O programa lê o cofre a cada pedido: http://localhost:8000. A versão antiga não pode ficar no cofre.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+export VAULT_TOKEN=raiz-do-jogo
+: > /var/log/cofre.log; solta vault server -dev -dev-no-store-token -dev-root-token-id=raiz-do-jogo; espera 8200
+for i in $(seq 50); do vault secrets list >/dev/null 2>&1 && break; sleep 0.1; done
+echo 'path "*" { capabilities = ["create", "read", "update", "patch", "delete", "list", "sudo"] }' | vault policy write administra - >/dev/null
+vault token create -policy=administra -no-default-policy -display-name=ops -ttl=700h -field=token > /home/ops/.vault-token; chmod 600 /home/ops/.vault-token; chown ops: /home/ops/.vault-token
+politica() { printf '%s\n' "$2" | vault policy write "$1" - >/dev/null; }
+vault kv put secret/multas/bd utilizador=multas senha=carcavelos-88 servidor=10.0.0.7 >/dev/null; printf carcavelos-88 > /srv/senha-bd; chmod 600 /srv/senha-bd
+mkdir -p $(dirname /usr/local/bin/muda-senha); cat > /usr/local/bin/muda-senha <<'FIM'
+#!/bin/bash
+# Muda a senha da conta multas na base de dados.
+[ $# = 1 ] || { echo 'Uso: muda-senha NOVA'; exit 1; }
+[ ${#1} -ge 16 ] || { echo 'Muito curta: a base de dados quer 16 caracteres ou mais.'; exit 1; }
+printf %s "$1" | sudo tee /srv/senha-bd >/dev/null && echo 'Mudada na base de dados.' 
+FIM
+mkdir -p $(dirname /usr/local/lib/multas.py); cat > /usr/local/lib/multas.py <<'FIM'
+import http.server, json, os, pathlib, urllib.request
+TOKEN = os.environ["T"]
+class S(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        try:
+            q = urllib.request.Request("http://127.0.0.1:8200/v1/secret/data/multas/bd", headers={"X-Vault-Token": TOKEN})
+            d = json.load(urllib.request.urlopen(q, timeout=3))["data"]["data"]
+            certo = d.get("utilizador") == "multas" and d.get("servidor") == "10.0.0.7" and d.get("senha") == pathlib.Path("/srv/senha-bd").read_text()
+            c, t = (200, "Multas: 14 por pagar") if certo else (500, "Multas: a base de dados recusou a entrada")
+        except (OSError, KeyError, TypeError): c, t = 500, "Multas: o cofre nao tem o segredo"
+        s.send_response(c); s.end_headers(); s.wfile.write((t + "\n").encode())
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", 8000), S).serve_forever()
+FIM
+chmod 755 /usr/local/bin/muda-senha; politica le-multas 'path "secret/data/multas/bd" { capabilities = ["read"] }'; T=$(vault token create -policy=le-multas -field=token); export T; solta python3 /usr/local/lib/multas.py; espera 8000
+'''
+hints = ["O segredo tem mais campos do que a senha. put escreve só os que disseres; patch deixa os outros.", "openssl rand -hex 16 faz uma senha de 32 caracteres. Guarda-a numa variável, para a usares nos dois sítios.", "delete só esconde uma versão, e undelete trá-la de volta. destroy não tem volta."]
+explanation = "O programa leu a senha nova no pedido seguinte. Ninguém mexeu nele."
+teach = "Muitas bases de dados aceitam duas senhas por uns minutos. Assim troca-se sem um único erro."
+[[exercises.goals]]
+name = "O site das multas responde"
+test = '''
+curl -fs -m 3 localhost:8000 | grep -q 'por pagar'
+'''
+[[exercises.goals]]
+name = "A senha é outra, no cofre e na base de dados"
+test = '''
+export VAULT_TOKEN=raiz-do-jogo
+python3 - <<'FIM'
+import json, pathlib, subprocess
+def v(*a, t=None):
+    r = subprocess.run(["vault", *a], capture_output=True, text=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/root", "VAULT_FORMAT": "json", "VAULT_TOKEN": t or "raiz-do-jogo"}); return json.loads(r.stdout or "null") if r.returncode == 0 else None
+le = lambda c, t=None: (v("kv", "get", "-mount=secret", c, t=t) or {}).get("data", {}).get("data")
+d = le("multas/bd"); s = d["senha"]; assert s == pathlib.Path("/srv/senha-bd").read_text() and len(s) >= 16 and "carcavelos" not in s
+FIM
+'''
+[[exercises.goals]]
+name = "A antiga já não se lê no cofre"
+test = '''
+export VAULT_TOKEN=raiz-do-jogo
+python3 - <<'FIM'
+import json, pathlib, subprocess
+def v(*a, t=None):
+    r = subprocess.run(["vault", *a], capture_output=True, text=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/root", "VAULT_FORMAT": "json", "VAULT_TOKEN": t or "raiz-do-jogo"}); return json.loads(r.stdout or "null") if r.returncode == 0 else None
+le = lambda c, t=None: (v("kv", "get", "-mount=secret", c, t=t) or {}).get("data", {}).get("data")
+m = v("kv", "metadata", "get", "-mount=secret", "multas/bd")["data"]["versions"]; assert len(m) >= 1
+for n in m: d = (v("kv", "get", "-mount=secret", f"-version={n}", "multas/bd") or {}).get("data", {}); assert (d.get("data") or {}).get("senha") != "carcavelos-88" and (m[n]["destroyed"] or not m[n]["deletion_time"])
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Alguém leu secret/multas/banco esta noite, e não foi o programa das multas. O registo do cofre está em /var/log/cofre.log. Descobre que token foi, e acaba só com esse. Os outros continuam a ser precisos.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+export VAULT_TOKEN=raiz-do-jogo
+: > /var/log/cofre.log; solta vault server -dev -dev-no-store-token -dev-root-token-id=raiz-do-jogo; espera 8200
+for i in $(seq 50); do vault secrets list >/dev/null 2>&1 && break; sleep 0.1; done
+echo 'path "*" { capabilities = ["create", "read", "update", "patch", "delete", "list", "sudo"] }' | vault policy write administra - >/dev/null
+vault token create -policy=administra -no-default-policy -display-name=ops -ttl=700h -field=token > /home/ops/.vault-token; chmod 600 /home/ops/.vault-token; chown ops: /home/ops/.vault-token
+politica() { printf '%s\n' "$2" | vault policy write "$1" - >/dev/null; }
+vault audit enable file file_path=/var/log/cofre.log hmac_accessor=false >/dev/null
+for s in multas/bd multas/banco catalogo/bd impressora/fila horario/api; do vault kv put secret/$s valor=x-$RANDOM >/dev/null; done
+politica le-multas 'path "secret/data/multas/*" { capabilities = ["read"] }'; politica le-catalogo 'path "secret/data/catalogo/*" { capabilities = ["read"] }'; politica impressora 'path "secret/data/*" { capabilities = ["read"] }'; politica le-horario 'path "secret/data/horario/*" { capabilities = ["read"] }'
+mkdir -p /root/prova; chmod 700 /root/prova; novo() { vault token create -policy=$2 -display-name=$1 -ttl=500h -format=json > /root/prova/$3; }
+novo multas le-multas multas; novo catalogo le-catalogo catalogo; novo impressora impressora boa; novo impressora impressora ma; novo horario le-horario horario
+usa() { VAULT_TOKEN=$(jq -r .auth.client_token /root/prova/$1) vault kv get secret/$2 >/dev/null 2>&1; }
+for i in 1 2; do usa multas multas/bd; usa boa impressora/fila; usa catalogo catalogo/bd; usa multas multas/banco; usa horario horario/api; done
+usa ma impressora/fila; usa catalogo multas/banco; usa ma multas/banco; usa horario multas/banco; usa boa impressora/fila; usa multas multas/banco
+chmod 644 /var/log/cofre.log; true
+'''
+hints = ["Só interessam as linhas type response, e o path secret/data/multas/banco. As que têm error foram recusadas, e só contam as leituras (operation read).", "jq -c 'select(.type==\"response\")' /var/log/cofre.log, e depois outro filtro.", "Há dois tokens com o mesmo nome. O que os distingue é o accessor."]
+explanation = "Era um de dois tokens da impressora. O nome era igual; o accessor não."
+teach = "Falta a causa: a política da impressora lê secret/data/*. O próximo token dela pode fazer o mesmo."
+[[exercises.goals]]
+name = "O token que leu o banco acabou"
+test = '''
+export VAULT_TOKEN=raiz-do-jogo
+python3 - <<'FIM'
+import json, pathlib, subprocess
+def v(*a, t=None):
+    r = subprocess.run(["vault", *a], capture_output=True, text=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/root", "VAULT_FORMAT": "json", "VAULT_TOKEN": t or "raiz-do-jogo"}); return json.loads(r.stdout or "null") if r.returncode == 0 else None
+le = lambda c, t=None: (v("kv", "get", "-mount=secret", c, t=t) or {}).get("data", {}).get("data")
+assert v("token", "lookup", "-accessor", json.load(open("/root/prova/ma"))["auth"]["accessor"]) is None and v("token", "lookup")
+FIM
+'''
+[[exercises.goals]]
+name = "Os outros continuam a funcionar"
+test = '''
+export VAULT_TOKEN=raiz-do-jogo
+python3 - <<'FIM'
+import json, pathlib, subprocess
+def v(*a, t=None):
+    r = subprocess.run(["vault", *a], capture_output=True, text=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/root", "VAULT_FORMAT": "json", "VAULT_TOKEN": t or "raiz-do-jogo"}); return json.loads(r.stdout or "null") if r.returncode == 0 else None
+le = lambda c, t=None: (v("kv", "get", "-mount=secret", c, t=t) or {}).get("data", {}).get("data")
+assert all(v("token", "lookup", "-accessor", json.load(open("/root/prova/" + n))["auth"]["accessor"]) for n in ("multas", "catalogo", "boa", "horario"))
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+O cofre reiniciou e está selado: ninguém lê segredos até alguém o abrir. O que devias ter pensado antes?
+'''
+options = ["Várias cópias, e abertura automática", "Pôr as senhas também num ficheiro", "Nunca reiniciar o cofre", "Dar a todos o token de raiz"]
+answer = 0
+explanation = "Quando tudo depende do cofre, o cofre é a primeira coisa a estar de pé."
+teach = "Em produção corre em três ou cinco máquinas, e abre-se sozinho com uma chave guardada fora dele."

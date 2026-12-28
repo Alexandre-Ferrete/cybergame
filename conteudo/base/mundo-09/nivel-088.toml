@@ -1,0 +1,304 @@
+id = "m09-n088"
+world = 9
+number = 88
+title = "Quem está aí?"
+kind = "lesson"
+roadmap = "Plataformas e entrega"
+format = "case"
+ticket = 88
+minutes = 24
+hook = "Há catorze programas, e cada um sabe de cor a morada dos outros. Ontem mudou uma porta. Hoje, seis programas batem à porta de um armário."
+teaser = "O armário nunca respondeu. Já ninguém lhe pergunta nada."
+reference = '''
+Descoberta de serviços: em vez de moradas escritas à mão, pergunta-se a uma lista quem está de pé.
+Consul: um agente em cada máquina. Regista os programas de lá, verifica-lhes a saúde, e responde por DNS ou por HTTP.
+Um serviço regista-se num ficheiro JSON em /etc/consul.d: name, port, e check. Dois do mesmo nome na mesma máquina precisam de id diferente. Vários no mesmo ficheiro: {"services": [ ... ]}.
+check com http e interval faz um pedido de tanto em tanto tempo. Só as respostas 2xx contam como boas.
+consul validate PASTA confere os ficheiros. consul reload fá-los reler. consul catalog services lista.
+dig @127.0.0.1 -p 8600 NOME.service.consul SRV mostra máquina e porta. Só aparecem os que estão de saúde.
+curl -s localhost:8500/v1/health/checks/NOME | jq mostra o resultado de cada verificação.
+Service mesh: ao lado de cada programa corre um proxy, o sidecar. Os programas falam com o seu, e os proxies falam entre si: provam quem são, cifram, repetem, medem. O programa não muda. Istio e Linkerd fazem isto no Kubernetes; o Consul também o faz, dentro e fora dele.
+Na malha, quem pode falar com quem é uma regra. No Consul chama-se intention: consul intention create -allow DE PARA, ou -deny. * é toda a gente. A mais específica ganha.
+consul intention list mostra-as, delete DE PARA apaga. Vale para ligações novas.
+Uma malha custa memória, atraso e mais uma coisa para perceber. Com três programas, quase nunca compensa.
+'''
+
+[[links]]
+label = "Consul: registar serviços"
+url = "https://developer.hashicorp.com/consul/docs/services/usage/define-services"
+
+[[links]]
+label = "Istio: o que é uma malha"
+url = "https://istio.io/latest/about/service-mesh/"
+
+[[cards]]
+title = "Um serviço"
+text = '''
+{"service": {
+  "name": "rega",
+  "port": 7100,
+  "check": {"http": "http://127.0.0.1:7100/ok",
+            "interval": "2s"}
+}}
+'''
+
+[[cards]]
+title = "Pela porta do sidecar"
+text = '''
+rega --> localhost:9500 (sidecar da rega)
+              | prova que é a rega, cifrado
+              v
+         sidecar da estufa --> estufa
+
+A regra decide-se no sidecar da estufa.
+'''
+
+[guess]
+prompt = "Um programa está ligado, mas responde sempre com erro 500. Deve aparecer na lista?"
+options = ["Não", "Sim, está ligado"]
+consequences = ["Certo: estar ligado não é o mesmo que servir.", "Está ligado e não serve ninguém. Manda-se para lá alguém?"]
+teach = "A lista só é útil se disser a verdade agora."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Há duas cópias do catálogo, nas portas 8001 e 8002, e o Consul não sabe delas. Regista-as em /etc/consul.d com o nome catalogo, cada uma com uma verificação a /saude de 2 em 2 segundos ou menos. Uma está avariada: não deve aparecer no DNS.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /etc/consul.d; printf '{"data_dir": "/tmp/consul-dados", "log_level": "warn"}\n' > /etc/consul.d/base.json
+cat > /usr/local/lib/programa.py <<'FIM'
+"""programa.py NOME PORTA [doente]: um programa da casa, com página e /saude."""
+import http.server, pathlib, sys
+nome, porta, dir_ = sys.argv[1], int(sys.argv[2]), pathlib.Path("/run/programas"); dir_.mkdir(exist_ok=True)
+class S(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        mal = (dir_ / f"{porta}.mal").exists(); c = 500 if mal else 200 if s.path in ("/", "/saude") else 404
+        s.send_response(c); s.end_headers(); s.wfile.write(f"{nome} em {porta}{': sem base de dados' if mal else ''}\n".encode())
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", porta), S).serve_forever()
+FIM
+mkdir -p /run/programas; programa() { solta python3 /usr/local/lib/programa.py "$@"; espera $2; }
+consul_liga() { chown -R ops: /etc/consul.d; solta consul agent -dev -node=servidor -config-dir=/etc/consul.d; for i in $(seq 80); do consul catalog nodes 2>/dev/null | grep -q servidor && break; sleep 0.1; done; }
+programa catalogo 8001; programa catalogo 8002; touch /run/programas/8002.mal; consul_liga
+'''
+hints = ["O primeiro cartão tem um serviço. Aqui são dois do mesmo nome: cada um precisa do seu id.", "Confere os ficheiros antes de os mandar reler: o manual tem os dois comandos.", "Se as duas aparecem no DNS, a verificação está a perguntar a quem?"]
+explanation = "Quem perguntar por catalogo recebe só moradas que funcionam. E ninguém escreveu nenhuma à mão."
+teach = "A verificação tem de perguntar o que interessa. Um /saude que diz sempre que sim não serve."
+[[exercises.goals]]
+name = "As duas cópias estão registadas, com verificação"
+test = '''
+python3 - <<'FIM'
+import json, os, pathlib, subprocess, time, urllib.request
+def cs(p): return json.load(urllib.request.urlopen("http://127.0.0.1:8500/v1/" + p, timeout=3))
+def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True, timeout=8)
+def dns(n): return sorted(l.split()[2] for l in sh(f"dig +short +tries=1 +time=2 @127.0.0.1 -p 8600 {n}.service.consul SRV").stdout.splitlines() if len(l.split()) == 4)
+def ate(f, t=6):
+    f_ = time.time() + t
+    while time.time() < f_:
+        if f(): return True
+        time.sleep(.2)
+    return False
+s = cs("health/service/catalogo"); p = {x["Service"]["Port"]: x for x in s}; assert set(p) == {8001, 8002} and all([c for c in x["Checks"] if c["ServiceName"] == "catalogo"] for x in s)
+FIM
+'''
+[[exercises.goals]]
+name = "O DNS só dá a que está boa"
+test = '''
+python3 - <<'FIM'
+import json, os, pathlib, subprocess, time, urllib.request
+def cs(p): return json.load(urllib.request.urlopen("http://127.0.0.1:8500/v1/" + p, timeout=3))
+def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True, timeout=8)
+def dns(n): return sorted(l.split()[2] for l in sh(f"dig +short +tries=1 +time=2 @127.0.0.1 -p 8600 {n}.service.consul SRV").stdout.splitlines() if len(l.split()) == 4)
+def ate(f, t=6):
+    f_ = time.time() + t
+    while time.time() < f_:
+        if f(): return True
+        time.sleep(.2)
+    return False
+assert ate(lambda: dns("catalogo") == ["8001"], 4)
+FIM
+'''
+[[exercises.goals]]
+name = "Quando a outra ficar boa, volta a aparecer"
+test = '''
+python3 - <<'FIM'
+import json, os, pathlib, subprocess, time, urllib.request
+def cs(p): return json.load(urllib.request.urlopen("http://127.0.0.1:8500/v1/" + p, timeout=3))
+def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True, timeout=8)
+def dns(n): return sorted(l.split()[2] for l in sh(f"dig +short +tries=1 +time=2 @127.0.0.1 -p 8600 {n}.service.consul SRV").stdout.splitlines() if len(l.split()) == 4)
+def ate(f, t=6):
+    f_ = time.time() + t
+    while time.time() < f_:
+        if f(): return True
+        time.sleep(.2)
+    return False
+f = pathlib.Path("/run/programas/8002.mal"); ha = f.exists(); f.unlink(missing_ok=True)
+try: assert ate(lambda: dns("catalogo") == ["8001", "8002"], 6)
+finally: ha and f.touch()
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O Consul diz que está tudo bem, mas metade dos pedidos às multas falha. Há três cópias registadas em /etc/consul.d/multas.json. Corrige o registo: cada verificação tem de olhar para a sua cópia, e a avariada tem de sair da lista sozinha.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /etc/consul.d; printf '{"data_dir": "/tmp/consul-dados", "log_level": "warn"}\n' > /etc/consul.d/base.json
+cat > /usr/local/lib/programa.py <<'FIM'
+"""programa.py NOME PORTA [doente]: um programa da casa, com página e /saude."""
+import http.server, pathlib, sys
+nome, porta, dir_ = sys.argv[1], int(sys.argv[2]), pathlib.Path("/run/programas"); dir_.mkdir(exist_ok=True)
+class S(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        mal = (dir_ / f"{porta}.mal").exists(); c = 500 if mal else 200 if s.path in ("/", "/saude") else 404
+        s.send_response(c); s.end_headers(); s.wfile.write(f"{nome} em {porta}{': sem base de dados' if mal else ''}\n".encode())
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", porta), S).serve_forever()
+FIM
+mkdir -p /run/programas; programa() { solta python3 /usr/local/lib/programa.py "$@"; espera $2; }
+consul_liga() { chown -R ops: /etc/consul.d; solta consul agent -dev -node=servidor -config-dir=/etc/consul.d; for i in $(seq 80); do consul catalog nodes 2>/dev/null | grep -q servidor && break; sleep 0.1; done; }
+programa multas 8011; programa multas 8012; programa multas 8013; programa horario 8020; touch /run/programas/8013.mal
+cat > /etc/consul.d/multas.json <<'FIM'
+{"services": [
+  {"id": "multas-1", "name": "multas", "port": 8011,
+   "check": {"http": "http://127.0.0.1:8011/saude", "interval": "1s"}},
+  {"id": "multas-2", "name": "multas", "port": 8021,
+   "check": {"http": "http://127.0.0.1:8012/saude", "interval": "1s"}},
+  {"id": "multas-3", "name": "multas", "port": 8013,
+   "check": {"tcp": "127.0.0.1:8013", "interval": "1s"}}
+]}
+FIM
+consul_liga
+'''
+hints = ["Pede com curl a cada porta que o DNS te dá. São dois enganos diferentes.", "Uma verificação tcp só vê se a porta abre. Um programa avariado também a abre.", "A porta que se anuncia e a porta que se verifica têm de ser a mesma."]
+explanation = "Uma anunciava uma porta e verificava outra. A outra só perguntava se a porta abria."
+teach = "As duas estavam verdes. Uma verificação errada é pior do que nenhuma: tira-te a dúvida."
+[[exercises.goals]]
+name = "O DNS dá só as cópias que respondem"
+test = '''
+python3 - <<'FIM'
+import json, os, pathlib, subprocess, time, urllib.request
+def cs(p): return json.load(urllib.request.urlopen("http://127.0.0.1:8500/v1/" + p, timeout=3))
+def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True, timeout=8)
+def dns(n): return sorted(l.split()[2] for l in sh(f"dig +short +tries=1 +time=2 @127.0.0.1 -p 8600 {n}.service.consul SRV").stdout.splitlines() if len(l.split()) == 4)
+def ate(f, t=6):
+    f_ = time.time() + t
+    while time.time() < f_:
+        if f(): return True
+        time.sleep(.2)
+    return False
+assert ate(lambda: dns("multas") == ["8011", "8012"], 5)
+FIM
+'''
+[[exercises.goals]]
+name = "As três continuam registadas"
+test = '''
+python3 - <<'FIM'
+import json, os, pathlib, subprocess, time, urllib.request
+def cs(p): return json.load(urllib.request.urlopen("http://127.0.0.1:8500/v1/" + p, timeout=3))
+def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True, timeout=8)
+def dns(n): return sorted(l.split()[2] for l in sh(f"dig +short +tries=1 +time=2 @127.0.0.1 -p 8600 {n}.service.consul SRV").stdout.splitlines() if len(l.split()) == 4)
+def ate(f, t=6):
+    f_ = time.time() + t
+    while time.time() < f_:
+        if f(): return True
+        time.sleep(.2)
+    return False
+assert sorted(x["Service"]["Port"] for x in cs("health/service/multas")) == [8011, 8012, 8013]
+FIM
+'''
+[[exercises.goals]]
+name = "Cada verificação vê a cópia dela"
+test = '''
+python3 - <<'FIM'
+import json, os, pathlib, subprocess, time, urllib.request
+def cs(p): return json.load(urllib.request.urlopen("http://127.0.0.1:8500/v1/" + p, timeout=3))
+def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True, timeout=8)
+def dns(n): return sorted(l.split()[2] for l in sh(f"dig +short +tries=1 +time=2 @127.0.0.1 -p 8600 {n}.service.consul SRV").stdout.splitlines() if len(l.split()) == 4)
+def ate(f, t=6):
+    f_ = time.time() + t
+    while time.time() < f_:
+        if f(): return True
+        time.sleep(.2)
+    return False
+d = pathlib.Path("/run/programas"); antes = {p: (d / f"{p}.mal").exists() for p in (8011, 8012, 8013)}
+def poe(m): [((d / f"{p}.mal").touch() if p in m else (d / f"{p}.mal").unlink(missing_ok=True)) for p in antes]
+try:
+    poe([8011]); assert ate(lambda: dns("multas") == ["8012", "8013"], 4)
+    poe([8012]); assert ate(lambda: dns("multas") == ["8011", "8013"], 4)
+finally: poe([p for p, m in antes.items() if m])
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+As multas estão numa malha: cada programa chega a elas pelo seu sidecar. O site usa http://localhost:9001, a app usa http://localhost:9002, e os jogos usam http://localhost:9003. Hoje entram todos. Só o site e a app devem conseguir, e ninguém que venha a ser posto na malha.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /etc/consul.d; printf '{"data_dir": "/tmp/consul-dados", "log_level": "warn"}\n' > /etc/consul.d/base.json
+cat > /usr/local/lib/programa.py <<'FIM'
+"""programa.py NOME PORTA [doente]: um programa da casa, com página e /saude."""
+import http.server, pathlib, sys
+nome, porta, dir_ = sys.argv[1], int(sys.argv[2]), pathlib.Path("/run/programas"); dir_.mkdir(exist_ok=True)
+class S(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        mal = (dir_ / f"{porta}.mal").exists(); c = 500 if mal else 200 if s.path in ("/", "/saude") else 404
+        s.send_response(c); s.end_headers(); s.wfile.write(f"{nome} em {porta}{': sem base de dados' if mal else ''}\n".encode())
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", porta), S).serve_forever()
+FIM
+mkdir -p /run/programas; programa() { solta python3 /usr/local/lib/programa.py "$@"; espera $2; }
+consul_liga() { chown -R ops: /etc/consul.d; solta consul agent -dev -node=servidor -config-dir=/etc/consul.d; for i in $(seq 80); do consul catalog nodes 2>/dev/null | grep -q servidor && break; sleep 0.1; done; }
+programa multas 8001
+python3 - <<'FIM'
+import json
+s = [{"name": "multas", "port": 8001, "connect": {"sidecar_service": {"port": 21000, "check": {"tcp": "127.0.0.1:21000", "interval": "300ms"}}}}]
+for n, p, l in (("site", 8101, 9001), ("app", 8102, 9002), ("jogos", 8103, 9003), ("sala-nova", 8104, 9004)): s.append({"name": n, "port": p, "connect": {"sidecar_service": {"checks": [], "proxy": {"upstreams": [{"destination_name": "multas", "local_bind_port": l}]}}}})
+json.dump({"services": s}, open("/etc/consul.d/malha.json", "w"))
+FIM
+consul_liga
+for s in multas site app jogos sala-nova; do GOGC=20 solta consul connect proxy -sidecar-for $s; done
+for p in 9001 9002 9003 9004; do for i in $(seq 40); do curl -fs -m 1 localhost:$p >/dev/null && break; sleep 0.2; done; done
+'''
+hints = ["consul intention create -allow DE PARA. E uma para toda a gente: -deny '*' PARA.", "As plicas à volta do * impedem o bash de o trocar por nomes de ficheiros.", "A regra com nome ganha à do *, seja qual for a ordem."]
+explanation = "Primeiro fecha-se a toda a gente, e depois abre-se a quem precisa."
+teach = "Os programas não mudaram uma linha. Quem disse que não foi o sidecar das multas."
+[[exercises.goals]]
+name = "O site e a app chegam às multas"
+test = '''
+curl -fs -m 3 localhost:9001 | grep -q multas && curl -fs -m 3 localhost:9002 | grep -q multas
+'''
+[[exercises.goals]]
+name = "Os jogos não"
+test = '''
+! curl -fs -m 3 localhost:9003
+'''
+[[exercises.goals]]
+name = "Quem vier de novo também não"
+test = '''
+! curl -fs -m 3 localhost:9004
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Três programas numa máquina, uma equipa de duas pessoas. Propõem-te o Istio. O que respondes?
+'''
+options = ["Ainda não: custa mais do que resolve", "Sim, todas as empresas grandes usam", "Sim, mas sem os sidecars", "Sim, e depois logo se vê para quê"]
+answer = 0
+explanation = "Cada peça nova tem de pagar o que custa a perceber às três da manhã."
+teach = "Vale quando há dezenas de serviços, várias equipas e linguagens, e regras iguais para todos."

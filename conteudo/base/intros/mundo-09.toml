@@ -1,0 +1,209 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m09-n081"
+[[intros.scenes]]
+kind = "compare"
+title = "Quem lê o que o programa diz"
+text = "Um lê palavras, o outro lê um número."
+items = [
+  { label = "Uma pessoa", note = "lê o ecrã, quando olha" },
+  { label = "O cron, o systemd, o CI", note = "só o número de saída" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "O número de saída"
+text = "Escondido, mas está sempre lá."
+items = [
+  { label = "ls /nada; echo $?", note = "o que ficou do último comando", output = "ls: cannot access '/nada'\n2" },
+]
+
+[[intros]]
+level = "m09-n082"
+[[intros.scenes]]
+kind = "flow"
+title = "Do teu computador ao main"
+text = "Quatro paragens."
+items = [
+  { label = "Ramo", note = "o teu lugar para mexer" },
+  { label = "Pedido", note = "mostra a diferença" },
+  { label = "Verificação", note = "testes e revisão" },
+  { label = "Main", note = "o que toda a gente usa" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Git e casa do código"
+text = "Um guarda, a outra junta pessoas."
+items = [
+  { label = "Git", note = "a história, no teu disco" },
+  { label = "GitHub, GitLab, Bitbucket", note = "pedidos, revisões, permissões" },
+]
+
+[[intros]]
+level = "m09-n083"
+[[intros.scenes]]
+kind = "flow"
+title = "A vida de um artefacto"
+text = "Nasce uma vez."
+items = [
+  { label = "Construir", note = "do código ao ficheiro" },
+  { label = "Guardar", note = "nome, versão e soma" },
+  { label = "Teste", note = "aquele ficheiro" },
+  { label = "Produção", note = "o mesmo" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Uma morada no armazém"
+text = "Cada parte responde a uma pergunta."
+items = [
+  { label = "bolo/", note = "o quê?" },
+  { label = "3.2.0/", note = "qual deles?" },
+  { label = "bolo.tar.gz", note = "o ficheiro" },
+  { label = "bolo.tar.gz.sha256", note = "é mesmo este?" },
+]
+
+[[intros]]
+level = "m09-n084"
+[[intros.scenes]]
+kind = "compare"
+title = "Três nomes parecidos"
+text = "Só um deles é SSH."
+items = [
+  { label = "FTP", note = "às claras, com senha e tudo" },
+  { label = "FTPS", note = "FTP com TLS" },
+  { label = "SFTP", note = "ficheiros por SSH, porta 22" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Um ficheiro que chega"
+text = "Entre o primeiro byte e o último passa tempo."
+items = [
+  { label = "Começa", note = "já se vê na pasta" },
+  { label = "Vai a meio", note = "parece um ficheiro" },
+  { label = "Acaba", note = "agora sim" },
+]
+
+[[intros]]
+level = "m09-n085"
+[[intros.scenes]]
+kind = "flow"
+title = "Uma segunda-feira"
+text = "Três passos."
+items = [
+  { label = "Saber", note = "o que está em produção" },
+  { label = "Desfazer", note = "uma mudança, pelo caminho certo" },
+  { label = "Receber", note = "sem repetir" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Duas testemunhas"
+text = "Não valem o mesmo."
+items = [
+  { label = "O papel", note = "o que alguém escreveu" },
+  { label = "A soma", note = "o que o ficheiro é" },
+]
+
+[[intros]]
+level = "m09-n086"
+[[intros.scenes]]
+kind = "compare"
+title = "Ficheiro ou cofre"
+text = "Onde moram as senhas."
+items = [
+  { label = "Num ficheiro", note = "quem o tem, tem tudo" },
+  { label = "Num cofre", note = "cada um vê o seu, e fica escrito" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Uma leitura no cofre"
+text = "Quatro perguntas, sempre as mesmas."
+items = [
+  { label = "Token", note = "quem és?" },
+  { label = "Política", note = "podes?" },
+  { label = "Segredo", note = "aqui está" },
+  { label = "Registo", note = "ficou escrito" },
+]
+
+[[intros]]
+level = "m09-n087"
+[[intros.scenes]]
+kind = "compare"
+title = "Quem trata de quê"
+text = "O contrato, em duas linhas."
+items = [
+  { label = "O fornecedor", note = "a API do Kubernetes e as cópias dela" },
+  { label = "Tu", note = "programas, permissões, pedidos, versões" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "O caminho de um segredo"
+text = "Três sítios, um valor."
+items = [
+  { label = "Cofre", note = "onde se muda" },
+  { label = "Secret", note = "a cópia no Kubernetes" },
+  { label = "Pod", note = "o que leu ao nascer" },
+]
+
+[[intros]]
+level = "m09-n088"
+[[intros.scenes]]
+kind = "compare"
+title = "Morada decorada ou lista"
+text = "O que acontece quando muda uma porta."
+items = [
+  { label = "Decorada", note = "muda-se em todos os programas" },
+  { label = "Lista", note = "muda-se num sítio" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Dentro de uma malha"
+text = "Um proxy ao lado de cada um."
+items = [
+  { label = "Programa", note = "fala só com o seu sidecar" },
+  { label = "Sidecar", note = "prova quem é, cifra, mede" },
+  { label = "Regras", note = "quem pode falar com quem" },
+]
+
+[[intros]]
+level = "m09-n089"
+[[intros.scenes]]
+kind = "flow"
+title = "A figueira"
+text = "Cresce à volta da árvore velha."
+items = [
+  { label = "Hoje", note = "tudo no velho" },
+  { label = "Depois", note = "uma rota no novo" },
+  { label = "Mais tarde", note = "quase todas" },
+  { label = "No fim", note = "desliga-se o velho" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Três maneiras de correr contentores"
+text = "Mais controlo, mais trabalho."
+items = [
+  { label = "Fargate", note = "dizes o tamanho, e mais nada" },
+  { label = "Kubernetes gerido", note = "os programas são contigo" },
+  { label = "Kubernetes teu", note = "tudo é contigo" },
+]
+
+[[intros]]
+level = "m09-n090"
+[[intros.scenes]]
+kind = "flow"
+title = "Uma entrega"
+text = "O último passo é o que salva."
+items = [
+  { label = "Buscar", note = "do armazém" },
+  { label = "Conferir", note = "é mesmo este?" },
+  { label = "Trocar", note = "num instante" },
+  { label = "Perguntar", note = "está bem?" },
+  { label = "Voltar atrás", note = "se não estiver" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Outra vez?"
+text = "Há pedidos que se podem repetir."
+items = [
+  { label = "Ver o horário", note = "as vezes que quiseres" },
+  { label = "Encomendar um bolo", note = "cada vez é outro bolo" },
+]

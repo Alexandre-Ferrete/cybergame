@@ -1,0 +1,582 @@
+id = "m09-n089"
+world = 9
+number = 89
+title = "Mudar com a casa aberta"
+kind = "lesson"
+roadmap = "Plataformas e entrega"
+format = "case"
+ticket = 89
+minutes = 26
+hook = "O catálogo tem vinte anos e ninguém lhe quer mexer. Há um novo, quase pronto. O Amílcar quer trocar tudo no sábado. Já trouxe o bolo."
+teaser = "Mudou-se uma prateleira de cada vez. O bolo comeu-se na mesma."
+reference = '''
+ECS: o serviço da AWS que mantém contentores a correr. Mais simples do que o Kubernetes, e só existe lá.
+Fargate: dizes quanta CPU e memória, e não há máquinas para cuidar. Só aceita certos pares: 256 de CPU leva 512, 1024 ou 2048 MB. A rede é sempre awsvpc.
+Definição de tarefa (task definition): imagem, portas, memória, variáveis. Cada mudança é uma revisão nova: site:1, site:2. Serviço: quantas cópias, e de que revisão.
+Uma senha não vai em environment, que qualquer pessoa com leitura vê. Vai em secrets: name e valueFrom, com o ARN do segredo.
+aws ecs register-task-definition --cli-input-json file://FICHEIRO; aws ecs create-service e update-service, com --cluster, --service (ou --service-name) e --task-definition; describe-services e describe-task-definition mostram.
+Neste jogo a nuvem guarda e confere o que pedes, mas não corre contentores.
+Envoy: um proxy feito para falar com serviços. É ele que corre nos sidecars do Istio. liga-envoy confere ~/envoy.yaml e volta a ligá-lo.
+Numa rota: match diz a que pedidos se aplica; route diz para que cluster (grupo de cópias), com timeout e retry_policy. weighted_clusters reparte por percentagem.
+Padrões que vais encontrar:
+Figueira estranguladora (strangler): o novo cresce à volta do velho, rota a rota, até o velho não ter pedidos.
+Prazo, repetição e disjuntor: não esperar para sempre, tentar noutra cópia, e deixar de insistir numa que falha. No Envoy, o disjuntor por cópia chama-se outlier_detection, e fica no cluster. max_ejection_percent é a parte das cópias que pode ficar de fora: se não disseres nada, 10 por cento, e de poucas cópias isso não dá nenhuma.
+Anteparas (bulkhead): recursos separados, para que uma avaria não gaste os de todos.
+Sidecar: um ajudante ao lado de cada programa. Fila: quem pede não espera por quem faz.
+'''
+
+[[links]]
+label = "Azure: padrões de desenho na cloud"
+url = "https://learn.microsoft.com/pt-pt/azure/architecture/patterns/"
+
+[[links]]
+label = "Envoy: disjuntor por cópia"
+url = "https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier"
+
+[[cards]]
+title = "Rotas do Envoy"
+text = '''
+- match: {prefix: /fotos}
+  route: {cluster: fotos, timeout: 2s}
+- match: {prefix: /}
+  route:
+    weighted_clusters:
+      clusters:
+        - {name: velho, weight: 95}
+        - {name: novo, weight: 5}
+'''
+
+[[cards]]
+title = "Repetir, e desistir de uma cópia"
+text = '''
+  route:
+    cluster: fotos
+    retry_policy: {retry_on: 5xx, num_retries: 1}
+
+e no cluster fotos:
+  outlier_detection:
+    consecutive_5xx: 5
+    base_ejection_time: 30s
+    max_ejection_percent: 34
+'''
+
+[[cards]]
+title = "Um segredo numa tarefa"
+text = '''
+"secrets": [
+  {"name": "CODIGO",
+   "valueFrom": "arn:aws:secretsmanager:..."}
+]
+'''
+
+[guess]
+prompt = "Troca-se um sistema de vinte anos. De uma vez, ou aos bocados?"
+options = ["Aos bocados", "De uma vez, no sábado"]
+consequences = ["Certo: cada bocado pode voltar atrás sozinho.", "E se no domingo faltar uma coisa que ninguém sabia que existia?"]
+teach = "Troca grande, risco grande. Muitas trocas pequenas, muitos riscos pequenos."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Põe o site no Fargate. Corrige ~/tarefa.json, que é recusado, sem mudar a CPU: 1024 MB chegam. A senha não pode ir às claras: o ARN do segredo está em ~/notas.txt. Depois cria no cluster biblioteca um serviço chamado site, com 2 cópias, na rede que lá está escrita.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+import pathlib
+ec2 = cliente('ec2'); v = ec2.create_vpc(CidrBlock='10.0.0.0/16')['Vpc']['VpcId']; a = ec2.create_subnet(VpcId=v, CidrBlock='10.0.1.0/24')['Subnet']['SubnetId']; g = ec2.create_security_group(GroupName='site', Description='site', VpcId=v)['GroupId']; ecs = cliente('ecs'); ecs.create_cluster(clusterName='biblioteca')
+pathlib.Path('/home/ops/notas.txt').write_text(f'Segredo da senha: arn:aws:secretsmanager:eu-west-1:123456789012:secret:site/bd-senha\nSub-rede: {a}\nGrupo de seguranca: {g}\n')
+FIM
+mkdir -p $(dirname /home/ops/tarefa.json); cat > /home/ops/tarefa.json <<'FIM'
+{
+  "family": "site",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "networkMode": "bridge",
+  "cpu": "256",
+  "memory": "4096",
+  "executionRoleArn": "arn:aws:iam::123456789012:role/ecs-arranque",
+  "containerDefinitions": [
+    {
+      "name": "site",
+      "image": "registo.test/site:1.0",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 8080,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        {
+          "name": "BD_SERVIDOR",
+          "value": "10.0.2.7"
+        },
+        {
+          "name": "BD_SENHA",
+          "value": "tomar-1160-castelo"
+        }
+      ]
+    }
+  ]
+}
+FIM
+chown -R ops: /home/ops/tarefa.json
+chown -R ops: /home/ops
+'''
+hints = ["Regista, lê o erro, corrige. São dois, um de cada vez.", "O terceiro cartão tem a forma de secrets. Tira a senha de environment.", "--launch-type FARGATE --network-configuration 'awsvpcConfiguration={subnets=[...],securityGroups=[...]}'"]
+explanation = "Duas cópias, sem uma única máquina para cuidar. A senha ficou no sítio dela."
+teach = "Se a senha já foi registada às claras uma vez, a revisão antiga ainda a mostra. Troca-se."
+[[exercises.goals]]
+name = "O serviço site corre no Fargate, com 2 cópias, na rede certa"
+test = '''
+nuvem prova <<'FIM'
+ecs = cliente('ecs')
+s = ecs.describe_services(cluster="biblioteca", services=["site"])["services"][0]; n = s["networkConfiguration"]["awsvpcConfiguration"]; ec2 = cliente("ec2")
+assert s["desiredCount"] == 2 and s["launchType"] == "FARGATE" and s["status"] == "ACTIVE" and n["subnets"] == [ec2.describe_subnets(Filters=[{"Name": "cidr-block", "Values": ["10.0.1.0/24"]}])["Subnets"][0]["SubnetId"]] and n["securityGroups"] == [ec2.describe_security_groups(Filters=[{"Name": "group-name", "Values": ["site"]}])["SecurityGroups"][0]["GroupId"]]
+FIM
+'''
+[[exercises.goals]]
+name = "A tarefa tem 256 de CPU e 1024 MB"
+test = '''
+nuvem prova <<'FIM'
+ecs = cliente('ecs')
+t = ecs.describe_task_definition(taskDefinition=ecs.describe_services(cluster="biblioteca", services=["site"])["services"][0]["taskDefinition"])["taskDefinition"]; c = t["containerDefinitions"][0]
+assert (t["cpu"], t["memory"]) == ("256", "1024") and c["image"] == "registo.test/site:1.0" and c["portMappings"][0]["containerPort"] == 8080
+FIM
+'''
+[[exercises.goals]]
+name = "A senha vem do segredo, e não está escrita"
+test = '''
+nuvem prova <<'FIM'
+ecs = cliente('ecs')
+t = ecs.describe_task_definition(taskDefinition=ecs.describe_services(cluster="biblioteca", services=["site"])["services"][0]["taskDefinition"])["taskDefinition"]; c = t["containerDefinitions"][0]
+assert "tomar-1160" not in json.dumps(t) and [(s["name"], s["valueFrom"]) for s in c["secrets"]] == [("BD_SENHA", "arn:aws:secretsmanager:eu-west-1:123456789012:secret:site/bd-senha")] and {"name": "BD_SERVIDOR", "value": "10.0.2.7"} in c["environment"]
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Publica a versão 2.0 do site: só muda a imagem, para registo.test/site:2.0. O ~/tarefa.json é de há meses, e alguém já mexeu na tarefa desde então. O que está a correr agora é que está certo.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+import pathlib
+ec2 = cliente('ec2'); v = ec2.create_vpc(CidrBlock='10.0.0.0/16')['Vpc']['VpcId']; a = ec2.create_subnet(VpcId=v, CidrBlock='10.0.1.0/24')['Subnet']['SubnetId']; g = ec2.create_security_group(GroupName='site', Description='site', VpcId=v)['GroupId']; ecs = cliente('ecs'); ecs.create_cluster(clusterName='biblioteca')
+ecs.register_task_definition(**{'containerDefinitions': [{'environment': [{'name': 'BD_SERVIDOR', 'value': '10.0.2.7'}], 'essential': True, 'image': 'registo.test/site:1.0', 'name': 'site', 'portMappings': [{'containerPort': 8080, 'protocol': 'tcp'}], 'secrets': [{'name': 'BD_SENHA', 'valueFrom': 'arn:aws:secretsmanager:eu-west-1:123456789012:secret:site/bd-senha'}]}],
+ 'cpu': '256',
+ 'executionRoleArn': 'arn:aws:iam::123456789012:role/ecs-arranque',
+ 'family': 'site',
+ 'memory': '512',
+ 'networkMode': 'awsvpc',
+ 'requiresCompatibilities': ['FARGATE']})
+t = {'containerDefinitions': [{'environment': [{'name': 'BD_SERVIDOR', 'value': '10.0.2.7'}], 'essential': True, 'image': 'registo.test/site:1.4', 'name': 'site', 'portMappings': [{'containerPort': 8080, 'protocol': 'tcp'}], 'secrets': [{'name': 'BD_SENHA', 'valueFrom': 'arn:aws:secretsmanager:eu-west-1:123456789012:secret:site/bd-senha'}]}],
+ 'cpu': '256',
+ 'executionRoleArn': 'arn:aws:iam::123456789012:role/ecs-arranque',
+ 'family': 'site',
+ 'memory': '2048',
+ 'networkMode': 'awsvpc',
+ 'requiresCompatibilities': ['FARGATE']}
+t['containerDefinitions'][0]['environment'].append({'name': 'FUSO', 'value': 'Europe/Lisbon'})
+ecs.register_task_definition(**t)
+m = json.loads(json.dumps(t)); m['memory'] = '1024'; m['containerDefinitions'][0]['image'] = 'registo.test/site:1.5-ensaio'; ecs.register_task_definition(**m)
+ecs.create_service(cluster='biblioteca', serviceName='site', taskDefinition='site:2', desiredCount=3, launchType='FARGATE', networkConfiguration={'awsvpcConfiguration': {'subnets': [a], 'securityGroups': [g]}})
+FIM
+mkdir -p $(dirname /home/ops/tarefa.json); cat > /home/ops/tarefa.json <<'FIM'
+{
+  "family": "site",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "networkMode": "awsvpc",
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::123456789012:role/ecs-arranque",
+  "containerDefinitions": [
+    {
+      "name": "site",
+      "image": "registo.test/site:1.0",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 8080,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        {
+          "name": "BD_SERVIDOR",
+          "value": "10.0.2.7"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "BD_SENHA",
+          "valueFrom": "arn:aws:secretsmanager:eu-west-1:123456789012:secret:site/bd-senha"
+        }
+      ]
+    }
+  ]
+}
+FIM
+chown -R ops: /home/ops/tarefa.json
+chown -R ops: /home/ops
+'''
+hints = ["describe-services diz a revisão que está a correr. Não é a última.", "describe-task-definition --task-definition site:N --query taskDefinition mostra-a inteira. Compara com o ficheiro.", "Regista o ficheiro corrigido, e depois update-service --task-definition site com o número novo."]
+explanation = "A última revisão era um ensaio, e o ficheiro era velho. A verdade estava no serviço."
+teach = "Para isto não voltar a acontecer, o ficheiro vive no Git, e só o pipeline publica."
+[[exercises.goals]]
+name = "O serviço corre a imagem 2.0"
+test = '''
+nuvem prova <<'FIM'
+ecs = cliente('ecs')
+t = ecs.describe_task_definition(taskDefinition=ecs.describe_services(cluster="biblioteca", services=["site"])["services"][0]["taskDefinition"])["taskDefinition"]; c = t["containerDefinitions"][0]
+assert c["image"] == "registo.test/site:2.0"
+FIM
+'''
+[[exercises.goals]]
+name = "Tudo o resto ficou como estava a correr"
+test = '''
+nuvem prova <<'FIM'
+ecs = cliente('ecs')
+t = ecs.describe_task_definition(taskDefinition=ecs.describe_services(cluster="biblioteca", services=["site"])["services"][0]["taskDefinition"])["taskDefinition"]; c = t["containerDefinitions"][0]
+v = ecs.describe_task_definition(taskDefinition="site:2")["taskDefinition"]; w = v["containerDefinitions"][0]; o = lambda l: sorted(json.dumps(x, sort_keys=True) for x in l)
+assert all(t.get(k) == v.get(k) for k in ("cpu", "memory", "networkMode", "executionRoleArn")) and all(o(c.get(k, [])) == o(w.get(k, [])) for k in ("environment", "secrets", "portMappings"))
+FIM
+'''
+[[exercises.goals]]
+name = "Continua com 3 cópias"
+test = '''
+nuvem prova <<'FIM'
+ecs = cliente('ecs')
+s = ecs.describe_services(cluster="biblioteca", services=["site"])["services"][0]; assert s["desiredCount"] == 3 and s["status"] == "ACTIVE"
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo velho está no cluster velho, e o novo no cluster novo. Hoje o Envoy manda tudo para o velho. Muda ~/envoy.yaml: /pesquisa, e o que estiver abaixo, vai todo para o novo; 10 por cento dos pedidos a /capas também; o resto fica no velho. Depois, liga-envoy.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+programa() { solta python3 /usr/local/lib/programa.py "$@"; espera $2; }
+mkdir -p /run/programas
+cat > /usr/local/lib/programa.py <<'FIM'
+"""programa.py NOME PORTA: um programa da casa. Conta os pedidos em /run/programas/PORTA.log."""
+import http.server, pathlib, sys, time
+nome, porta, dir_ = sys.argv[1], int(sys.argv[2]), pathlib.Path("/run/programas")
+class S(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        s.rfile.read(int(s.headers.get("Content-Length") or 0))
+        with open(dir_ / f"{porta}.log", "a") as f: f.write(f"{s.command} {s.path}\n")
+        if (dir_ / f"{porta}.lento").exists(): time.sleep(4)
+        c = 503 if (dir_ / f"{porta}.mal").exists() else 200
+        t = f"{nome}: {s.path}\n".encode() if c == 200 else b"avariado\n"
+        s.send_response(c); s.send_header("Content-Length", str(len(t))); s.end_headers(); s.wfile.write(t)
+    do_POST = do_GET
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", porta), S).serve_forever()
+FIM
+cat > /usr/local/bin/liga-envoy <<'FIM'
+#!/bin/bash
+# Confere ~/envoy.yaml e volta a ligar o Envoy com ele.
+envoy --mode validate -l error -c /home/ops/envoy.yaml >/dev/null || exit 1
+sudo pkill -x envoy; while pgrep -x envoy >/dev/null; do sleep 0.05; done
+sudo sh -c 'setsid envoy -l error --concurrency 1 -c /home/ops/envoy.yaml </dev/null >/var/log/envoy.log 2>&1 &'
+for i in $(seq 100); do curl -fs localhost:9901/ready >/dev/null 2>&1 && { echo 'Ligado, em http://localhost:8000'; exit 0; }; sleep 0.05; done
+echo 'Não arrancou:'; sudo cat /var/log/envoy.log; exit 1
+FIM
+chmod 755 /usr/local/bin/liga-envoy
+mkdir -p $(dirname /home/ops/envoy.yaml); cat > /home/ops/envoy.yaml <<'FIM'
+static_resources:
+  listeners:
+    - address: {socket_address: {address: 127.0.0.1, port_value: 8000}}
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: entrada
+                http_filters:
+                  - name: envoy.filters.http.router
+                    typed_config: {"@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router}
+                route_config:
+                  virtual_hosts:
+                    - name: biblioteca
+                      domains: ["*"]
+                      # ---- as rotas: ganha a primeira que bater certo
+                      routes:
+                        - match: {prefix: /}
+                          route: {cluster: velho}
+  clusters:
+    - name: velho
+      connect_timeout: 1s
+      load_assignment:
+        cluster_name: velho
+        endpoints:
+          - lb_endpoints:
+              - endpoint: {address: {socket_address: {address: 127.0.0.1, port_value: 8001}}}
+    - name: novo
+      connect_timeout: 1s
+      load_assignment:
+        cluster_name: novo
+        endpoints:
+          - lb_endpoints:
+              - endpoint: {address: {socket_address: {address: 127.0.0.1, port_value: 8002}}}
+admin:
+  address: {socket_address: {address: 127.0.0.1, port_value: 9901}}
+FIM
+chown -R ops: /home/ops/envoy.yaml
+chown -R ops: /home/ops
+programa velho 8001; programa novo 8002; runuser -u ops -- liga-envoy >/dev/null || exit 1
+'''
+hints = ["O primeiro cartão tem as duas formas de rota. Ganha a primeira que bater certo.", "A rota / apanha tudo. Se ficar em primeiro, as outras nunca se usam.", "O YAML quer as rotas alinhadas umas com as outras."]
+explanation = "Quem visita não deu por nada. Se a pesquisa nova falhar, volta-se atrás com uma linha."
+teach = "Quando o velho deixar de ter pedidos, desliga-se. É a parte que toda a gente se esquece de fazer."
+[[exercises.goals]]
+name = "A pesquisa é toda do novo"
+test = '''
+python3 - <<'FIM'
+import collections, contextlib, pathlib, subprocess, time, urllib.error, urllib.request
+D = pathlib.Path("/run/programas")
+def pede(p, dados=None, t=5):
+    try:
+        r = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000" + p, data=dados), timeout=t); return r.status, r.read().decode()
+    except urllib.error.HTTPError as e: return e.code, e.read().decode()
+    except OSError: return 0, ""
+def vistos(porta): f = D / f"{porta}.log"; return f.read_text().splitlines() if f.exists() else []
+@contextlib.contextmanager
+def estado(*quer):
+    antes = {f.name for f in D.glob("*.*") if f.suffix in (".mal", ".lento")}
+    def poe(m): [(D / n).unlink(missing_ok=True) for n in antes | set(quer)]; [(D / n).touch() for n in m]
+    poe(quer)
+    try: yield
+    finally: poe(antes)
+assert all(pede(p)[1].startswith("novo") for p in ("/pesquisa", "/pesquisa?q=maias", "/pesquisa/autor") * 4)
+FIM
+'''
+[[exercises.goals]]
+name = "As capas vão em cerca de 10 por cento"
+test = '''
+python3 - <<'FIM'
+import collections, contextlib, pathlib, subprocess, time, urllib.error, urllib.request
+D = pathlib.Path("/run/programas")
+def pede(p, dados=None, t=5):
+    try:
+        r = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000" + p, data=dados), timeout=t); return r.status, r.read().decode()
+    except urllib.error.HTTPError as e: return e.code, e.read().decode()
+    except OSError: return 0, ""
+def vistos(porta): f = D / f"{porta}.log"; return f.read_text().splitlines() if f.exists() else []
+@contextlib.contextmanager
+def estado(*quer):
+    antes = {f.name for f in D.glob("*.*") if f.suffix in (".mal", ".lento")}
+    def poe(m): [(D / n).unlink(missing_ok=True) for n in antes | set(quer)]; [(D / n).touch() for n in m]
+    poe(quer)
+    try: yield
+    finally: poe(antes)
+n = sum(pede("/capas/maias.jpg")[1].startswith("novo") for _ in range(400)); assert 16 <= n <= 70
+FIM
+'''
+[[exercises.goals]]
+name = "O resto continua no velho"
+test = '''
+python3 - <<'FIM'
+import collections, contextlib, pathlib, subprocess, time, urllib.error, urllib.request
+D = pathlib.Path("/run/programas")
+def pede(p, dados=None, t=5):
+    try:
+        r = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000" + p, data=dados), timeout=t); return r.status, r.read().decode()
+    except urllib.error.HTTPError as e: return e.code, e.read().decode()
+    except OSError: return 0, ""
+def vistos(porta): f = D / f"{porta}.log"; return f.read_text().splitlines() if f.exists() else []
+@contextlib.contextmanager
+def estado(*quer):
+    antes = {f.name for f in D.glob("*.*") if f.suffix in (".mal", ".lento")}
+    def poe(m): [(D / n).unlink(missing_ok=True) for n in antes | set(quer)]; [(D / n).touch() for n in m]
+    poe(quer)
+    try: yield
+    finally: poe(antes)
+assert all(pede(p)[1].startswith("velho") for p in ("/", "/multas", "/horario", "/novo") * 3)
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O cluster capas tem duas cópias, e uma delas responde sempre 503. Em ~/envoy.yaml, faz com que quem pede /capas não veja esse erro, com que a cópia avariada deixe de receber pedidos por uns tempos, e com que ninguém espere mais de 2 segundos por uma capa.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+programa() { solta python3 /usr/local/lib/programa.py "$@"; espera $2; }
+mkdir -p /run/programas
+cat > /usr/local/lib/programa.py <<'FIM'
+"""programa.py NOME PORTA: um programa da casa. Conta os pedidos em /run/programas/PORTA.log."""
+import http.server, pathlib, sys, time
+nome, porta, dir_ = sys.argv[1], int(sys.argv[2]), pathlib.Path("/run/programas")
+class S(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        s.rfile.read(int(s.headers.get("Content-Length") or 0))
+        with open(dir_ / f"{porta}.log", "a") as f: f.write(f"{s.command} {s.path}\n")
+        if (dir_ / f"{porta}.lento").exists(): time.sleep(4)
+        c = 503 if (dir_ / f"{porta}.mal").exists() else 200
+        t = f"{nome}: {s.path}\n".encode() if c == 200 else b"avariado\n"
+        s.send_response(c); s.send_header("Content-Length", str(len(t))); s.end_headers(); s.wfile.write(t)
+    do_POST = do_GET
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", porta), S).serve_forever()
+FIM
+cat > /usr/local/bin/liga-envoy <<'FIM'
+#!/bin/bash
+# Confere ~/envoy.yaml e volta a ligar o Envoy com ele.
+envoy --mode validate -l error -c /home/ops/envoy.yaml >/dev/null || exit 1
+sudo pkill -x envoy; while pgrep -x envoy >/dev/null; do sleep 0.05; done
+sudo sh -c 'setsid envoy -l error --concurrency 1 -c /home/ops/envoy.yaml </dev/null >/var/log/envoy.log 2>&1 &'
+for i in $(seq 100); do curl -fs localhost:9901/ready >/dev/null 2>&1 && { echo 'Ligado, em http://localhost:8000'; exit 0; }; sleep 0.05; done
+echo 'Não arrancou:'; sudo cat /var/log/envoy.log; exit 1
+FIM
+chmod 755 /usr/local/bin/liga-envoy
+mkdir -p $(dirname /home/ops/envoy.yaml); cat > /home/ops/envoy.yaml <<'FIM'
+static_resources:
+  listeners:
+    - address: {socket_address: {address: 127.0.0.1, port_value: 8000}}
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: entrada
+                http_filters:
+                  - name: envoy.filters.http.router
+                    typed_config: {"@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router}
+                route_config:
+                  virtual_hosts:
+                    - name: biblioteca
+                      domains: ["*"]
+                      # ---- as rotas: ganha a primeira que bater certo
+                      routes:
+                        - match: {prefix: /capas}
+                          route: {cluster: capas}
+                        - match: {prefix: /}
+                          route: {cluster: site}
+  clusters:
+    - name: site
+      connect_timeout: 1s
+      load_assignment:
+        cluster_name: site
+        endpoints:
+          - lb_endpoints:
+              - endpoint: {address: {socket_address: {address: 127.0.0.1, port_value: 8001}}}
+    - name: capas
+      connect_timeout: 1s
+      load_assignment:
+        cluster_name: capas
+        endpoints:
+          - lb_endpoints:
+              - endpoint: {address: {socket_address: {address: 127.0.0.1, port_value: 8011}}}
+              - endpoint: {address: {socket_address: {address: 127.0.0.1, port_value: 8012}}}
+admin:
+  address: {socket_address: {address: 127.0.0.1, port_value: 9901}}
+FIM
+chown -R ops: /home/ops/envoy.yaml
+chown -R ops: /home/ops
+programa site 8001; programa capas 8011; programa capas 8012; touch /run/programas/8012.mal; runuser -u ops -- liga-envoy >/dev/null || exit 1
+'''
+hints = ["São três coisas: retry_policy e timeout na rota, outlier_detection no cluster capas.", "O segundo cartão tem as formas. 5 erros seguidos para expulsar, mas quem espera até lá?", "outlier_detection fica ao lado de connect_timeout, com o mesmo alinhamento. De duas cópias, quantas podem ficar de fora?"]
+explanation = "Primeiro tenta-se na outra cópia. Depois deixa-se de incomodar a que está doente."
+teach = "Repetir sem disjuntor é bater com mais força numa porta que já está a cair."
+[[exercises.goals]]
+name = "Nenhum pedido a /capas dá erro"
+test = '''
+python3 - <<'FIM'
+import collections, contextlib, pathlib, subprocess, time, urllib.error, urllib.request
+D = pathlib.Path("/run/programas")
+def pede(p, dados=None, t=5):
+    try:
+        r = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000" + p, data=dados), timeout=t); return r.status, r.read().decode()
+    except urllib.error.HTTPError as e: return e.code, e.read().decode()
+    except OSError: return 0, ""
+def vistos(porta): f = D / f"{porta}.log"; return f.read_text().splitlines() if f.exists() else []
+@contextlib.contextmanager
+def estado(*quer):
+    antes = {f.name for f in D.glob("*.*") if f.suffix in (".mal", ".lento")}
+    def poe(m): [(D / n).unlink(missing_ok=True) for n in antes | set(quer)]; [(D / n).touch() for n in m]
+    poe(quer)
+    try: yield
+    finally: poe(antes)
+with estado("8012.mal"): assert [pede("/capas/a.jpg")[0] for _ in range(40)] == [200] * 40
+FIM
+'''
+[[exercises.goals]]
+name = "A cópia avariada deixa de receber pedidos"
+test = '''
+python3 - <<'FIM'
+import collections, contextlib, pathlib, subprocess, time, urllib.error, urllib.request
+D = pathlib.Path("/run/programas")
+def pede(p, dados=None, t=5):
+    try:
+        r = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000" + p, data=dados), timeout=t); return r.status, r.read().decode()
+    except urllib.error.HTTPError as e: return e.code, e.read().decode()
+    except OSError: return 0, ""
+def vistos(porta): f = D / f"{porta}.log"; return f.read_text().splitlines() if f.exists() else []
+@contextlib.contextmanager
+def estado(*quer):
+    antes = {f.name for f in D.glob("*.*") if f.suffix in (".mal", ".lento")}
+    def poe(m): [(D / n).unlink(missing_ok=True) for n in antes | set(quer)]; [(D / n).touch() for n in m]
+    poe(quer)
+    try: yield
+    finally: poe(antes)
+with estado("8012.mal"):
+    [pede("/capas/a.jpg") for _ in range(40)]; time.sleep(.2)
+    a, b = len(vistos(8012)), len(vistos(8011)); [pede("/capas/a.jpg") for _ in range(20)]; assert len(vistos(8012)) - a <= 2 and len(vistos(8011)) - b >= 20
+FIM
+'''
+[[exercises.goals]]
+name = "Ninguém espera mais de 2 segundos"
+test = '''
+python3 - <<'FIM'
+import collections, contextlib, pathlib, subprocess, time, urllib.error, urllib.request
+D = pathlib.Path("/run/programas")
+def pede(p, dados=None, t=5):
+    try:
+        r = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000" + p, data=dados), timeout=t); return r.status, r.read().decode()
+    except urllib.error.HTTPError as e: return e.code, e.read().decode()
+    except OSError: return 0, ""
+def vistos(porta): f = D / f"{porta}.log"; return f.read_text().splitlines() if f.exists() else []
+@contextlib.contextmanager
+def estado(*quer):
+    antes = {f.name for f in D.glob("*.*") if f.suffix in (".mal", ".lento")}
+    def poe(m): [(D / n).unlink(missing_ok=True) for n in antes | set(quer)]; [(D / n).touch() for n in m]
+    poe(quer)
+    try: yield
+    finally: poe(antes)
+with estado("8011.lento", "8012.lento"):
+    t = time.time(); c = pede("/capas/lenta.jpg", t=4)[0]; d = time.time() - t; assert c >= 500 and d < 2.3
+assert pede("/")[0] == 200
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+O programa que faz os PDF engasga-se, gasta as ligações todas à base de dados, e o site inteiro para. Que padrão faltava?
+'''
+options = ["Anteparas: ligações separadas para cada um", "Sidecar: um proxy ao lado dos PDF", "Figueira: trocar os PDF aos bocados", "Mais ligações para todos"]
+answer = 0
+explanation = "Com um limite só para os PDF, engasgavam-se sozinhos."
+teach = "O nome vem dos navios: se o casco abre num sítio, só esse compartimento mete água."

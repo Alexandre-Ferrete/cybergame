@@ -1,0 +1,414 @@
+id = "m09-n082"
+world = 9
+number = 82
+title = "A casa do código"
+kind = "lesson"
+roadmap = "Plataformas e entrega"
+format = "case"
+ticket = 82
+minutes = 22
+hook = "O Amílcar mudou o horário no main, às escuras, numa sexta. A biblioteca esteve oficialmente aberta das dez às menos seis. Vieram três pessoas."
+teaser = "Quatro olhos, um teste e um botão."
+reference = '''
+Git guarda a história. Uma casa de repositórios (GitHub, GitLab, Bitbucket) junta-lhe pessoas: pedidos, revisões, verificações e permissões.
+Pull request (no GitLab, merge request): pedes para juntar um ramo ao main. Vê-se a diferença, conversa-se, e corre o CI.
+Ramo protegido: ninguém envia direto. Só entra por um pedido, com as verificações verdes e as aprovações que pediste.
+Ramo atualizado: os testes correram com o main de agora, e não com o da semana passada.
+.github/CODEOWNERS diz quem tem de rever cada ficheiro. Vale a última linha que bater certo, e não a primeira.
+Nesse ficheiro, * é tudo; /docs/ é a pasta docs da raiz; *.sql é qualquer ficheiro acabado em .sql.
+Permissões: cada pessoa ou programa com o mínimo. Um token do CI só com o que o CI faz.
+Fork: uma cópia tua, em tua casa. Serve para propor mudanças onde não tens permissão para escrever.
+Aqui, a casa é /srv/git/site.git, e o comando pr faz de página do GitHub: pr abre RAMO, pr ve N, pr junta N, e pr quem FICHEIRO.
+git switch -c RAMO cria um ramo. git push -u origin RAMO envia-o. git merge origin/main junta-lhe o main, depois de git fetch.
+'''
+
+[[links]]
+label = "GitHub: ramos protegidos"
+url = "https://docs.github.com/pt/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches"
+
+[[links]]
+label = "GitHub: CODEOWNERS"
+url = "https://docs.github.com/pt/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners"
+
+[[cards]]
+title = "O caminho de uma mudança"
+text = '''
+git switch -c novo-rodape
+(muda, git commit -am "Rodapé novo")
+git push -u origin novo-rodape
+pr abre novo-rodape
+'''
+
+[[cards]]
+title = "CODEOWNERS"
+text = '''
+*            @ana
+/imagens/    @rui
+*.sql        @bases @ana
+
+imagens/logo.png       revê o rui
+imagens/tabela.sql     reveem bases e ana: é a última que bate
+'''
+
+[guess]
+prompt = "Os testes do teu ramo passaram na segunda. Hoje é quinta, e o main já mudou. Podes confiar neles?"
+options = ["Não, faltam as mudanças do main", "Sim, o meu código é o mesmo"]
+consequences = ["Certo: duas mudanças boas podem não se dar bem.", "O teu, sim. O main é que já não é o mesmo."]
+teach = "Testa-se o que vai existir depois de juntar."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em agosto, a sexta passa a ser das 10 às 18. Em ~/site está o repositório. Muda o horario.txt e faz a mudança chegar ao main da casa. O main está protegido.
+'''
+setup = '''
+cat > /usr/local/bin/pr <<'FIM'
+#!/usr/bin/python3
+"""Uma casa de repositórios em ponto pequeno, com o que o GitHub faz num pull request.
+pr abre RAMO | pr lista | pr ve N | pr junta N"""
+import fnmatch, json, os, pathlib, subprocess, sys, tempfile
+CASA = pathlib.Path("/srv/git/site.git"); PEDIDOS = CASA / "pedidos.json"
+def git(*a, ok=True, cwd=CASA):
+    r = subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True)
+    if ok and r.returncode: sys.exit(r.stderr.strip())
+    return r.stdout.strip() if ok else r
+pedidos = json.loads(PEDIDOS.read_text()) if PEDIDOS.exists() else []
+def dono(ficheiro):
+    achado = None
+    for l in git("show", "main:.github/CODEOWNERS", ok=False).stdout.splitlines():
+        p = l.split("#")[0].split()
+        if p and bate(p[0], ficheiro): achado = p[1:]
+    return achado or []
+def bate(padrao, f):
+    preso = padrao.startswith("/") or "/" in padrao.rstrip("/"); p = padrao.strip("/")
+    if padrao.endswith("/"): return f.startswith(p + "/") if preso else ("/" + f).find("/" + p + "/") >= 0
+    return any(fnmatch.fnmatch(x, p) for x in ([f] + ["/".join(f.split("/")[:i]) for i in range(1, f.count("/") + 1)] if preso else [f.split("/")[-1]] + f.split("/")[:-1]))
+def estado(p):
+    faltas = []
+    if git("rev-parse", "--verify", "-q", p["ramo"], ok=False).returncode: return ["o ramo já não existe"]
+    if git("merge-base", "--is-ancestor", "main", p["ramo"], ok=False).returncode: faltas.append("o ramo está atrás do main: junta-lhe o main e envia outra vez")
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run(f"git archive {p['ramo']} | tar x -C {d}", shell=True, cwd=CASA)
+        r = subprocess.run(["bash", "testes.sh"], cwd=d, capture_output=True, text=True, timeout=20)
+        if r.returncode: faltas.append("a verificação testes.sh falhou:\n    " + (r.stdout + r.stderr).strip().replace("\n", "\n    "))
+    mudou = [f for f in git("diff", "--name-only", f"main...{p['ramo']}").splitlines() if f]
+    if not mudou: faltas.append("não há nada para juntar")
+    p["mudou"] = mudou; return faltas
+def mostra(n, p):
+    print(f"#{n} {p['titulo']}  ({p['ramo']} -> main)  {p['estado']}")
+    if p["estado"] == "aberto":
+        f = estado(p)
+        for m in p.get("mudou", []): print(f"  mudou {m}   revê: {' '.join(dono(m)) or 'ninguém em especial'}")
+        for x in f: print("  FALTA:", x)
+        if not f: print("  Pronto a juntar.")
+def grava(): PEDIDOS.write_text(json.dumps(pedidos, ensure_ascii=False, indent=1))
+a = sys.argv[1:] or ["ajuda"]
+if a[0] == "quem" and len(a) == 2: print(" ".join(dono(a[1])) or "ninguém")
+elif a[0] == "abre" and len(a) == 2:
+    if git("rev-parse", "--verify", "-q", a[1], ok=False).returncode: sys.exit(f"A casa não conhece o ramo {a[1]}. Já fizeste git push -u origin {a[1]}?")
+    if a[1] == "main": sys.exit("Um pedido vem de outro ramo, e não do main.")
+    pedidos.append({"ramo": a[1], "titulo": git("log", "-1", "--format=%s", a[1]), "estado": "aberto"}); grava(); mostra(len(pedidos), pedidos[-1])
+elif a[0] == "lista": [print(f"#{n} {p['titulo']}  {p['ramo']}  {p['estado']}") for n, p in enumerate(pedidos, 1)]
+elif a[0] in ("ve", "junta") and len(a) == 2 and a[1].isdigit() and 0 < int(a[1]) <= len(pedidos):
+    p = pedidos[int(a[1]) - 1]; mostra(int(a[1]), p)
+    if a[0] == "junta" and p["estado"] == "aberto":
+        if estado(p): sys.exit("Ainda não se pode juntar.")
+        novo = git("-c", "user.name=casa", "-c", "user.email=casa@biblioteca.test", "commit-tree", f"{p['ramo']}^{{tree}}", "-p", "main", "-p", p["ramo"], "-m", f"Junta #{a[1]}: {p['titulo']}")
+        git("update-ref", "refs/heads/main", novo); p["estado"] = "junto"; grava(); print("Junto ao main.")
+else: sys.exit(__doc__)
+FIM
+chmod 755 /usr/local/bin/pr
+export GIT_AUTHOR_DATE='2026-07-01T09:00Z' GIT_COMMITTER_DATE='2026-07-01T09:00Z'
+git config --system user.name Leonor; git config --system user.email leonor@biblioteca.test; git config --system init.defaultBranch main; git config --system safe.directory '*'; git config --system advice.detachedHead false
+casa() { git init -q --bare /srv/git/site.git; git -C /srv/semente init -q; git -C /srv/semente add -A; git -C /srv/semente commit -qm 'O site da biblioteca'; git -C /srv/semente push -q /srv/git/site.git main
+cat > /srv/git/site.git/hooks/pre-receive <<'FIM'
+#!/bin/sh
+while read velho novo ref; do
+  [ "$ref" != refs/heads/main ] || { echo 'O main está protegido: abre um pedido (pr abre RAMO).'; exit 1; }
+done
+FIM
+chmod 755 /srv/git/site.git/hooks/pre-receive; git clone -q /srv/git/site.git /home/ops/site; chown -R ops: /srv/git /home/ops; }
+mkdir -p $(dirname /srv/semente/horario.txt); cat > /srv/semente/horario.txt <<'FIM'
+segunda 10-18
+terca 10-18
+quarta 10-18
+quinta 10-18
+sexta 10-20
+sabado 10-13
+FIM
+mkdir -p $(dirname /srv/semente/testes.sh); cat > /srv/semente/testes.sh <<'FIM'
+# Cada linha do horário: dia, um espaço, e horas em que se abre antes de fechar.
+while read -r dia horas resto; do
+  abre=${horas%-*}; fecha=${horas#*-}
+  [ "$abre" -lt "$fecha" ] 2>/dev/null && [ -z "$resto" ] || { echo "horario.txt: linha errada: $dia $horas $resto"; exit 1; }
+done < horario.txt
+[ "$(wc -l < horario.txt)" = 6 ] || { echo 'horario.txt: faltam ou sobram dias'; exit 1; }
+FIM
+mkdir -p $(dirname /srv/semente/LEIA-ME.md); cat > /srv/semente/LEIA-ME.md <<'FIM'
+# Site da biblioteca
+FIM
+casa
+'''
+hints = ["Se já gravaste no main, não faz mal: git switch -c RAMO leva o commit contigo.", "O primeiro cartão tem o caminho quase todo.", "Depois de abrir, pr ve 1 mostra o que falta."]
+explanation = "A mudança passou por um ramo, por um pedido e por um teste. E ficou escrito quem a pediu."
+teach = "Parece muito para uma linha. A do Amílcar também era só uma linha."
+[[exercises.goals]]
+name = "O main da casa tem o horário novo"
+test = '''
+[ "$(git -C /srv/git/site.git show main:horario.txt | sed -n 5p)" = 'sexta 10-18' ]
+'''
+[[exercises.goals]]
+name = "Os outros dias não mudaram"
+test = '''
+[ "$(git -C /srv/git/site.git show main:horario.txt | sed 5d | md5sum)" = "$(sed 5d /srv/semente/horario.txt | md5sum)" ]
+'''
+[[exercises.goals]]
+name = "Entrou por um pedido, e o main continua protegido"
+test = '''
+grep -q '"junto"' /srv/git/site.git/pedidos.json && git -C /srv/git/site.git log -1 --format=%s main | grep -q '^Junta #' && grep -q protegido /srv/git/site.git/hooks/pre-receive && [ -x /srv/git/site.git/hooks/pre-receive ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O pedido 1 é teu: abre o domingo. Está parado há uma semana, e não se deixa juntar. Vê porquê com pr ve 1, corrige o que for preciso no ramo domingo, em ~/site, e junta-o. O domingo é das 10 às 13.
+'''
+setup = '''
+cat > /usr/local/bin/pr <<'FIM'
+#!/usr/bin/python3
+"""Uma casa de repositórios em ponto pequeno, com o que o GitHub faz num pull request.
+pr abre RAMO | pr lista | pr ve N | pr junta N"""
+import fnmatch, json, os, pathlib, subprocess, sys, tempfile
+CASA = pathlib.Path("/srv/git/site.git"); PEDIDOS = CASA / "pedidos.json"
+def git(*a, ok=True, cwd=CASA):
+    r = subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True)
+    if ok and r.returncode: sys.exit(r.stderr.strip())
+    return r.stdout.strip() if ok else r
+pedidos = json.loads(PEDIDOS.read_text()) if PEDIDOS.exists() else []
+def dono(ficheiro):
+    achado = None
+    for l in git("show", "main:.github/CODEOWNERS", ok=False).stdout.splitlines():
+        p = l.split("#")[0].split()
+        if p and bate(p[0], ficheiro): achado = p[1:]
+    return achado or []
+def bate(padrao, f):
+    preso = padrao.startswith("/") or "/" in padrao.rstrip("/"); p = padrao.strip("/")
+    if padrao.endswith("/"): return f.startswith(p + "/") if preso else ("/" + f).find("/" + p + "/") >= 0
+    return any(fnmatch.fnmatch(x, p) for x in ([f] + ["/".join(f.split("/")[:i]) for i in range(1, f.count("/") + 1)] if preso else [f.split("/")[-1]] + f.split("/")[:-1]))
+def estado(p):
+    faltas = []
+    if git("rev-parse", "--verify", "-q", p["ramo"], ok=False).returncode: return ["o ramo já não existe"]
+    if git("merge-base", "--is-ancestor", "main", p["ramo"], ok=False).returncode: faltas.append("o ramo está atrás do main: junta-lhe o main e envia outra vez")
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run(f"git archive {p['ramo']} | tar x -C {d}", shell=True, cwd=CASA)
+        r = subprocess.run(["bash", "testes.sh"], cwd=d, capture_output=True, text=True, timeout=20)
+        if r.returncode: faltas.append("a verificação testes.sh falhou:\n    " + (r.stdout + r.stderr).strip().replace("\n", "\n    "))
+    mudou = [f for f in git("diff", "--name-only", f"main...{p['ramo']}").splitlines() if f]
+    if not mudou: faltas.append("não há nada para juntar")
+    p["mudou"] = mudou; return faltas
+def mostra(n, p):
+    print(f"#{n} {p['titulo']}  ({p['ramo']} -> main)  {p['estado']}")
+    if p["estado"] == "aberto":
+        f = estado(p)
+        for m in p.get("mudou", []): print(f"  mudou {m}   revê: {' '.join(dono(m)) or 'ninguém em especial'}")
+        for x in f: print("  FALTA:", x)
+        if not f: print("  Pronto a juntar.")
+def grava(): PEDIDOS.write_text(json.dumps(pedidos, ensure_ascii=False, indent=1))
+a = sys.argv[1:] or ["ajuda"]
+if a[0] == "quem" and len(a) == 2: print(" ".join(dono(a[1])) or "ninguém")
+elif a[0] == "abre" and len(a) == 2:
+    if git("rev-parse", "--verify", "-q", a[1], ok=False).returncode: sys.exit(f"A casa não conhece o ramo {a[1]}. Já fizeste git push -u origin {a[1]}?")
+    if a[1] == "main": sys.exit("Um pedido vem de outro ramo, e não do main.")
+    pedidos.append({"ramo": a[1], "titulo": git("log", "-1", "--format=%s", a[1]), "estado": "aberto"}); grava(); mostra(len(pedidos), pedidos[-1])
+elif a[0] == "lista": [print(f"#{n} {p['titulo']}  {p['ramo']}  {p['estado']}") for n, p in enumerate(pedidos, 1)]
+elif a[0] in ("ve", "junta") and len(a) == 2 and a[1].isdigit() and 0 < int(a[1]) <= len(pedidos):
+    p = pedidos[int(a[1]) - 1]; mostra(int(a[1]), p)
+    if a[0] == "junta" and p["estado"] == "aberto":
+        if estado(p): sys.exit("Ainda não se pode juntar.")
+        novo = git("-c", "user.name=casa", "-c", "user.email=casa@biblioteca.test", "commit-tree", f"{p['ramo']}^{{tree}}", "-p", "main", "-p", p["ramo"], "-m", f"Junta #{a[1]}: {p['titulo']}")
+        git("update-ref", "refs/heads/main", novo); p["estado"] = "junto"; grava(); print("Junto ao main.")
+else: sys.exit(__doc__)
+FIM
+chmod 755 /usr/local/bin/pr
+export GIT_AUTHOR_DATE='2026-07-01T09:00Z' GIT_COMMITTER_DATE='2026-07-01T09:00Z'
+git config --system user.name Leonor; git config --system user.email leonor@biblioteca.test; git config --system init.defaultBranch main; git config --system safe.directory '*'; git config --system advice.detachedHead false
+casa() { git init -q --bare /srv/git/site.git; git -C /srv/semente init -q; git -C /srv/semente add -A; git -C /srv/semente commit -qm 'O site da biblioteca'; git -C /srv/semente push -q /srv/git/site.git main
+cat > /srv/git/site.git/hooks/pre-receive <<'FIM'
+#!/bin/sh
+while read velho novo ref; do
+  [ "$ref" != refs/heads/main ] || { echo 'O main está protegido: abre um pedido (pr abre RAMO).'; exit 1; }
+done
+FIM
+chmod 755 /srv/git/site.git/hooks/pre-receive; git clone -q /srv/git/site.git /home/ops/site; chown -R ops: /srv/git /home/ops; }
+mkdir -p $(dirname /srv/semente/horario.txt); cat > /srv/semente/horario.txt <<'FIM'
+segunda 10-18
+terca 10-18
+quarta 10-18
+quinta 10-18
+sexta 10-20
+sabado 10-13
+FIM
+mkdir -p $(dirname /srv/semente/testes.sh); cat > /srv/semente/testes.sh <<'FIM'
+# Cada linha do horário: dia, um espaço, e horas em que se abre antes de fechar.
+while read -r dia horas resto; do
+  abre=${horas%-*}; fecha=${horas#*-}
+  [ "$abre" -lt "$fecha" ] 2>/dev/null && [ -z "$resto" ] || { echo "horario.txt: linha errada: $dia $horas $resto"; exit 1; }
+done < horario.txt
+[ "$(wc -l < horario.txt)" = 6 ] || { echo 'horario.txt: faltam ou sobram dias'; exit 1; }
+FIM
+mkdir -p $(dirname /srv/semente/LEIA-ME.md); cat > /srv/semente/LEIA-ME.md <<'FIM'
+# Site da biblioteca
+FIM
+casa; cd /home/ops/site; git switch -q -c domingo; echo 'domingo 13-10' >> horario.txt; git commit -qam 'Abre ao domingo'; git push -q -u origin domingo 2>/dev/null
+cd /srv/semente; sed -i 's/= 6 \]/-ge 6 ] \&\& [ "$(cut -d" " -f1 horario.txt | sort | uniq -d | wc -l)" = 0 ]/; s/faltam ou sobram dias/faltam dias, ou há dias repetidos/' testes.sh; sed -i 's/sabado 10-13/sabado 10-14/' horario.txt; git commit -qam 'Sabado ate as 14, e os testes aceitam mais dias'
+mv /srv/git/site.git/hooks/pre-receive /tmp/h; git push -q /srv/git/site.git main; mv /tmp/h /srv/git/site.git/hooks/pre-receive
+cd /home/ops; chown -R ops: /home/ops /srv/git; runuser -u ops -- pr abre domingo >/dev/null
+'''
+hints = ["São duas coisas: o ramo está atrasado, e há uma linha com as horas trocadas.", "cd ~/site; git fetch; git merge origin/main. Se houver conflito, git status diz onde.", "No ficheiro em conflito, apaga as linhas <<<, === e >>>, e fica com o sábado novo e o domingo. Depois git add, git commit, git push."]
+explanation = "O ramo recebeu o main de agora, o teste passou a sério, e só então entrou."
+teach = "Ramos pequenos e curtos dão menos conflitos. Uma semana já é muito."
+[[exercises.goals]]
+name = "O domingo está no main, das 10 às 13"
+test = '''
+git -C /srv/git/site.git show main:horario.txt | grep -qx 'domingo 10-13'
+'''
+[[exercises.goals]]
+name = "O sábado até às 14 não se perdeu"
+test = '''
+git -C /srv/git/site.git show main:horario.txt | grep -qx 'sabado 10-14' && [ "$(git -C /srv/git/site.git show main:testes.sh | md5sum)" = "$(md5sum < /srv/semente/testes.sh)" ]
+'''
+[[exercises.goals]]
+name = "Entrou pelo pedido"
+test = '''
+grep -q '"junto"' /srv/git/site.git/pedidos.json && [ -x /srv/git/site.git/hooks/pre-receive ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Escreve ~/site/.github/CODEOWNERS a partir de ~/quem-reve.txt e faz com que chegue ao main. Depois, pr quem FICHEIRO diz quem revê cada ficheiro.
+'''
+setup = '''
+cat > /usr/local/bin/pr <<'FIM'
+#!/usr/bin/python3
+"""Uma casa de repositórios em ponto pequeno, com o que o GitHub faz num pull request.
+pr abre RAMO | pr lista | pr ve N | pr junta N"""
+import fnmatch, json, os, pathlib, subprocess, sys, tempfile
+CASA = pathlib.Path("/srv/git/site.git"); PEDIDOS = CASA / "pedidos.json"
+def git(*a, ok=True, cwd=CASA):
+    r = subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True)
+    if ok and r.returncode: sys.exit(r.stderr.strip())
+    return r.stdout.strip() if ok else r
+pedidos = json.loads(PEDIDOS.read_text()) if PEDIDOS.exists() else []
+def dono(ficheiro):
+    achado = None
+    for l in git("show", "main:.github/CODEOWNERS", ok=False).stdout.splitlines():
+        p = l.split("#")[0].split()
+        if p and bate(p[0], ficheiro): achado = p[1:]
+    return achado or []
+def bate(padrao, f):
+    preso = padrao.startswith("/") or "/" in padrao.rstrip("/"); p = padrao.strip("/")
+    if padrao.endswith("/"): return f.startswith(p + "/") if preso else ("/" + f).find("/" + p + "/") >= 0
+    return any(fnmatch.fnmatch(x, p) for x in ([f] + ["/".join(f.split("/")[:i]) for i in range(1, f.count("/") + 1)] if preso else [f.split("/")[-1]] + f.split("/")[:-1]))
+def estado(p):
+    faltas = []
+    if git("rev-parse", "--verify", "-q", p["ramo"], ok=False).returncode: return ["o ramo já não existe"]
+    if git("merge-base", "--is-ancestor", "main", p["ramo"], ok=False).returncode: faltas.append("o ramo está atrás do main: junta-lhe o main e envia outra vez")
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run(f"git archive {p['ramo']} | tar x -C {d}", shell=True, cwd=CASA)
+        r = subprocess.run(["bash", "testes.sh"], cwd=d, capture_output=True, text=True, timeout=20)
+        if r.returncode: faltas.append("a verificação testes.sh falhou:\n    " + (r.stdout + r.stderr).strip().replace("\n", "\n    "))
+    mudou = [f for f in git("diff", "--name-only", f"main...{p['ramo']}").splitlines() if f]
+    if not mudou: faltas.append("não há nada para juntar")
+    p["mudou"] = mudou; return faltas
+def mostra(n, p):
+    print(f"#{n} {p['titulo']}  ({p['ramo']} -> main)  {p['estado']}")
+    if p["estado"] == "aberto":
+        f = estado(p)
+        for m in p.get("mudou", []): print(f"  mudou {m}   revê: {' '.join(dono(m)) or 'ninguém em especial'}")
+        for x in f: print("  FALTA:", x)
+        if not f: print("  Pronto a juntar.")
+def grava(): PEDIDOS.write_text(json.dumps(pedidos, ensure_ascii=False, indent=1))
+a = sys.argv[1:] or ["ajuda"]
+if a[0] == "quem" and len(a) == 2: print(" ".join(dono(a[1])) or "ninguém")
+elif a[0] == "abre" and len(a) == 2:
+    if git("rev-parse", "--verify", "-q", a[1], ok=False).returncode: sys.exit(f"A casa não conhece o ramo {a[1]}. Já fizeste git push -u origin {a[1]}?")
+    if a[1] == "main": sys.exit("Um pedido vem de outro ramo, e não do main.")
+    pedidos.append({"ramo": a[1], "titulo": git("log", "-1", "--format=%s", a[1]), "estado": "aberto"}); grava(); mostra(len(pedidos), pedidos[-1])
+elif a[0] == "lista": [print(f"#{n} {p['titulo']}  {p['ramo']}  {p['estado']}") for n, p in enumerate(pedidos, 1)]
+elif a[0] in ("ve", "junta") and len(a) == 2 and a[1].isdigit() and 0 < int(a[1]) <= len(pedidos):
+    p = pedidos[int(a[1]) - 1]; mostra(int(a[1]), p)
+    if a[0] == "junta" and p["estado"] == "aberto":
+        if estado(p): sys.exit("Ainda não se pode juntar.")
+        novo = git("-c", "user.name=casa", "-c", "user.email=casa@biblioteca.test", "commit-tree", f"{p['ramo']}^{{tree}}", "-p", "main", "-p", p["ramo"], "-m", f"Junta #{a[1]}: {p['titulo']}")
+        git("update-ref", "refs/heads/main", novo); p["estado"] = "junto"; grava(); print("Junto ao main.")
+else: sys.exit(__doc__)
+FIM
+chmod 755 /usr/local/bin/pr
+export GIT_AUTHOR_DATE='2026-07-01T09:00Z' GIT_COMMITTER_DATE='2026-07-01T09:00Z'
+git config --system user.name Leonor; git config --system user.email leonor@biblioteca.test; git config --system init.defaultBranch main; git config --system safe.directory '*'; git config --system advice.detachedHead false
+casa() { git init -q --bare /srv/git/site.git; git -C /srv/semente init -q; git -C /srv/semente add -A; git -C /srv/semente commit -qm 'O site da biblioteca'; git -C /srv/semente push -q /srv/git/site.git main
+cat > /srv/git/site.git/hooks/pre-receive <<'FIM'
+#!/bin/sh
+while read velho novo ref; do
+  [ "$ref" != refs/heads/main ] || { echo 'O main está protegido: abre um pedido (pr abre RAMO).'; exit 1; }
+done
+FIM
+chmod 755 /srv/git/site.git/hooks/pre-receive; git clone -q /srv/git/site.git /home/ops/site; chown -R ops: /srv/git /home/ops; }
+mkdir -p $(dirname /srv/semente/horario.txt); cat > /srv/semente/horario.txt <<'FIM'
+segunda 10-18
+terca 10-18
+quarta 10-18
+quinta 10-18
+sexta 10-20
+sabado 10-13
+FIM
+mkdir -p $(dirname /srv/semente/testes.sh); cat > /srv/semente/testes.sh <<'FIM'
+# Cada linha do horário: dia, um espaço, e horas em que se abre antes de fechar.
+while read -r dia horas resto; do
+  abre=${horas%-*}; fecha=${horas#*-}
+  [ "$abre" -lt "$fecha" ] 2>/dev/null && [ -z "$resto" ] || { echo "horario.txt: linha errada: $dia $horas $resto"; exit 1; }
+done < horario.txt
+[ "$(wc -l < horario.txt)" = 6 ] || { echo 'horario.txt: faltam ou sobram dias'; exit 1; }
+FIM
+mkdir -p $(dirname /srv/semente/LEIA-ME.md); cat > /srv/semente/LEIA-ME.md <<'FIM'
+# Site da biblioteca
+FIM
+mkdir -p /srv/semente/{pagamentos,docs,infra}; touch /srv/semente/pagamentos/multas.py /srv/semente/pagamentos/LEIA-ME.md /srv/semente/docs/guia.md /srv/semente/infra/rede.tf /srv/semente/infra/notas.md; casa
+mkdir -p $(dirname /home/ops/quem-reve.txt); cat > /home/ops/quem-reve.txt <<'FIM'
+Por omissão, revê a @leonor.
+A pasta pagamentos, da raiz: @carla e @leonor, as duas.
+Tudo o que acabe em .md, esteja onde estiver: @rosa.
+Mas em pagamentos, até os .md são da @carla e da @leonor.
+O próprio CODEOWNERS: @leonor.
+FIM
+chown -R ops: /home/ops/quem-reve.txt
+'''
+hints = ["Vale a última linha que bater certo: vai do geral para o particular.", "Se a regra dos .md vier depois da dos pagamentos, quem ganha?", "Uma / no início prende a regra à raiz."]
+explanation = "A ordem é que manda. A regra mais forte fica no fim."
+teach = "Pôr o próprio CODEOWNERS com dona impede que alguém se dispense a si mesmo da revisão."
+[[exercises.goals]]
+name = "Cada ficheiro tem a revisão certa, no main da casa"
+test = '''
+python3 - <<'FIM'
+import subprocess
+q = lambda f: set(subprocess.run(["pr", "quem", f], capture_output=True, text=True).stdout.split())
+assert q("horario.txt") == q("infra/rede.tf") == q(".github/CODEOWNERS") == {"@leonor"} and q("docs/guia.md") == q("infra/notas.md") == q("LEIA-ME.md") == {"@rosa"}
+assert q("pagamentos/multas.py") == q("pagamentos/LEIA-ME.md") == q("pagamentos/2027/novo.py") == {"@carla", "@leonor"} and q("velho/pagamentos/x.py") == {"@leonor"}
+FIM
+'''
+[[exercises.goals]]
+name = "Entrou por um pedido"
+test = '''
+grep -q '"junto"' /srv/git/site.git/pedidos.json && [ -x /srv/git/site.git/hooks/pre-receive ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+O CI precisa de ler o código e publicar uma página. Que token lhe dás?
+'''
+options = ["Um só para isto, com essas duas permissões e prazo", "O da Leonor, que pode tudo", "Um de administrador, só do CI", "Nenhum: a senha do CI fica no código"]
+answer = 0
+explanation = "Se alguém o roubar, só consegue fazer isso, e só enquanto durar."
+teach = "No GitHub Actions, permissions: no ficheiro do pipeline corta o token ao que o trabalho precisa."

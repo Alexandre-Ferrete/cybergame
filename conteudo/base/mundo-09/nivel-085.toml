@@ -1,0 +1,261 @@
+id = "m09-n085"
+world = 9
+number = 85
+title = "Boss: a entrega de segunda"
+kind = "zone_boss"
+roadmap = "Plataformas e entrega"
+format = "case"
+ticket = 85
+minutes = 28
+hook = "Segunda, oito da manhã. Vinte e um programas em produção, e ninguém sabe ao certo que versões são. O Amílcar tem um caderno. O caderno tem café."
+teaser = "Quando se sabe o que está lá, a segunda-feira é só uma segunda-feira."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Três passos: saber o que está mesmo em produção, desfazer uma mudança pelo caminho certo, e receber encomendas sem as repetir.
+
+Não há limite de tempo. O manual (M) deste nível junta as fichas dos níveis 81 a 84.
+'''
+
+[guess]
+prompt = "Ao lado do programa há um ficheiro que diz «versão 2.4». Acreditas?"
+options = ["Só depois de comparar a soma", "Sim, está escrito"]
+consequences = ["Certo: o papel diz o que alguém escreveu.", "Também estava escrito que o elevador funcionava."]
+teach = "A soma vem do ficheiro. O resto vem de alguém."
+
+[boss]
+tool = "Guia de remessa"
+flag = "FLAG{uma_so_vez}"
+emblem = [".########.", ".#......#.", ".#.####.#.", ".#......#.", ".#.###..#.", ".#......#.", ".########.", "..######.."]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em /srv/producao há 21 programas, em NOME.tar.gz. Os NOME.versao foram escritos à mão. Descobre a versão verdadeira pelas somas do armazém, em /srv/armazem/NOME/VERSÃO/. Escreve ~/inventario.csv com uma linha nome,versão por programa. Se não vier do armazém, a versão é desconhecida.
+'''
+setup = '''
+python3 - <<'FIM'
+import hashlib, json, os, pathlib, random
+r = random.Random(85); A = pathlib.Path("/srv/armazem"); P = pathlib.Path("/srv/producao"); P.mkdir(parents=True, exist_ok=True); certo = {}
+nomes = "agenda bilhetes capas catalogo cartazes devolucoes etiquetas fila feira horario indice jogos leitores mapas montra multas notas pesquisa reservas salas sorteio".split()
+for n in nomes:
+    vs = [f"{a}.{b}.{c}" for a, b, c in sorted({(r.randint(1, 3), r.randint(0, 12), r.randint(0, 9)) for _ in range(6)})]
+    for v in vs:
+        d = A / n / v; d.mkdir(parents=True, exist_ok=True); dados = f"{n} {v} {r.random()}".encode(); (d / f"{n}.tar.gz").write_bytes(dados); (d / f"{n}.tar.gz.sha256").write_text(hashlib.sha256(dados).hexdigest() + "\n")
+    v = r.choice(vs); (P / f"{n}.tar.gz").write_bytes((A / n / v / f"{n}.tar.gz").read_bytes()); (P / f"{n}.versao").write_text(v + "\n"); certo[n] = v
+for n, mal in (("multas", "2.9.9"), ("salas", "1.0.0")):
+    (P / f"{n}.tar.gz").write_bytes(f"{n} feito na mesa do amilcar".encode()); certo[n] = "desconhecida"
+outra = sorted(x.name for x in (A / "horario").iterdir() if x.name != certo["horario"])[0]; (P / "horario.versao").write_text(outra + "\n")
+os.makedirs("/root/prova", mode=0o700, exist_ok=True); pathlib.Path("/root/prova/certo.json").write_text(json.dumps(certo))
+FIM
+'''
+hints = ["Para cada programa, a soma do ficheiro tem de ser igual à de uma das versões dele.", "hashlib.sha256(p.read_bytes()).hexdigest() em Python, ou sha256sum no bash.", "Path(\"/srv/armazem\").glob(\"*/*/*.sha256\") dá todas as somas de uma vez."]
+explanation = "Um papel mentia, e dois programas nunca passaram pelo armazém: foram feitos numa mesa."
+teach = "Um programa sem origem não se pode voltar a construir, nem corrigir com confiança."
+[[exercises.goals]]
+name = "As versões certas estão no inventário"
+test = '''
+python3 - <<'FIM'
+import json, pathlib
+certo = json.loads(pathlib.Path("/root/prova/certo.json").read_text())
+l = [tuple(p.strip().lower() for p in x.replace(";", ",").split(",")) for x in pathlib.Path("/home/ops/inventario.csv").read_text().splitlines() if x.strip()]
+l = [x for x in l if x[0] not in ("nome", "programa")]
+ok = {n: v for n, v in certo.items() if v != "desconhecida"}; assert len(l) == 21 and all((n, v) in l for n, v in ok.items())
+FIM
+'''
+[[exercises.goals]]
+name = "Os que não vieram do armazém estão assinalados"
+test = '''
+python3 - <<'FIM'
+import json, pathlib
+certo = json.loads(pathlib.Path("/root/prova/certo.json").read_text())
+l = [tuple(p.strip().lower() for p in x.replace(";", ",").split(",")) for x in pathlib.Path("/home/ops/inventario.csv").read_text().splitlines() if x.strip()]
+l = [x for x in l if x[0] not in ("nome", "programa")]
+assert {x[0] for x in l if x[1] == "desconhecida"} == {n for n, v in certo.items() if v == "desconhecida"}
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Um dos últimos commits do main de ~/site trocou as horas de quinta: era das 10 às 18. Desfaz só esse, pelo caminho certo: um commit que o anula, um pedido, e o main. O que veio depois fica.
+'''
+setup = '''
+cat > /usr/local/bin/pr <<'FIM'
+#!/usr/bin/python3
+"""Uma casa de repositórios em ponto pequeno, com o que o GitHub faz num pull request.
+pr abre RAMO | pr lista | pr ve N | pr junta N"""
+import fnmatch, json, os, pathlib, subprocess, sys, tempfile
+CASA = pathlib.Path("/srv/git/site.git"); PEDIDOS = CASA / "pedidos.json"
+def git(*a, ok=True, cwd=CASA):
+    r = subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True)
+    if ok and r.returncode: sys.exit(r.stderr.strip())
+    return r.stdout.strip() if ok else r
+pedidos = json.loads(PEDIDOS.read_text()) if PEDIDOS.exists() else []
+def dono(ficheiro):
+    achado = None
+    for l in git("show", "main:.github/CODEOWNERS", ok=False).stdout.splitlines():
+        p = l.split("#")[0].split()
+        if p and bate(p[0], ficheiro): achado = p[1:]
+    return achado or []
+def bate(padrao, f):
+    preso = padrao.startswith("/") or "/" in padrao.rstrip("/"); p = padrao.strip("/")
+    if padrao.endswith("/"): return f.startswith(p + "/") if preso else ("/" + f).find("/" + p + "/") >= 0
+    return any(fnmatch.fnmatch(x, p) for x in ([f] + ["/".join(f.split("/")[:i]) for i in range(1, f.count("/") + 1)] if preso else [f.split("/")[-1]] + f.split("/")[:-1]))
+def estado(p):
+    faltas = []
+    if git("rev-parse", "--verify", "-q", p["ramo"], ok=False).returncode: return ["o ramo já não existe"]
+    if git("merge-base", "--is-ancestor", "main", p["ramo"], ok=False).returncode: faltas.append("o ramo está atrás do main: junta-lhe o main e envia outra vez")
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run(f"git archive {p['ramo']} | tar x -C {d}", shell=True, cwd=CASA)
+        r = subprocess.run(["bash", "testes.sh"], cwd=d, capture_output=True, text=True, timeout=20)
+        if r.returncode: faltas.append("a verificação testes.sh falhou:\n    " + (r.stdout + r.stderr).strip().replace("\n", "\n    "))
+    mudou = [f for f in git("diff", "--name-only", f"main...{p['ramo']}").splitlines() if f]
+    if not mudou: faltas.append("não há nada para juntar")
+    p["mudou"] = mudou; return faltas
+def mostra(n, p):
+    print(f"#{n} {p['titulo']}  ({p['ramo']} -> main)  {p['estado']}")
+    if p["estado"] == "aberto":
+        f = estado(p)
+        for m in p.get("mudou", []): print(f"  mudou {m}   revê: {' '.join(dono(m)) or 'ninguém em especial'}")
+        for x in f: print("  FALTA:", x)
+        if not f: print("  Pronto a juntar.")
+def grava(): PEDIDOS.write_text(json.dumps(pedidos, ensure_ascii=False, indent=1))
+a = sys.argv[1:] or ["ajuda"]
+if a[0] == "quem" and len(a) == 2: print(" ".join(dono(a[1])) or "ninguém")
+elif a[0] == "abre" and len(a) == 2:
+    if git("rev-parse", "--verify", "-q", a[1], ok=False).returncode: sys.exit(f"A casa não conhece o ramo {a[1]}. Já fizeste git push -u origin {a[1]}?")
+    if a[1] == "main": sys.exit("Um pedido vem de outro ramo, e não do main.")
+    pedidos.append({"ramo": a[1], "titulo": git("log", "-1", "--format=%s", a[1]), "estado": "aberto"}); grava(); mostra(len(pedidos), pedidos[-1])
+elif a[0] == "lista": [print(f"#{n} {p['titulo']}  {p['ramo']}  {p['estado']}") for n, p in enumerate(pedidos, 1)]
+elif a[0] in ("ve", "junta") and len(a) == 2 and a[1].isdigit() and 0 < int(a[1]) <= len(pedidos):
+    p = pedidos[int(a[1]) - 1]; mostra(int(a[1]), p)
+    if a[0] == "junta" and p["estado"] == "aberto":
+        if estado(p): sys.exit("Ainda não se pode juntar.")
+        novo = git("-c", "user.name=casa", "-c", "user.email=casa@biblioteca.test", "commit-tree", f"{p['ramo']}^{{tree}}", "-p", "main", "-p", p["ramo"], "-m", f"Junta #{a[1]}: {p['titulo']}")
+        git("update-ref", "refs/heads/main", novo); p["estado"] = "junto"; grava(); print("Junto ao main.")
+else: sys.exit(__doc__)
+FIM
+chmod 755 /usr/local/bin/pr
+export GIT_AUTHOR_DATE='2026-07-01T09:00Z' GIT_COMMITTER_DATE='2026-07-01T09:00Z'
+git config --system user.name Leonor; git config --system user.email leonor@biblioteca.test; git config --system init.defaultBranch main; git config --system safe.directory '*'; git config --system advice.detachedHead false
+casa() { git init -q --bare /srv/git/site.git; git -C /srv/semente init -q; git -C /srv/semente add -A; git -C /srv/semente commit -qm 'O site da biblioteca'; git -C /srv/semente push -q /srv/git/site.git main
+cat > /srv/git/site.git/hooks/pre-receive <<'FIM'
+#!/bin/sh
+while read velho novo ref; do
+  [ "$ref" != refs/heads/main ] || { echo 'O main está protegido: abre um pedido (pr abre RAMO).'; exit 1; }
+done
+FIM
+chmod 755 /srv/git/site.git/hooks/pre-receive; git clone -q /srv/git/site.git /home/ops/site; chown -R ops: /srv/git /home/ops; }
+mkdir -p $(dirname /srv/semente/horario.txt); cat > /srv/semente/horario.txt <<'FIM'
+segunda 10-18
+terca 10-18
+quarta 10-18
+quinta 10-18
+sexta 10-20
+sabado 10-13
+FIM
+mkdir -p $(dirname /srv/semente/testes.sh); cat > /srv/semente/testes.sh <<'FIM'
+# Cada linha do horário: dia, um espaço, e horas em que se abre antes de fechar.
+while read -r dia horas resto; do
+  abre=${horas%-*}; fecha=${horas#*-}
+  [ "$abre" -lt "$fecha" ] 2>/dev/null && [ -z "$resto" ] || { echo "horario.txt: linha errada: $dia $horas $resto"; exit 1; }
+done < horario.txt
+[ "$(wc -l < horario.txt)" = 6 ] || { echo 'horario.txt: faltam ou sobram dias'; exit 1; }
+FIM
+mkdir -p $(dirname /srv/semente/LEIA-ME.md); cat > /srv/semente/LEIA-ME.md <<'FIM'
+# Site da biblioteca
+FIM
+cd /srv/semente; printf '\nAs horas estao em horario.txt.\n\nO teste e o testes.sh.\n\n' >> LEIA-ME.md; git init -q; git add -A; git commit -qm 'O site da biblioteca'
+muda() { git commit -qam "$1"; }
+sed -i 's/sabado 10-13/sabado 10-14/' horario.txt; muda 'Sabado ate as 14'
+sed -i 's/quinta 10-18/quinta 14-18/; s/^# .*/# Site da biblioteca de Vale de Nabos/' horario.txt LEIA-ME.md; muda 'Arruma o titulo do LEIA-ME'
+echo 'Fecha nos feriados.' >> LEIA-ME.md; muda 'Diz que fecha nos feriados'
+sed -i 's/segunda 10-18/segunda 9-18/' horario.txt; muda 'Segunda abre as 9'
+casa() { git init -q --bare /srv/git/site.git; git push -q /srv/git/site.git main; printf '#!/bin/sh\nwhile read velho novo ref; do\n  [ "$ref" != refs/heads/main ] || { echo "O main está protegido: abre um pedido (pr abre RAMO)."; exit 1; }\ndone\n' > /srv/git/site.git/hooks/pre-receive; chmod 755 /srv/git/site.git/hooks/pre-receive; git clone -q /srv/git/site.git /home/ops/site; chown -R ops: /srv/git /home/ops; }
+casa
+'''
+hints = ["A mensagem do commit não fala da quinta. git log -p horario.txt mostra quem lhe mexeu.", "git revert --no-edit COMMIT, num ramo novo.", "Depois é o caminho do costume: push, pr abre, pr junta."]
+explanation = "O engano ia escondido num commit que dizia só arrumar um título."
+teach = "Se um commit faz duas coisas, desfaz-se também a boa. O título do LEIA-ME voltou atrás com ele."
+[[exercises.goals]]
+name = "A quinta voltou a ser das 10 às 18"
+test = '''
+git -C /srv/git/site.git show main:horario.txt | grep -qx 'quinta 10-18'
+'''
+[[exercises.goals]]
+name = "O que veio antes e depois ficou"
+test = '''
+h=$(git -C /srv/git/site.git show main:horario.txt) && echo "$h" | grep -qx 'segunda 9-18' && echo "$h" | grep -qx 'sabado 10-14' && git -C /srv/git/site.git show main:LEIA-ME.md | grep -q feriados
+'''
+[[exercises.goals]]
+name = "Foi com um commit que o anula, e por um pedido"
+test = '''
+git -C /srv/git/site.git log --format=%b main | grep -q "This reverts commit $(git -C /srv/semente log --format=%H --grep='Arruma o titulo')" && grep -q '"junto"' /srv/git/site.git/pedidos.json && [ -x /srv/git/site.git/hooks/pre-receive ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Cada encomenda que chega é um JSON em ~/entrada, com id e livro. ~/regista.py junta-as a ~/registo.csv, mas repete as que chegam duas vezes e para se um ficheiro vier estragado. Corrige-o: cada id entra uma só vez, mesmo que o corras de novo, e os estragados vão para ~/rejeitados.
+'''
+setup = '''
+mkdir -p /home/ops/entrada /home/ops/rejeitados; cd /home/ops/entrada; echo '{"id": "e-101", "livro": "Os Maias"}' > a1.json; echo '{"id": "e-102", "livro": "Mensagem"}' > a2.json; echo '{"id": "e-101", "livro": "Os Maias"}' > a3.json; echo '{"id": "e-103", "li' > a4.json; echo '{"id": "e-104", "livro": "Levantado do Chao"}' > a5.json
+mkdir -p $(dirname /home/ops/regista.py); cat > /home/ops/regista.py <<'FIM'
+"""Uso: python3 regista.py [PASTA]     (a pasta tem entrada, rejeitados e registo.csv)"""
+import csv
+import json
+import sys
+from pathlib import Path
+
+casa = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.home()
+
+with open(casa / "registo.csv", "a", newline="") as registo:
+    for ficheiro in sorted(casa.glob("entrada/*.json")):
+        encomenda = json.loads(ficheiro.read_text())
+        csv.writer(registo).writerow([encomenda["id"], encomenda["livro"]])
+FIM
+chown -R ops: /home/ops/regista.py
+chown -R ops: /home/ops
+'''
+hints = ["Antes de começar, lê os id que já estão no registo.csv para um conjunto: set().", "json.JSONDecodeError é o erro de um JSON estragado. E se faltar o id? KeyError.", "Junta cada id novo ao conjunto, para apanhar repetidos na mesma ronda."]
+explanation = "Agora podes correr o programa as vezes que quiseres. O resultado é sempre o mesmo."
+teach = "Quem envia repete, porque não sabe se chegou. É do lado de quem recebe que se resolve."
+[[exercises.goals]]
+name = "Cada encomenda entra uma só vez, mesmo a correr de novo"
+test = '''
+python3 - <<'FIM'
+import csv, json, pathlib, subprocess, tempfile
+c = pathlib.Path(tempfile.mkdtemp()); (c / "entrada").mkdir(); (c / "rejeitados").mkdir()
+def chega(n, i, l="Livro, com virgula"): (c / "entrada" / n).write_text(json.dumps({"id": i, "livro": l}))
+def corre(): subprocess.run(["chown", "-R", "ops", c]); return subprocess.run(["runuser", "-u", "ops", "--", "python3", "/home/ops/regista.py", str(c)], capture_output=True, text=True, timeout=9).returncode
+def ids(): return [l[0] for l in csv.reader(open(c / "registo.csv")) if l and l[0] != "id"]
+chega("a.json", "x1"); chega("b.json", "x2"); chega("c.json", "x1"); assert corre() == 0 and sorted(ids()) == ["x1", "x2"]
+chega("a.json", "x1"); chega("d.json", "x3"); assert corre() == 0 and corre() == 0 and sorted(ids()) == ["x1", "x2", "x3"]
+FIM
+'''
+[[exercises.goals]]
+name = "Um estragado vai para os rejeitados, e as outras seguem"
+test = '''
+python3 - <<'FIM'
+import csv, json, pathlib, subprocess, tempfile
+c = pathlib.Path(tempfile.mkdtemp()); (c / "entrada").mkdir(); (c / "rejeitados").mkdir()
+def chega(n, i, l="Livro, com virgula"): (c / "entrada" / n).write_text(json.dumps({"id": i, "livro": l}))
+def corre(): subprocess.run(["chown", "-R", "ops", c]); return subprocess.run(["runuser", "-u", "ops", "--", "python3", "/home/ops/regista.py", str(c)], capture_output=True, text=True, timeout=9).returncode
+def ids(): return [l[0] for l in csv.reader(open(c / "registo.csv")) if l and l[0] != "id"]
+(c / "entrada/a.json").write_text("{\"id\": "); (c / "entrada/b.json").write_text("{\"livro\": \"sem id\"}"); chega("c.json", "x9"); assert corre() == 0 and ids() == ["x9"] and sorted(x.name for x in (c / "rejeitados").iterdir()) == ["a.json", "b.json"]
+FIM
+'''
+[[exercises.goals]]
+name = "Um id parecido não se confunde com outro"
+test = '''
+python3 - <<'FIM'
+import csv, json, pathlib, subprocess, tempfile
+c = pathlib.Path(tempfile.mkdtemp()); (c / "entrada").mkdir(); (c / "rejeitados").mkdir()
+def chega(n, i, l="Livro, com virgula"): (c / "entrada" / n).write_text(json.dumps({"id": i, "livro": l}))
+def corre(): subprocess.run(["chown", "-R", "ops", c]); return subprocess.run(["runuser", "-u", "ops", "--", "python3", "/home/ops/regista.py", str(c)], capture_output=True, text=True, timeout=9).returncode
+def ids(): return [l[0] for l in csv.reader(open(c / "registo.csv")) if l and l[0] != "id"]
+chega("a.json", "x10"); chega("b.json", "x1"); chega("c.json", "e1", "x2"); chega("d.json", "x2"); assert corre() == 0 and sorted(ids()) == ["e1", "x1", "x10", "x2"]
+FIM
+'''

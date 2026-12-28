@@ -14,6 +14,7 @@ estado = ".cyberjogo-base"
 6 = "Cloud e virtualização"
 7 = "Defesa e resposta"
 8 = "Normas, equipas e rumo"
+9 = "Plataformas e entrega"
 
 # Textos do motor que esta área diz de outra maneira.
 [textos]

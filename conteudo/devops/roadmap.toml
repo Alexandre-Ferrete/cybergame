@@ -5,7 +5,7 @@
 [[seccoes]]
 nome = "Linguagem e sistema"
 [seccoes.topicos]
-"Uma linguagem: Python (ou Go, Ruby, Rust, JavaScript)" = []
+"Uma linguagem: Python (ou Go, Ruby, Rust, JavaScript)" = ["base:Python"]
 "Sistema operativo: Ubuntu ou Debian (ou RHEL, SUSE, BSD)" = ["base:navegar pastas", "base:permissões", "dono/privilégio mínimo"]
 "Windows" = []
 "Terminal" = ["base:navegar pastas", "base:find", "base:pipes"]
@@ -21,7 +21,7 @@ nome = "Linguagem e sistema"
 nome = "Git"
 [seccoes.topicos]
 "Controlo de versões: Git" = ["log/show", "staging/commit", "branch", "merge/conflito", "revert"]
-"Alojar repositórios: GitHub (ou GitLab, Bitbucket)" = []
+"Alojar repositórios: GitHub (ou GitLab, Bitbucket)" = ["base:alojar repositórios"]
 
 [[seccoes]]
 nome = "Containers"
@@ -36,7 +36,7 @@ nome = "Redes e protocolos"
 "DNS" = ["base:DNS"]
 "HTTP" = ["HTTP/curl", "base:HTTP"]
 "HTTPS" = ["base:HTTPS e certificados"]
-"FTP e SFTP" = []
+"FTP e SFTP" = ["base:SFTP", "base:FTP e SFTP"]
 "SSL e TLS" = ["base:TLS"]
 "SSH" = ["base:SSH"]
 "SMTP" = ["base:SMTP", "base:fila de correio"]
@@ -73,28 +73,28 @@ nome = "Infraestrutura como código"
 nome = "CI/CD e artefactos"
 [seccoes.topicos]
 "Pipelines: GitHub Actions (ou GitLab CI, Jenkins, outros)" = ["pipeline", "needs", "flaky", "rollback"]
-"Artefactos: Artifactory, Nexus ou Cloudsmith" = []
+"Artefactos: Artifactory, Nexus ou Cloudsmith" = ["base:artefactos"]
 "GitOps: Argo CD ou Flux" = ["base:GitOps"]
 
 [[seccoes]]
 nome = "Segredos"
 [seccoes.topicos]
 "Gestão de segredos" = ["segredos/rotação", ".gitignore/rm --cached", "config por ambiente", "base:gestão de segredos"]
-"Vault" = []
+"Vault" = ["base:Vault"]
 "SOPS" = []
-"Sealed Secrets e External Secrets" = []
+"Sealed Secrets e External Secrets" = ["base:External Secrets"]
 
 [[seccoes]]
 nome = "Orquestração"
 [seccoes.topicos]
 "Kubernetes" = ["base:Kubernetes", "base:serviços", "base:sondas"]
-"Kubernetes gerido: GKE, EKS ou AKS" = []
+"Kubernetes gerido: GKE, EKS ou AKS" = ["base:Kubernetes gerido"]
 "Docker Swarm" = []
-"ECS e Fargate" = []
+"ECS e Fargate" = ["base:ECS e Fargate"]
 "OpenShift" = []
-"Service mesh: Istio ou Linkerd" = []
-"Consul" = []
-"Envoy" = []
+"Service mesh: Istio ou Linkerd" = ["base:service mesh"]
+"Consul" = ["base:Consul"]
+"Envoy" = ["base:Envoy"]
 
 [[seccoes]]
 nome = "Observabilidade"
@@ -109,5 +109,5 @@ nome = "Padrões de cloud"
 [seccoes.topicos]
 "Disponibilidade" = ["base:alta disponibilidade", "base:SLO", "base:disponibilidade na cloud", "base:filas de mensagens"]
 "Gestão de dados" = ["base:cópias de segurança", "base:armazenamento na cloud"]
-"Desenho e implementação" = []
+"Desenho e implementação" = ["base:desenho e implementação"]
 "Gestão e monitorização" = ["base:SLO", "base:alertas"]

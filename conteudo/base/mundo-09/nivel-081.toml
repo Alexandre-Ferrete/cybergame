@@ -1,0 +1,347 @@
+id = "m09-n081"
+world = 9
+number = 81
+title = "O turno da noite em Python"
+kind = "lesson"
+roadmap = "Plataformas e entrega"
+format = "case"
+ticket = 81
+minutes = 24
+hook = "Todas as manhãs, a Leonor abre sete páginas para ver se estão de pé. O Amílcar escreveu um programa que faz isso por ela. Diz sempre que está tudo bem."
+teaser = "Um programa que nunca se queixa também não ajuda."
+reference = '''
+Python serve quando o bash começa a custar: listas, JSON, datas, contas, tratar de erros.
+import json, pathlib, subprocess, sys, time, urllib.request: tudo isto já vem com ele.
+sys.argv tem o que escreveste depois do nome do programa: sys.argv[1] é o primeiro.
+json.loads(texto) lê JSON. pathlib.Path("x").read_text() lê um ficheiro; .iterdir() lista uma pasta; .unlink() apaga; .stat().st_mtime diz quando mudou, em segundos.
+urllib.request.urlopen(url, timeout=3) faz um pedido. Dá HTTPError se a resposta for 4xx ou 5xx, com o número em erro.code, e URLError se não houver resposta.
+HTTPError é um caso de URLError: apanha-se primeiro. O timeout é obrigatório: sem ele, o programa pode ficar à espera para sempre.
+sys.exit(1) diz a quem chamou que correu mal. 0 é que correu bem. O cron, o systemd e o CI só olham para este número.
+except Exception: pass esconde tudo, até os teus enganos. Apanha só o erro que esperas.
+Repetir ajuda quando a falha é passageira: 5xx ou sem resposta. Um 404 repetido continua a ser 404.
+Entre tentativas espera-se cada vez mais: 0,1 s, 0,2 s, 0,4 s. Chama-se recuo exponencial, e evita afogar quem já está aflito.
+Um ensaio (dry run) mostra o que ia fazer, sem fazer. É o primeiro modo a escrever num programa que apaga.
+'''
+
+[[links]]
+label = "Python: tutorial em português"
+url = "https://docs.python.org/pt-br/3/tutorial/"
+
+[[links]]
+label = "AWS: recuo exponencial e acaso"
+url = "https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/"
+
+[[cards]]
+title = "Um erro com nome"
+text = '''
+import urllib.error, urllib.request
+try:
+    urllib.request.urlopen(url, timeout=3)
+except urllib.error.HTTPError as erro:
+    print("respondeu", erro.code)
+except urllib.error.URLError as erro:
+    print("não respondeu:", erro.reason)
+'''
+
+[[cards]]
+title = "Os mais recentes primeiro"
+text = '''
+from pathlib import Path
+fotos = sorted(Path("fotos").glob("*.jpg"),
+               key=lambda f: f.stat().st_mtime, reverse=True)
+fotos[:3]     # as três mais novas
+fotos[3:]     # as outras
+'''
+
+[[cards]]
+title = "Tentar, esperar, tentar"
+text = '''
+espera = 1
+for vez in range(3):
+    if telefona(): break
+    time.sleep(espera)
+    espera *= 2
+'''
+
+[guess]
+prompt = "O programa escreveu «erro» no ecrã e saiu com 0. O que pensa o cron?"
+options = ["Que correu bem", "Que falhou, está escrito"]
+consequences = ["Certo: o cron não lê, só olha para o número.", "O cron não lê português. Lê o 0."]
+teach = "Quem corre de noite não tem ninguém a ler o ecrã."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/verifica.py lê uma lista de sites em JSON e diz sempre que está tudo bem. Corrige-o: tem de ver todos, escrever o nome de cada um que falhe, e sair com 1 se houver algum. Um 404 ou um 500 também é falhar. Experimenta: python3 ~/verifica.py ~/sites.json
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p $(dirname /home/ops/verifica.py); cat > /home/ops/verifica.py <<'FIM'
+"""Uso: python3 verifica.py SITES.json"""
+import json
+import sys
+import urllib.request
+
+sites = json.load(open(sys.argv[1]))
+try:
+    for site in sites:
+        urllib.request.urlopen(site["url"])
+except Exception:
+    pass
+print("Tudo bem.")
+FIM
+mkdir -p $(dirname /home/ops/sites.json); cat > /home/ops/sites.json <<'FIM'
+[{"nome": "horario", "url": "http://localhost:8001/"},
+ {"nome": "catalogo", "url": "http://localhost:8002/"},
+ {"nome": "multas", "url": "http://localhost:8001/multas"}]
+FIM
+chown -R ops: /home/ops/verifica.py /home/ops/sites.json
+web 8001 horario
+'''
+hints = ["O try está à volta do ciclo inteiro. O que acontece aos sites depois do primeiro que falha?", "except Exception: pass esconde o erro. Um site calado pede timeout=3.", "Junta os nomes que falharam numa lista. No fim, se a lista não estiver vazia, sys.exit(1)."]
+explanation = "O try passou para dentro do ciclo, e o número de saída diz a verdade."
+teach = "Sem timeout, um só site calado parava a ronda toda."
+[[exercises.goals]]
+name = "Vê todos, e diz o nome dos que falham"
+test = '''
+python3 - <<'FIM'
+import http.server, json, os, pathlib, subprocess, tempfile, threading, time
+class S(http.server.BaseHTTPRequestHandler):
+    plano, vistos = {}, []
+    def do_GET(s):
+        S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
+    def log_message(s, *a): pass
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
+def corre(*a, **k): return subprocess.run(["runuser", "-u", "ops", "--", "python3", *map(str, a)], capture_output=True, text=True, timeout=9, **k)
+
+S.plano = {"/b": [500], "/c": [404]}; d = tempfile.mkdtemp(); os.chmod(d, 0o755); f = pathlib.Path(d, "s.json")
+f.write_text(json.dumps([{"nome": "limoeiro", "url": f"http://127.0.0.1:{porta}/a"}, {"nome": "nespereira", "url": f"http://127.0.0.1:{porta}/b"}, {"nome": "figueira", "url": f"http://127.0.0.1:{porta}/c"}, {"nome": "marmeleiro", "url": "http://127.0.0.1:9/"}, {"nome": "loureiro", "url": f"http://127.0.0.1:{porta}/e"}])); f.chmod(0o644)
+r = corre("/home/ops/verifica.py", f); t = r.stdout + r.stderr
+assert {p for p, _ in S.vistos} == {"/a", "/b", "/c", "/e"} and all(n in t for n in ("nespereira", "figueira", "marmeleiro")) and "Traceback" not in t
+FIM
+'''
+[[exercises.goals]]
+name = "Sai com 1 se houver falhas, e com 0 se não houver"
+test = '''
+python3 - <<'FIM'
+import http.server, json, os, pathlib, subprocess, tempfile, threading, time
+class S(http.server.BaseHTTPRequestHandler):
+    plano, vistos = {}, []
+    def do_GET(s):
+        S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
+    def log_message(s, *a): pass
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
+def corre(*a, **k): return subprocess.run(["runuser", "-u", "ops", "--", "python3", *map(str, a)], capture_output=True, text=True, timeout=9, **k)
+
+d = tempfile.mkdtemp(); os.chmod(d, 0o755)
+def sai(*c):
+    f = pathlib.Path(d, "s.json"); f.write_text(json.dumps([{"nome": n, "url": f"http://127.0.0.1:{porta}{n}"} for n in c])); f.chmod(0o644); return corre("/home/ops/verifica.py", f).returncode
+S.plano = {"/mau": [503]}; assert sai("/a", "/b") == 0 and sai("/mau", "/a") == 1 and sai("/a", "/mau") == 1
+FIM
+'''
+[[exercises.goals]]
+name = "Não fica à espera de um site que não responde"
+test = '''
+python3 - <<'FIM'
+import http.server, json, os, pathlib, subprocess, tempfile, threading, time
+class S(http.server.BaseHTTPRequestHandler):
+    plano, vistos = {}, []
+    def do_GET(s):
+        S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
+    def log_message(s, *a): pass
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
+def corre(*a, **k): return subprocess.run(["runuser", "-u", "ops", "--", "python3", *map(str, a)], capture_output=True, text=True, timeout=9, **k)
+
+import socket
+m = socket.create_server(("127.0.0.1", 0)); d = tempfile.mkdtemp(); os.chmod(d, 0o755); f = pathlib.Path(d, "s.json")
+f.write_text(json.dumps([{"nome": "mudo", "url": f"http://127.0.0.1:{m.getsockname()[1]}/"}])); f.chmod(0o644)
+r = corre("/home/ops/verifica.py", f); assert r.returncode == 1 and "mudo" in r.stdout + r.stderr
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/limpa.py apaga as cópias com mais de N dias: python3 ~/limpa.py PASTA N. Junta-lhe duas coisas. As três mais recentes ficam sempre, por mais velhas que sejam. Com --ensaio no fim, escreve o nome das que apagava, mas não apaga nada.
+'''
+setup = '''
+mkdir -p $(dirname /home/ops/limpa.py); cat > /home/ops/limpa.py <<'FIM'
+"""Uso: python3 limpa.py PASTA DIAS"""
+import sys
+import time
+from pathlib import Path
+
+pasta, dias = Path(sys.argv[1]), int(sys.argv[2])
+limite = time.time() - dias * 24 * 3600
+for copia in pasta.glob("*.tar"):
+    if copia.stat().st_mtime < limite:
+        copia.unlink()
+        print("apagada:", copia.name)
+FIM
+chown -R ops: /home/ops/limpa.py
+mkdir -p /home/ops/copias; for n in 2 9 16 23 30 37; do touch -d "$n days ago" /home/ops/copias/semana-$n.tar; done; touch -d '60 days ago' /home/ops/copias/LEIA-ME.txt
+chown -R ops: /home/ops
+'''
+hints = ["Ordena as cópias da mais nova para a mais velha. O segundo cartão faz isso com fotografias.", "As que podem sair são as que sobram depois das três primeiras.", "\"--ensaio\" in sys.argv é verdadeiro ou falso."]
+explanation = "Se as cópias pararem de se fazer, este programa já não apaga as últimas que tens."
+teach = "É assim que se perde tudo: as cópias falham há um mês, e a limpeza continua a funcionar."
+[[exercises.goals]]
+name = "As três mais recentes ficam sempre"
+test = '''
+python3 - <<'FIM'
+import http.server, json, os, pathlib, subprocess, tempfile, threading, time
+class S(http.server.BaseHTTPRequestHandler):
+    plano, vistos = {}, []
+    def do_GET(s):
+        S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
+    def log_message(s, *a): pass
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
+def corre(*a, **k): return subprocess.run(["runuser", "-u", "ops", "--", "python3", *map(str, a)], capture_output=True, text=True, timeout=9, **k)
+nome = lambda n: f"c{n * 37 % 101:03d}.tar"
+idade = {nome(n): n for n in range(1, 101)}
+
+def pasta(*dias):
+    d = tempfile.mkdtemp(); subprocess.run(["chown", "ops", d])
+    for n in dias: f = pathlib.Path(d, nome(n)); f.touch(); os.utime(f, (time.time() - n * 86400,) * 2)
+    f = pathlib.Path(d, "a.txt"); f.touch(); os.utime(f, (1, 1)); return d
+def ficam(d): return sorted(idade[f.name] for f in pathlib.Path(d).glob("*.tar"))
+a = pasta(50, 90, 70, 60, 100); corre("/home/ops/limpa.py", a, 7); b = pasta(40, 41); corre("/home/ops/limpa.py", b, 7)
+assert ficam(a) == [50, 60, 70] and ficam(b) == [40, 41] and pathlib.Path(a, "a.txt").exists()
+FIM
+'''
+[[exercises.goals]]
+name = "As outras saem quando passam do prazo"
+test = '''
+python3 - <<'FIM'
+import http.server, json, os, pathlib, subprocess, tempfile, threading, time
+class S(http.server.BaseHTTPRequestHandler):
+    plano, vistos = {}, []
+    def do_GET(s):
+        S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
+    def log_message(s, *a): pass
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
+def corre(*a, **k): return subprocess.run(["runuser", "-u", "ops", "--", "python3", *map(str, a)], capture_output=True, text=True, timeout=9, **k)
+nome = lambda n: f"c{n * 37 % 101:03d}.tar"
+idade = {nome(n): n for n in range(1, 101)}
+
+d = tempfile.mkdtemp(); subprocess.run(["chown", "ops", d])
+for n in (1, 2, 3, 4, 5, 20, 21): f = pathlib.Path(d, nome(n)); f.touch(); os.utime(f, (time.time() - n * 86400,) * 2)
+corre("/home/ops/limpa.py", d, 7); assert sorted(idade[f.name] for f in pathlib.Path(d).iterdir()) == [1, 2, 3, 4, 5]
+FIM
+'''
+[[exercises.goals]]
+name = "Com --ensaio, diz quais eram e não apaga"
+test = '''
+python3 - <<'FIM'
+import http.server, json, os, pathlib, subprocess, tempfile, threading, time
+class S(http.server.BaseHTTPRequestHandler):
+    plano, vistos = {}, []
+    def do_GET(s):
+        S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
+    def log_message(s, *a): pass
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
+def corre(*a, **k): return subprocess.run(["runuser", "-u", "ops", "--", "python3", *map(str, a)], capture_output=True, text=True, timeout=9, **k)
+nome = lambda n: f"c{n * 37 % 101:03d}.tar"
+idade = {nome(n): n for n in range(1, 101)}
+
+d = tempfile.mkdtemp(); subprocess.run(["chown", "ops", d])
+for n in (1, 2, 3, 30, 40): f = pathlib.Path(d, nome(n)); f.touch(); os.utime(f, (time.time() - n * 86400,) * 2)
+t = corre("/home/ops/limpa.py", d, 7, "--ensaio"); assert t.returncode == 0 and len(list(pathlib.Path(d).iterdir())) == 5 and all(x in t.stdout for x in (nome(30), nome(40))) and nome(2) not in t.stdout
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/busca.py URL vai buscar uma página e desiste à primeira. Faz com que tente até cinco vezes, a esperar cada vez mais (começa em 0,1 s), se a resposta for 5xx ou não houver resposta. Com um 4xx desiste logo. Se conseguir, escreve a página e sai com 0; se não, sai com 1.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p $(dirname /home/ops/busca.py); cat > /home/ops/busca.py <<'FIM'
+"""Uso: python3 busca.py URL"""
+import sys
+import time
+import urllib.error
+import urllib.request
+
+resposta = urllib.request.urlopen(sys.argv[1], timeout=2)
+print(resposta.read().decode())
+FIM
+chown -R ops: /home/ops/busca.py
+mkdir -p $(dirname /usr/local/lib/teimoso.py); cat > /usr/local/lib/teimoso.py <<'FIM'
+import http.server, itertools
+n = itertools.count(1)
+class S(http.server.BaseHTTPRequestHandler):
+    def do_GET(s): c = 404 if s.path != "/" else 200 if next(n) % 4 == 0 else 503; s.send_response(c); s.end_headers(); s.wfile.write(b"O catalogo acordou." if c == 200 else b"")
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", 8000), S).serve_forever()
+FIM
+solta python3 /usr/local/lib/teimoso.py; espera 8000
+'''
+hints = ["O endereço http://localhost:8000/ falha três vezes em cada quatro. É de propósito.", "O terceiro cartão tem o ciclo. Falta distinguir os erros: erro.code < 500.", "HTTPError tem de vir antes de URLError."]
+explanation = "Uma falha passageira já não acorda ninguém. Um 404 continua a dizer-se logo."
+teach = "Com muitos programas ao mesmo tempo, junta-se um pouco de acaso à espera, para não voltarem todos juntos."
+[[exercises.goals]]
+name = "Insiste até conseguir, e mostra a página"
+test = '''
+python3 - <<'FIM'
+import http.server, json, os, pathlib, subprocess, tempfile, threading, time
+class S(http.server.BaseHTTPRequestHandler):
+    plano, vistos = {}, []
+    def do_GET(s):
+        S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
+    def log_message(s, *a): pass
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
+def corre(*a, **k): return subprocess.run(["runuser", "-u", "ops", "--", "python3", *map(str, a)], capture_output=True, text=True, timeout=9, **k)
+
+S.plano = {"/a": [503, 500, 502, 200]}; r = corre("/home/ops/busca.py", f"http://127.0.0.1:{porta}/a"); assert r.returncode == 0 and "ola" in r.stdout and len(S.vistos) == 4
+FIM
+'''
+[[exercises.goals]]
+name = "Espera cada vez mais, e à quinta desiste"
+test = '''
+python3 - <<'FIM'
+import http.server, json, os, pathlib, subprocess, tempfile, threading, time
+class S(http.server.BaseHTTPRequestHandler):
+    plano, vistos = {}, []
+    def do_GET(s):
+        S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
+    def log_message(s, *a): pass
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
+def corre(*a, **k): return subprocess.run(["runuser", "-u", "ops", "--", "python3", *map(str, a)], capture_output=True, text=True, timeout=9, **k)
+
+S.plano = {"/a": [503]}; r = corre("/home/ops/busca.py", f"http://127.0.0.1:{porta}/a"); t = [b[1] - a[1] for a, b in zip(S.vistos, S.vistos[1:])]
+assert r.returncode == 1 and len(S.vistos) == 5 and t[0] >= .08 and all(b > a * 1.3 for a, b in zip(t, t[1:])) and corre("/home/ops/busca.py", "http://127.0.0.1:9/").returncode == 1
+FIM
+'''
+[[exercises.goals]]
+name = "Com um 404 não insiste"
+test = '''
+python3 - <<'FIM'
+import http.server, json, os, pathlib, subprocess, tempfile, threading, time
+class S(http.server.BaseHTTPRequestHandler):
+    plano, vistos = {}, []
+    def do_GET(s):
+        S.vistos.append((s.path, time.time())); p = S.plano.get(s.path, [200]); c = p.pop(0) if len(p) > 1 else p[0]
+        s.send_response(c); s.end_headers(); s.wfile.write(b"ola")
+    def log_message(s, *a): pass
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); porta = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
+def corre(*a, **k): return subprocess.run(["runuser", "-u", "ops", "--", "python3", *map(str, a)], capture_output=True, text=True, timeout=9, **k)
+
+S.plano = {"/a": [404]}; r = corre("/home/ops/busca.py", f"http://127.0.0.1:{porta}/a"); assert r.returncode == 1 and len(S.vistos) == 1
+FIM
+'''
