@@ -120,7 +120,16 @@ host = "vizinho"
 [[exercises.goals]]
 name = "Cada visita deixa uma linha com a hora e o ip"
 test = '''
-cp /home/ops/visitas.jsonl /run/v 2>/dev/null; python3 -c "import socket; s = socket.create_connection(('127.0.0.1', 2121), 2); s.recv(99)"; sleep 0.3; python3 -c "import json, re; t = open('/home/ops/visitas.jsonl').read(); json.loads(t.splitlines()[-1]); v = [json.loads(x) for x in re.findall(r'\{[^{}]*\}', t)]; assert t.endswith(chr(10)) and v and all(x['hora'] and x['ip'] for x in v) and v[-1]['ip'] == '127.0.0.1' and any(x['ip'] == '10.73.1.20' for x in v)"; r=$?; if [ -e /run/v ]; then cat /run/v > /home/ops/visitas.jsonl; fi; exit $r
+rm -f /run/v; cp /home/ops/visitas.jsonl /run/v 2>/dev/null; python3 - <<'P'
+import json, pathlib, socket, time
+f = pathlib.Path("/home/ops/visitas.jsonl"); antes = len(f.read_bytes()) if f.exists() else 0
+for casa in ("127.0.0.1", "10.73.1.10"):
+    with socket.create_connection((casa, 2121), 2) as s: s.recv(99)
+    time.sleep(0.3)
+novas = f.read_bytes()[antes:].decode(); assert novas.endswith("\n")
+v = [json.loads(l) for l in novas.splitlines()]; assert [x["ip"] for x in v] == ["127.0.0.1", "10.73.1.10"] and all(x["hora"] for x in v)
+P
+r=$?; if [ -e /run/v ]; then cat /run/v > /home/ops/visitas.jsonl; fi; exit $r
 '''
 
 [[exercises]]
@@ -151,7 +160,7 @@ open("/home/ops/padrao.txt", "w").write(r"VN-[0-9]{4}-[0-9]{4}" + "\n")
 FIM
 chown -R ops: /home/ops
 '''
-hints = ["dlp mostra o que fica retido. As mensagens estão em ~/saida.", "Minúsculas, espaços, ou nada pelo meio: o segundo cartão tem as três coisas.", "Duas ficam retidas por engano: um código com uma letra antes, e um lote com um algarismo a mais."]
+hints = ["dlp mostra o que fica retido. As mensagens estão em ~/saida.", "Espaços ou nada pelo meio: o cartão das matrículas mostra como. Para as minúsculas, o manual tem o (?i).", "Duas ficam retidas por engano: um código com uma letra antes, e um lote com um algarismo a mais."]
 explanation = "O padrão apanha as três maneiras de escrever, e as bordas deixam passar os códigos parecidos."
 teach = "Uma fotografia do ecrã passa por qualquer padrão. O DLP apanha descuidos, e poucos ladrões."
 [[exercises.goals]]

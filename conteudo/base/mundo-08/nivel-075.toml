@@ -59,7 +59,7 @@ for i in range(50):
     T += r.randrange(3, 20); n, d = r.choice([("jornal.test", "192.0.2.20"), ("meteo.test", "192.0.2.31"), ("horarios.test", "192.0.2.44")])
     http(T, f"10.0.3.{r.randrange(20, 30)}", n, d, r.choice(["/", "/capa.html", "/logotipo.png", "/estilo.css"]), R("text/html", b"<h1>Ola</h1>"))
     if i == 11: http(T + 1, "10.0.3.22", "jornal.test", "192.0.2.20", "/edicao.pdf", R("application/pdf", b"%PDF-1.7\n1 0 obj\nJornal de hoje\n#!/bin/ e citado aqui\n"))
-    if i == 19: http(T + 1, "10.0.3.24", "programas.test", "192.0.2.60", "/instala.sh", R("text/x-shellscript", b"#!/bin/bash\necho instalar\n"))
+    if i == 19: http(T + 1, "10.0.3.24", "programas.test", "192.0.2.60", "/instala.sh", R("text/x-shellscript", b"#!/bin/bash\n# amostra inofensiva\necho Isto nao e um pdf\n"))
     if i == 25: dns(T + 1, "10.0.3.23", "www.cartoner.test", "192.0.2.70")
     if i == 28: dns(T + 1, "10.0.3.27", "toner.test.jornal.test", "192.0.2.20")
     if i in (30, 33, 41): dns(T + 1, quem, f"p{i * semente}.toner.test", "203.0.113.50")
