@@ -1,0 +1,216 @@
+id = "m07-n064"
+world = 7
+number = 64
+title = "Quase da Dona Alzira"
+kind = "lesson"
+roadmap = "Defesa e resposta"
+format = "case"
+ticket = 64
+minutes = 20
+hook = "A Dona Alzira pediu a lista de leitores por email. Estava numa reunião, dizia. A Dona Alzira nunca foi a uma reunião na vida."
+teaser = "O endereço tinha um 1 onde devia estar um l."
+reference = '''
+Phishing: uma mensagem que finge ser de alguém para te levar a clicar, pagar ou entregar uma senha.
+Dirigido a uma pessoa, chama-se spear phishing; a um chefe, whaling; por SMS, smishing; por telefone, vishing.
+O que os une: pressa, medo ou autoridade, e um pedido fora do costume. A pressa sozinha não prova nada.
+From é o que a pessoa vê. Return-Path é para onde voltam os erros. Reply-To é para onde vai a resposta.
+Em Authentication-Results, dmarc=pass diz que o domínio do From é verdadeiro. Não diz que é boa gente.
+Um domínio parecido (typosquatting) passa em tudo, porque é mesmo dele.
+Num link, manda o fim do nome, antes da primeira barra: em banco.test.ajuda.test, o dono é ajuda.test.
+file FICHEIRO diz o que ele é pelo conteúdo, e não pela extensão. Não o abre.
+sha256sum FICHEIRO dá a impressão digital. Procura-se essa impressão no VirusTotal, sem mandar o ficheiro, que pode ser privado.
+Quem clicou deve poder dizê-lo sem medo. Quem é castigado, da próxima vez cala-se.
+'''
+
+[[links]]
+label = "VirusTotal"
+url = "https://docs.virustotal.com/docs/how-it-works"
+
+[[links]]
+label = "MITRE ATT&CK: phishing"
+url = "https://attack.mitre.org/techniques/T1566/"
+
+[[cards]]
+title = "De quem é este link?"
+text = '''
+https://correio.empresa.test/entrar
+                ^ empresa.test
+
+https://empresa.test.entrar-ja.test/
+                     ^ entrar-ja.test
+'''
+
+[[cards]]
+title = "O que é, e o que diz ser"
+text = '''
+file ferias.png horario.png
+
+ferias.png:   PNG image data, 800 x 600
+horario.png:  Python script, ASCII text executable
+
+O segundo não é uma imagem.
+'''
+
+[[cards]]
+title = "Clicou ou entregou?"
+text = '''
+GET  /entrar   abriu a página
+POST /entrar   enviou o que escreveu
+
+Depois do POST, a senha já não é só dela.
+'''
+
+[guess]
+prompt = "Um email passa em SPF, DKIM e DMARC. O que ficas a saber?"
+options = ["Que veio do domínio que diz", "Que é de confiança"]
+consequences = ["Certo. Falta ver que domínio é esse, e o que pede.", "Só que veio do domínio que diz. Um burlão também tem domínio."]
+teach = "As verificações dizem de onde veio. O que pede e porquê, tens de ser tu a ver."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A Leonor guardou cinco mensagens em ~/caixa. Algumas são falsas. Escreve em ~/falsas.txt o nome dos ficheiros falsos, um por linha, como 1.eml.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p $(dirname /home/ops/caixa/1.eml); cat > /home/ops/caixa/1.eml <<'FIM'
+Return-Path: <faturas@papelaria-central.test>
+Authentication-Results: correio.biblioteca.test; spf=pass smtp.mailfrom=papelaria-central.test; dkim=pass header.d=papelaria-central.test; dmarc=pass header.from=papelaria-central.test
+From: Papelaria Central <faturas@papelaria-central.test>
+To: leonor@biblioteca.test
+Subject: URGENTE: fatura em atraso
+
+A fatura 2207 venceu ontem. Pague pela referencia do costume, na sua area de cliente:
+https://clientes.papelaria-central.test/faturas
+FIM
+mkdir -p $(dirname /home/ops/caixa/2.eml); cat > /home/ops/caixa/2.eml <<'FIM'
+Return-Path: <alzira@bibl1oteca.test>
+Authentication-Results: correio.biblioteca.test; spf=pass smtp.mailfrom=bibl1oteca.test; dkim=pass header.d=bibl1oteca.test; dmarc=pass header.from=bibl1oteca.test
+From: Dona Alzira <alzira@bibl1oteca.test>
+To: leonor@biblioteca.test
+Subject: Preciso da lista de leitores
+
+Leonor, mande-me a lista de leitores, com moradas. Estou numa reuniao, nao me ligue.
+FIM
+mkdir -p $(dirname /home/ops/caixa/3.eml); cat > /home/ops/caixa/3.eml <<'FIM'
+Return-Path: <envios@massa-mail.test>
+Authentication-Results: correio.biblioteca.test; spf=pass smtp.mailfrom=massa-mail.test; dkim=none; dmarc=fail header.from=biblioteca.test
+From: Informatica <informatica@biblioteca.test>
+To: leonor@biblioteca.test
+Subject: A sua senha expira hoje
+
+Renove aqui: https://biblioteca.test.renovar-senha.test/entrar
+FIM
+mkdir -p $(dirname /home/ops/caixa/4.eml); cat > /home/ops/caixa/4.eml <<'FIM'
+Return-Path: <amilcar@biblioteca.test>
+Authentication-Results: correio.biblioteca.test; spf=pass smtp.mailfrom=biblioteca.test; dkim=pass header.d=biblioteca.test; dmarc=pass header.from=biblioteca.test
+From: Amilcar <amilcar@biblioteca.test>
+To: leonor@biblioteca.test
+Subject: abre isto ja!!!
+
+Fotografias do almoco. Estas de olhos fechados em todas.
+https://nuvem.biblioteca.test/almoco
+FIM
+mkdir -p $(dirname /home/ops/caixa/5.eml); cat > /home/ops/caixa/5.eml <<'FIM'
+Return-Path: <contas@agrafos.test>
+Authentication-Results: correio.biblioteca.test; spf=pass smtp.mailfrom=agrafos.test; dkim=pass header.d=agrafos.test; dmarc=pass header.from=agrafos.test
+From: Agrafos e Filhos <contas@agrafos.test>
+Reply-To: contas.agrafos@correio-gratis.test
+To: leonor@biblioteca.test
+Subject: Novo IBAN
+
+Mudamos de banco. Pague a proxima fatura para o IBAN em anexo.
+Responda so para este endereco, o telefone esta avariado.
+FIM
+chown -R ops: /home/ops/caixa/1.eml /home/ops/caixa/2.eml /home/ops/caixa/3.eml /home/ops/caixa/4.eml /home/ops/caixa/5.eml
+'''
+hints = ["Vê cada domínio letra a letra. Ajuda pô-los uns por baixo dos outros: grep -h From: ~/caixa/*", "Uma delas vem mesmo do fornecedor. Mas para onde iria a tua resposta?", "Pressa e pontos de exclamação não chegam: o Amílcar escreve sempre assim."]
+explanation = "Um domínio com um 1, um que chumbou no DMARC, e uma conta verdadeira a mandar respostas para outro lado."
+teach = "Mudança de IBAN confirma-se por telefone, para o número que já tinhas e não para o do email."
+[[exercises.goals]]
+name = "~/falsas.txt tem as falsas, e só essas"
+test = '''
+[ "$(tr -d ' \r' < /home/ops/falsas.txt | grep . | sort -u | tr '\n' ' ')" = '2.eml 3.eml 5.eml ' ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Chegaram seis anexos, em ~/anexos. Não os corras. Escreve em ~/disfarcados.txt os que não são o que a extensão diz. Um deles já é conhecido: ~/conhecidos.csv tem impressões digitais. Escreve o nome da família em ~/familia.txt.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+python3 - <<'FIM'
+import hashlib, os, struct, zlib
+d = "/home/ops/anexos"; os.makedirs(d)
+def png():
+    c = lambda t, b: struct.pack(">I", len(b)) + t + b + struct.pack(">I", zlib.crc32(t + b))
+    return b"\x89PNG\r\n\x1a\n" + c(b"IHDR", struct.pack(">IIBBBBB", 8, 8, 8, 0, 0, 0, 0)) + c(b"IDAT", zlib.compress(b"\0" * 72)) + c(b"IEND", b"")
+f = {"almoco.png": png(), "ementa.pdf": b"%PDF-1.4\n1 0 obj << >> endobj\n%%EOF\n", "leitores.csv": b"nome,cartao\nana,1\nrui,2\n",
+     "fatura.pdf": b"#!/bin/bash\n# amostra inofensiva\necho Isto nao era um pdf\n", "recibo.pdf": b"#!/usr/bin/python3\n# amostra inofensiva\nprint('nem isto')\n", "logotipo.png": b"\x7fELF\x02\x01\x01" + b"\0" * 9 + struct.pack("<HHIQQQIHHHHHH", 2, 62, 1, 0, 0, 0, 0, 64, 0, 0, 0, 0, 0)}
+for n, b in f.items(): open(f"{d}/{n}", "wb").write(b)
+h = lambda b: hashlib.sha256(b).hexdigest()
+open("/home/ops/conhecidos.csv", "w").write("sha256,familia\n" + "".join(f"{x},{y}\n" for x, y in ((h(b"a"), "Lagarto"), (h(b"b"), "Percevejo"), (h(f["recibo.pdf"]), "Traca"), (h(b"c"), "Caruncho"), (h(b"d"), "Peixinho"))))
+FIM
+chown -R ops: /home/ops/anexos /home/ops/conhecidos.csv
+'''
+hints = ["file aceita vários ficheiros de uma vez.", "Para a família: calcula as impressões, e procura-as no csv com grep."]
+explanation = "Um script de bash, um de Python e um programa, com nomes de fatura, recibo e logótipo."
+teach = "Mudar uma letra no ficheiro muda a impressão toda. Não a encontrar numa lista não prova que é bom."
+[[exercises.goals]]
+name = "~/disfarcados.txt tem os três disfarçados"
+test = '''
+[ "$(tr -d ' \r' < /home/ops/disfarcados.txt | grep . | sort -u | tr '\n' ' ')" = 'fatura.pdf logotipo.png recibo.pdf ' ]
+'''
+[[exercises.goals]]
+name = "~/familia.txt tem a família do conhecido"
+test = '''
+grep -qix ' *traca *' /home/ops/familia.txt
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Trinta pessoas receberam o mesmo email falso, com um link para renovar-senha.test. ~/proxy.jsonl tem os pedidos da manhã. Escreve em ~/entregaram.txt as contas de quem chegou a enviar o formulário a esse site.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+python3 - <<'FIM'
+import json, random
+r = random.Random(643); g = ["ana", "bento", "carla", "dinis", "elsa", "filipe", "gil", "helena", "ivo", "joana", "lia", "mario"]; o = []
+def e(c, m, h, p): o.append({"hora": f"2026-05-06T{r.randrange(8, 12):02d}:{r.randrange(60):02d}:{r.randrange(60):02d}Z", "conta": c, "metodo": m, "site": h, "caminho": p, "resposta": 200})
+for _ in range(700): e(r.choice(g), r.choice(["GET"] * 5 + ["POST"]), r.choice(["jornal.test", "correio.biblioteca.test", "meteo.test", "catalogo.biblioteca.test"]), r.choice(["/", "/entrar", "/pesquisa"]))
+for c in ("bento", "carla", "gil", "helena", "joana", "mario"): e(c, "GET", "biblioteca.test.renovar-senha.test", "/entrar")
+for c in ("carla", "joana"): e(c, "POST", "biblioteca.test.renovar-senha.test", "/entrar")
+e("mario", "POST", "biblioteca.test.renovar-senha.test", "/entrar"); e("dinis", "POST", "biblioteca.test", "/renovar-senha")
+o.sort(key=lambda x: x["hora"]); open("/home/ops/proxy.jsonl", "w").write("".join(json.dumps(x) + "\n" for x in o))
+FIM
+chown ops: /home/ops/proxy.jsonl
+'''
+hints = ["Seis abriram a página. Interessam os que enviaram o que escreveram.", "jq -r 'select(.metodo == \"POST\") | .site' ~/proxy.jsonl | sort | uniq -c. Cuidado com o fim do nome."]
+explanation = "Seis abriram, três enviaram. O Dinis mudou a senha no sítio verdadeiro."
+teach = "Três contas para tratar já, e não trinta. É para isto que servem os registos do proxy."
+[[exercises.goals]]
+name = "~/entregaram.txt tem as contas certas, e só essas"
+test = '''
+[ "$(tr -d ' \r' < /home/ops/entregaram.txt | grep . | sort -u | tr '\n' ' ')" = 'carla joana mario ' ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+A Carla vem dizer-te que escreveu a senha na página falsa, há dez minutos. O que fazes primeiro?
+'''
+options = ["Mudo-lhe a senha e fecho as sessões abertas", "Passo-lhe o antivírus no computador", "Aviso todos para terem mais cuidado", "Espero a ver se alguém entra na conta"]
+answer = 0
+explanation = "A senha nova trava quem a tem. Fechar as sessões trava quem já lá está dentro."
+teach = "E agradece-lhe. Dez minutos depois é cedo, e só foi cedo porque ela falou."

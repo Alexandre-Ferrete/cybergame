@@ -1,0 +1,188 @@
+id = "m07-n062"
+world = 7
+number = 62
+title = "Remendos por ordem"
+kind = "lesson"
+roadmap = "Defesa e resposta"
+format = "case"
+ticket = 62
+minutes = 20
+hook = "Saíram trezentos avisos de segurança esta semana. O Amílcar imprimiu-os por ordem alfabética, e hoje vai tratar da letra A."
+teaser = "O da letra Z era o que estava a arder."
+reference = '''
+Vulnerabilidade: um defeito que alguém pode aproveitar. Um CVE é o número de cada uma. Uma correção (patch) é a versão que a tira.
+Gestão de vulnerabilidades: saber o que tens, saber o que saiu, escolher, corrigir e confirmar.
+CVSS: uma nota de 0 a 10 para a gravidade. Não sabe se a tua máquina está exposta, nem se alguém já a usa.
+Por esta ordem: primeiro o que já está a ser explorado; depois o que está exposto à internet; em cada grupo, a nota mais alta.
+A CISA publica a lista das que estão a ser exploradas (KEV).
+As versões não se comparam letra a letra: 2.4.13 é mais nova do que 2.4.9. sort -V ordena versões.
+dpkg --compare-versions A lt B responde pelo código de saída. lt é menor, le é menor ou igual.
+dpkg -l NOME diz a versão instalada. sudo dpkg -i FICHEIRO.deb instala um pacote que já tens. Com internet, seria apt.
+Um programa a correr continua na versão antiga até ser reiniciado.
+Quando não há correção: tirar da rede, limitar quem lhe chega, vigiar, e marcar a data de saída.
+'''
+
+[[links]]
+label = "CISA: vulnerabilidades exploradas"
+url = "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+
+[[links]]
+label = "FIRST: CVSS"
+url = "https://www.first.org/cvss/"
+
+[[cards]]
+title = "A nota não chega"
+text = '''
+A  nota 9.8  numa máquina desligada da rede
+B  nota 7.5  no site, e já há quem a use
+
+Trata-se primeiro da B.
+'''
+
+[[cards]]
+title = "Ordenar versões"
+text = '''
+printf '1.9\n1.10\n1.2\n' | sort -V
+
+1.2
+1.9
+1.10
+'''
+
+[[cards]]
+title = "Instalado ou a correr?"
+text = '''
+dpkg -l bilhetes      versão 3.1, a corrigida
+curl .../versao       versão 3.0, a antiga
+
+O programa arrancou antes da correção, e ainda não a leu.
+'''
+
+[guess]
+prompt = "Saiu a correção de uma falha grave. Instalaste-a há uma hora. Estás protegido?"
+options = ["Só se o programa já reiniciou", "Sim, já está instalada"]
+consequences = ["Certo: o que está na memória ainda é o antigo.", "No disco, sim. Na memória ainda corre o antigo."]
+teach = "Corrigir só acaba quando confirmas a versão que está a responder."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O ~/aviso.txt fala de uma falha num programa que usamos. O ~/inventario.csv diz o que há em cada máquina. Escreve em ~/afetadas.txt as máquinas com uma versão vulnerável, uma por linha.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p $(dirname /home/ops/aviso.txt); cat > /home/ops/aviso.txt <<'FIM'
+AVISO DE SEGURANCA
+
+Programa:   catalogod
+Afetadas:   da versao 2.4.0 ate a 2.4.12, inclusive
+Corrigida:  2.4.13
+Nao afeta:  a serie 2.3 nem a 2.5
+FIM
+mkdir -p $(dirname /home/ops/inventario.csv); cat > /home/ops/inventario.csv <<'FIM'
+maquina,programa,versao
+balcao1,catalogod,2.4.9
+balcao2,catalogod,2.4.13
+sala-norte,catalogod,2.4.2
+sala-sul,catalogod,2.3.20
+cave,catalogod,2.4.12
+arquivo,catalogod,2.5.0
+balcao1,leitord,2.4.3
+entrada,catalogod,2.4.10
+infantil,leitord,2.4.12
+FIM
+chown -R ops: /home/ops/aviso.txt /home/ops/inventario.csv
+'''
+hints = ["Há dois programas no inventário. O aviso é só sobre um.", "2.4.10 vem antes ou depois de 2.4.9?", "inclusive: a 2.4.12 ainda tem a falha."]
+explanation = "Eram quatro. Comparadas como texto, a 2.4.9 parecia mais nova do que a 2.4.13."
+teach = "Sem inventário, a resposta a um aviso é «acho que não temos disso». É por aí que se começa."
+[[exercises.goals]]
+name = "~/afetadas.txt tem as máquinas certas, e só essas"
+test = '''
+[ "$(tr -d ' \r' < /home/ops/afetadas.txt | grep . | sort -u | tr '\n' ' ')" = 'balcao1 cave entrada sala-norte ' ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Só há tempo para três correções hoje. ~/falhas.csv tem todas. Usa a ordem do manual e escreve em ~/hoje.txt os três códigos, um por linha, começando pela mais urgente.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p $(dirname /home/ops/falhas.csv); cat > /home/ops/falhas.csv <<'FIM'
+codigo,maquina,nota,exposta,explorada
+F-101,cave,9.8,nao,nao
+F-102,site,7.5,sim,sim
+F-103,site,8.1,sim,nao
+F-104,impressora,9.1,nao,nao
+F-105,correio,6.4,sim,sim
+F-106,balcao1,8.8,nao,nao
+F-107,correio,5.3,sim,nao
+F-108,arquivo,10.0,nao,nao
+FIM
+chown -R ops: /home/ops/falhas.csv
+'''
+hints = ["Começa pela última coluna.", "Em cada grupo, vai pela nota. A maior nota da lista nem entra hoje."]
+explanation = "As duas que já estão a ser exploradas vêm primeiro, mesmo com notas de 7,5 e 6,4."
+teach = "A de nota 10 está numa máquina a que ninguém chega de fora. É grave, mas pode esperar por amanhã."
+[[exercises.goals]]
+name = "Os três certos, pela ordem certa"
+test = '''
+[ "$(tr -d ' \r' < /home/ops/hoje.txt | grep . | tr '\n' ' ')" = 'F-102 F-105 F-103 ' ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo desta máquina corre a versão vulnerável. A corrigida está em /srv/pacotes. Instala-a e deixa-a mesmo a servir. A versão que responde vê-se em http://localhost:5000/versao, e reinicia-catalogo reinicia o programa.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/pacotes; for v in 2.4.9 2.4.12 2.4.13; do
+d=$(mktemp -d); mkdir -p $d/DEBIAN $d/usr/bin; printf "Package: catalogod\nVersion: $v\nArchitecture: all\nMaintainer: Biblioteca <ops@biblioteca.test>\nDescription: Catalogo de exercicio\n" > $d/DEBIAN/control
+cat > $d/usr/bin/catalogod <<FIM
+#!/usr/bin/python3
+import http.server
+VERSAO = "$v"
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s): s.send_response(200); s.end_headers(); s.wfile.write((f"catalogod {VERSAO}\n" if s.path == "/versao" else "Catalogo aberto\n").encode())
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer(("", 5000), H).serve_forever()
+FIM
+chmod 755 $d $d/usr/bin/catalogod; dpkg-deb --root-owner-group -Zgzip -b $d /srv/pacotes/catalogod_${v}_all.deb >/dev/null; rm -r $d; done
+dpkg -i /srv/pacotes/catalogod_2.4.9_all.deb >/dev/null 2>&1; rm /srv/pacotes/catalogod_2.4.9_all.deb; solta catalogod; espera 5000
+printf '#!/bin/bash\n# Pára o catálogo e volta a arrancá-lo.\nsudo pkill -f "[/]usr/bin/catalogod"; sleep 0.3; setsid /usr/bin/catalogod </dev/null >/dev/null 2>&1 &\nsleep 0.8\n' > /usr/local/bin/reinicia-catalogo; chmod 755 /usr/local/bin/reinicia-catalogo
+printf 'Falha no catalogod. Corrigida na 2.4.13. Nao basta a 2.4.12.\n' > /home/ops/aviso.txt; chown ops: /home/ops/aviso.txt
+'''
+hints = ["Em /srv/pacotes há mais do que um. Lê ~/aviso.txt.", "Depois de instalar, pergunta ao programa que versão é."]
+explanation = "Instalar mudou o disco. Só o reinício pôs a versão nova a responder."
+teach = "needrestart, no Ubuntu, avisa que programas ainda correm com ficheiros antigos."
+[[exercises.goals]]
+name = "A versão instalada é a corrigida"
+test = '''
+[ "$(dpkg-query -W -f '${Version}' catalogod)" = 2.4.13 ]
+'''
+[[exercises.goals]]
+name = "A versão que responde também"
+test = '''
+curl -s -m2 http://127.0.0.1:5000/versao | grep -qx 'catalogod 2.4.13'
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+A máquina que abre os portões corre um sistema que já não recebe correções. O fabricante faliu, e trocá-la demora um ano. O que fazes já?
+'''
+options = ["Isolo-a numa rede própria, e só o porteiro lhe chega", "Espero pela troca, não há correção", "Instalo-lhe um antivírus e deixo-a na rede geral", "Desligo os portões até haver máquina nova"]
+answer = 0
+explanation = "Não a podes corrigir, mas podes decidir quem lhe chega. É um controlo de compensação."
+teach = "Escreve também quem aceitou o risco e até quando. Sem data, um provisório dura dez anos."

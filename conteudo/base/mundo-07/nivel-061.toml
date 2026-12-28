@@ -1,0 +1,286 @@
+id = "m07-n061"
+world = 7
+number = 61
+title = "Menos portas"
+kind = "lesson"
+roadmap = "Defesa e resposta"
+format = "case"
+ticket = 61
+minutes = 22
+hook = "O servidor tem nove portas abertas. A Leonor pergunta para que servem. O Amílcar sabe de quatro, e desconfia de uma quinta."
+teaser = "O que não está ligado não avaria, nem deixa entrar."
+reference = '''
+Superfície de ataque: tudo por onde alguém pode tentar entrar. Endurecer (hardening) é encolhê-la.
+Três perguntas a cada serviço: é preciso? Quem precisa de lhe chegar? Está atualizado?
+sudo ss -ltnp mostra o que está à escuta. 0.0.0.0 ou * é para toda a rede; 127.0.0.1 é só para a própria máquina.
+Aqui, os serviços estão em /etc/servicos.conf, e reinicia-servicos aplica.
+SSH: em /etc/ssh/sshd_config. PermitRootLogin no impede entrar como root. PasswordAuthentication no obriga a usar chave.
+Os ficheiros de /etc/ssh/sshd_config.d são lidos primeiro, e a primeira ordem encontrada é que vale.
+sudo sshd -T mostra a configuração que conta. sudo pkill -HUP -o sshd manda-o relê-la.
+Antes de fechares a porta por onde entras, confirma que tens outra. ssh localhost serve de ensaio.
+Um script que o root corre só pode ser mudado pelo root. find PASTA -type f -perm -o+w mostra o que qualquer um pode mudar.
+chmod o-w FICHEIRO tira esse direito. /etc/cron.d diz o que corre sozinho, e com que conta.
+Defesa em profundidade: várias barreiras, para que uma falha não chegue para entrar.
+'''
+
+[[links]]
+label = "OpenSSH: sshd_config"
+url = "https://man.openbsd.org/sshd_config"
+
+[[links]]
+label = "CIS Benchmarks"
+url = "https://www.cisecurity.org/cis-benchmarks"
+
+[[cards]]
+title = "Para quem está aberto?"
+text = '''
+sudo ss -ltnp
+
+0.0.0.0:8080     loja       toda a rede
+127.0.0.1:6379   memoria    só esta máquina
+
+O segundo não se vê de fora.
+'''
+
+[[cards]]
+title = "O que conta é o que ele leu"
+text = '''
+sudo sshd -T | grep -i x11
+x11forwarding yes
+
+O ficheiro pode dizer outra coisa. O sshd -T mostra o que está mesmo em vigor.
+'''
+
+[[cards]]
+title = "Quem pode mexer?"
+text = '''
+-rwxrwxrwx root  /opt/arruma.sh   corre como root
+
+Qualquer pessoa escreve lá uma linha, e à noite o root corre-a.
+'''
+
+[guess]
+prompt = "Um serviço antigo, que já ninguém usa, está bem protegido e atualizado. O que lhe fazes?"
+options = ["Desligo-o", "Deixo-o, não faz mal a ninguém"]
+consequences = ["Certo: hoje está atualizado. Para o ano, ninguém se lembra dele.", "Hoje não. Para o ano, já ninguém o atualiza."]
+teach = "O serviço mais seguro é o que não está ligado."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/servicos.txt diz quem precisa de cada serviço desta máquina. Deixa ligado só o que é preciso, e aberto só a quem precisa. Tem de continuar assim depois de reinicia-servicos.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/lib/servico.py <<'FIM'
+import http.server, sys
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s): s.send_response(200); s.end_headers(); s.wfile.write((sys.argv[1] + "\n").encode())
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((sys.argv[2], int(sys.argv[3])), H).serve_forever()
+FIM
+cat > /usr/local/bin/reinicia-servicos <<'FIM'
+#!/bin/bash
+# Pára tudo e arranca o que estiver em /etc/servicos.conf: nome, endereço e porta, um por linha.
+sudo pkill -f '[/]usr/local/lib/servico.py'; sleep 0.2
+grep -vE '^ *(#|$)' /etc/servicos.conf | while read -r nome onde porta; do
+  setsid python3 /usr/local/lib/servico.py "$nome" "$onde" "$porta" </dev/null >/dev/null 2>&1 &
+done
+sleep 0.4; ss -ltn
+FIM
+chmod 755 /usr/local/bin/reinicia-servicos
+mkdir -p $(dirname /etc/servicos.conf); cat > /etc/servicos.conf <<'FIM'
+# nome      endereço   porta
+site        0.0.0.0    80
+base        0.0.0.0    5432
+impressora  0.0.0.0    9100
+estado      0.0.0.0    8081
+copias      0.0.0.0    873
+FIM
+mkdir -p $(dirname /home/ops/servicos.txt); cat > /home/ops/servicos.txt <<'FIM'
+site        os visitantes, de toda a rede
+base        só o site, que corre nesta máquina
+impressora  foi para a sucata em 2021
+estado      só nós, com curl, dentro da própria máquina
+copias      o servidor de cópias, que está noutra máquina
+FIM
+chown -R ops: /etc/servicos.conf /home/ops/servicos.txt
+chmod 644 /etc/servicos.conf; chown root: /etc/servicos.conf; reinicia-servicos >/dev/null; espera 873
+'''
+hints = ["São três decisões: desligar, deixar aberto, ou deixar só para a própria máquina.", "O endereço é a segunda coluna. Qual é o que só se vê de dentro?", "sudo nano /etc/servicos.conf"]
+explanation = "De cinco portas abertas à rede ficaram duas. As outras ou não eram precisas, ou só o eram cá dentro."
+teach = "Faz esta lista para cada máquina que tenhas. O que não souberes justificar é o primeiro candidato a desligar."
+[[exercises.goals]]
+name = "De fora só se chega ao site e às cópias"
+test = '''
+i=$(hostname -i | cut -d' ' -f1); curl -s -m1 http://$i:80/ | grep -q site && curl -s -m1 http://$i:873/ | grep -q copias && for p in 5432 9100 8081; do curl -s -m1 http://$i:$p/ >/dev/null && exit 1; done; true
+'''
+[[exercises.goals]]
+name = "A base e o estado respondem dentro da máquina"
+test = '''
+curl -s -m1 http://127.0.0.1:5432/ | grep -q base && curl -s -m1 http://127.0.0.1:8081/ | grep -q estado
+'''
+[[exercises.goals]]
+name = "Continua assim depois de reiniciar"
+test = '''
+reinicia-servicos >/dev/null; i=$(hostname -i | cut -d' ' -f1); for p in 5432 9100 8081; do curl -s -m1 http://$i:$p/ >/dev/null && exit 1; done; curl -s -m1 http://127.0.0.1:9100/ >/dev/null && exit 1; curl -s -m1 http://$i:80/ | grep -q site && curl -s -m1 http://127.0.0.1:5432/ | grep -q base
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O SSH desta máquina aceita senhas, e aceita o root. Passa a aceitar só chaves, e nunca o root. A conta ops já tem uma chave, e tem de continuar a entrar. Experimenta a partir da máquina ensaio: ssh ops@10.61.2.10.
+'''
+network = "10.61.2.0/24"
+address = "10.61.2.10"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+mv /tmp/par /home/ops/.ssh/id_ed25519; ssh-keygen -y -f /home/ops/.ssh/id_ed25519 > /home/ops/.ssh/id_ed25519.pub; chown -R ops:ops /home/ops/.ssh
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+mkdir -p /etc/ssh/sshd_config.d; printf '# Posto por causa do senhor das impressoras, 2019\nPasswordAuthentication yes\n' > /etc/ssh/sshd_config.d/10-provisorio.conf; printf 'Include /etc/ssh/sshd_config.d/*.conf\nPermitRootLogin yes\nPasswordAuthentication yes\nUsePAM yes\nKbdInteractiveAuthentication no\nSubsystem sftp internal-sftp\n' > /etc/ssh/sshd_config; sshd_liga
+'''
+hints = ["Depois de mudares, pergunta ao sshd -T o que ficou a valer.", "Se não bate certo com o ficheiro, há outro ficheiro. O manual diz quais são lidos primeiro.", "Mudar o ficheiro não chega: o sshd tem de o reler."]
+explanation = "Havia um ficheiro esquecido em sshd_config.d a voltar a ligar as senhas, e ganhava ao principal."
+teach = "O ficheiro que editaste e a configuração em vigor são duas coisas. Verifica sempre a segunda."
+[[exercises.hosts]]
+name = "ensaio"
+address = "10.61.2.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+mv /tmp/par /home/ops/.ssh/id_ed25519; ssh-keygen -y -f /home/ops/.ssh/id_ed25519 > /home/ops/.ssh/id_ed25519.pub; chown -R ops:ops /home/ops/.ssh
+'''
+[[exercises.goals]]
+name = "Quem não tem chave nem chega a poder escrever a senha"
+test = '''
+ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=3 -o PreferredAuthentications=none ops@127.0.0.1 true 2>&1 | grep -q 'denied (publickey)'
+'''
+[[exercises.goals]]
+name = "O root não entra, nem com chave"
+test = '''
+sshd -T | grep -qx 'permitrootlogin no' && mkdir -p /root/.ssh && cp /home/ops/.ssh/id_ed25519.pub /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys; runuser -l ops -c 'ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@127.0.0.1 true' 2>/dev/null; r=$?; rm -f /root/.ssh/authorized_keys; [ $r != 0 ] && sshd -T | grep -qx 'permitrootlogin no' && pgrep -x sshd >/dev/null
+'''
+[[exercises.goals]]
+name = "A conta ops continua a entrar com a chave"
+test = '''
+runuser -l ops -c 'ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null ops@10.61.2.10 true' 2>/dev/null
+'''
+host = "ensaio"
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Há ficheiros que o root corre sozinho todas as noites e que qualquer pessoa pode mudar. Encontra-os a partir de /etc/cron.d e fecha-os, sem os estragar. /srv/partilha é para todos escreverem, e assim fica.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p $(dirname /etc/cron.d/noite); cat > /etc/cron.d/noite <<'FIM'
+0 2 * * * root /usr/local/sbin/limpa-temporarios
+30 2 * * * root /opt/relatorios/semana.sh
+FIM
+mkdir -p $(dirname /etc/cron.d/leituras); cat > /etc/cron.d/leituras <<'FIM'
+0 7 * * * ops /home/ops/bom-dia.sh
+FIM
+mkdir -p $(dirname /usr/local/sbin/limpa-temporarios); cat > /usr/local/sbin/limpa-temporarios <<'FIM'
+#!/bin/bash
+find /tmp -mtime +7 -delete
+FIM
+mkdir -p $(dirname /opt/relatorios/semana.sh); cat > /opt/relatorios/semana.sh <<'FIM'
+#!/bin/bash
+. /opt/relatorios/opcoes.conf
+echo "Relatorio em $PASTA"
+FIM
+mkdir -p $(dirname /opt/relatorios/opcoes.conf); cat > /opt/relatorios/opcoes.conf <<'FIM'
+PASTA=/srv/relatorios
+FIM
+mkdir -p $(dirname /srv/partilha/lista-de-compras.txt); cat > /srv/partilha/lista-de-compras.txt <<'FIM'
+cafe, agrafos
+FIM
+chown -R root: /etc/cron.d/noite /etc/cron.d/leituras /usr/local/sbin/limpa-temporarios /opt/relatorios/semana.sh /opt/relatorios/opcoes.conf /srv/partilha/lista-de-compras.txt
+printf '#!/bin/bash\necho Bom dia\n' > /home/ops/bom-dia.sh; chown ops: /home/ops/bom-dia.sh; chmod 755 /home/ops/bom-dia.sh /opt/relatorios/semana.sh; chmod 777 /usr/local/sbin/limpa-temporarios /srv/partilha; chmod 666 /opt/relatorios/opcoes.conf /srv/partilha/lista-de-compras.txt; chmod 644 /etc/cron.d/*
+'''
+hints = ["Que ficheiros correm como root? E esses, que outros ficheiros leem?", "ls -l mostra as permissões. A penúltima letra do nome das permissões é a escrita para todos.", "Um script com . ou source corre também o que está no outro ficheiro."]
+explanation = "Eram dois: o próprio script da limpeza e o ficheiro de opções que o relatório lê."
+teach = "Um ficheiro de configuração lido por um script é tão perigoso como o script. Segue sempre a cadeia toda."
+[[exercises.goals]]
+name = "Só o root muda o que o root corre"
+test = '''
+for f in /usr/local/sbin/limpa-temporarios /opt/relatorios/semana.sh /opt/relatorios/opcoes.conf /opt/relatorios /usr/local/sbin; do [ -e $f ] && [ -z "$(find $f -maxdepth 0 \( -perm /022 -o ! -user root \))" ] || exit 1; done
+'''
+[[exercises.goals]]
+name = "Os dois trabalhos da noite continuam a funcionar"
+test = '''
+bash -n /usr/local/sbin/limpa-temporarios && [ -x /usr/local/sbin/limpa-temporarios ] && /opt/relatorios/semana.sh | grep -q /srv/relatorios && grep -q semana.sh /etc/cron.d/noite
+'''
+[[exercises.goals]]
+name = "A pasta partilhada continua aberta a todos"
+test = '''
+[ "$(stat -c %a /srv/partilha /srv/partilha/lista-de-compras.txt | tr '\n' ' ')" = '777 666 ' ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+A base de dados só escuta em 127.0.0.1. A Leonor quer também uma regra na firewall a fechar essa porta. Para quê?
+'''
+options = ["Para haver uma segunda barreira, se a primeira cair", "Para nada, é a mesma proteção", "Para a base ficar mais rápida", "Para esconder a base dos administradores"]
+answer = 0
+explanation = "Se amanhã alguém mudar o endereço por engano, a firewall ainda segura. São duas falhas a precisar de acontecer juntas."
+teach = "É a defesa em profundidade: cada barreira parte do princípio de que a anterior já falhou."

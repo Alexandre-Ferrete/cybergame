@@ -1,0 +1,239 @@
+id = "m07-n063"
+world = 7
+number = 63
+title = "O alarme que ninguém ouve"
+kind = "lesson"
+roadmap = "Defesa e resposta"
+format = "case"
+ticket = 63
+minutes = 22
+hook = "O alarme da biblioteca toca sessenta vezes por dia. São pombos. O Amílcar já lhe pôs um cachecol por cima."
+teaser = "Hoje tocou duas vezes, e das duas era a sério."
+reference = '''
+Verdadeiro positivo: tocou, e era a sério. Falso positivo: tocou, e não era nada. Falso negativo: era a sério, e não tocou.
+SIEM: junta os registos de todas as máquinas e corre regras sobre eles. O SOAR faz sozinho os primeiros passos da resposta.
+Força bruta: um endereço tenta muitas senhas. Password spraying: tenta poucas senhas em muitas contas, devagar, para não dar nas vistas.
+No registo do SSH, Failed password é uma falha, e Accepted é uma entrada.
+Uma entrada a seguir a muitas falhas do mesmo endereço é o que se procura primeiro.
+Aqui, vigia ~/regra.toml experimenta uma regra nos registos de ontem, em ~/registos.jsonl.
+[procura]: que eventos contam. [ignora]: que valores ficam de fora.
+por: como se agrupam. minimo: quantos fazem disparar. janela_minutos: em quanto tempo.
+contar: conta valores diferentes desse campo, em vez de casos. contar = "conta" são contas diferentes.
+Uma exceção em [ignora] é uma porta aberta. Usa poucas, e escreve porquê.
+Threat hunting: procurar o que nenhuma regra apanhou, a começar pelo que é raro.
+'''
+
+[[links]]
+label = "Sigma: regras de deteção"
+url = "https://sigmahq.io/docs/basics/rules.html"
+
+[[links]]
+label = "MITRE ATT&CK: password spraying"
+url = "https://attack.mitre.org/techniques/T1110/003/"
+
+[[cards]]
+title = "Uma regra"
+text = '''
+titulo = "Descargas a mais"
+por = "utilizador"
+minimo = 200
+janela_minutos = 10
+
+[procura]
+evento = "descarga" 
+'''
+
+[[cards]]
+title = "Casos ou valores"
+text = '''
+Uma pessoa a errar a sua senha 14 vezes:
+  14 casos, 1 conta
+
+Alguém a experimentar contas:
+  12 casos, 12 contas
+'''
+
+[[cards]]
+title = "Os quatro finais"
+text = '''
+            era a sério     não era
+tocou       bom             falso positivo
+não tocou   falso negativo  bom
+'''
+
+[guess]
+prompt = "Uma regra toca 60 vezes por dia, e acerta uma vez por mês. O que acontece?"
+options = ["Ninguém a lê quando acertar", "Nada, mais vale a mais"]
+consequences = ["Certo: ao fim de uma semana, já se fecha sem ler.", "Ao fim de uma semana, já se fecha sem ler. Também a boa."]
+teach = "Uma regra vale pelo que faz às pessoas que a recebem."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Durante a noite, vários endereços tentaram adivinhar senhas nesta máquina. Um conseguiu. ~/auth.log tem tudo. Escreve o endereço em ~/ip.txt e a conta em que entrou em ~/conta.txt.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+python3 - <<'FIM'
+import random
+r = random.Random(63); o = []
+def l(h, m, s, txt): o.append((h * 3600 + m * 60 + s, f"2026-04-09T{h:02d}:{m:02d}:{s:02d}Z balcao1 sshd[{r.randrange(900, 9000)}]: {txt}"))
+nomes = ["admin", "root", "test", "oracle", "leonor", "copias", "ana", "gil"]
+for ip, h, n in (("203.0.113.9", 1, 420), ("198.51.100.77", 3, 160), ("192.0.2.200", 4, 230)):
+    for _ in range(n): u = r.choice(nomes); l(h, r.randrange(50), r.randrange(60), f"Failed password for {'invalid user ' if u in ('admin', 'test', 'oracle') else ''}{u} from {ip} port {r.randrange(30000, 60000)} ssh2")
+l(3, 51, 12, "Accepted password for copias from 198.51.100.77 port 51012 ssh2")
+for h, u, ip in ((8, "ana", "10.0.3.20"), (8, "leonor", "10.0.3.31"), (9, "gil", "10.0.3.26"), (2, "copias", "10.0.3.9")): l(h, 5, r.randrange(60), f"Accepted publickey for {u} from {ip} port 40122 ssh2")
+for s in (2, 9, 20): l(8, 40, s, "Failed password for gil from 10.0.3.26 port 40310 ssh2")
+l(8, 40, 31, "Accepted password for gil from 10.0.3.26 port 40310 ssh2")
+o.sort(); open("/home/ops/auth.log", "w").write("".join(x + "\n" for _, x in o))
+FIM
+chown ops: /home/ops/auth.log
+'''
+hints = ["São centenas de falhas e meia dúzia de entradas. Começa pelas entradas.", "Uma pessoa também se engana na senha. Quantas falhas teve cada endereço antes de entrar?"]
+explanation = "Teve 160 falhas e uma entrada, às 03:51. O que tentou mais, com 420, nunca conseguiu."
+teach = "O barulho maior raramente é o problema. Procura a falha que acabou em sucesso."
+[[exercises.goals]]
+name = "~/ip.txt tem o endereço de quem entrou"
+test = '''
+[ "$(tr -d ' \n\r"' < /home/ops/ip.txt)" = 198.51.100.77 ]
+'''
+[[exercises.goals]]
+name = "~/conta.txt tem a conta usada"
+test = '''
+[ "$(tr -d ' \n\r"' < /home/ops/conta.txt)" = copias ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/regra.toml devia apanhar quem anda a experimentar contas. Toca por engano, e deixa escapar o que vai devagar. Afina-a: dois alertas verdadeiros, nenhum falso. 10.0.3.5 é o nosso teste de segurança, autorizado, e não deve tocar.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/bin/vigia <<'FIM'
+#!/usr/bin/python3
+"""vigia REGRA.toml [REGISTOS.jsonl]: mostra os alertas que uma regra daria. Um SIEM em ponto pequeno."""
+import collections, datetime, json, os, sys, tomllib
+if len(sys.argv) < 2: sys.exit("Uso: vigia REGRA.toml [REGISTOS.jsonl]")
+try: regra = tomllib.load(open(sys.argv[1], "rb"))
+except tomllib.TOMLDecodeError as erro: sys.exit(f"A regra está mal escrita: {erro}")
+conhecidas = {"titulo", "por", "contar", "minimo", "janela_minutos", "procura", "ignora"}
+if regra.keys() - conhecidas: sys.exit(f"Não conheço: {', '.join(sorted(regra.keys() - conhecidas))}. Só há: {', '.join(sorted(conhecidas))}.")
+lista = lambda v: v if isinstance(v, list) else [v]
+bate = lambda e, campos: all(e.get(c) in lista(v) for c, v in campos.items())
+por, contar, minimo, janela = regra.get("por", "ip"), regra.get("contar"), regra.get("minimo", 1), 60 * regra.get("janela_minutos", 5)
+grupos = collections.defaultdict(list)
+for linha in open(sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser("~/registos.jsonl")):
+    e = json.loads(linha)
+    if bate(e, regra.get("procura", {})) and not any(e.get(c) in lista(v) for c, v in regra.get("ignora", {}).items()):
+        grupos[e.get(por)].append((datetime.datetime.fromisoformat(e["hora"]).timestamp(), e.get(contar) if contar else len(grupos[e.get(por)]), e["hora"]))
+alertas = 0
+for quem, casos in sorted(grupos.items(), key=lambda x: x[1][0][0]):
+    casos.sort(); inicio = 0; melhor = 0; quando = ""
+    for fim in range(len(casos)):
+        while casos[fim][0] - casos[inicio][0] > janela: inicio += 1
+        n = len({c[1] for c in casos[inicio:fim + 1]})
+        if n > melhor: melhor, quando = n, casos[inicio][2]
+    if melhor >= minimo: alertas += 1; print(f"ALERTA  {por}={quem}  {melhor} {'valores de ' + contar if contar else 'casos'}  desde {quando}")
+print(f"{alertas} alerta(s).")
+FIM
+chmod 755 /usr/local/bin/vigia
+cat > /usr/local/lib/gera63.py <<'FIM'
+import datetime, json, random, sys
+semente, destino = int(sys.argv[1]), sys.argv[2]; r = random.Random(semente); o = []
+dia = datetime.datetime(2026, 4, 10, tzinfo=datetime.timezone.utc)
+def ev(s, evento, ip, conta): o.append({"hora": (dia + datetime.timedelta(seconds=s)).isoformat().replace("+00:00", "Z"), "evento": evento, "ip": ip, "conta": conta})
+gente = ["ana", "bento", "carla", "dinis", "elsa", "filipe", "gil", "helena", "ivo", "joana", "lia", "mario", "nuno", "olga", "paula", "rui", "sara", "tiago", "vera", "xavier"]
+for n, c in enumerate(gente):
+    for _ in range(6): ev(r.randrange(28800, 64800), "entrada_ok", f"10.0.3.{20 + n}", c)
+    for _ in range(r.randrange(3)): ev(r.randrange(28800, 64800), "entrada_falhou", f"10.0.3.{20 + n}", c)
+t = 30600
+for _ in range(14): ev(t, "entrada_falhou", "10.0.3.33", "nuno"); t += r.randrange(5, 20)
+for _ in range(25): ev(r.randrange(28800, 30000), "entrada_falhou", "10.0.3.5", r.choice(gente))
+t = 7200 + r.randrange(3600)
+for c in gente * 3: ev(t, "entrada_falhou", f"203.0.113.{40 + semente % 7}", c); t += 2
+t = 36000 + r.randrange(3600)
+for c in r.sample(gente, 12): ev(t, "entrada_falhou", f"198.51.100.{60 + semente % 9}", c); t += r.randrange(200, 260)
+o.sort(key=lambda e: e["hora"]); open(destino, "w").write("".join(json.dumps(e) + "\n" for e in o))
+FIM
+mkdir -p $(dirname /home/ops/regra.toml); cat > /home/ops/regra.toml <<'FIM'
+titulo = "Alguem anda a experimentar contas"
+por = "ip"
+minimo = 10
+janela_minutos = 5
+
+[procura]
+evento = "entrada_falhou"
+FIM
+chown -R ops: /home/ops/regra.toml
+python3 /usr/local/lib/gera63.py 7 /home/ops/registos.jsonl; chown ops: /home/ops/registos.jsonl
+'''
+hints = ["vigia ~/regra.toml. Quem é cada um dos que tocam?", "grep 10.0.3.33 ~/registos.jsonl: quantas contas diferentes tentou?", "O lento faz uma tentativa a cada quatro minutos. Cabem quantas na janela?"]
+explanation = "Contar contas em vez de falhas calou o Nuno. Uma janela maior apanhou o lento."
+teach = "Baixar o mínimo apanha mais e irrita mais. Mudar o que se conta costuma resolver os dois lados."
+[[exercises.goals]]
+name = "Apanha o rápido e o lento, também nos registos de outro dia"
+test = '''
+d=$(mktemp -d); python3 /usr/local/lib/gera63.py 101 $d/r; a=$(vigia /home/ops/regra.toml $d/r) || exit 1; echo "$a" | grep -q 'ip=203.0.113.43' && echo "$a" | grep -q 'ip=198.51.100.62'
+'''
+[[exercises.goals]]
+name = "Não toca por quem se engana na própria senha"
+test = '''
+d=$(mktemp -d); python3 /usr/local/lib/gera63.py 101 $d/r; a=$(vigia /home/ops/regra.toml $d/r) || exit 1; ! echo "$a" | grep -Eq 'ip=10\.0\.3\.[2-9][0-9]' && echo "$a" | grep -q ALERTA
+'''
+[[exercises.goals]]
+name = "Não toca pelo teste autorizado"
+test = '''
+d=$(mktemp -d); python3 /usr/local/lib/gera63.py 101 $d/r; a=$(vigia /home/ops/regra.toml $d/r) || exit 1; ! echo "$a" | grep -q 'ip=10.0.3.5 ' && echo "$a" | grep -q ALERTA
+'''
+[[exercises.goals]]
+name = "Não ignora nada além disso"
+test = '''
+python3 -c "import tomllib; r = tomllib.load(open('/home/ops/regra.toml','rb')); i = r.get('ignora', {}); assert set(i) <= {'ip'} and set(i.get('ip', []) if isinstance(i.get('ip', []), list) else [i['ip']]) <= {'10.0.3.5'} and r['procura'] == {'evento': 'entrada_falhou'}"
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Nenhuma regra tocou, mas a Leonor está desconfiada. ~/processos.jsonl diz que programa abriu cada programa, em trinta máquinas, durante um dia. Procura o que quase nunca acontece e não tem explicação em ~/notas.txt. Escreve a máquina em ~/maquina.txt.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+python3 - <<'FIM'
+import json, random
+r = random.Random(633); o = []
+normal = [("explorador", "correio"), ("explorador", "navegador"), ("explorador", "escritor"), ("correio", "escritor"), ("correio", "leitor-pdf"), ("navegador", "leitor-pdf"), ("servicos", "antivirus"), ("servicos", "atualizador"), ("atualizador", "instalador")]
+for _ in range(4200): p, f = r.choice(normal); o.append((r.randrange(28800, 66000), f"posto-{r.randrange(1, 31):02d}", p, f))
+for m in (4, 17, 22): o.append((r.randrange(28800, 40000), f"posto-{m:02d}", "tarefas", "copia-mensal"))
+o.append((35210, "posto-11", "escritor", "consola")); o.append((35214, "posto-11", "consola", "transferidor")); o.append((50100, "posto-26", "explorador", "consola")); o.append((50400, "posto-26", "explorador", "consola"))
+o.sort(); open("/home/ops/processos.jsonl", "w").write("".join(json.dumps({"hora": f"2026-04-10T{s // 3600:02d}:{s // 60 % 60:02d}:{s % 60:02d}Z", "maquina": m, "pai": p, "processo": f}) + "\n" for s, m, p, f in o))
+FIM
+printf 'posto-26 e da equipa de informatica: usam a consola todos os dias.\nA copia-mensal corre no dia 10, nas maquinas da contabilidade.\n' > /home/ops/notas.txt; chown ops: /home/ops/*
+'''
+hints = ["head -n 1 ~/processos.jsonl mostra os campos.", "Conta os pares pai e processo, e olha para o fim da lista: jq -r '[.pai, .processo] | join(\" > \")'", "Um programa de texto precisa de abrir uma consola?"]
+explanation = "No posto-11, o programa de texto abriu uma consola, e ela foi logo buscar algo à rede."
+teach = "Um documento que abre uma consola é um sinal clássico de macro maliciosa. É raro, e quase nunca tem boa explicação."
+[[exercises.goals]]
+name = "~/maquina.txt tem a máquina onde aconteceu"
+test = '''
+[ "$(tr -d ' \n\r"' < /home/ops/maquina.txt)" = posto-11 ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Um detetor engana-se só em 1% dos casos. Vê 10 000 acessos por dia, e só um é um ataque. Tocou agora mesmo. Qual é a probabilidade de ser a sério?
+'''
+options = ["Cerca de 1%", "Cerca de 99%", "Cerca de 50%", "Cerca de 10%"]
+answer = 0
+explanation = "Dos 9 999 acessos normais, 1% são uns cem alarmes falsos por dia. O verdadeiro é um no meio deles."
+teach = "Quando o que procuras é raro, até um detetor muito bom toca quase sempre em falso."
