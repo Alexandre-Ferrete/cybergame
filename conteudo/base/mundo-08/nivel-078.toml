@@ -53,6 +53,7 @@ ficam = [l for l in linhas if l["ano"] >= "2024"]
 prompt = "Uma colega passa da informática para o balcão. O que fazes à conta?"
 options = ["Tiro-lhe os acessos antigos", "Junto-lhe os do balcão"]
 consequences = ["Certo: e dou-lhe os novos.", "Isso também. Mas se ficar com os antigos, daqui a anos tem as chaves todas."]
+best = 0
 teach = "As pessoas mudam de lugar. As chaves deviam mudar com elas."
 
 [[exercises]]

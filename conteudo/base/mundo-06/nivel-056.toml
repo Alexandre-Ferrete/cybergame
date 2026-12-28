@@ -63,6 +63,7 @@ spot       sobras, podem acabar a qualquer hora
 prompt = "Paraste uma máquina virtual na sexta-feira. O que pagas no fim de semana?"
 options = ["O disco dela", "Nada, está parada"]
 consequences = ["Certo: a máquina para, mas o disco continua guardado.", "O disco continua lá, à tua espera, e à tua conta."]
+best = 0
 teach = "Parar não é apagar. E o que não se apaga, paga-se."
 
 [[exercises]]

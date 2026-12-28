@@ -61,6 +61,7 @@ O nginx compara esse nome com cada server_name. Sem nenhum igual, responde o def
 prompt = "Mudaste a configuração do nginx e nada mudou no site. O que falta?"
 options = ["Dizer ao nginx para a ler de novo", "Copiar outra vez as páginas"]
 consequences = ["Certo: ele só lê a configuração quando arranca ou quando lho pedes.", "As páginas estão bem: o nginx é que ainda usa a configuração antiga."]
+best = 0
 teach = "Um servidor lê a configuração ao arrancar. reload manda ler outra vez, sem o parar."
 
 [[exercises]]

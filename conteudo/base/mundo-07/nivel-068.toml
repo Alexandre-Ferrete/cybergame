@@ -61,6 +61,7 @@ usermod -e 1 a conta expirou, nada serve
 prompt = "Isolas uma máquina atacada, mas não a desligas. Porquê?"
 options = ["A memória dela é prova", "Para o ladrão não notar"]
 consequences = ["Certo: desligada, perdias os processos e as ligações.", "Ele nota na mesma. É pela prova, que se perdia ao desligar."]
+best = 0
 teach = "Isolar para o estrago e guarda a prova. Desligar só para o estrago."
 
 [[exercises]]

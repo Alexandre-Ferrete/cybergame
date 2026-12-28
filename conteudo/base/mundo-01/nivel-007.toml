@@ -64,6 +64,7 @@ Quem usa capa não precisa de saber para onde aponta.
 prompt = "Criaste um .tar.gz. Já podes apagar a pasta original?"
 options = ["Já", "Primeiro vejo o que lá está"]
 consequences = ["Se o arquivo saiu incompleto, já não há original.", "Isso: tar -tzf lista o conteúdo sem tirar nada."]
+best = 1
 teach = "Uma cópia só conta depois de confirmada. Lista-a antes de apagares o original."
 
 [[exercises]]

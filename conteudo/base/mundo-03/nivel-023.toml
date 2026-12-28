@@ -55,6 +55,7 @@ Se atende e responde 500, isso é uma resposta: chega ao visitante. proxy_next_u
 prompt = "Uma de três máquinas avaria e deixa de atender. O que acontece ao site?"
 options = ["Um em cada três visitantes vê um erro", "Continua a funcionar"]
 consequences = ["O nginx dá pela falta de resposta e pergunta logo a outra.", "Certo: o nginx pergunta logo a outra, e as duas que sobram ficam com mais trabalho."]
+best = 1
 teach = "Repartir a carga também dá disponibilidade: perder uma máquina deixa de ser perder o site."
 
 [[exercises]]

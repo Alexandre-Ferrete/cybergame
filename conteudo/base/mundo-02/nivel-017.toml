@@ -62,6 +62,7 @@ Com NAT, o router troca a origem pelo seu próprio endereço e lembra-se de quem
 prompt = "O teu ping chega lá, mas não vês resposta. O que pode faltar?"
 options = ["O caminho de ida", "O caminho de volta"]
 consequences = ["Se chegou lá, a ida funciona.", "Certo: o destino tem de saber como te responder."]
+best = 1
 teach = "Cada lado tem a sua tabela. Uma ligação precisa de caminho nos dois sentidos."
 
 [[exercises]]

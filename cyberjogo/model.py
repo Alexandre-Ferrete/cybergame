@@ -98,6 +98,7 @@ class Guess:
     consequences: tuple[str, ...]    # uma por opção
     teach: str
     diagram: Diagram | None = None
+    best: int | None = None          # a opção certa, para a revisão espaçada; None: não serve de pergunta
 
 
 @dataclass(frozen=True)

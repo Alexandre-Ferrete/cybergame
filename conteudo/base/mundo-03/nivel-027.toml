@@ -57,6 +57,7 @@ Nas portas antigas, 143 e 110, a senha pode passar às claras.
 prompt = "Lês o correio no telemóvel e no portátil. Queres ver o mesmo nos dois. Qual serve?"
 options = ["POP3", "IMAP"]
 consequences = ["O POP3 tira as cartas do servidor: ficam no primeiro aparelho que as pedir.", "Certo: com IMAP, as cartas moram no servidor, e os aparelhos só as mostram."]
+best = 1
 teach = "IMAP: o correio vive no servidor. POP3: vive no aparelho que o foi buscar."
 
 [[exercises]]

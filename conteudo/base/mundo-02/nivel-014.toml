@@ -60,6 +60,7 @@ curl -k ignora o aviso. Serve para ver, nunca para resolver.
 prompt = "O site responde 500. De quem é a culpa?"
 options = ["De quem pediu", "Do servidor"]
 consequences = ["Os erros de quem pede começam por 4.", "Certo: os 5xx são falhas do lado do servidor."]
+best = 1
 teach = "4xx: revê o pedido. 5xx: vai ver os registos do servidor."
 
 [[exercises]]

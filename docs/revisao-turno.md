@@ -11,6 +11,8 @@ Modo da interface web que põe à prova o que já foi aprendido, com uma tarefa 
 - O manual só abre depois da decisão, para obrigar a recordar.
 - Não dá XP nem altera o progresso. O registo local guarda as decisões, sem texto.
 
+A [revisão espaçada](revisao-espacada.md) é outro modo: usa os mesmos relatórios como perguntas, mas tem datas, conta para a semana e dá a terceira estrela.
+
 ## Escrever relatórios
 
 Ficheiros em `conteudo/<área>/revisoes/*.toml`; `--validar` confirma o formato. O erro tem de ser:
@@ -23,6 +25,5 @@ As linhas erradas distribuem-se pelas posições, e cerca de um terço dos relat
 
 ## Por decidir, se o protótipo agradar
 
-- Passar a ser a revisão espaçada dos requisitos (7 dias ou mais), que dá a terceira estrela. Exige guardar datas no progresso, ou seja, uma nova versão do formato.
-- Até lá, o histórico dura só enquanto o servidor estiver ligado: ao reiniciar, os relatórios podem repetir-se.
+- O histórico deste modo dura só enquanto o servidor estiver ligado: ao reiniciar, os relatórios podem repetir-se.
 - Escrever relatórios para os níveis 6 a 14.

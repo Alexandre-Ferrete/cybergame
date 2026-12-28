@@ -60,6 +60,7 @@ Só o que está no segundo e não no primeiro. Os dois têm de estar ordenados: 
 prompt = "O honeypot registou uma visita, vinda de um posto da própria biblioteca. É grave?"
 options = ["É, ninguém devia lá ir", "Não, é gente da casa"]
 consequences = ["Certo: ou o posto foi tomado, ou alguém anda a bisbilhotar.", "Gente da casa também não tem lá nada que fazer."]
+best = 0
 teach = "Poucos alertas, e quase todos verdadeiros. É por isso que vale a pena."
 
 [[exercises]]

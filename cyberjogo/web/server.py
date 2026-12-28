@@ -79,6 +79,11 @@ class AnswerBody(AttemptBody):
     order: Annotated[list[int], Field(max_length=50)] | None = None
 
 
+class SpacedAnswerBody(AnswerBody):
+    line: int | None = None
+    sure: bool
+
+
 class MissionBody(AttemptBody):
     text: Text | None = None
 
@@ -324,6 +329,26 @@ def game_routes(game: Career) -> APIRouter:
     @router.post("/review/leave")
     def review_leave(body: RoundBody) -> dict:
         return game.review_leave(body.round)
+
+    @router.post("/spaced/open")
+    def spaced_open() -> dict:
+        return game.spaced.open()
+
+    @router.post("/spaced/answer")
+    def spaced_answer(body: SpacedAnswerBody) -> dict:
+        return game.spaced.answer(**body.model_dump())
+
+    @router.post("/spaced/next")
+    def spaced_next(body: AttemptBody) -> dict:
+        return game.spaced.advance(body.attempt)
+
+    @router.post("/spaced/machine")
+    def spaced_machine(body: LevelBody) -> dict:
+        return game.spaced.open_machine(body.level)
+
+    @router.post("/spaced/leave")
+    def spaced_leave(body: AttemptBody) -> dict:
+        return game.spaced_leave(body.attempt)
 
     return router
 

@@ -58,6 +58,7 @@ A regra decide-se no sidecar da estufa.
 prompt = "Um programa está ligado, mas responde sempre com erro 500. Deve aparecer na lista?"
 options = ["Não", "Sim, está ligado"]
 consequences = ["Certo: estar ligado não é o mesmo que servir.", "Está ligado e não serve ninguém. Manda-se para lá alguém?"]
+best = 0
 teach = "A lista só é útil se disser a verdade agora."
 
 [[exercises]]

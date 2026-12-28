@@ -613,7 +613,12 @@ def _parse_guess(data: dict, where: str, hook: str) -> Guess:
     _check_words(teach, "teach", spot, 1, TEACH_MAX_WORDS)
     for consequence in consequences:
         _check_total_words((consequence, teach), "'consequences' e 'teach'", spot, TEACH_MAX_WORDS)
-    return Guess(prompt, options, tuple(consequences), teach, _optional_diagram(raw, spot))
+    best = None
+    if "best" in raw:
+        best = _require(raw, "best", int, spot)
+        if not 0 <= best < len(options):
+            raise ContentError(f"{spot}: 'best' tem de ser um índice entre 0 e {len(options) - 1}")
+    return Guess(prompt, options, tuple(consequences), teach, _optional_diagram(raw, spot), best)
 
 
 def _parse_case_fields(data: dict, where: str) -> dict:
@@ -725,6 +730,15 @@ def _check_world_bosses(loaded: list[tuple[Path, Level]]) -> None:
         seen[level.world] = path
 
 
+def _check_reviewable(loaded: list[tuple[Path, Level]]) -> None:
+    """A revisão espaçada precisa de perguntas: uma lição só com exercícios práticos usa o palpite."""
+    for path, level in loaded:
+        if (level.kind == "lesson" and level.guess is not None and level.guess.best is None
+                and all(exercise.type in ("lab", "code", "mission") for exercise in level.exercises)):
+            raise ContentError(f"{path}: sem perguntas para a revisão espaçada; "
+                               "marca em [guess] a opção certa, com 'best'")
+
+
 OWN_FILES = ("area.toml", "narrativa.toml", "roadmap.toml")     # cada um tem o seu leitor
 
 
@@ -755,4 +769,5 @@ def load_levels(root: Path) -> list[Level]:
     loaded.sort(key=lambda pair: pair[1].number)
     _check_unique(loaded)
     _check_world_bosses(loaded)
+    _check_reviewable(loaded)
     return [level for _path, level in loaded]

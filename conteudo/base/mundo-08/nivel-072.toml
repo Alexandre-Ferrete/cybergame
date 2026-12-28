@@ -54,6 +54,7 @@ alert dns any any -> any any (msg:"familia loja";
 prompt = "Pões um IPS a cortar tudo o que parecer estranho, logo no primeiro dia. O que pode correr mal?"
 options = ["Cortar o que é bom", "Nada, é para isso que serve"]
 consequences = ["Certo: um falso alarme num IDS é um aviso. Num IPS, é uma avaria.", "Até ele confundir a loja com um ladrão, a um sábado."]
+best = 0
 teach = "Primeiro avisar, depois afinar, e só no fim cortar."
 
 [[exercises]]

@@ -64,6 +64,7 @@ Tirar o marcador traz o ficheiro de volta.
 prompt = "Alugas uma máquina virtual na cloud. Quem instala as atualizações de segurança do Linux?"
 options = ["Eu", "A cloud"]
 consequences = ["Certo: numa IaaS, do sistema para cima é contigo.", "Ela trata do hardware e do hipervisor. O Linux lá dentro é teu."]
+best = 0
 teach = "Mudar para a cloud muda quem trata das coisas. Convém saber onde passa a linha."
 
 [[exercises]]

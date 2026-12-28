@@ -60,6 +60,7 @@ Gravar o resultado com o id do evento no nome: à segunda, grava por cima do mes
 prompt = "A função guardou um ficheiro em /tmp. No evento seguinte, ainda lá está?"
 options = ["Talvez, não posso contar com isso", "Sim, é um disco como outro"]
 consequences = ["Certo: depende de ser a mesma instância, e não és tu que escolhes.", "Só se calhar a mesma instância. E amanhã não calha."]
+best = 0
 teach = "Uma função não tem memória. O que importa fica fora dela."
 
 [[exercises]]

@@ -51,6 +51,7 @@ drwxr-xr-x fotografo  /srv/fotos/novas     aqui escreve
 prompt = "O fornecedor pede uma conta para enviar um ficheiro por dia. Que conta lhe dás?"
 options = ["Uma que só envia ficheiros", "Uma normal, é de confiança"]
 consequences = ["Certo: a confiança é nele, e não em quem lhe roubar a chave.", "E em quem lhe roubar a chave, também confias?"]
+best = 0
 teach = "Dá-se a cada um a porta de que precisa, e não a chave da casa."
 
 [[exercises]]

@@ -54,6 +54,7 @@ imagens/tabela.sql     reveem bases e ana: é a última que bate
 prompt = "Os testes do teu ramo passaram na segunda. Hoje é quinta, e o main já mudou. Podes confiar neles?"
 options = ["Não, faltam as mudanças do main", "Sim, o meu código é o mesmo"]
 consequences = ["Certo: duas mudanças boas podem não se dar bem.", "O teu, sim. O main é que já não é o mesmo."]
+best = 0
 teach = "Testa-se o que vai existir depois de juntar."
 
 [[exercises]]

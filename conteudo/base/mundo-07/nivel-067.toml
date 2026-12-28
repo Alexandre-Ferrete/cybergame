@@ -59,6 +59,7 @@ tcpdump -A -nr dia.pcap host 192.0.2.31 and tcp port 80
 prompt = "Só tens o NetFlow da noite, sem conteúdos. Consegues ver que saíram dados?"
 options = ["Sim, pelos bytes enviados", "Não, sem conteúdo não"]
 consequences = ["Certo: quanto, para onde e a que horas já conta a história.", "Sem o conteúdo, sim: quanto, para onde e a que horas."]
+best = 0
 teach = "Os resumos cabem num ano de disco. As capturas completas, em poucos dias."
 
 [[exercises]]

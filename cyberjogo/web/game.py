@@ -13,7 +13,7 @@ from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
-from .. import art, delivery, events, grading, progress, raid, results, rewards, runner, sheet, weekly, workspace
+from .. import art, delivery, events, grading, progress, raid, results, rewards, runner, sheet, spaced, weekly, workspace
 from ..areas import Area, load_area
 from ..model import Exercise, Level, zone_number
 from .errors import GameError
@@ -57,6 +57,53 @@ def can_pass(level: Level, dropped: set[int]) -> bool:
     """O nível ainda pode fechar com estes exercícios por resolver?"""
     return (grading.passed(len(dropped), len(level.exercises))
             and not any(is_required(level, level.exercises[index]) for index in dropped))
+
+
+def shuffled(exercise: Exercise, rng: random.Random) -> tuple[tuple[int, ...], tuple[str, ...]]:
+    """A ordem em que se mostram as opções e os passos: (opções, passos)."""
+    if exercise.type == "choice":
+        return tuple(rng.sample(range(len(exercise.options)), len(exercise.options))), ()
+    if exercise.type == "order":
+        shown = list(exercise.items)
+        while tuple(shown) == exercise.items:
+            rng.shuffle(shown)
+        return (), tuple(shown)
+    return (), ()
+
+
+def question_fields(exercise: Exercise, options: tuple[int, ...], items: tuple[str, ...]) -> dict:
+    """O que o browser precisa para desenhar uma pergunta. Nada aqui diz qual é a resposta certa."""
+    if exercise.type == "choice":
+        return {"options": [exercise.options[position] for position in options]}
+    if exercise.type == "order":
+        return {"items": list(items)}
+    if exercise.type == "shell":
+        return {"shell": {"host": exercise.host, "expect": exercise.expect,
+                          "commands": [{"input": c.input, "output": c.output.strip("\n")} for c in exercise.commands]}}
+    return {}
+
+
+def read_answer(exercise: Exercise, options, items, choice=None, value=None, text=None, order=None) -> tuple:
+    """A resposta do browser: (como grading.grade a quer, como se mostra ao jogador)."""
+    invalid = GameError("Resposta incompleta ou inválida.", 400)
+    if exercise.type == "choice":
+        if choice is None or not 0 <= choice < len(options):
+            raise invalid
+        return options[choice], exercise.options[options[choice]]
+    if exercise.type == "truefalse":
+        if value is None:
+            raise invalid
+        return value, TRUEFALSE_LABELS[0 if value else 1]
+    if exercise.type in ("short", "shell"):
+        if text is None or not text.strip():
+            raise invalid
+        return text, text.strip()
+    if exercise.type == "order":
+        if order is None or sorted(order) != list(range(len(items))):
+            raise invalid
+        given = tuple(items[position] for position in order)
+        return given, " → ".join(given)
+    raise GameError("Esse passo não se aplica a este ticket.")
 
 
 def read_player_file(path: Path) -> str:
@@ -306,14 +353,8 @@ class WebGame:
         index = attempt.queue[0]
         exercise = attempt.level.exercises[index]
         attempt.phase, attempt.feedback, attempt.hints = "ticket", None, 0
-        attempt.options, attempt.items, attempt.file_text = (), (), None
-        if exercise.type == "choice":
-            attempt.options = tuple(self.rng.sample(range(len(exercise.options)), len(exercise.options)))
-        elif exercise.type == "order":
-            shown = list(exercise.items)
-            while tuple(shown) == exercise.items:
-                self.rng.shuffle(shown)
-            attempt.items = tuple(shown)
+        attempt.options, attempt.items = shuffled(exercise, self.rng)
+        attempt.file_text = None
         self.record_event("screen", attempt.level.id, name="question", index=index)
 
     def advance(self, attempt_id: str) -> dict:
@@ -346,27 +387,7 @@ class WebGame:
         with self.lock:
             attempt = self._current(attempt_id, "ticket")
             exercise = attempt.level.exercises[attempt.queue[0]]
-            invalid = GameError("Resposta incompleta ou inválida.", 400)
-            if exercise.type == "choice":
-                if choice is None or not 0 <= choice < len(attempt.options):
-                    raise invalid
-                given = attempt.options[choice]
-                shown = exercise.options[given]
-            elif exercise.type == "truefalse":
-                if value is None:
-                    raise invalid
-                given, shown = value, TRUEFALSE_LABELS[0 if value else 1]
-            elif exercise.type in ("short", "shell"):
-                if text is None or not text.strip():
-                    raise invalid
-                given, shown = text, text.strip()
-            elif exercise.type == "order":
-                if order is None or sorted(order) != list(range(len(attempt.items))):
-                    raise invalid
-                given = tuple(attempt.items[position] for position in order)
-                shown = " → ".join(given)
-            else:
-                raise GameError("Esse passo não se aplica a este ticket.")
+            given, shown = read_answer(exercise, attempt.options, attempt.items, choice, value, text, order)
             self._resolve(attempt, grading.grade(exercise, given), given=shown)
             return self.level_view()
 
@@ -713,15 +734,8 @@ class WebGame:
             "skip": "last" if index in attempt.postponed | attempt.missed else "free" if exercise.type == "lab" else "counts",
             "skip_fails": not can_pass(level, attempt.dropped | {index}), "required": is_required(level, exercise),
         }
-        if exercise.type == "choice":
-            ticket["options"] = [exercise.options[position] for position in attempt.options]
-        elif exercise.type == "order":
-            ticket["items"] = list(attempt.items)
-        elif exercise.type == "shell":
-            ticket["shell"] = {"host": exercise.host, "expect": exercise.expect,
-                               "commands": [{"input": c.input, "output": c.output.strip("\n")}
-                                            for c in exercise.commands]}
-        elif exercise.type == "mission":
+        ticket |= question_fields(exercise, attempt.options, attempt.items)
+        if exercise.type == "mission":
             ticket["mission"] = {"target": exercise.target, "paste": bool(exercise.patterns)}
         elif exercise.type == "lab":
             ticket["goals"] = [goal.name for goal in exercise.goals]
@@ -747,6 +761,8 @@ class WebGame:
             "loot": self._loot(level, outcome["loot"]),
             "rank_up": self._rank_up(outcome["xp"]),
             "week_counted": outcome["week_counted"],
+            "review": {"star": progress.has_review_star(self.state, level.id), "days": spaced.STAR_INTERVAL,
+                       "machine": any(exercise.type == "lab" for exercise in level.exercises)},
             "next": None if following is None else
             {"id": following.id, "number": following.number, "title": following.title, "teaser": following.teaser},
             "survey": [{"id": name, "text": text} for name, text in events.SURVEY_QUESTIONS],

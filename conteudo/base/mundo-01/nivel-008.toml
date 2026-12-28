@@ -61,6 +61,7 @@ Um script diz se correu bem com um número: exit 0 é bem, qualquer outro é err
 prompt = "rm $f, com f a valer 'as minhas notas.txt'. O que acontece?"
 options = ["Apaga esse ficheiro", "Tenta apagar três coisas"]
 consequences = ["Sem aspas, os espaços separam: rm recebe três nomes.", "Certo: sem aspas, cada palavra é um nome diferente."]
+best = 1
 teach = "Escreve sempre \"$f\", com aspas. O nome chega inteiro ao comando."
 
 [[exercises]]

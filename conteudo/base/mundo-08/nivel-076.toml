@@ -51,6 +51,7 @@ aceitar      assinar que se sabe, e porquê
 prompt = "Um risco custa 200 € por ano. A medida que o evita custa 900 €. Compras?"
 options = ["Não, aceito o risco", "Sim, segurança primeiro"]
 consequences = ["Certo: e fica escrito quem aceitou.", "Pagavas 900 para poupar 200. Há onde gastar melhor."]
+best = 0
 teach = "Segurança a mais também é dinheiro perdido."
 
 [[exercises]]

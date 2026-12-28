@@ -72,6 +72,7 @@ Quando o problema acaba, a segunda cala o alerta.
 prompt = "Gastaste só 10% do orçamento de erro do mês. O que quer dizer?"
 options = ["Podes arriscar mais", "Está tudo perfeito, não mexas"]
 consequences = ["Certo: há folga para lançar novidades mais depressa.", "O orçamento existe para se gastar: a folga paga as novidades."]
+best = 0
 teach = "O orçamento de erro acaba com a discussão entre quem quer lançar e quem quer estabilidade."
 
 [[exercises]]

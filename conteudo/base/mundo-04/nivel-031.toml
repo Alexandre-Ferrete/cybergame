@@ -68,6 +68,7 @@ handlers:
 prompt = "O balcao2 está desligado quando corres o playbook. O que acontece ao balcao1?"
 options = ["É configurado na mesma", "Nada: ou vão todos, ou nenhum"]
 consequences = ["Certo: cada máquina segue o seu caminho.", "O Ansible não espera por quem falta. Diz que falhou, e continua com os outros."]
+best = 0
 teach = "No fim há uma linha por máquina. É lá que se vê quem ficou para trás."
 
 [[exercises]]

@@ -336,7 +336,7 @@ class TestCommand(unittest.TestCase):
 class TestGuess(unittest.TestCase):
     def test_v7_field_order(self):
         self.assertEqual(
-            field_names(model.Guess), ["prompt", "options", "consequences", "teach", "diagram"]
+            field_names(model.Guess), ["prompt", "options", "consequences", "teach", "diagram", "best"]
         )
 
     def test_v7_diagram_defaults_to_none(self):

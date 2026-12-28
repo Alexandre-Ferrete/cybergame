@@ -58,6 +58,7 @@ Para confirmar, experimenta como a outra pessoa: sudo -u ana cat menu.txt.
 prompt = "Não consegues ler um ficheiro. chmod 777 resolve?"
 options = ["Resolve", "Resolve, e cria outro problema"]
 consequences = ["Resolve para ti, e para toda a gente ao mesmo tempo.", "Exato: passa toda a gente a ler e a alterar."]
+best = 1
 teach = "Dá só o acesso preciso, só a quem precisa. Chama-se privilégio mínimo."
 
 [[exercises]]

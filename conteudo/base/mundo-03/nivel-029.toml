@@ -60,6 +60,7 @@ A negra pode ser tua ou pública. As públicas consultam-se pelo DNS.
 prompt = "A lista cinzenta atrasa a primeira carta de cada pessoa. Vale a pena?"
 options = ["Depende de quem espera", "Sim, sempre"]
 consequences = ["Certo: um código de acesso que chega dez minutos depois já não serve.", "Quem espera por um código de acesso não vai concordar."]
+best = 0
 teach = "Cada filtro tem um preço. Convém saber quem o paga."
 
 [[exercises]]

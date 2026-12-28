@@ -64,6 +64,7 @@ resources:
 prompt = "O programa leva 5 segundos a arrancar. Sem sondas, quando é que recebe o primeiro pedido?"
 options = ["Logo, e responde com erro", "Ao fim de 5 segundos"]
 consequences = ["Certo: sem perguntar, o Kubernetes conta-o como pronto.", "Para saber isso, tinha de perguntar. E não pergunta."]
+best = 0
 teach = "Sem readinessProbe, um pod está pronto assim que o processo arranca."
 
 [[exercises]]

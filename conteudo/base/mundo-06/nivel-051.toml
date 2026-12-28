@@ -69,6 +69,7 @@ Cada caixa guarda só o que tem de diferente.
 prompt = "Tens cinco VMs num servidor. O servidor avaria. O que acontece às VMs?"
 options = ["Param todas", "Continuam, são virtuais"]
 consequences = ["Certo: virtual ou não, correm em cima daquele servidor.", "Virtual é o computador, e não a eletricidade."]
+best = 0
 teach = "Juntar máquinas num só servidor poupa dinheiro, e junta também as avarias."
 
 [[exercises]]

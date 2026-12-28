@@ -54,6 +54,7 @@ Se nenhum dos dois provar loja.test, recusa. E conta-me.
 prompt = "Recebes uma carta de chefe@empresa.test. O que prova o nome no remetente?"
 options = ["Que foi o chefe", "Nada, sozinho"]
 consequences = ["O remetente é texto livre: quem envia escreve o que quiser.", "Certo: é preciso verificar de onde veio e se está assinada."]
+best = 1
 teach = "O remetente de uma carta é tão fiável como o de um postal."
 
 [[exercises]]

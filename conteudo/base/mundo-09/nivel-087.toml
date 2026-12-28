@@ -61,6 +61,7 @@ spec:
 prompt = "O Kubernetes é gerido pelo fornecedor. O teu programa caiu às três da manhã. Quem se levanta?"
 options = ["Eu", "O fornecedor"]
 consequences = ["Certo: ele trata da máquina, tu do que lá corre.", "Ele vê a máquina de pé, e volta a dormir."]
+best = 0
 teach = "Gerido quer dizer: gerem o Kubernetes. O resto não vinha no contrato."
 
 [[exercises]]

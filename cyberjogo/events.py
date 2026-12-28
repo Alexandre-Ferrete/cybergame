@@ -22,6 +22,8 @@ RAID_FIELDS = ("profile", "control", "action", "turn", "ap", "attacker", "outcom
 # Eventos da revisão de turno: report é o id do relatório, sure se o jogador tinha a certeza.
 REVIEW_KINDS = ("review_start", "review_decision", "review_end", "review_leave")
 REVIEW_FIELDS = ("report", "sure")
+# Eventos da revisão espaçada: value é o intervalo, em dias, da revisão feita.
+SPACED_KINDS = ("spaced_start", "spaced_answer", "spaced_machine", "spaced_end", "spaced_leave")
 IDLE_CAP_SECONDS = 300
 CONTINUE_SECONDS = 30
 
@@ -37,7 +39,7 @@ def _allowed_value(value) -> bool:
 
 def make_event(now: datetime, kind: str, level_id: str | None = None, **fields) -> dict:
     """Constrói um evento; ValueError se o tipo, um campo ou um valor não forem aceites."""
-    if kind not in KINDS + RAID_KINDS + REVIEW_KINDS:
+    if kind not in KINDS + RAID_KINDS + REVIEW_KINDS + SPACED_KINDS:
         raise ValueError(f"tipo de evento desconhecido: {kind!r}")
     for name, value in fields.items():
         if name not in FIELDS + RAID_FIELDS + REVIEW_FIELDS:
@@ -203,7 +205,7 @@ def _summarise_level(events: list[dict], level_id, attempts: list[list[dict]]) -
 def summarise(events: list[dict]) -> list[dict]:
     """Uma linha por nível com pelo menos um level_start, pela ordem do primeiro.
     Os eventos do raid e da revisão não contam: o resultado é o mesmo com ou sem eles."""
-    events = [event for event in events if event["kind"] not in RAID_KINDS + REVIEW_KINDS]
+    events = [event for event in events if event["kind"] not in RAID_KINDS + REVIEW_KINDS + SPACED_KINDS]
     by_level: dict = {}
     for attempt in _attempts(events):
         by_level.setdefault(attempt[0].get("level"), []).append(attempt)
@@ -214,7 +216,7 @@ def summarise(events: list[dict]) -> list[dict]:
 # Resumo do raid (V8.7)
 # --------------------------------------------------------------------------
 
-_ATTEMPT_BREAKS = ("raid_start", "level_start", "app_start", "review_start")
+_ATTEMPT_BREAKS = ("raid_start", "level_start", "app_start", "review_start", "spaced_start")
 
 
 def _raid_attempts(events: list[dict]) -> list[list[dict]]:

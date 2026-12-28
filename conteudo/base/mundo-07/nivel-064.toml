@@ -64,6 +64,7 @@ Depois do POST, a senha já não é só dela.
 prompt = "Um email passa em SPF, DKIM e DMARC. O que ficas a saber?"
 options = ["Que veio do domínio que diz", "Que é de confiança"]
 consequences = ["Certo. Falta ver que domínio é esse, e o que pede.", "Só que veio do domínio que diz. Um burlão também tem domínio."]
+best = 0
 teach = "As verificações dizem de onde veio. O que pede e porquê, tens de ser tu a ver."
 
 [[exercises]]

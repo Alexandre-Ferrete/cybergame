@@ -53,6 +53,7 @@ yara -r panfleto.yar bons/
 prompt = "Mudas uma só letra num ficheiro proibido. O antivírus que compara impressões digitais ainda o reconhece?"
 options = ["Não, a impressão muda toda", "Sim, é quase igual"]
 consequences = ["Certo: para ele, é um ficheiro novo.", "Quase igual para ti. A impressão digital é outra."]
+best = 0
 teach = "Quanto mais exata a assinatura, mais fácil é fugir-lhe."
 
 [[exercises]]

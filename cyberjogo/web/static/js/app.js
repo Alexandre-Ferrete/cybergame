@@ -108,10 +108,10 @@ function render(data) {
   if (data.header) drawHud(data.header);
   const boss = data.view === "level" && data.level.kind === "zone_boss" && data.phase !== "done";
   document.body.classList.toggle("alert", boss);
-  main.className = !["level", "world_boss", "review"].includes(data.view) ? ""
+  main.className = !["level", "world_boss", "review", "spaced"].includes(data.view) ? ""
     : data.ticket && data.ticket.type === "lab" ? "desk wide-desk" : "desk";
   const draw = { hub: drawHub, level: drawLevel, world_boss: drawWorldBoss, inventory: drawInventory,
-    raid_draft: drawRaidDraft, raid: drawRaid, review: drawReview }[data.view];
+    raid_draft: drawRaidDraft, raid: drawRaid, review: drawReview, spaced: drawSpaced }[data.view];
   main.replaceChildren(...[draw(data)].flat().filter(Boolean));
   window.scrollTo(0, 0);
   const first = main.querySelector("[data-focus]");
@@ -164,7 +164,8 @@ function drawHub(data) {
         `${resume ? "Retomar" : "Abrir"} ${KINDS[next.kind].toLowerCase()} ${next.number}: ${next.title}`),
       h("button", { onclick: () => go("inventory") }, "Inventário"),
       h("button", { onclick: () => weekDialog(data.header) }, "Objetivo semanal"),
-      h("a", { class: "button", href: "/#personagem" }, "← Personagem")))];
+      h("a", { class: "button", href: "/#personagem" }, "← Personagem")),
+    data.spaced && spacedCard(data.spaced))];
   data.chapters.forEach((chapter, index) => parts.push(chapterSection(data, chapter, index + 1, next)));
   if (data.review) parts.push(reviewCard(data.review));
   if (data.raids.length) {
@@ -441,6 +442,7 @@ function drawOrder(body, ticket, answer) {
 }
 
 function practiceTools(body, data) {
+  if (data.view === "spaced") return { hints: "", example: "", buttons: "" };   // de memória: sem pistas nem adiar
   const ticket = data.ticket;
   const hints = h("div", { class: "stack" }), example = h("div", { "aria-live": "polite" });
   const button = h("button", { onclick: async () => {
@@ -642,7 +644,7 @@ function surveyBlock(questions, ref) {
 }
 
 function drawResult(data) {
-  const r = data.result, boss = data.level.kind === "zone_boss";
+  const r = data.result, boss = data.level.kind === "zone_boss", stars = r.stars + (r.review.star ? 1 : 0);
   const title = r.passed ? (boss ? T("Incidente contido") : "Turno fechado") : (boss ? T("Sistema comprometido") : "Turno por fechar");
   const forward = r.passed && r.next ? () => go("level/open", { level: r.next.id })
     : r.passed ? leaveLevel : () => go("level/open", { level: data.level.id });
@@ -651,8 +653,11 @@ function drawResult(data) {
     h("p", null, `${r.first_try} de ${r.total} resolvidos à primeira` + "."
       + (r.unsolved ? ` ${plural(r.unsolved, "ficou", "ficaram")} por resolver.` : "")
       + (r.passed ? "" : r.required_left ? " Num boss, o código tem de ficar resolvido." : ` Para fechar o turno, resolve ${data.needed === data.total ? "todos" : `pelo menos ${data.needed} de ${data.total}`}, à primeira ou não.`)),
-    r.passed && !boss && h("p", { "aria-label": plural(r.stars, "estrela", "estrelas") }, "★".repeat(r.stars) + "☆".repeat(3 - r.stars),
+    r.passed && !boss && h("p", { "aria-label": plural(stars, "estrela", "estrelas") }, "★".repeat(stars) + "☆".repeat(3 - stars),
       h("span", { class: "muted small" }, r.stars < 2 ? "  A segunda ganha-se com tudo resolvido e, no máximo, uma falha à primeira." : "")),
+    r.passed && !boss && !r.review.star && h("p", { class: "muted small" }, "A terceira estrela vem com o tempo: a lição volta em perguntas curtas, "
+      + `primeiro daqui a 3 dias, e ganha-la ao acertar numa revisão com ${r.review.days} dias ou mais de intervalo`
+      + (r.review.machine ? " e ao arranjar outra vez uma máquina da lição, sem pistas." : ".")),
     h("p", null, h("b", null, `+${r.xp} XP`), r.passed && r.xp === 0 ? h("span", { class: "muted" }, "  Só há XP quando melhoras o teu resultado.") : "",
       r.week_counted ? h("span", { class: "muted" }, "  Contou para a semana.") : ""),
     r.rank_up && h("p", { class: "notice" }, "Subiste de cargo: " + r.rank_up),
@@ -760,35 +765,57 @@ const reportHead = (report) => h("div", { class: "head" }, avatar(report.from.id
 
 function drawReport(data) {
   const { report } = data;
-  let picked = null;
-  const decide = (sure) => {
-    if (picked === null) { toast("Escolhe primeiro: uma linha errada, ou aprovar."); return; }
-    go("review/decide", { round: data.round, line: picked, sure });
+  const sure = confidence("Escolhe primeiro: uma linha errada, ou aprovar.",
+    (body) => go("review/decide", { round: data.round, ...body }));
+  return h("article", { class: "card ticket enter" }, reportHead(report), h("div", { class: "body stack" },
+    reportChoices(report, sure.set), sure.row,
+    h("p", { class: "muted small" }, "Com certeza: +2 se acertares, −2 se falhares. Na dúvida: +1 ou 0.")));
+}
+
+/** Os botões "Tenho a certeza" e "Estou na dúvida". `set` guarda a resposta escolhida; null volta a fechá-los. */
+function confidence(missing, send) {
+  let answer = null;
+  const decide = (sure) => () => {
+    if (answer === null) { toast(missing); return; }
+    send({ ...answer, sure });
   };
-  const choices = [...report.lines, "Aprovar: está tudo certo"].map((text, i) => {
-    const line = i < report.lines.length ? i + 1 : 0, key = line ? String(line) : "A";
-    const button = h("button", { class: "option" + (line ? "" : " approve"), "aria-pressed": "false", onclick: () => {
-      picked = line;
-      toastBox.classList.remove("show");
-      choices.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
-      confidence.forEach((other) => { other.disabled = false; });
+  keys.c = decide(true);
+  keys.d = decide(false);
+  const buttons = [
+    h("button", { disabled: true, onclick: keys.c }, "Tenho a certeza ", h("kbd", null, "C")),
+    h("button", { disabled: true, onclick: keys.d }, "Estou na dúvida ", h("kbd", null, "D"))];
+  const set = (given) => {
+    answer = given;
+    if (given) toastBox.classList.remove("show");
+    buttons.forEach((button) => { button.disabled = given === null; });
+  };
+  return { set, row: h("div", { class: "row" }, buttons), focus: () => buttons[0].focus() };
+}
+
+/** Uma lista em que se escolhe uma opção e se pode mudar de ideias antes de responder. */
+function pickList(options, pick) {
+  const buttons = options.map(({ key, text, value, style }) => {
+    const button = h("button", { class: "option" + (style || ""), "aria-pressed": "false", onclick: () => {
+      buttons.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+      pick(value);
     } }, h("span", { class: "n" }, key), h("span", null, text));
     keys[key.toLowerCase()] = () => button.click();
     return button;
   });
-  keys.c = () => decide(true);
-  keys.d = () => decide(false);
-  const confidence = [
-    h("button", { disabled: true, onclick: keys.c }, "Tenho a certeza ", h("kbd", null, "C")),
-    h("button", { disabled: true, onclick: keys.d }, "Estou na dúvida ", h("kbd", null, "D"))];
-  return h("article", { class: "card ticket enter" }, reportHead(report), h("div", { class: "body stack" },
-    h("h3", null, "Evidência"), h("pre", { class: "terminal wide" }, report.evidence),
-    h("h3", null, T("O que o Tomás escreveu")),
-    h("p", { class: "muted small" }, "Escolhe a linha errada, ou aprova. Há no máximo uma."),
-    h("div", { class: "options" }, choices),
-    h("div", { class: "row" }, confidence),
-    h("p", { class: "muted small" }, "Com certeza: +2 se acertares, −2 se falhares. Na dúvida: +1 ou 0.")));
+  return h("div", { class: "options" }, buttons);
 }
+
+const reportChoices = (report, pick) => [h("h3", null, "Evidência"), h("pre", { class: "terminal wide" }, report.evidence),
+  h("h3", null, T("O que o Tomás escreveu")),
+  h("p", { class: "muted small" }, "Escolhe a linha errada, ou aprova. Há no máximo uma."),
+  pickList([...report.lines.map((text, i) => ({ key: String(i + 1), text, value: { line: i + 1 } })),
+    { key: "A", text: "Aprovar: está tudo certo", value: { line: 0 }, style: " approve" }], pick)];
+
+const reportVerdict = (report, f) => [h("pre", { class: "terminal wide" }, report.evidence),
+  h("ol", { class: "report" }, report.lines.map((text, i) => h("li", { class: i + 1 === f.wrong ? "wrong" : "" },
+    i + 1 === f.wrong ? [h("s", null, text), h("p", { class: "fix" }, f.correction)] : text))),
+  h("div", { class: "ruled" }, h("h3", null, f.wrong ? "Porquê" : "Porque estava certo"), h("p", null, f.why)),
+  f.consequence && h("div", { class: "ruled bad" }, h("h3", null, "Se tivesse seguido"), h("p", null, f.consequence))];
 
 function drawReviewFeedback(data) {
   const { report, feedback: f } = data;
@@ -800,11 +827,7 @@ function drawReviewFeedback(data) {
     h("div", { class: "stamp" + (f.correct ? "" : " bad") }, f.stamp),
     h("div", { class: "body stack" },
       h("p", null, `${did}, ${f.sure ? "com certeza" : "na dúvida"}: `, h("b", null, points), "."),
-      h("pre", { class: "terminal wide" }, report.evidence),
-      h("ol", { class: "report" }, report.lines.map((text, i) => h("li", { class: i + 1 === f.wrong ? "wrong" : "" },
-        i + 1 === f.wrong ? [h("s", null, text), h("p", { class: "fix" }, f.correction)] : text))),
-      h("div", { class: "ruled" }, h("h3", null, f.wrong ? "Porquê" : "Porque estava certo"), h("p", null, f.why)),
-      f.consequence && h("div", { class: "ruled bad" }, h("h3", null, "Se tivesse seguido"), h("p", null, f.consequence)),
+      reportVerdict(report, f),
       h("div", { class: "ruled gold" }, h("h3", null, "Regra de ouro"), h("p", null, f.rule)),
       h("div", null, h("button", { class: "primary", "data-focus": "", onclick: next },
         f.last ? "Fechar revisão" : "Próximo relatório", " ", h("kbd", null, "Enter")))));
@@ -823,6 +846,116 @@ function drawReviewEnd(data, leave) {
     h("div", { class: "row" }, h("button", { class: "primary", "data-focus": "", onclick: () => go("review/open", {}) }, "Nova revisão"),
       h("button", { onclick: leave }, "Voltar ao hub"))),
   surveyBlock(r.survey, "revisao"));
+}
+
+// --- revisão espaçada -----------------------------------------------------------------------------
+
+const dayOf = (iso) => new Date(iso + "T12:00").toLocaleDateString("pt-PT", { day: "numeric", month: "long" });
+const openMachine = (lesson) => () => go("spaced/machine", { level: lesson.id });
+
+function machineList(machines) {
+  const shown = 3, rest = machines.length - shown;   // as outras aparecem quando estas estiverem feitas
+  return [...machines.slice(0, shown).map((lesson) => h("div", { class: "row" },
+    h("span", { class: "small" }, "Falta uma máquina para a terceira estrela: ", h("b", null, lesson.title), "."),
+    h("button", { onclick: openMachine(lesson) }, "Abrir máquina"))),
+  rest > 0 && h("p", { class: "muted small" }, `E mais ${plural(rest, "lição", "lições")} à espera de uma máquina.`)];
+}
+
+/** Com algo vencido, um cartão; sem nada, uma linha com a próxima data. */
+function spacedCard(spaced) {
+  if (!spaced.due) {
+    return h("div", { class: "stack" }, h("p", { class: "muted small" }, `Próxima revisão: ${dayOf(spaced.next)}.`), machineList(spaced.machines));
+  }
+  return h("section", { class: "card stack", "aria-label": "Revisão espaçada" }, h("h2", null, "Ainda te lembras?"),
+    h("p", null, `${plural(spaced.due, "lição", "lições")} por rever. Cada revisão tem até 5 perguntas, de memória, e leva 5 a 10 minutos.`),
+    h("div", null, h("button", { onclick: () => go("spaced/open", {}) }, "Rever agora")), machineList(spaced.machines));
+}
+
+function drawSpaced(data) {
+  const leave = () => go("spaced/leave", { attempt: data.attempt });
+  if (data.phase === "done") return drawSpacedEnd(data, leave);
+  const feedback = data.phase === "feedback", machine = data.phase === "ticket";
+  if (feedback) keys.m = toggleWiki;
+  return h("div", { class: "stack" },
+    h("div", { class: "row" }, h("b", null, machine ? "Terceira estrela · " + data.lesson.title : "Revisão espaçada"),
+      !machine && h("div", { class: "dots", role: "img", "aria-label": `${data.decided} de ${data.total} perguntas respondidas` },
+        Array.from({ length: data.total }, (_, i) => h("i", { class: i < data.decided ? "on" : "" }))),
+      feedback && h("button", { id: "wiki-button", onclick: toggleWiki }, "Manual ", h("kbd", null, "M")),
+      h("button", { class: "quiet", onclick: leave }, machine ? "Deixar para depois" : "Sair")),
+    speech(data.speaker), feedback ? drawSpacedFeedback(data) : drawSpacedQuestion(data, machine));
+}
+
+const ticketHead = (ticket) => h("div", { class: "head" }, avatar(ticket.from.id, true),
+  h("div", null, h("b", null, ticket.from.name), h("div", { class: "muted small" }, ticket.from.role)), h("span", { class: "chip" }, ticket.channel));
+
+function drawSpacedQuestion(data, machine) {
+  const { ticket, report } = data;
+  const sure = confidence("Responde primeiro.", (body) => go("spaced/answer", { attempt: data.attempt, ...body }));
+  const body = h("div", { class: "body stack" });
+  if (report) {
+    body.append(...reportChoices(report, sure.set), sure.row);
+    return h("article", { class: "card ticket enter" }, reportHead(report), body);
+  }
+  body.append(h("p", { class: "prompt" + (ticket.prompt.length > 260 ? " long" : "") }, ticket.prompt));
+  if (ticket.evidence) body.append(h("pre", { class: "terminal" }, ticket.evidence));
+  if (machine) {
+    keys = {};
+    drawLab(body, data);
+    return h("article", { class: "card ticket enter" }, ticketHead(ticket), body);
+  }
+  const answer = h("div", { class: "stack" });
+  // Mexer na resposta depois de a dar volta a pedi-la.
+  for (const kind of ["input", "click"]) answer.addEventListener(kind, () => sure.set(null), true);
+  const give = (given) => { sure.set(given); sure.focus(); };
+  ({ choice: () => answer.append(pickList(ticket.options.map((text, i) => ({ key: String(i + 1), text, value: { choice: i } })), sure.set)),
+    truefalse: () => answer.append(pickList(["Verdadeiro", "Falso"].map((text, i) => ({ key: String(i + 1), text, value: { value: i === 0 } })), sure.set)),
+    short: () => drawShort(answer, give),
+    shell: () => drawShell(answer, ticket, give),
+    order: () => drawOrder(answer, ticket, give) })[ticket.type]();
+  body.append(answer, h("p", { class: "muted small" }, "Responde e diz se tens a certeza. Errar com certeza traz a pergunta de volta amanhã."), sure.row);
+  return h("article", { class: "card ticket enter" }, ticketHead(ticket), body);
+}
+
+const starNote = (star, xp) => h("p", { class: "notice" }, h("b", null, "★ Terceira estrela! "), star, ` +${xp} XP.`);
+
+function drawSpacedFeedback(data) {
+  const f = data.feedback, { report, ticket } = data;
+  const next = () => go("spaced/next", { attempt: data.attempt });
+  keys.Enter = next;
+  return h("article", { class: "card ticket stamped" + (f.correct ? " enter" : " shake") },
+    report ? reportHead(report) : h("div", { class: "head" }, h("span", { class: "muted small" }, firstLine(ticket.prompt))),
+    h("div", { class: "stamp" + (f.correct ? "" : " bad") }, f.correct ? "AINDA SABES" : "A REVER"),
+    h("div", { class: "body stack" },
+      h("p", { class: "muted small" }, `Lição: ${data.lesson.title}. Respondeste ${f.sure ? "com certeza" : "na dúvida"}.`),
+      report ? [h("p", null, f.line ? `Devolveste pela linha ${f.line}.` : "Aprovaste."), reportVerdict(report, f)]
+        : [h("div", { class: "ruled " + (f.correct ? "good" : "bad") }, h("p", null, "Respondeste: " + f.given),
+          f.correct_text && h("p", null, "Era: ", h("b", null, f.correct_text))),
+        f.shell_result && h("pre", { class: "terminal" }, f.shell_result),
+        f.why && h("div", { class: "ruled" }, h("h3", null, "Porquê"), h("p", null, f.why)),
+        f.diagram && h("pre", { class: "diagram" }, f.diagram)],
+      f.rule && h("div", { class: "ruled gold" }, h("h3", null, "Regra de ouro"), h("p", null, f.rule)),
+      f.star && starNote("Lembraste-te ao fim deste tempo todo.", f.xp),
+      f.rank_up && h("p", { class: "notice" }, "Subiste de cargo: " + f.rank_up),
+      f.machine && h("p", { class: "notice" }, "Falta uma máquina desta lição para a terceira estrela. Podes abri-la no fim, ou noutro dia."),
+      h("p", { class: "muted small" }, (f.counted ? "" : "Esta lição já tinha sido revista: desta vez não contou. ") + `Volta a ${dayOf(f.next)}.`),
+      h("div", null, h("button", { class: "primary", "data-focus": "", onclick: next },
+        f.last ? "Fechar revisão" : "Próxima pergunta", " ", h("kbd", null, "Enter")))));
+}
+
+function drawSpacedEnd(data, leave) {
+  const r = data.result, right = r.answers.filter((answer) => answer.correct).length;
+  const more = r.next && r.next.due > 0;
+  return h("div", { class: "stack" }, speech(data.speaker), h("div", { class: "card stack enter" },
+    h("h1", null, r.won ? "Máquina arranjada" : "Revisão fechada"),
+    r.won && starNote(r.won.lesson.title + ".", r.won.xp),
+    r.won && r.won.rank_up && h("p", { class: "notice" }, "Subiste de cargo: " + r.won.rank_up),
+    r.answers.length > 0 && h("p", null, `Acertaste ${right} de ${r.answers.length}.`, r.week_counted ? h("span", { class: "muted" }, "  Contou para a semana.") : ""),
+    r.answers.length > 0 && h("ul", { class: "checks" }, r.answers.map((answer) => h("li", null,
+      h("span", { class: answer.correct ? "" : "no" }, `${answer.correct ? "✔" : "✗"} ${answer.lesson.title}`),
+      h("span", { class: "muted small" }, `  ${answer.star ? "★ " : ""}volta a ${dayOf(answer.next)}`)))),
+    machineList(r.machines),
+    h("div", { class: "row" }, h("button", { class: "primary", "data-focus": "", onclick: leave }, "Voltar ao hub"),
+      more && h("button", { onclick: () => go("spaced/open", {}) }, `Rever mais ${r.next.size}`))));
 }
 
 // --- raid ---------------------------------------------------------------------------------------------

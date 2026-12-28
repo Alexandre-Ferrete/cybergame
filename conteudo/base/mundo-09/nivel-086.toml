@@ -60,6 +60,7 @@ Se foi recusado, traz também "error".
 prompt = "Puseste as senhas todas num cofre e deste a cada programa a chave do cofre inteiro. Melhorou?"
 options = ["Pouco: todos leem tudo", "Muito: estão num cofre"]
 consequences = ["Certo: agora há um só sítio para roubar.", "Num cofre em que todos têm a chave mestra."]
+best = 0
 teach = "O cofre vale pelas políticas que lhe pões."
 
 [[exercises]]

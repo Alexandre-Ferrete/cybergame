@@ -65,6 +65,7 @@ não tocou   falso negativo  bom
 prompt = "Uma regra toca 60 vezes por dia, e acerta uma vez por mês. O que acontece?"
 options = ["Ninguém a lê quando acertar", "Nada, mais vale a mais"]
 consequences = ["Certo: ao fim de uma semana, já se fecha sem ler.", "Ao fim de uma semana, já se fecha sem ler. Também a boa."]
+best = 0
 teach = "Uma regra vale pelo que faz às pessoas que a recebem."
 
 [[exercises]]

@@ -56,6 +56,7 @@ Um serviço à escuta em 127.0.0.1 só responde a quem está dentro. Em 0.0.0.0 
 prompt = "Uma porta fechada responde a quem bate?"
 options = ["Responde que não", "Fica calada"]
 consequences = ["Certo: a máquina recusa logo. Aparece connection refused.", "Isso é uma porta filtrada: uma firewall deitou fora o pedido."]
+best = 0
 teach = "Recusado: chegaste lá, mas não há serviço. Sem resposta: algo no caminho deitou fora o pedido."
 
 [[exercises]]

@@ -60,6 +60,7 @@ nmap -sn 10.0.0.0/24 pergunta à rede toda quem está ligado.
 prompt = "Dois computadores no mesmo switch não se falam. O cabo está bom. Pode ser a máscara?"
 options = ["Não, o switch trata disso", "Pode"]
 consequences = ["O switch entrega, mas o computador nem chega a enviar.", "Certo: com a máscara errada, ele julga que o outro está longe."]
+best = 1
 teach = "A máscara decide quem é vizinho. Quem não é vizinho só se alcança pelo gateway."
 
 [[exercises]]

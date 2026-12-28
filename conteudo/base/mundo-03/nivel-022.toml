@@ -57,6 +57,7 @@ proxy_set_header X-Real-IP $remote_addr; junta o endereço verdadeiro ao pedido.
 prompt = "O programa atrás do nginx parou. O que vê o visitante?"
 options = ["502 Bad Gateway", "404 Not Found"]
 consequences = ["Certo: o porteiro está lá, mas quem devia responder não atende.", "404 seria a resposta de alguém que atendeu e não encontrou a página."]
+best = 0
 teach = "Os códigos 5xx são falhas do lado do servidor. 502 e 504 falam do que está atrás do proxy."
 
 [[exercises]]

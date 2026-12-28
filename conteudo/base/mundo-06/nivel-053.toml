@@ -66,6 +66,7 @@ text = '''
 prompt = "Um utilizador novo, sem nenhuma política. O que pode fazer?"
 options = ["Nada", "Ler, mas não escrever"]
 consequences = ["Certo: tudo o que não está permitido está proibido.", "Nem isso. Sem um Allow, a resposta é AccessDenied."]
+best = 0
 teach = "Na dúvida, a AWS recusa. Quem abre as portas és tu, uma de cada vez."
 
 [[exercises]]

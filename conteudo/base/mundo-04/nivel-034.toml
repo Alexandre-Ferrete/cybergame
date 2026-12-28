@@ -67,6 +67,7 @@ Cada uso leva outro nome e outros valores.
 prompt = "Perdeu-se o terraform.tfstate. As máquinas continuam a trabalhar. O que diz o plano?"
 options = ["Que vai criar tudo de novo", "Que não há nada a fazer"]
 consequences = ["Certo: ele não vê máquinas, vê o que está no estado.", "Ele não vê máquinas, só o que está no estado."]
+best = 0
 teach = "Por isso o estado guarda-se com cópias, e num sítio a que só chega quem deve."
 
 [[exercises]]

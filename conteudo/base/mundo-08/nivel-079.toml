@@ -60,6 +60,7 @@ roxo      porquê? falta esse registo. E amanhã repetimos
 prompt = "A Leonor, de casa, com dois fatores. Um desconhecido, na tomada da sala. Em quem confias?"
 options = ["Na Leonor", "No que está cá dentro"]
 consequences = ["Certo: provou quem é, e com que aparelho.", "Ele só provou que há uma tomada."]
+best = 0
 teach = "O sítio não prova nada. Quem pede é que tem de provar."
 
 [[exercises]]

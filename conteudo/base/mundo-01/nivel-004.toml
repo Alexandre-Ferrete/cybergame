@@ -60,6 +60,7 @@ Com sed -i, a troca fica gravada. Experimenta sempre primeiro sem o -i.
 prompt = "uniq -c sem sort antes conta bem?"
 options = ["Sim", "Só se os iguais estiverem seguidos"]
 consequences = ["Falha quando os iguais estão espalhados pelo ficheiro.", "Isso: ele só compara cada linha com a anterior."]
+best = 1
 teach = "uniq junta linhas iguais seguidas. O sort põe-nas ao lado umas das outras."
 
 [[exercises]]

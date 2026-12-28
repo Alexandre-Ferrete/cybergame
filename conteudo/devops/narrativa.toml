@@ -61,6 +61,28 @@ falas = ["Fizeste bem em desconfiar, mas o problema estava noutra linha.", "O in
 quem = "isaura"
 falas = ["Pilha despachada. O Baltasar já está a escrever mais."]
 
+[espacada.inicio]
+quem = "isaura"
+falas = [
+  "Isto já aprendeste. Vamos ver se ficou.",
+  "Sem manual. A cabeça também se testa.",
+  "Se não te lembras, ótimo: é para isso que serve.",
+  "Uma cópia que nunca se testou não é uma cópia. Com a memória é igual.",
+  "Última. Depois há almoço.",
+]
+[espacada.certo]
+quem = "isaura"
+falas = ["Ainda lá está. Muito bem.", "Boa. Vou demorar mais a voltar a perguntar.", "Certo. A cópia estava boa."]
+[espacada.errado]
+quem = "gertrudes"
+falas = ["Deixa lá, filho. Eu também já perdi um disco.", "Volto a perguntar em breve. Tenho tempo.", "Isso acontece a quem dorme pouco."]
+[espacada.maquina]
+quem = "baltasar"
+falas = ["Tenho aqui outra avariada. Na minha máquina funciona.", "Esta não traz pistas. Eu também não."]
+[espacada.fim]
+quem = "isaura"
+falas = ["Revisto. Prefiro que falhes aqui do que em produção."]
+
 # Um bloco por nível: quem abre o turno, o que diz e quem envia os tickets.
 [niveis.m01-n001]
 quem = "isaura"

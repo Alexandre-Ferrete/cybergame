@@ -70,6 +70,7 @@ text = '''
 prompt = "A máquina ardeu. Onde estão os registos que diziam porquê?"
 options = ["Na máquina", "Onde os tiveres mandado"]
 consequences = ["Então arderam com ela.", "Certo: por isso cada máquina envia logo uma cópia para fora."]
+best = 1
 teach = "Um registo que só existe na máquina avariada falha quando mais precisas dele."
 
 [[exercises]]

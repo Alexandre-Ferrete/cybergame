@@ -63,6 +63,7 @@ text = '''
 prompt = "Um computador foi atacado e ainda está ligado. O que fazes antes de o desligar?"
 options = ["Guardo os processos e as ligações", "Nada, desligo logo"]
 consequences = ["Certo: isso só existe enquanto ele está ligado.", "Os processos e as ligações vão-se com a luz."]
+best = 0
 teach = "Se estiver a destruir dados neste momento, trava-se primeiro. Fora isso, recolhe-se e só depois se mexe."
 
 [[exercises]]

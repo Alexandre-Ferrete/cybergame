@@ -13,6 +13,7 @@ from .. import progress, rewards, sheet, weekly
 from ..areas import Area
 from ..model import zone_number
 from .errors import GameError
+from .spaced_desk import SpacedDesk
 
 SKIPPED = "skipped_worlds"         # no estado do jogo a que o capítulo pertence: saltar vale em todas as áreas
 
@@ -79,6 +80,7 @@ class Career:
         self.own.tally = self.tally
         self.own.more_to_play = lambda: any(chapter.pending for chapter in self.chapters if chapter.shared)
         self.own.stands_in = self._stands_in
+        self.spaced = SpacedDesk(self)
         for game in self.shared:
             game.listeners.append(self._credit)
         if self.own.sync_week():
@@ -109,13 +111,17 @@ class Career:
         header["warning"] = " ".join(game.warning for game in (self.own, *self.shared) if game.warning) or None
         return header
 
-    def _credit(self, game, level) -> None:
-        """Um nível comum conta para a semana de todas as áreas que o têm."""
+    def _credit(self, game, level, ref: str | None = None) -> None:
+        """Um nível comum conta para a semana de todas as áreas que o têm. Uma revisão também, com o seu `ref`."""
         if any(chapter.game is game and chapter.world == level.world for chapter in self.chapters):
-            with self.own.lock:
-                weekly.add_level(self.own.state["weekly"], f"{game.area.id}:{level.id}", self.own.clock().date())
-                self.own.sync_week()
-                self.own.save()
+            self.count_week(ref or f"{game.area.id}:{level.id}")
+
+    def count_week(self, ref: str) -> bool:
+        with self.own.lock:
+            counted = weekly.add_level(self.own.state["weekly"], ref, self.own.clock().date())
+            self.own.sync_week()
+            self.own.save()
+            return counted
 
     # --- quem responde -------------------------------------------------------------------
 
@@ -197,7 +203,7 @@ class Career:
         key = "hub_inicio" if done == 0 else "hub_meio" if level else "hub_fim"
         return {**view, "header": self.header(), "chapters": chapters, "levels": levels, "sessions": sessions,
                 "speaker": narrative.say(narrative.fallback, narrative.general[key]),
-                "next": level and chapter.public_id(level.id)}
+                "next": level and chapter.public_id(level.id), "spaced": self.spaced.card()}
 
     def skip_chapter(self, key: str, skipped: bool) -> dict:
         """Salta um capítulo, ou volta a ele. Não apaga nada, e um capítulo saltado não conta como aprendido."""
@@ -233,6 +239,10 @@ class Career:
 
     def review_leave(self, round_id: str) -> dict:
         self.own.review.leave(round_id)
+        return self.hub()
+
+    def spaced_leave(self, attempt_id: str) -> dict:
+        self.spaced.leave(attempt_id)
         return self.hub()
 
     def inventory(self) -> dict:
@@ -273,6 +283,8 @@ class Career:
 
 def _for_attempt(name: str):
     def call(self, attempt_id: str, *args, **kwargs):
+        if name.startswith("lab_") and self.spaced.has_machine(attempt_id):
+            return getattr(self.spaced, name)(attempt_id, *args, **kwargs)
         game = self._playing(attempt_id)
         return self._show(game, getattr(game, name)(attempt_id, *args, **kwargs))
     return call

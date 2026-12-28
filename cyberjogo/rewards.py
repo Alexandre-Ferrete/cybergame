@@ -136,6 +136,21 @@ def record_lesson(state: dict, level_id: str, score: float, earned_stars: int, n
     return _finish(state, level_id, "level", xp, passed, earned_stars, first_time, ("card",), now)
 
 
+def record_review_star(state: dict, level_id: str, now: datetime) -> int:
+    """A terceira estrela, ganha na revisão espaçada. Paga uma só vez e devolve o XP.
+
+    Fica à parte de `best_stars`: repetir a lição não a tira, e a segunda estrela continua por ganhar.
+    """
+    entry = state["levels"].get(level_id, {})
+    if entry.get("first_passed_at") is None:
+        raise ValueError(f"A lição {level_id} ainda não foi passada.")
+    if entry.get("review_star") is True:
+        return 0
+    entry["review_star"] = True
+    _pay(state, "review", level_id, LESSON_STAR_XP, _stamp(now))
+    return LESSON_STAR_XP
+
+
 def record_zone_boss(state: dict, level_id: str, score: float, passed: bool, now: datetime, clean: bool = True) -> dict:
     """Regista uma tentativa de um boss de zona. Sem `clean` (integridade a zero) não há bónus da primeira."""
     entry = entry_of(state, level_id)

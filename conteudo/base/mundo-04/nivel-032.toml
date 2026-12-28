@@ -61,6 +61,7 @@ Se mostrar mudanças que não esperavas, alguém mexeu na máquina. Descobre por
 prompt = "O ensaio mostra que o playbook vai apagar uma linha posta à mão. O que fazes?"
 options = ["Pergunto quem a pôs, e porquê", "Aplico: o ficheiro é que manda"]
 consequences = ["Certo: pode ser o arranjo de uma avaria de ontem à noite.", "Pode ser o arranjo de ontem à noite, e volta a avariar."]
+best = 0
 teach = "O ficheiro só manda depois de ter lá dentro tudo o que é preciso."
 
 [[exercises]]

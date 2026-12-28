@@ -103,6 +103,7 @@ Dentro de cada área, o jogo é um turno de trabalho: num SOC em Cibersegurança
 - **Bosses de zona**: a barra de integridade mostra quantas falhas à primeira ainda cabem antes de perderes o bónus. Não há limite de tempo.
 - **Código**: escreves no browser e o jogo grava sozinho no ficheiro do exercício. F5 testa, F2 dá uma pista, F8 adia. Se editares o mesmo ficheiro noutro editor, o jogo pergunta antes de escrever por cima.
 - **Revisão de turno** (protótipo): um colega fechou tickets sozinho. Vês a evidência e o relatório dele, aprovas ou apontas a linha errada, e dizes se tens a certeza (+2 ou −2) ou se estás na dúvida (+1 ou 0). Cada ronda mistura 5 relatórios de níveis que já passaste e abre a partir de 5 disponíveis (níveis 1 e 2). O manual só abre depois de decidires. Não dá XP.
+- **Revisão espaçada**: cada lição passada volta ao fim de 3, 10 e 30 dias, com uma pergunta diferente de cada vez. São até 5 perguntas, de memória, em 5 a 10 minutos; dizes se tens a certeza e o manual só abre depois. Quando há algo para rever, o hub mostra "Rever agora". Nunca bloqueia nem tira nada.
 - **Simulações Red Team**: o raid. Não dá XP nem mexe no progresso.
 
 Não abras o jogo duas vezes ao mesmo tempo: cada um lê o progresso ao arrancar e grava por cima do outro.
@@ -115,7 +116,7 @@ Os ficheiros estão em `cyberjogo/web/`: `game.py` (adaptador sobre a lógica), 
 
 ### Níveis
 
-- Um nível passa com pelo menos 70% dos exercícios resolvidos, à primeira ou não. Num boss, o exercício de código tem de ficar resolvido. A segunda estrela pede tudo resolvido e, no máximo, uma falha à primeira. A terceira vem da revisão espaçada, que ainda não existe.
+- Um nível passa com pelo menos 70% dos exercícios resolvidos, à primeira ou não. Num boss, o exercício de código tem de ficar resolvido. A segunda estrela pede tudo resolvido e, no máximo, uma falha à primeira. A terceira ganha-se na [revisão espaçada](docs/revisao-espacada.md).
 - Nas respostas escritas não contam as maiúsculas, os espaços a mais, os acentos nem a pontuação no fim.
 - Um exercício falhado volta no fim do nível, até acertares. Um exercício prático que saltes duas vezes fica por resolver e já não volta, para nunca prender o nível.
 - **Seguir em frente** deixa um nível por concluir, sem estrelas nem XP, e abre o seguinte. Podes voltar a ele quando quiseres. O projeto final de um capítulo só abre com os outros níveis todos concluídos.
@@ -129,6 +130,8 @@ Os ficheiros estão em `cyberjogo/web/`: `game.py` (adaptador sobre a lógica), 
 | Lição | 10 por estrela | cartão de consulta |
 | Boss de zona | 60, mais 20 se passar à primeira tentativa | ferramenta e flag |
 | Boss de mundo | 400 | nó do laboratório e título |
+
+A terceira estrela de uma lição pede uma resposta certa numa revisão com 10 dias ou mais de intervalo e, nas lições com máquinas, arranjar outra vez uma delas, nova e sem pistas. Dá os mesmos 10 XP, uma só vez. Os bosses não têm revisão.
 
 Repetir um nível só paga a diferença para o melhor resultado. Não há recompensas aleatórias, e nada do que ganhaste é retirado.
 
@@ -278,6 +281,7 @@ cyberjogo/
 ├── delivery.py     # ficheiro de entrega dos bosses de mundo
 ├── rewards.py      # XP, patentes e loot
 ├── weekly.py       # objetivo semanal, congelamentos e pausa
+├── spaced.py       # revisão espaçada: datas e escolha da pergunta
 ├── progress.py     # desbloqueio, sessão a meio, guardar e ler
 ├── raid.py         # motor do raid: turnos, atacante, desfecho e equilíbrio
 ├── raid_balance.py # regras de equilíbrio extra, usadas no raid de DevOps
@@ -297,7 +301,6 @@ tests/
 
 ## Por fazer
 
-- Revisão espaçada e terceira estrela.
 - Bloqueio de 3 revisões depois de falhar um boss de zona.
 - Estatísticas e exportação.
 - Aviso dos 90 minutos.

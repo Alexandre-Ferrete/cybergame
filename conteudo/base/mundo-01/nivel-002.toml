@@ -57,6 +57,7 @@ Se o ficheiro já existia, o conteúdo antigo perde-se. Com >> acrescenta no fim
 prompt = "Sabes uma palavra do texto, mas não o nome do ficheiro. O que usas?"
 options = ["find", "grep"]
 consequences = ["O find olha para nomes, tamanhos e datas, não para o texto.", "Isso mesmo: o grep lê o que está dentro."]
+best = 1
 teach = "find procura ficheiros pelo que são. grep procura pelo que têm escrito."
 
 [[exercises]]

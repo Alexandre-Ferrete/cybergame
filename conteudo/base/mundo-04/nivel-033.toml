@@ -64,6 +64,7 @@ cidade = "Braga"
 prompt = "Querias mudar um texto. O plano diz: 1 to add, 0 to change, 1 to destroy. E agora?"
 options = ["Leio o que vai ser destruído", "Escrevo yes: é só um texto"]
 consequences = ["Certo: há mudanças que obrigam a deitar fora e a fazer de novo.", "Num ficheiro não se nota. Numa base de dados, nota-se."]
+best = 0
 teach = "O plano existe para ser lido antes de ser aceite."
 
 [[exercises]]

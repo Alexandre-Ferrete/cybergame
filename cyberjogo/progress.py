@@ -36,7 +36,12 @@ def new_state(now: datetime) -> dict:
 
 
 def best_stars(state: dict, level_id: str) -> int:
-    return state["levels"].get(level_id, {}).get("best_stars", 0)
+    """As estrelas de uma lição: até duas ganhas a jogá-la e uma na revisão espaçada."""
+    return min(3, state["levels"].get(level_id, {}).get("best_stars", 0) + has_review_star(state, level_id))
+
+
+def has_review_star(state: dict, level_id: str) -> bool:
+    return state["levels"].get(level_id, {}).get("review_star") is True
 
 
 def is_passed(state: dict, level_id: str) -> bool:

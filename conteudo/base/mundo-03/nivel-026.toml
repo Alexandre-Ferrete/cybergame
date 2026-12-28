@@ -59,6 +59,7 @@ mailq mostra porque espera. postqueue -f não espera mais.
 prompt = "O servidor de destino está desligado. O que acontece à tua mensagem?"
 options = ["Perde-se", "Espera e tenta outra vez"]
 consequences = ["O correio foi feito para redes que falhavam muito: guarda e insiste.", "Certo: fica na fila do teu servidor, durante dias se for preciso."]
+best = 1
 teach = "Entre servidores, uma falha temporária nunca é o fim: a carta fica na fila."
 
 [[exercises]]

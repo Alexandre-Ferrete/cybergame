@@ -62,6 +62,7 @@ Proxy direto: à frente dos computadores, em nome deles. Decide a que sites se p
 prompt = "O site guarda cópias durante uma hora. Mudaste o horário agora. O que veem os visitantes?"
 options = ["O horário antigo, até uma hora", "O horário novo, logo"]
 consequences = ["Certo: a cópia guardada continua a servir até passar o prazo.", "A cópia antiga ainda está dentro do prazo, e é essa que sai."]
+best = 0
 teach = "A cache troca frescura por rapidez. O prazo diz quanta frescura aceitas perder."
 
 [[exercises]]

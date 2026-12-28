@@ -67,6 +67,7 @@ Se a segunda estiver errada, há endpoints, e mesmo assim a ligação é recusad
 prompt = "Apagas um pod e nasce outro, com outro IP. O que tens de mudar no serviço?"
 options = ["Nada", "O IP do pod"]
 consequences = ["Certo: ele procura labels, e o pod novo tem os mesmos.", "O serviço não guarda IPs: procura labels, e o pod novo tem os mesmos."]
+best = 0
 teach = "É por isso que se fala com o serviço, e nunca com um pod."
 
 [[exercises]]

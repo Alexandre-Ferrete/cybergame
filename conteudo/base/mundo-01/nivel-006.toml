@@ -58,6 +58,7 @@ Serve para escolher bem quando há vários processos com o mesmo nome.
 prompt = "Um programa não responde. Começas por kill -9?"
 options = ["Sim, é mais rápido", "Não, primeiro peço"]
 consequences = ["Funciona, mas o programa não tem tempo de guardar nada.", "Certo: kill sem número dá-lhe tempo de sair em ordem."]
+best = 1
 teach = "Tenta sempre kill primeiro, espera uns segundos e só depois usa kill -9."
 
 [[exercises]]

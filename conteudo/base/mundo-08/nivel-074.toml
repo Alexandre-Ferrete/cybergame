@@ -49,6 +49,7 @@ jq -r '.[] | [.id, .nome, .descricao] | @tsv' attack.json
 prompt = "Bloqueias o endereço IP de quem te ataca. Quanto trabalho lhe dás?"
 options = ["Pouco, amanhã tem outro", "Muito, tem de desistir"]
 consequences = ["Certo: um endereço novo custa cêntimos.", "Um endereço novo custa cêntimos. Amanhã tem outro."]
+best = 0
 teach = "Dói-lhe mais quando deixa de poder agir como sempre agiu."
 
 [[exercises]]

@@ -62,6 +62,7 @@ Segundos depois, volta ao número que está no Git. E o Git diz quem mudou, quan
 prompt = "É de noite, há uma avaria e a cura é um kubectl scale. Há GitOps. O que fazes?"
 options = ["Mudo o número no Git", "kubectl scale, que é mais rápido"]
 consequences = ["Certo: um commit também se faz de noite, e fica escrito.", "Durou segundos: o Git ainda dizia o número antigo."]
+best = 0
 teach = "Com GitOps, o que não está no Git não existe."
 
 [[exercises]]

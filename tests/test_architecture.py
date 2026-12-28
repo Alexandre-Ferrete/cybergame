@@ -30,6 +30,7 @@ ALLOWED = {
     "raid": set(),                      # V8.12
     "raid_content": {"raid", "content"},
     "review": set(),
+    "spaced": {"progress"},
     "review_content": {"review", "content", "model"},
     "intro_content": {"content", "model"},
     "tag_content": {"content", "model"},

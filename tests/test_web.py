@@ -10,12 +10,12 @@ import threading
 import time
 import tomllib
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import uvicorn
 
-from cyberjogo import areas, cli, content, events, grading, progress, raid_content, workspace
+from cyberjogo import areas, cli, content, events, grading, progress, raid_content, rewards, workspace
 from cyberjogo.web import game as web_game
 from cyberjogo.web import narrative, server
 
@@ -542,6 +542,22 @@ class TestServer(unittest.TestCase):
         status, text = self.call("POST", "/api/cyber/level/open", {"level": "m01-n002"})
         self.assertEqual(status, 403)
         self.assertIn("bloqueado", json.loads(text)["error"])
+
+    def test_the_spaced_review_answers_by_http_and_is_as_protected_as_the_rest(self):
+        rewards.record_lesson(self.game.state, "m01-n001", 1.0, 2, datetime.now() - timedelta(days=4))
+        self.addCleanup(self.game.state["levels"].clear)
+        self.assertEqual(self.call("POST", "/api/cyber/spaced/open", origin="http://evil.example")[0], 403)
+        self.assertEqual(self.call("POST", "/api/cyber/spaced/open", token="x")[0], 403)
+        status, text = self.call("POST", "/api/cyber/spaced/open", {})
+        view = json.loads(text)
+        self.assertEqual((status, view["view"], view["phase"]), (200, "spaced", "question"))
+        for body in ({"attempt": view["attempt"]}, {"attempt": view["attempt"], "sure": "sim"},
+                     {"attempt": view["attempt"], "sure": True}, {"attempt": "outra", "sure": True}):
+            with self.subTest(body):
+                self.assertIn(self.call("POST", "/api/cyber/spaced/answer", body)[0], (400, 409))
+        self.assertEqual(self.call("POST", "/api/cyber/spaced/machine", {"level": "m01-n001"})[0], 403)
+        status, text = self.call("POST", "/api/cyber/spaced/leave", {"attempt": view["attempt"]})
+        self.assertEqual((status, json.loads(text)["spaced"]["due"]), (200, 1))
 
     def test_a_busy_port_is_explained(self):
         self.assertIn("ocupada", server.serve(AREAS, {}, self.port))

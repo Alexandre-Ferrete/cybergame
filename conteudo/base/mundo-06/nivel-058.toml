@@ -63,6 +63,7 @@ signal.signal(signal.SIGTERM, acaba)
 prompt = "Uma aplicação guarda sessões num ficheiro local e passa a ter três cópias. O que se nota?"
 options = ["Os visitantes perdem a sessão ao calhas", "Nada, cada cópia tem as suas"]
 consequences = ["Certo: o pedido seguinte pode ir a uma cópia que não os conhece.", "Cada uma tem as suas, e o pedido seguinte pode ir a outra."]
+best = 0
 teach = "Se a aplicação não guarda nada, tanto faz ter uma cópia como trinta."
 
 [[exercises]]

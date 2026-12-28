@@ -60,6 +60,7 @@ Pista: em ip neigh, dois IP com o mesmo MAC.
 prompt = "Uma página abre em HTTP, sem S. Quem lê a palavra-passe?"
 options = ["Só o servidor", "Quem estiver no caminho"]
 consequences = ["O servidor também, mas não só ele.", "Certo: vai em texto, e qualquer máquina no caminho a vê."]
+best = 1
 teach = "HTTP, FTP e Telnet mandam tudo às claras. HTTPS, SFTP e SSH cifram."
 
 [[exercises]]

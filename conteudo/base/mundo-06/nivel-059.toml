@@ -62,6 +62,7 @@ duas regiões       segundos, e paga-se a dobrar
 prompt = "Tens três servidores numa zona e nenhum nas outras. A zona fica sem luz. Quantos te sobram?"
 options = ["Nenhum", "Dois, só cai um de cada vez"]
 consequences = ["Certo: três máquinas, mas uma só tomada.", "Caem os três: a luz é a mesma."]
+best = 0
 teach = "Conta as falhas que aguentas, e não as máquinas que tens."
 
 [[exercises]]

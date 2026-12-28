@@ -62,6 +62,7 @@ Noventa mil pedidos desde sempre, e um a cada cinco segundos agora.
 prompt = "Um contador marca 90210 erros. É grave?"
 options = ["Depende do ritmo a que sobe", "É, são muitos"]
 consequences = ["Certo: podem ser todos do ano passado.", "Podem ser todos do ano passado. O total não diz quando."]
+best = 0
 teach = "Num contador, o que interessa é a subida. Para isso há o rate."
 
 [[exercises]]

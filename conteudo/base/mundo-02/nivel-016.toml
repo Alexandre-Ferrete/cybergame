@@ -53,6 +53,7 @@ Alguns servidores só aceitam ligações de uma máquina de passagem, o jump ser
 prompt = "O servidor pede a tua chave privada por email. Envias?"
 options = ["Envio, é o administrador", "Nunca"]
 consequences = ["Ninguém precisa dela. Quem a tiver entra como se fosses tu.", "Certo: só a pública, a que acaba em .pub, é para dar."]
+best = 1
 teach = "A chave pública pode andar por aí. A privada não sai da tua máquina."
 
 [[exercises]]

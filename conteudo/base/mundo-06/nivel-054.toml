@@ -62,6 +62,7 @@ aws ec2 describe-instances --output table \
 prompt = "Uma base de dados numa sub-rede privada, com o SG aberto a 0.0.0.0/0. Chega-se lá da internet?"
 options = ["Não, mas está por um fio", "Sim, está aberta a todos"]
 consequences = ["Certo: falta a rota. Basta alguém a criar.", "Falta a rota, por agora. Um engano e fica exposta."]
+best = 0
 teach = "Convém que haja sempre duas paredes. Se uma cair, sobra a outra."
 
 [[exercises]]

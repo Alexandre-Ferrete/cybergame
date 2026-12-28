@@ -72,6 +72,7 @@ Restaurar demora 4 horas (RTO).
 prompt = "As cópias são feitas num disco ligado ao próprio servidor. Do que é que te protegem?"
 options = ["De apagar um ficheiro sem querer", "De um incêndio na sala"]
 consequences = ["Certo: mas o que levar o servidor leva também o disco.", "O fogo não distingue o original da cópia."]
+best = 0
 teach = "Uma cópia no mesmo sítio protege dos teus enganos. Para o resto, tem de estar longe."
 
 [[exercises]]

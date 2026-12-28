@@ -53,6 +53,7 @@ curl -fsS -o bolo.tar http://exemplo.test/bolo.tar
 prompt = "A versão 2.1 foi publicada com um erro. Corriges e publicas outra vez como 2.1?"
 options = ["Não, publico a 2.2", "Sim, ninguém reparou"]
 consequences = ["Certo: 2.1 quer dizer sempre a mesma coisa.", "Agora há duas 2.1 no mundo, e ninguém sabe qual tem."]
+best = 0
 teach = "Uma versão é uma promessa: este ficheiro, e não outro."
 
 [[exercises]]

@@ -61,6 +61,7 @@ text = '''
 prompt = "Um alerta toca todas as noites e resolve-se sozinho. O que fazes?"
 options = ["Mudo-o ou apago-o", "Ignoro-o, já o conheço"]
 consequences = ["Certo: um alerta que se ignora ensina a ignorar os outros.", "No dia em que for a sério, também o vais ignorar."]
+best = 0
 teach = "Cada alerta falso gasta um bocado da atenção que vais precisar para o verdadeiro."
 
 [[exercises]]

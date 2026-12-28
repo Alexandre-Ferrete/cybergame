@@ -73,6 +73,7 @@ Basta uma das duas, a 99% cada: 99,99%.
 prompt = "Tens dois servidores, e o segundo nunca foi experimentado. Quantos tens?"
 options = ["Um, e uma esperança", "Dois"]
 consequences = ["Certo: só contas com ele depois de o veres assumir.", "No papel, sim. Na noite da avaria é que se descobre."]
+best = 0
 teach = "Desliga o primeiro de propósito, num dia calmo. É a única prova que conta."
 
 [[exercises]]

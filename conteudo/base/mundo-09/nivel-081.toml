@@ -67,6 +67,7 @@ for vez in range(3):
 prompt = "O programa escreveu «erro» no ecrã e saiu com 0. O que pensa o cron?"
 options = ["Que correu bem", "Que falhou, está escrito"]
 consequences = ["Certo: o cron não lê, só olha para o número.", "O cron não lê português. Lê o 0."]
+best = 0
 teach = "Quem corre de noite não tem ninguém a ler o ecrã."
 
 [[exercises]]

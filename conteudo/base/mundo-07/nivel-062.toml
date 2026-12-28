@@ -62,6 +62,7 @@ O programa arrancou antes da correção, e ainda não a leu.
 prompt = "Saiu a correção de uma falha grave. Instalaste-a há uma hora. Estás protegido?"
 options = ["Só se o programa já reiniciou", "Sim, já está instalada"]
 consequences = ["Certo: o que está na memória ainda é o antigo.", "No disco, sim. Na memória ainda corre o antigo."]
+best = 0
 teach = "Corrigir só acaba quando confirmas a versão que está a responder."
 
 [[exercises]]

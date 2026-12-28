@@ -78,6 +78,7 @@ text = '''
 prompt = "Troca-se um sistema de vinte anos. De uma vez, ou aos bocados?"
 options = ["Aos bocados", "De uma vez, no sábado"]
 consequences = ["Certo: cada bocado pode voltar atrás sozinho.", "E se no domingo faltar uma coisa que ninguém sabia que existia?"]
+best = 0
 teach = "Troca grande, risco grande. Muitas trocas pequenas, muitos riscos pequenos."
 
 [[exercises]]

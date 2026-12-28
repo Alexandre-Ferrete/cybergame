@@ -61,6 +61,7 @@ Registo: porquê?
 prompt = "Para poupar disco, guardas 1 em cada 100 rastos, ao calhas. Que rastos te vão faltar?"
 options = ["Quase todos os que falharam", "Só os repetidos"]
 consequences = ["Certo: as falhas são raras, e perdem-se 99 em cada 100.", "O acaso não sabe quais interessam. Perdem-se 99 em cada 100 falhas."]
+best = 0
 teach = "Por isso há quem guarde sempre os rastos com erro, e só uma amostra dos outros."
 
 [[exercises]]

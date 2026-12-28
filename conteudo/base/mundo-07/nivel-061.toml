@@ -63,6 +63,7 @@ Qualquer pessoa escreve lá uma linha, e à noite o root corre-a.
 prompt = "Um serviço antigo, que já ninguém usa, está bem protegido e atualizado. O que lhe fazes?"
 options = ["Desligo-o", "Deixo-o, não faz mal a ninguém"]
 consequences = ["Certo: hoje está atualizado. Para o ano, ninguém se lembra dele.", "Hoje não. Para o ano, já ninguém o atualiza."]
+best = 0
 teach = "O serviço mais seguro é o que não está ligado."
 
 [[exercises]]

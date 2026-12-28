@@ -63,6 +63,7 @@ text = '''
 prompt = "Tiraste tudo o que o ladrão deixou. Quando é que o incidente acaba?"
 options = ["Quando a entrada estiver fechada", "Quando nada dele estiver a correr"]
 consequences = ["Certo: e o serviço reposto, e vigiado uns dias.", "Limpo está. Mas a porta por onde entrou continua aberta."]
+best = 0
 teach = "Limpar resolve hoje. Descobrir por onde entrou, e fechar, resolve amanhã."
 
 [[exercises]]

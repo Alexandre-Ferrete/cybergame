@@ -59,6 +59,7 @@ dig exemplo.test MX pede um tipo em particular.
 prompt = "O site abre por IP mas não pelo nome. Onde está o problema?"
 options = ["No site", "Nos nomes"]
 consequences = ["O site respondeu por IP, portanto está de pé.", "Certo: a rede e o site funcionam. Falta a tradução."]
+best = 1
 teach = "Experimentar por IP separa os dois problemas num só passo."
 
 [[exercises]]

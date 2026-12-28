@@ -61,6 +61,7 @@ Parece bem. Mas alguém esperou meio minuto.
 prompt = "São dez mil pedidos por dia, e o p99 é 8 segundos. Quem espera mais?"
 options = ["Umas cem por dia", "Quase ninguém"]
 consequences = ["Certo: 1% de dez mil são cem, todos os dias.", "1% parece pouco, mas de dez mil são cem por dia."]
+best = 0
 teach = "Um percentil traduz-se em pessoas. É assim que se decide se é grave."
 
 [[exercises]]

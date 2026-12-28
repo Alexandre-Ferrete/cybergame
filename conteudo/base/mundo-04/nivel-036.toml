@@ -65,6 +65,7 @@ O nome ou a versão está errado, ou falta permissão. describe diz qual a image
 prompt = "Um dos dois nós avaria de vez. O que acontece aos pods que lá estavam?"
 options = ["Nascem outros no nó que sobra", "Esperam que o nó volte"]
 consequences = ["Certo: ao fim de uns minutos, desiste dele e pede-os noutro lado.", "Espera uns minutos. Depois pede outros noutro lado."]
+best = 0
 teach = "O Kubernetes compara o que pediste com o que há, sem parar."
 
 [[exercises]]

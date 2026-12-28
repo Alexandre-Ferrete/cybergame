@@ -60,6 +60,7 @@ rm não tem reciclagem. O que apagas não volta.
 prompt = "Pasta vazia, diz o ls. Acreditas?"
 options = ["Sim, está vazia", "Pergunto de outra maneira"]
 consequences = ["O ls simples não mostra tudo o que lá está.", "Boa ideia: o ls tem opções para isso."]
+best = 1
 teach = "Os nomes que começam por ponto ficam escondidos. ls -a mostra-os também."
 
 [[exercises]]

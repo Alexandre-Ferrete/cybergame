@@ -60,6 +60,7 @@ sudo apt remove NOME desinstala. apt list --installed mostra o que há.
 prompt = "Uma pessoa sai da equipa. O que fazes à conta?"
 options = ["Apago já tudo", "Bloqueio-a"]
 consequences = ["Perdes ficheiros de que a equipa pode precisar, e o rasto do que foi feito.", "Certo: ninguém entra, e nada se perde."]
+best = 1
 teach = "Primeiro bloqueia. Apagar é uma decisão para depois, com calma."
 
 [[exercises]]

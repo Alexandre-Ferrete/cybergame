@@ -156,9 +156,9 @@ A 4 horas por semana são cerca de 30 semanas, ou 7 meses. Os bosses de mundo s�
 
 | ID | Requisito |
 | --- | --- |
-| REV-01 | O jogo guarda os exercícios em que erraste. |
-| REV-02 | Existe um modo de revisão que os volta a apresentar com intervalos crescentes. |
-| REV-03 | Ao abrir o jogo, é indicado quantos exercícios estão para rever. |
+| REV-01 | O jogo guarda a data em que cada lição passada volta e as perguntas que já fez. |
+| REV-02 | Existe um modo de revisão que volta a perguntar cada lição ao fim de 3, 10 e 30 dias ([revisao-espacada.md](revisao-espacada.md)). |
+| REV-03 | O hub de cada área diz quantas lições há para rever, ou a data da próxima. |
 
 ### Conteúdo
 
@@ -205,7 +205,7 @@ jogo/
 ├── progress.py        # estado do jogador, desbloqueio, guardar e ler
 ├── grading.py         # correção de cada tipo de exercício (funções puras)
 ├── runner.py          # corre os snippets do jogador num processo separado
-├── review.py          # revisão com intervalos crescentes
+├── spaced.py          # revisão com intervalos crescentes
 ├── rewards.py         # recompensas (secção 8)
 └── ui/                # a interface em Textual, isolada do resto
 conteudo/
@@ -256,10 +256,10 @@ Fica de fora, por agora, a moeda com loja: é a mecânica mais dispensável e a 
 | --- | --- | --- | --- |
 | Lição com 70% ou mais resolvido | 1 | 10 | Cartão de consulta |
 | Lição com tudo resolvido e, no máximo, uma falha à primeira | 2 | mais 10 | |
-| Revisão acertada 7 ou mais dias depois | 3 | mais 10 | Cartão dourado |
+| Revisão acertada com intervalo de 10 ou mais dias (e uma máquina, nas lições que as têm) | 3 | mais 10 | |
 | Boss de zona | | 60, mais 20 se for à primeira | Script na caixa de ferramentas e *flag* |
 | Boss de mundo entregue ao tutor | | 400 | Nó do laboratório e título |
-| Cartão de revisão vencido e acertado | | 5, no máximo 10 cartões por dia | |
+| Sessão de revisão concluída | | conta uma vez por semana para o objetivo semanal | |
 
 Total: cerca de 13 400 XP, dos quais 6 120 em lições, 3 280 em bosses de zona e 4 000 em bosses de mundo. Patentes aos 0, 1 500, 4 000, 7 500, 10 500 e 13 000 XP.
 
@@ -288,7 +288,7 @@ Total: cerca de 13 400 XP, dos quais 6 120 em lições, 3 280 em bosses de zona 
 | Perfil | versão do formato, data de criação, XP, objetivo semanal, pausa, congelamentos, título ativo |
 | Nível | tipo, melhor número de estrelas, melhor pontuação, tentativas, primeira conclusão, última vez jogado, tempo gasto |
 | Boss de mundo | data de entrega, caminho do trabalho, nota do tutor |
-| Cartão de revisão | nível, caixa (intervalos de 1, 3, 7, 16 e 35 dias), data em que vence, número de falhas |
+| Revisão | nível, intervalo (1, 3, 10 ou 30 dias), data em que vence, perguntas já feitas, máquina por resolver |
 | Inventário | cartões, ferramentas, *flags*, títulos, nós do laboratório |
 | Semana | níveis feitos, sessões, minutos, cumprida, congelamento usado, reparada |
 | Registo | data, evento, referência, variação de XP |
@@ -335,6 +335,6 @@ Total: cerca de 13 400 XP, dos quais 6 120 em lições, 3 280 em bosses de zona 
 | Moeda e loja | Ficam para mais tarde |
 | Objetivo semanal | Medido em níveis; por omissão, 6 por semana. A entrega de um boss de mundo vale o objetivo inteiro da semana; sem níveis por concluir, a semana fica em pausa |
 | Semana que não chega ao objetivo | Chama-se "não cumprida", nunca "falhada"; sem linha de reparação quando não há semanas seguidas |
-| Terceira estrela | Só pela revisão espaçada, passados 7 dias ou mais |
+| Terceira estrela | Só pela revisão espaçada, com intervalo de 10 dias ou mais |
 | Narrativa | Sem narrativa por agora |
 | Recompensas aleatórias, tabelas classificativas, notificações | Não |

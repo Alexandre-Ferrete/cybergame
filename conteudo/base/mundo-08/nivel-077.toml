@@ -51,6 +51,7 @@ Mostra-me a última reposta. a prova
 prompt = "A empresa tem o certificado ISO 27001. Pode ser atacada com sucesso?"
 options = ["Pode, como as outras", "Não, está certificada"]
 consequences = ["Certo: mas deve saber o que fazer a seguir.", "Tem um bom sistema de gestão, e não uma muralha."]
+best = 0
 teach = "Um certificado diz que há método. Não diz que não há falhas."
 
 [[exercises]]
