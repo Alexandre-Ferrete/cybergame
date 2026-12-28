@@ -19,8 +19,9 @@ ALLOWED = {
     "model": set(),
     "art": {"model"},
     "events": set(),
-    "content": {"model", "art"},
-    "grading": {"model"},
+    "content": {"model", "art", "practice"},
+    "grading": {"model", "practice"},
+    "practice": set(),
     "runner": {"model"},
     "delivery": {"model"},
     "workspace": {"model"},
@@ -188,7 +189,7 @@ class TestModuleDependencies(unittest.TestCase):
         # V7.1: art e events entram nas regras de dependências, do Textual e do relógio.
         self.assertIn("art", LOGIC_MODULES)
         self.assertIn("events", LOGIC_MODULES)
-        self.assertEqual(ALLOWED["content"], {"model", "art"})
+        self.assertEqual(ALLOWED["content"], {"model", "art", "practice"})
 
     def test_v7_art_does_no_io(self):
         # V7.1: art não faz I/O (não abre ficheiros nem importa os módulos de I/O habituais).

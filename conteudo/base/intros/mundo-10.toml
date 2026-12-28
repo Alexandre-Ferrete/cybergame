@@ -68,7 +68,7 @@ level = "m10-n094"
 [[intros.scenes]]
 kind = "flow"
 title = "Ver o tempo para amanhã"
-text = "Um pedido vai, uma resposta vem."
+text = "O browser é o programa com que vês sites, como o Chrome ou o Safari."
 items = [
   { label = "Tu", note = "abres o site do tempo" },
   { label = "Browser", note = "envia o pedido" },
@@ -127,6 +127,14 @@ items = [
 [[intros]]
 level = "m10-n098"
 [[intros.scenes]]
+kind = "terminal"
+title = "Perguntas e respostas"
+text = "Um terminal é uma janela onde se escrevem ordens. Escreves, carregas em Enter e lês."
+items = [
+  { label = "pwd", note = "onde estou?", output = "/home/tu" },
+  { label = "cat receita.txt", note = "o que diz este ficheiro?", output = "Dois ovos e paciência." },
+]
+[[intros.scenes]]
 kind = "parts"
 title = "O que está no ecrã"
 text = "tu@bibi:~$ ls"
@@ -135,14 +143,6 @@ items = [
   { label = "~", note = "a pasta onde estás: a tua" },
   { label = "$", note = "podes escrever a seguir" },
   { label = "ls", note = "a ordem que escreveste" },
-]
-[[intros.scenes]]
-kind = "terminal"
-title = "Perguntas e respostas"
-text = "Escreves, carregas em Enter e lês."
-items = [
-  { label = "pwd", note = "onde estou?", output = "/home/tu" },
-  { label = "cat receita.txt", note = "o que diz este ficheiro?", output = "Dois ovos e paciencia." },
 ]
 
 [[intros]]
@@ -164,4 +164,13 @@ text = "Quem ajuda não está a ver o teu ecrã."
 items = [
   { label = "«Está estragado.»", note = "e agora, por onde se começa?", tone = "bad" },
   { label = "«Fiz isto e apareceu aquilo.»", note = "já dá para ajudar", tone = "good" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "O que vem depois desta lição"
+text = "Máquinas verdadeiras para arranjar, dentro do teu computador mas separadas dele."
+items = [
+  { label = "Docker", note = "o programa gratuito que cria essas máquinas e as apaga no fim" },
+  { label = "README", note = "o ficheiro, na pasta do jogo, que ensina a instalá-lo" },
+  { label = "Ajuda", note = "a instalação custa um pouco: é normal pedi-la" },
 ]

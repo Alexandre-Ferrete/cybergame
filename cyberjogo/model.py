@@ -141,6 +141,7 @@ class Exercise:
     network: Network | None = None   # lab: as outras máquinas, se houver
     cluster: bool = False            # lab: a máquina leva um Kubernetes, e por isso mais memória
     example: str = ""                # lab: um caso parecido, resolvido, depois da última pista
+    files: dict[str, str] = field(default_factory=dict)  # shell: terminal a fingir que responde e deixa errar
 
 
 @dataclass(frozen=True)

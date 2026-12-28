@@ -3,6 +3,7 @@
 import re
 import unicodedata
 
+from . import practice
 from .model import Exercise
 
 PASS_RATIO = 0.7          # parte dos exercícios que tem de ficar resolvida, à primeira ou não
@@ -67,6 +68,8 @@ def _grade_shell(exercise: Exercise, answer) -> bool:
     """Certo se igual a uma das respostas aceites ou se todos os patterns aparecem."""
     if not isinstance(answer, str) or not answer.strip():
         return False
+    if exercise.files:
+        return practice.solves(exercise.files, exercise.answers[0], practice.run(exercise.files, practice.HOME, answer))
     if _accepted(exercise, answer):
         return True
     collapsed = " ".join(answer.split())

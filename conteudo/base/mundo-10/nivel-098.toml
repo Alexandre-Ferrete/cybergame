@@ -34,7 +34,7 @@ cat nota.txt   mostra o que diz nota.txt
 [[cards]]
 title = "Aqui não estragas nada"
 text = """
-Este terminal é a fingir: só reconhece o que o ticket pede. Engana-te à vontade.
+Este terminal é a fingir e conhece quatro comandos. Se te enganares, diz-te o que falhou, e não conta.
 """
 
 [guess]
@@ -50,12 +50,12 @@ prompt = "Vê o que há na pasta onde estás. O comando são duas letras: ls (um
 expect = "command"
 host = "tu@bibi:~$"
 answers = ["ls"]
-patterns = ['^ls( -[a-zA-Z]+)*( \.)?$']
+files = { "avisos.txt" = "Fechamos às 18h.\nO gato não pode entrar na cave.", "livros/lista.txt" = "Os Lusíadas\nA Relíquia" }
 result = """
 avisos.txt
 livros
 """
-explanation = "O teu primeiro comando. A Bibi respondeu com o que há ali: um ficheiro e uma pasta."
+explanation = "ls mostra o que há na pasta: aqui, um ficheiro (avisos.txt) e uma pasta (livros)."
 teach = "ls vem de list, que quer dizer listar."
 [[exercises.commands]]
 input = "pwd"
@@ -67,10 +67,10 @@ prompt = "Há um ficheiro chamado avisos.txt. Para ler um ficheiro usa-se cat, u
 expect = "command"
 host = "tu@bibi:~$"
 answers = ["cat avisos.txt"]
-patterns = ['^(cat|less|more) (\./|~/)?avisos\.txt$']
+files = { "avisos.txt" = "Fechamos às 18h.\nO gato não pode entrar na cave.", "livros/lista.txt" = "Os Lusíadas\nA Relíquia" }
 result = """
 Fechamos às 18h.
-O gato nao pode entrar na cave.
+O gato não pode entrar na cave.
 """
 explanation = "cat mostra o que está escrito no ficheiro."
 [[exercises.commands]]
@@ -86,9 +86,10 @@ prompt = "Agora entra na pasta livros. O comando para mudar de pasta é cd, um e
 expect = "command"
 host = "tu@bibi:~$"
 answers = ["cd livros"]
-patterns = ['^cd (\./|~/)?livros/?$']
-explanation = "Não respondeu nada, e isso é bom sinal: correu bem."
-teach = "Repara no início da linha seguinte: passa a dizer livros, a pasta onde estás."
+files = { "avisos.txt" = "Fechamos às 18h.\nO gato não pode entrar na cave.", "livros/lista.txt" = "Os Lusíadas\nA Relíquia" }
+result = "tu@bibi:~/livros$"
+explanation = "cd muda de pasta. Quando corre bem, não responde nada."
+teach = "O que muda é o início da linha: passa a dizer livros, a pasta onde se está."
 [[exercises.commands]]
 input = "ls"
 output = """

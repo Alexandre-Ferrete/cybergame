@@ -53,14 +53,14 @@ teach = "A esse número chama-se endereço IP."
 [[exercises]]
 type = "choice"
 prompt = "No computador do Amílcar, o site da biblioteca não abre. Os outros sites abrem todos. Onde é mais provável estar o problema?"
-options = ["Na internet da sala", "No site da biblioteca", "No teclado"]
+options = ["Na internet da sala", "No site da biblioteca", "No WiFi do computador"]
 answer = 1
 explanation = "Se os outros abrem, a ligação dele funciona. O problema está mais perto daquele site."
 
 [[exercises]]
 type = "choice"
 prompt = "E se não abrisse nenhum site, em nenhum computador da sala?"
-options = ["Via primeiro a ligação da sala", "Telefonava a cada site", "Trocava o monitor"]
+options = ["Via primeiro a ligação da sala", "Telefonava a cada site", "Reiniciava um dos computadores"]
 answer = 0
 explanation = "Quando falha tudo ao mesmo tempo, procura-se o que todos têm em comum: a ligação."
 teach = "Esta pergunta (falha só um, ou falham todos?) resolve metade das avarias."

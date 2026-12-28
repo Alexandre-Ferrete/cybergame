@@ -35,6 +35,7 @@ Um tema, um capítulo. Se mais do que uma área precisar dele, vai para `conteud
 - O primeiro nível de cada capítulo está sempre aberto; dentro do capítulo, um nível abre quando o anterior estiver concluído, ou quando o jogador escolhe seguir em frente e o deixa por concluir. O projeto final de um mundo exige todos os outros níveis dele concluídos.
 - Qualquer capítulo pode ser saltado, e retomado. Saltar vale em todas as áreas, não apaga nada e não conta como aprendido no roadmap.
 - O capítulo de `introducao` ("Do zero") só tem perguntas e um terminal a fingir: não pede o Docker nem conhecimentos. Quem já tinha níveis feitos noutros capítulos encontra-o saltado, uma só vez; se voltar a ele, fica aberto.
+- Num exercício `shell`, `files` (nome e texto) liga o terminal a fingir de `cyberjogo/practice.py`: responde a `ls`, `cat`, `cd` e `pwd`, mostra os erros do Linux com uma dica, e um engano não conta. Ao quarto, a dica diz o comando.
 - Uma área `em_breve` também pode ter `capitulos`: a ficha mostra o que já conta para ela.
 - Nos pedidos, um nível comum leva o nome da pasta: `base:m02-n011`.
 

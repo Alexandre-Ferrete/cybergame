@@ -36,7 +36,7 @@ teach = "A nuvem são servidores de outra empresa, que usas pela internet."
 [[exercises]]
 type = "choice"
 prompt = "O Amílcar pergunta o que tem a Bibi de diferente do computador dele. O que faz dela um servidor?"
-options = ["Ser maior e fazer mais barulho", "Responder a pedidos de outros computadores", "Não ter internet"]
+options = ["Ser maior e fazer mais barulho do que os outros", "Responder a pedidos de outros computadores", "Não ter internet"]
 answer = 1
 explanation = "Servidor é um papel, e não um tamanho: é quem presta um serviço a outros computadores."
 teach = "Quem pede chama-se cliente."
@@ -52,7 +52,7 @@ teach = "O que está no disco do próprio computador continua à mão."
 [[exercises]]
 type = "choice"
 prompt = "As fotografias da biblioteca estão só num disco. O que falta para dormir descansado?"
-options = ["Uma cópia noutro sítio", "Um disco mais bonito", "Mudar-lhes o nome"]
+options = ["Uma cópia noutro sítio", "Um disco com mais espaço", "Mudar-lhes o nome"]
 answer = 0
 explanation = "Os discos avariam. Uma cópia de segurança (backup), guardada noutro sítio, resolve esse dia."
 
@@ -65,7 +65,7 @@ explanation = "Perde as duas de uma vez. Uma cópia só ajuda se estiver noutro 
 [[exercises]]
 type = "choice"
 prompt = "Que frase explica melhor a nuvem ao Amílcar?"
-options = ["Internet sem fios", "Computadores de outros, usados pela internet", "Um programa para fotografias"]
+options = ["Uma internet sem fios, que chega a todo o lado", "Computadores de outros, usados pela internet", "Um programa para guardar fotografias"]
 answer = 1
 explanation = "Em vez de comprar a máquina, usa-se a de outra empresa."
 teach = "Há nuvem para fotografias, mas também para sites, programas e empresas inteiras."

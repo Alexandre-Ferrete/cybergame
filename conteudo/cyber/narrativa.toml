@@ -27,7 +27,7 @@ certo = ["BANDEJA 2 IMPRESSIONADA.", "A IMPRIMIR CERTIFICADO DE MÉRITO. FALTA C
 errado = ["ENCRAVAMENTO DE RACIOCÍNIO NA BANDEJA 1.", "ERRO DESCONHECIDO. JULGO-TE NA MESMA.", "A IMPRIMIR 400 PÁGINAS EM BRANCO, EM SOLIDARIEDADE."]
 
 [geral]
-hub_inicio = "Boas-vindas ao turno. O café é mau, os tickets são reais e o manual está sempre à direita."
+hub_inicio = "Boas-vindas ao turno. Um ticket é um pedido de ajuda. O café é mau e o manual está sempre à mão."
 hub_meio = "A fila não se resolve sozinha. Já experimentámos."
 hub_fim = "Fila limpa. Aproveita, que nunca dura."
 raid = "Auditoria surpresa. Escolhe bem o equipamento, que não há segunda ida ao armazém."

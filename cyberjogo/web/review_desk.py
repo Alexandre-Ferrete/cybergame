@@ -54,7 +54,7 @@ class ReviewDesk:
 
     def _current(self, round_id: str, *phases: str) -> None:
         if self.phase == "closed" or round_id != self.round_id:
-            raise GameError("Esta revisão já não está aberta. Volta ao hub e começa outra.")
+            raise GameError("Esta revisão já não está aberta. Volta ao início e começa outra.")
         if phases and self.phase not in phases:
             raise GameError("Esse passo já foi dado.")
 

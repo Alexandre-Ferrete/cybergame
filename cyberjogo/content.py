@@ -8,7 +8,7 @@ import tomllib
 import unicodedata
 from pathlib import Path
 
-from . import art
+from . import art, practice
 from .model import (
     DIAGRAM_KINDS,
     EXERCISE_TYPES,
@@ -292,6 +292,18 @@ def _parse_commands(data: dict, where: str, host: str) -> tuple[Command, ...]:
     return tuple(commands)
 
 
+def _parse_files(data: dict, where: str, expect: str) -> dict[str, str]:
+    """`files`: os ficheiros de um terminal a fingir que responde. A primeira resposta tem de funcionar nele."""
+    if "files" not in data:
+        return {}
+    files = _require(data, "files", dict, where)
+    if not files or not all(isinstance(text, str) for text in files.values()) or expect != "command" or "patterns" in data:
+        raise ContentError(f"{where}: 'files' tem de ter textos por nome, com 'expect' command e sem 'patterns'")
+    if not practice.run(files, practice.HOME, _text_list(data, "answers", where, 1)[0]).did:
+        raise ContentError(f"{where}: a primeira de 'answers' não funciona com estes 'files'")
+    return dict(files)
+
+
 def _parse_shell(data: dict, where: str, prompt: str, explanation: str) -> Exercise:
     _reject(data, ("hints", "target", "confirm", "evidence"), where, "num exercício shell")
     host = _parse_host(data, where)
@@ -301,6 +313,7 @@ def _parse_shell(data: dict, where: str, prompt: str, explanation: str) -> Exerc
         raise ContentError(f"{where}: 'expect' tem de ser um de {', '.join(SHELL_EXPECTS)}")
     result = _optional_str(data, "result", where)
     _check_lines(result, "result", where, RESULT_MAX_LINES)
+    files = _parse_files(data, where, expect)
     return Exercise(
         "shell",
         prompt,
@@ -311,6 +324,7 @@ def _parse_shell(data: dict, where: str, prompt: str, explanation: str) -> Exerc
         commands=commands,
         expect=expect,
         result=result,
+        files=files,
     )
 
 

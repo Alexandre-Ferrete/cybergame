@@ -39,8 +39,8 @@ teach = "Um computador faz o que está escrito, pela ordem em que está escrito.
 [[exercises]]
 type = "order"
 prompt = "Reescreve as instruções da máquina do café, por ordem, para não haver mais acidentes."
-items = ["Aquece a água", "Verifica se há chávena", "Se houver, serve o café", "Avisa que está pronto"]
-explanation = "Verificar antes de servir faz toda a diferença. A ordem das instruções conta."
+items = ["Vai buscar uma chávena", "Põe essa chávena na máquina", "Serve o café na chávena", "Avisa que o café está servido"]
+explanation = "Cada passo precisa do anterior: não se serve numa chávena que ainda não está lá. A ordem conta."
 
 [[exercises]]
 type = "choice"
@@ -78,7 +78,7 @@ explanation = "Repetir é o que o computador faz melhor. A isso chama-se um cicl
 [[exercises]]
 type = "choice"
 prompt = "O programa das multas cobra a quem entrega a tempo. O que é que isso quer dizer?"
-options = ["O computador está zangado", "Tem um erro nas instruções", "Precisa de mais memória"]
+options = ["O computador está avariado", "Tem um erro nas instruções", "Precisa de mais memória"]
 answer = 1
 explanation = "O computador cumpriu o que lá está. O erro está no que alguém escreveu, e chama-se bug."
 teach = "Encontrá-lo e corrigi-lo faz parte do trabalho de todos os dias."

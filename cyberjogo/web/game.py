@@ -13,7 +13,7 @@ from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
-from .. import art, delivery, events, grading, progress, raid, results, rewards, runner, sheet, spaced, weekly, workspace
+from .. import art, delivery, events, grading, practice, progress, raid, results, rewards, runner, sheet, spaced, weekly, workspace
 from ..areas import Area, load_area
 from ..model import Exercise, Level, zone_number
 from .errors import GameError
@@ -139,6 +139,8 @@ class Attempt:
         self.hints = 0
         self.feedback: dict | None = None
         self.outcome: dict | None = None
+        self.folder = practice.HOME       # terminal a fingir: onde se está e o que já se escreveu
+        self.lines: list[dict] = []
         self.file_text: str | None = None  # último conteúdo do ficheiro que o browser recebeu
         self.cancel: threading.Event | None = None
 
@@ -336,7 +338,7 @@ class WebGame:
     def _current(self, attempt_id: str, *phases: str) -> Attempt:
         attempt = self.attempt
         if attempt is None or attempt.id != attempt_id:
-            raise GameError("Este turno já não está aberto. Volta ao hub e abre o ticket outra vez.")
+            raise GameError("Este turno já não está aberto. Volta ao início e abre o ticket outra vez.")
         if phases and attempt.phase not in phases:
             raise GameError("Esse passo já foi dado.")
         return attempt
@@ -355,6 +357,7 @@ class WebGame:
         attempt.phase, attempt.feedback, attempt.hints = "ticket", None, 0
         attempt.options, attempt.items = shuffled(exercise, self.rng)
         attempt.file_text = None
+        attempt.folder, attempt.lines = practice.HOME, []
         self.record_event("screen", attempt.level.id, name="question", index=index)
 
     def advance(self, attempt_id: str) -> dict:
@@ -388,8 +391,21 @@ class WebGame:
             attempt = self._current(attempt_id, "ticket")
             exercise = attempt.level.exercises[attempt.queue[0]]
             given, shown = read_answer(exercise, attempt.options, attempt.items, choice, value, text, order)
+            if exercise.files and not self._try_line(attempt, exercise, shown):
+                return self.level_view()
             self._resolve(attempt, grading.grade(exercise, given), given=shown)
             return self.level_view()
+
+    def _try_line(self, attempt: Attempt, exercise: Exercise, line: str) -> bool:
+        """Uma linha no terminal a fingir. Um engano não conta: fica no ecrã, com a resposta e uma dica."""
+        reply = practice.run(exercise.files, attempt.folder, line)
+        solved = practice.solves(exercise.files, exercise.answers[0], reply)
+        if not solved:
+            before, attempt.folder = attempt.folder, reply.folder
+            enough = len(attempt.lines) + 1 >= practice.TRIES_BEFORE_ANSWER
+            tip = f"O comando é: {exercise.answers[0]}" if enough and reply.folder == practice.HOME else reply.tip
+            attempt.lines.append({"host": practice.prompt(exercise.host, before), "input": line, "output": reply.output, "tip": tip})
+        return solved
 
     def mission(self, attempt_id: str, text: str | None) -> dict:
         """Valida uma missão. O texto colado é verificado aqui e não é guardado em lado nenhum."""
@@ -474,7 +490,7 @@ class WebGame:
                     attempt.cancel = None
         with self.lock:
             if cancel.is_set() or self.attempt is not attempt or attempt.phase != "ticket":
-                raise GameError("Este turno já não está aberto. Volta ao hub e abre o ticket outra vez.")
+                raise GameError("Este turno já não está aberto. Volta ao início e abre o ticket outra vez.")
             if report.passed:
                 self._resolve(attempt, True)
             view = self.level_view()
@@ -735,6 +751,10 @@ class WebGame:
             "skip_fails": not can_pass(level, attempt.dropped | {index}), "required": is_required(level, exercise),
         }
         ticket |= question_fields(exercise, attempt.options, attempt.items)
+        if exercise.files:
+            shell = ticket["shell"]
+            ticket["shell"] = {**shell, "host": practice.prompt(exercise.host, attempt.folder), "free": True,
+                               "commands": [{**c, "host": exercise.host} for c in shell["commands"]] + attempt.lines}
         if exercise.type == "mission":
             ticket["mission"] = {"target": exercise.target, "paste": bool(exercise.patterns)}
         elif exercise.type == "lab":

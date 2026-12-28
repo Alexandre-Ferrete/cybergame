@@ -353,6 +353,11 @@ class TestIntro(CareerCase):
     def states(self):
         return {self.chapter(career, INTRO)["state"] for career in (self.cyber, self.devops)}
 
+    def before_the_intro(self):
+        """O progresso de quem jogou uma versão ainda sem este capítulo."""
+        self.games["base"].state.pop("intro_checked")
+        self.games["base"].save()
+
     def test_a_new_player_starts_from_zero_in_every_area(self):
         for career in (self.cyber, self.devops):
             self.assertEqual(career.hub()["next"], "base:m10-n091")
@@ -370,15 +375,36 @@ class TestIntro(CareerCase):
                 self.setUp()
                 progress.record_result(self.games[name].state, level, 1.0, 2, NOW)
                 self.games[name].save()
+                self.before_the_intro()
                 self.start()
                 self.assertEqual(self.states(), {"skipped"})
                 self.assertNotEqual(self.devops.hub()["next"], "base:m10-n091")
 
     def test_who_goes_back_to_it_is_not_sent_away_again(self):
         progress.record_result(self.games["base"].state, "m01-n001", 1.0, 2, NOW)
-        self.games["base"].save()
+        self.before_the_intro()
         self.start()
         self.devops.skip_chapter(INTRO, False)
+        self.start()
+        self.assertEqual(self.states(), {"open"})
+
+    def test_who_only_moved_on_from_a_level_also_played(self):
+        self.devops.move_on(self.devops.open_level("base:m01-n001")["attempt"])
+        self.before_the_intro()
+        self.start()
+        self.assertEqual(self.states(), {"skipped"})
+
+    def test_a_player_who_met_the_intro_keeps_it_whatever_they_play_first(self):
+        progress.record_result(self.games["cyber"].state, "m01-n001", 1.0, 2, NOW)
+        self.games["cyber"].save()
+        self.start()
+        self.assertEqual((self.states(), self.cyber.hub()["next"]), ({"open"}, "base:m10-n091"))
+
+    def test_skipping_by_hand_and_coming_back_is_respected(self):
+        self.cyber.skip_chapter(INTRO, True)
+        progress.record_result(self.games["cyber"].state, "m01-n001", 1.0, 2, NOW)
+        self.games["cyber"].save()
+        self.cyber.skip_chapter(INTRO, False)
         self.start()
         self.assertEqual(self.states(), {"open"})
 

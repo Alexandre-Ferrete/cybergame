@@ -27,7 +27,7 @@ certo = ["Ai, que orgulho. Até me rodou a ventoinha.", "No meu tempo fazia-se a
 errado = ["Deixa lá. Eu também já me engasguei com menos.", "Cuidado com esse cabo, que é o meu.", "Não te rales. Estou ligada há 1412 dias e ainda não percebi tudo."]
 
 [geral]
-hub_inicio = "Boas-vindas ao turno. Servimos almoços a 300 empresas. Quando o site cai, cai também o ambiente."
+hub_inicio = "Boas-vindas ao turno. Um ticket é um pedido de ajuda. Servimos almoços a 300 empresas. Quando o site cai, cai também o ambiente."
 hub_meio = "Está tudo calmo. Não digas isso em voz alta."
 hub_fim = "Fila vazia e site de pé. Vai almoçar, antes que alguém repare."
 raid = "Vou apanhar o comboio e fico sem rede. Leva duas ferramentas e pensa antes de mexer."

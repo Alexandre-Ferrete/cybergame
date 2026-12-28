@@ -415,7 +415,9 @@ function drawShell(body, ticket, answer) {
   const { host, commands, expect } = ticket.shell;
   const isCommand = expect === "command";
   const { form, input } = answerForm(isCommand ? "Comando" : "A tua resposta", answer, "");
-  const lines = commands.map((c) => h("pre", null, h("span", { class: "ps" }, host + " "), c.input, c.output ? "\n" + c.output : ""));
+  const lines = commands.map((c) => [h("pre", null, h("span", { class: "ps" }, (c.host || host) + " "), c.input, c.output ? "\n" + c.output : ""),
+    c.tip && h("p", { class: "tip small", role: "status" }, c.tip)]);
+  if (ticket.shell.free) body.append(h("p", { class: "muted small" }, "Terminal a fingir: engana-te à vontade, que não conta."));
   if (isCommand) form.append(h("span", { class: "ps" }, host), input, h("button", null, "Correr"));
   else { form.className = "row"; form.append(input, h("button", { class: "primary" }, "Enviar")); }
   body.append(h("div", { class: "terminal" }, lines, isCommand && form), isCommand ? "" : form);
@@ -669,9 +671,9 @@ function drawResult(data) {
       r.failed.map((text) => h("p", { class: "small" }, "· " + text))),
     r.passed && r.next && h("p", { class: "muted" }, "A seguir: " + (r.next.teaser || r.next.title)),
     h("div", { class: "row" }, h("button", { class: "primary", "data-focus": "", onclick: forward },
-      r.passed ? (r.next ? "Próximo turno" : "Voltar ao hub") : "Tentar outra vez"),
+      r.passed ? (r.next ? "Próximo turno" : "Voltar ao início") : "Tentar outra vez"),
     !r.passed && data.can_move_on && h("button", { onclick: () => go("level/move-on", { attempt: data.attempt }) }, "Seguir em frente"),
-    (!r.passed || r.next) && h("button", { onclick: leaveLevel }, "Voltar ao hub"))),
+    (!r.passed || r.next) && h("button", { onclick: leaveLevel }, "Voltar ao início"))),
   surveyBlock(r.survey, data.level.id)];
 }
 
@@ -729,7 +731,7 @@ function drawInventory(data) {
   const section = (title, items) => h("section", { class: "card stack" }, h("h2", null, title),
     items.length ? items : h("p", { class: "muted" }, "Ainda nada."));
   return h("div", { class: "stack enter" }, h("div", { class: "row spread" }, h("h1", null, "Inventário"),
-    h("button", { "data-focus": "", onclick: () => go("hub") }, "Voltar ao hub")),
+    h("button", { "data-focus": "", onclick: () => go("hub") }, "Voltar ao início")),
   section("Cartões de consulta", data.cards.map((card) => h("details", null, h("summary", null, card.title), h("pre", null, card.text)))),
   section("Ferramentas", data.tools.map((tool) => h("p", null, h("b", null, tool.name), h("br"), h("code", { class: "small muted" }, tool.path)))),
   section("Flags", data.flags.map((flag) => h("code", null, flag))),
@@ -846,7 +848,7 @@ function drawReviewEnd(data, leave) {
     list("Tinhas a certeza e falhaste: começa por aqui", r.overconfident, "bad"),
     list("Tinhas dúvidas, e com razão", r.unsure, "gold"),
     h("div", { class: "row" }, h("button", { class: "primary", "data-focus": "", onclick: () => go("review/open", {}) }, "Nova revisão"),
-      h("button", { onclick: leave }, "Voltar ao hub"))),
+      h("button", { onclick: leave }, "Voltar ao início"))),
   surveyBlock(r.survey, "revisao"));
 }
 
@@ -956,7 +958,7 @@ function drawSpacedEnd(data, leave) {
       h("span", { class: answer.correct ? "" : "no" }, `${answer.correct ? "✔" : "✗"} ${answer.lesson.title}`),
       h("span", { class: "muted small" }, `  ${answer.star ? "★ " : ""}volta a ${dayOf(answer.next)}`)))),
     machineList(r.machines),
-    h("div", { class: "row" }, h("button", { class: "primary", "data-focus": "", onclick: leave }, "Voltar ao hub"),
+    h("div", { class: "row" }, h("button", { class: "primary", "data-focus": "", onclick: leave }, "Voltar ao início"),
       more && h("button", { onclick: () => go("spaced/open", {}) }, `Rever mais ${r.next.size}`))));
 }
 
@@ -1036,7 +1038,7 @@ function drawRaidEnd(data) {
       h("div", { class: "ruled good" }, h("h3", null, "Melhor jogada"), h("p", null, s.best_play)),
       h("div", { class: "ruled " + (s.exposed ? "bad" : "") }, h("h3", null, T("Vulnerabilidade exposta")), h("p", null, s.weakness)),
       h("div", { class: "row" }, h("button", { class: "primary", "data-focus": "", onclick: again }, "Nova simulação"),
-        h("button", { onclick: leaveRaid }, "Voltar ao hub"))),
+        h("button", { onclick: leaveRaid }, "Voltar ao início"))),
     h("h3", null, T("A rede como estava de facto")), network(data.devices),
     h("div", { class: "card" }, h("table", { class: "timeline" }, h("thead", null, h("tr", null, h("th", null, "Turno"), h("th", null, T("O atacante")), h("th", null, "O que viste"))),
       h("tbody", null, s.timeline.map((row) => h("tr", null, h("td", null, String(row.turn)), h("td", null, moves[row.move] + row.step),

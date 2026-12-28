@@ -153,7 +153,7 @@ class SpacedDesk:
 
     def _current(self, attempt_id: str, *phases: str) -> None:
         if self.phase == "closed" or attempt_id != self.id:
-            raise GameError("Esta revisão já não está aberta. Volta ao hub e começa outra.")
+            raise GameError("Esta revisão já não está aberta. Volta ao início e começa outra.")
         if phases and self.phase not in phases:
             raise GameError("Esse passo já foi dado.")
 

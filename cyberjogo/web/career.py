@@ -16,7 +16,7 @@ from .errors import GameError
 from .spaced_desk import SpacedDesk
 
 SKIPPED = "skipped_worlds"         # no estado do jogo a que o capítulo pertence: saltar vale em todas as áreas
-INTRO_CHECKED = "intro_checked"    # a introdução já foi saltada sozinha uma vez; se o jogador voltar a ela, fica
+INTRO_CHECKED = "intro_checked"    # no primeiro arranque decidiu-se se a introdução faz falta; daí em diante, manda o jogador
 
 
 @dataclasses.dataclass(frozen=True)
@@ -97,12 +97,15 @@ class Career:
         for chapter in self.chapters:
             if not chapter.shared or chapter.world != chapter.game.area.intro:
                 continue
-            state, intro = chapter.game.state, {level.id for level in chapter.levels}
-            passed = [(game is chapter.game and level_id in intro) for game in games.values()
-                      for level_id in game.state["levels"] if progress.is_passed(game.state, level_id)]
-            if passed and not any(passed) and not state.get(INTRO_CHECKED):
-                state[INTRO_CHECKED] = True
+            state = chapter.game.state
+            if state.get(INTRO_CHECKED):
+                continue
+            state[INTRO_CHECKED] = True
+            if any(progress.is_passed(game.state, level_id) or progress.is_left(game.state, level_id)
+                   for game in games.values() for level_id in game.state["levels"]):
                 self._mark(chapter, True)
+            else:
+                chapter.game.save()
 
     def _stands_in(self, level_id: str) -> bool:
         owner, _, twin = self.area.replaced.get(level_id, "").partition(":")
