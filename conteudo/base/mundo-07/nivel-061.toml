@@ -84,7 +84,7 @@ http.server.ThreadingHTTPServer((sys.argv[2], int(sys.argv[3])), H).serve_foreve
 FIM
 cat > /usr/local/bin/reinicia-servicos <<'FIM'
 #!/bin/bash
-# Pára tudo e arranca o que estiver em /etc/servicos.conf: nome, endereço e porta, um por linha.
+# Para tudo e arranca o que estiver em /etc/servicos.conf: nome, endereço e porta, um por linha.
 sudo pkill -f '[/]usr/local/lib/servico.py'; sleep 0.2
 grep -vE '^ *(#|$)' /etc/servicos.conf | while read -r nome onde porta; do
   setsid python3 /usr/local/lib/servico.py "$nome" "$onde" "$porta" </dev/null >/dev/null 2>&1 &

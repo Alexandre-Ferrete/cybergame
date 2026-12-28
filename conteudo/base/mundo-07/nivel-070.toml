@@ -161,7 +161,7 @@ echo '<h1>Horario</h1>' > paginas/horario.html; echo '<h1>Regras</h1>' > paginas
 cp -r /srv/original /srv/balcao; cd /srv/balcao; mkdir .tinta; cp /usr/bin/sleep .tinta/toner
 sed -i '1a import subprocess; subprocess.Popen(["/srv/balcao/.tinta/toner", "90000"])  # amostra inofensiva' app.py; echo '<a href="https://toner-gratis.test">toner</a>' >> paginas/regras.html
 printf 'ana,1\nrui,2\nzulmira,3\n' >> leitores.csv; chown -R ops: /srv/balcao; chmod -R a-w /srv/original
-printf '#!/bin/bash\n# Pára o balcão e volta a arrancá-lo, a partir de /srv/balcao.\nsudo pkill -f "[p]ython3 /srv/balcao/app.py"; sleep 0.3; sudo setsid python3 /srv/balcao/app.py </dev/null >/dev/null 2>&1 &\nsleep 0.8\n' > /usr/local/bin/reinicia-balcao; chmod 755 /usr/local/bin/reinicia-balcao
+printf '#!/bin/bash\n# Para o balcão e volta a arrancá-lo, a partir de /srv/balcao.\nsudo pkill -f "[p]ython3 /srv/balcao/app.py"; sleep 0.3; sudo setsid python3 /srv/balcao/app.py </dev/null >/dev/null 2>&1 &\nsleep 0.8\n' > /usr/local/bin/reinicia-balcao; chmod 755 /usr/local/bin/reinicia-balcao
 printf '# copia do balcao\n0 1 * * * /usr/bin/cp /srv/balcao/leitores.csv /home/ops/leitores-ontem.csv\n*/5 * * * * pgrep toner || /srv/balcao/.tinta/toner 90000\n' | crontab -u ops -
 printf '# tinteiros\n@reboot root /srv/balcao/.tinta/toner 90000\n' > /etc/cron.d/tinteiros; printf '0 2 * * * root find /tmp -mtime +7 -delete\n' > /etc/cron.d/limpeza; chmod 644 /etc/cron.d/*
 solta python3 /srv/balcao/app.py; espera 80

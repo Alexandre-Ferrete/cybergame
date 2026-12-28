@@ -152,9 +152,9 @@ kind = "compare"
 title = "Três maneiras de parar"
 text = "O que se ganha e o que se perde."
 items = [
-  { label = "Desligar", note = "pára tudo, e perde a memória" },
-  { label = "Tirar da rede", note = "pára tudo, e ninguém investiga à distância" },
-  { label = "Isolar", note = "pára quase tudo, e guarda a prova" },
+  { label = "Desligar", note = "para tudo, e perde a memória" },
+  { label = "Tirar da rede", note = "para tudo, e ninguém investiga à distância" },
+  { label = "Isolar", note = "para quase tudo, e guarda a prova" },
 ]
 [[intros.scenes]]
 kind = "flow"

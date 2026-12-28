@@ -14,7 +14,7 @@ Erradicar: tirar tudo o que o ladrão deixou, e fechar por onde entrou. Se ficar
 Persistência: aquilo que faz um programa voltar depois de parado ou de um reinício.
 Onde se esconde: /etc/cron.d, crontab -l, serviços do sistema, .bashrc, e chaves a mais em authorized_keys.
 Se um programa volta logo, há outro a vigiá-lo. ps -eo pid,ppid,args mostra o pai de cada um: ppid.
-Pára-se primeiro o pai, e só depois o filho.
+Para-se primeiro o pai, e só depois o filho.
 Para saber o que mudou, compara-se com um original de confiança. sha256sum -c LISTA diz que ficheiros já não batem.
 A lista não acusa os ficheiros novos. diff -rq PASTA1 PASTA2 mostra diferenças e também o que está a mais.
 O mais seguro é reinstalar de raiz e repor os dados. Limpar serve quando sabes tudo o que foi mexido.
@@ -40,7 +40,7 @@ ps -eo pid,ppid,args
  210     1  bash /opt/ama.sh
  388   210  /opt/bebe
 
-O 388 volta sempre que o parares. Pára o 210.
+O 388 volta sempre que o parares. Para o 210.
 '''
 
 [[cards]]
@@ -70,7 +70,7 @@ teach = "Mais força não resolve. Procura quem é o pai."
 [[exercises]]
 type = "lab"
 prompt = '''
-O programa toner volta sempre que alguém o pára. Tira-o de vez: o que corre, o que o faz voltar já, o que o faz voltar depois de um reinício, e a chave que o ladrão deixou na conta ops. A chave da leonor é boa.
+O programa toner volta sempre que alguém o para. Tira-o de vez: o que corre, o que o faz voltar já, o que o faz voltar depois de um reinício, e a chave que o ladrão deixou na conta ops. A chave da leonor é boa.
 '''
 setup = '''
 solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
@@ -223,5 +223,5 @@ prompt = '''
 Põe por ordem as fases da resposta a um incidente.
 '''
 items = ["Preparar: treinar, ter contactos e cópias", "Identificar: é mesmo um incidente? O quê e onde?", "Conter: não deixar crescer", "Erradicar: tirar tudo e fechar a entrada", "Recuperar: voltar ao serviço, a vigiar", "Aprender: o que muda, com dono e data"]
-explanation = "Conter vem antes de erradicar: primeiro pára-se de perder, depois limpa-se."
+explanation = "Conter vem antes de erradicar: primeiro para-se de perder, depois limpa-se."
 teach = "A última fase alimenta a primeira. Quem a salta tem o mesmo incidente para o ano."
