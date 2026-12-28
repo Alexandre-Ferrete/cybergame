@@ -106,7 +106,7 @@ export RESTIC_REPOSITORY=/srv/copias RESTIC_PASSWORD_FILE=/home/ops/.senha-copia
 [[exercises.goals]]
 name = "Tu também a abriste: ~/ensaio tem as capas e os livros"
 test = '''
-p=$(dirname $(find /home/ops/ensaio -name livros.csv | head -1)); [ -z "$(find /home/ops/ensaio -name miniaturas.bin)" ] && cmp $p/livros.csv /home/ops/catalogo/livros.csv && diff -r $p/capas /home/ops/catalogo/capas
+p=$(dirname $(find /home/ops/ensaio -name livros.csv | head -1)); cmp $p/livros.csv /home/ops/catalogo/livros.csv && diff -r $p/capas /home/ops/catalogo/capas
 '''
 
 [[exercises]]

@@ -582,16 +582,17 @@ class WebGame:
         return None if diagram is None else "\n".join(art.diagram_lines(diagram))
 
     def wiki(self, level: Level) -> dict:
-        """O manual: as cenas da intro, a teoria do nível e, num boss, os cartões das lições da zona."""
+        """O manual: as cenas da intro, a teoria do nível e, num boss, o resumo e os cartões das lições anteriores do capítulo."""
         entries = [{"title": card.title, "text": card.text.strip()} for card in level.cards]
         if level.reference.strip():
             entries.append({"title": "Resumo", "text": level.reference.strip()})
         if level.kind != "lesson":
             entries += [
-                {"title": f"Nível {other.number} · {other.title}", "text": other.reference.strip()}
+                {"title": f"Nível {other.number} · {other.title}", "text": other.reference.strip(),
+                 "cards": [{"title": card.title, "text": card.text.strip()} for card in other.cards]}
                 for other in self.all_levels
                 if other.kind == "lesson" and other.world == level.world and other.reference.strip()
-                and (level.kind == "world_boss" or zone_number(other.number) == zone_number(level.number))
+                and other.number < level.number
             ]
         return {"scenes": [asdict(scene) for scene in self.intros.get(level.id, ())], "entries": entries,
                 "links": [{"label": link.label, "url": link.url} for link in level.links]}

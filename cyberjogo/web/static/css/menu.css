@@ -38,7 +38,7 @@
 .page { padding: 1.75rem; align-content: start; gap: 1.5rem; min-width: 0; }
 .page:first-child { background: linear-gradient(270deg, #0b1220 0, #1e293b 34px); border-radius: 6px 0 0 6px; }
 .page:last-child { background: linear-gradient(90deg, #0b1220 0, #1e293b 34px); border-radius: 0 6px 6px 0; }
-.page .prose { white-space: pre-line; margin-top: .4rem; }
+.page .prose { white-space: pre-wrap; margin-top: .4rem; }
 .page .scene.flow { grid-template-columns: 1fr; }
 .page .flow .tile + .tile::before { content: "↓"; left: 50%; top: -1.6rem; transform: none; }
 .page .scene.file .line { grid-template-columns: minmax(0, 1fr); }
