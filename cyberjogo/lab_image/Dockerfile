@@ -87,3 +87,7 @@ COPY --from=nuvem /opt/nuvem /opt/nuvem
 RUN printf '#!/bin/sh\nexport PYTHONPATH=/opt/nuvem/lib/python3.12/site-packages\nexec python3 $PYTHONPATH/bin/aws "$@"\n' > /usr/local/bin/aws \
     && chmod 755 /usr/local/bin/aws && aws --version
 COPY --chmod=755 nuvem.py /usr/local/bin/nuvem
+
+# Defesa: assinaturas de ficheiros e deteção na rede
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends rsync suricata yara \
+    && rm -rf /var/lib/apt/lists/*
