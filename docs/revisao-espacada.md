@@ -11,8 +11,8 @@ O que se aprende hoje esquece-se em semanas, se não voltar a ser pedido. Cada l
 
 ## Sessão
 
-- Até 5 lições vencidas, com uma pergunta de cada uma. Primeiro as erradas com certeza e as que já valem a terceira estrela; depois uma de cada capítulo, à vez. Em cada parte, as mais atrasadas primeiro.
-- As perguntas vêm dos exercícios da lição (menos código, missões e máquinas), dos relatórios da [revisão de turno](revisao-turno.md) das perguntas `[[review]]` e, nos capítulos comuns, do palpite de abertura. Uma pergunta só se repete quando já saíram todas as da lição.
+- Até 5 lições vencidas, com uma pergunta de cada uma. Primeiro as erradas com certeza e as que já podem dar a terceira estrela (não as que só esperam pela máquina); depois uma de cada capítulo, à vez. Em cada parte, as mais atrasadas primeiro.
+- As perguntas vêm dos exercícios da lição (menos código, missões e máquinas), dos relatórios da [revisão de turno](revisao-turno.md), das perguntas `[[review]]` e, nos capítulos comuns, do palpite de abertura. Uma pergunta só se repete quando já saíram todas as da lição.
 - O jogador responde, diz se tem a certeza, e só então vê a resposta, o porquê e o manual.
 - Cada resposta é gravada logo. Sair a meio não castiga: o que falta continua vencido.
 - Uma sessão concluída conta uma vez por semana para o objetivo semanal. Se tiver uma lição comum, conta em todas as áreas que a têm.

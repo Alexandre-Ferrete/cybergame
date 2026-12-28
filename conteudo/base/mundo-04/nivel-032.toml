@@ -455,7 +455,7 @@ r=$(runuser -l ops -c 'cd infra && ansible-playbook contas.yml --check') && ! ec
 
 # Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
 [[review]]
-prompt = "Uma máquina recebe um ficheiro com {{ cidade }}, outra com o nome da terra dela. Que módulo do Ansible faz a segunda coisa?"
+prompt = "Um ficheiro tem {{ cidade }} lá dentro. Que módulo do Ansible o entrega com o nome da cidade de cada máquina?"
 options = ["copy", "template", "file"]
 answer = 1
 explanation = "template troca as variáveis pelo valor de cada máquina. O copy com src leva o ficheiro tal como está."

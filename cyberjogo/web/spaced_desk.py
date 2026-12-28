@@ -97,9 +97,15 @@ class SpacedDesk:
     def _card(self, lesson: Lesson):
         return spaced.card(lesson.state, lesson.level.id, self._today())
 
+    @staticmethod
+    def _star_waits(lesson: Lesson) -> bool:
+        """A pergunta ainda pode render a terceira estrela? Se só falta a máquina, já rendeu."""
+        return not (progress.has_review_star(lesson.state, lesson.level.id)
+                    or spaced.owes_machine(lesson.state, lesson.level.id))
+
     def _due(self, lessons) -> list[Lesson]:
         return spaced.due([(lesson, self._card(lesson)) for lesson in lessons], self._today(),
-                          lambda lesson: progress.has_review_star(lesson.state, lesson.level.id),
+                          lambda lesson: not self._star_waits(lesson),
                           lambda lesson: lesson.chapter.key)
 
     def _owed(self) -> list[dict]:
@@ -168,7 +174,7 @@ class SpacedDesk:
             following = self._card(lesson)
             self.feedback = {**shown, "correct": correct, "sure": sure, "counted": interval is not None,
                              "next": following.due.isoformat(), "worth": following.interval >= spaced.STAR_INTERVAL
-                             and not progress.has_review_star(lesson.state, lesson.level.id), **star, "last": self.position + 1 == len(self.queue)}
+                             and self._star_waits(lesson), **star, "last": self.position + 1 == len(self.queue)}
             self.answers.append({"lesson": lesson.name(), "correct": correct, "sure": sure,
                                  "next": following.due.isoformat(), "star": star["star"]})
             self.phase = "feedback"

@@ -329,6 +329,34 @@ class TestSession(SessionCase):
         self.assertEqual([level["status"] for level in hub["levels"]], open_before)
         self.assertEqual(self.stars(self.cyber, OWN), 2)
 
+    def asked(self):
+        view = self.session(self.cyber)
+        return [answer["lesson"]["id"] for answer in view["result"]["answers"]]
+
+    def test_a_star_within_reach_comes_first_and_chapters_take_turns(self):
+        shared = {world: [f"base:{level.id}" for level in LOADED["base"][0] if level.world == world and level.kind == "lesson"]
+                  for world in (1, 2)}
+        self.passed(shared[2][5])
+        self.later(3)
+        self.session(self.cyber)                       # volta daqui a 10 dias, já a contar para a estrela
+        for public_id in shared[1][:6] + shared[2][:3]:
+            self.passed(public_id)
+        self.later(10)
+        one, two = shared[1], shared[2]
+        self.assertEqual(self.asked(), [two[5], one[0], two[0], one[1], two[1]])
+
+    def test_without_ever_doing_a_machine_every_lesson_is_still_reviewed(self):
+        chapters = [chapter for chapter in self.cyber.chapters if chapter.shared]
+        lessons = [chapter.public_id(level.id) for chapter in chapters for level in chapter.levels if level.kind == "lesson"]
+        for public_id in lessons:
+            self.passed(public_id)
+        seen = set()
+        for _week in range(60):
+            self.later(7)
+            if self.card(self.cyber)["due"]:
+                seen.update(self.asked())
+        self.assertEqual(seen, set(lessons))
+
     def test_a_damaged_record_never_closes_the_hub(self):
         self.passed(SHARED)
         for damaged in ({"interval": 10, "due": {}}, [], 3):

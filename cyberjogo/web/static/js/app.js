@@ -939,7 +939,7 @@ function drawSpacedFeedback(data) {
       f.star && starNote("Lembraste-te ao fim deste tempo todo.", f.xp),
       f.rank_up && h("p", { class: "notice" }, "Subiste de cargo: " + f.rank_up),
       f.machine && h("p", { class: "notice" }, "Falta uma máquina desta lição para a terceira estrela. Podes abri-la no fim, ou noutro dia."),
-      h("p", { class: "muted small" }, (f.counted ? "" : "Esta lição já tinha sido revista: desta vez não contou. ") + `Volta a ${dayOf(f.next)}` + (f.worth && !f.machine ? ", e já vale a terceira estrela. ★" : ".")),
+      h("p", { class: "muted small" }, (f.counted ? "" : "Esta lição já tinha sido revista: desta vez não contou. ") + `Volta a ${dayOf(f.next)}` + (f.worth ? ", e já conta para a terceira estrela. ★" : ".")),
       h("div", null, h("button", { class: "primary", "data-focus": "", onclick: next },
         f.last ? "Fechar revisão" : "Próxima pergunta", " ", h("kbd", null, "Enter")))));
 }

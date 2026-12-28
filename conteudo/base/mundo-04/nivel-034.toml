@@ -223,10 +223,10 @@ runuser -l ops -c 'cd infra && terraform plan -detailed-exitcode'
 
 # Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
 [[review]]
-prompt = "Mudaste o nome de um recurso no código do Terraform, e o plano quer destruir e criar. Como lhe dizes que é o mesmo?"
-options = ["Com um bloco moved", "Apagando o ficheiro de estado", "Correndo apply duas vezes"]
+prompt = "Mudaste só o nome de um recurso no código do Terraform. Sem mais nada, o que propõe o plano?"
+options = ["Destruir um e criar outro", "Mudar-lhe o nome", "Nada: é o mesmo recurso"]
 answer = 0
-explanation = "O bloco moved liga o nome antigo ao novo. Sem ele, o Terraform vê um recurso a menos e outro a mais."
+explanation = "O estado conhece o recurso pelo nome. Com outro nome, o Terraform vê um a menos e outro a mais."
 
 [[review]]
 prompt = "O ficheiro terraform.tfstate deve ir para o Git?"
