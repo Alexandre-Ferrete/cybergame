@@ -1,0 +1,170 @@
+id = "m08-n077"
+world = 8
+number = 77
+title = "A norma da casa"
+kind = "lesson"
+roadmap = "Normas, equipas e rumo"
+format = "case"
+ticket = 77
+minutes = 22
+hook = "Chegou uma auditora. Não mexe em nada: pergunta e pede provas. O Amílcar escondeu a máquina do café. Ela já a tinha anotado."
+teaser = "Fazer, escrever o que se faz, e conseguir prová-lo."
+reference = '''
+Uma norma diz o que tem de estar garantido. Não diz com que programa.
+NIST CSF 2.0: seis funções. Governar: quem decide e responde. Identificar: o que temos e o que pode correr mal. Proteger: evitar. Detetar: dar por isso. Responder: agir. Recuperar: voltar ao normal.
+ISO 27001: um sistema de gestão da segurança: riscos, medidas, provas e melhoria todos os anos. Pode ser certificada por uma entidade de fora.
+CIS: os CIS Controls são uma lista de medidas por prioridade. Os CIS Benchmarks dizem como configurar cada sistema.
+NIST RMF: sete passos: preparar, classificar, escolher medidas, pô-las, avaliá-las, autorizar e vigiar.
+Controlo: uma medida que se pode verificar. Prova: o que mostra que ela existe e funciona.
+Exceção: um controlo que não se cumpre, com motivo, dono e data para acabar.
+Conformidade trata de cumprir. Auditoria verifica, e por isso não pode ser feita por quem fez o trabalho.
+Cumprir a norma não é estar seguro. É o mínimo, escrito.
+Aqui: sudo auditoria compara a máquina com a norma. passwd -l CONTA tranca uma conta. No sshd_config, Banner FICHEIRO mostra um aviso a quem entra.
+'''
+
+[[links]]
+label = "NIST CSF 2.0"
+url = "https://www.nist.gov/cyberframework"
+
+[[links]]
+label = "CIS Benchmarks"
+url = "https://www.cisecurity.org/cis-benchmarks"
+
+[[cards]]
+title = "Uma exceção bem escrita, em TOML"
+text = '''
+[[excecao]]
+controlo = 14
+motivo = "O leitor de cartões só fala com a versão antiga"
+dono = "leonor"
+ate = 2026-12-31
+'''
+
+[[cards]]
+title = "A mesma medida, três perguntas"
+text = '''
+Há cópias de segurança?     a medida
+Onde está escrito?          a política
+Mostra-me a última reposta. a prova
+'''
+
+[guess]
+prompt = "A empresa tem o certificado ISO 27001. Pode ser atacada com sucesso?"
+options = ["Pode, como as outras", "Não, está certificada"]
+consequences = ["Certo: mas deve saber o que fazer a seguir.", "Tem um bom sistema de gestão, e não uma muralha."]
+teach = "Um certificado diz que há método. Não diz que não há falhas."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+sudo auditoria mostra cinco falhas. Corrige quatro. A do FTP não pode ser corrigida já: o scanner da sala de leitura só sabe falar assim, e chega um novo em setembro. Regista a exceção em ~/excecoes.toml, com a leonor como dona.
+'''
+setup = '''
+cat > /usr/local/bin/auditoria <<'FIM'
+#!/usr/bin/python3
+"""auditoria: compara esta máquina com a norma da casa. Só lê, não muda nada. Corre com sudo."""
+import datetime, os, re, subprocess, sys, tomllib
+if os.geteuid(): sys.exit("Corre com sudo: sudo auditoria")
+sh = lambda c: subprocess.run(c, shell=True, capture_output=True, text=True).stdout.strip()
+CONTROLOS = {
+ 1: ("Nenhuma conta tem a senha vazia", lambda: not [l for l in open("/etc/shadow") if l.split(":")[1] == ""]),
+ 2: ("As pastas pessoais só se abrem ao dono", lambda: not sh("find /home -mindepth 1 -maxdepth 1 -type d -perm /007")),
+ 3: ("Ninguém, a não ser o dono, escreve nos programas de /opt", lambda: not sh("find /opt -type f -perm /022")),
+ 4: ("Os registos guardam-se pelo menos 180 dias", lambda: int(re.search(r"(?m)^dias *= *(\d+)", open("/etc/registos.conf").read())[1]) >= 180),
+ 5: ("Quem entra por SSH lê o aviso legal", lambda: sh("sshd -T | grep '^banner '") == "banner /etc/issue.net" and "autorizad" in open("/etc/issue.net").read()),
+ 6: ("Nenhum serviço usa FTP", lambda: not re.search(r"(?m)^ftp", open("/etc/servicos.conf").read())),
+}
+excecoes = {}
+try:
+    for e in tomllib.load(open("/home/ops/excecoes.toml", "rb")).get("excecao", []):
+        ate = e["ate"] if isinstance(e["ate"], datetime.date) else datetime.date.fromisoformat(str(e["ate"]))
+        if len(e["motivo"]) >= 15 and e["dono"].strip() and datetime.date(2026, 6, 1) < ate <= datetime.date(2027, 6, 1): excecoes[int(e["controlo"])] = e
+        else: print(f"Exceção do controlo {e['controlo']} recusada: precisa de motivo, dono e uma data até 2027-06-01.")
+except FileNotFoundError: pass
+except (KeyError, ValueError, TypeError, tomllib.TOMLDecodeError) as erro: print("excecoes.toml não se percebe:", erro)
+falhas = 0
+for n, (texto, cumpre) in CONTROLOS.items():
+    ok = cumpre(); estado = "cumpre" if ok else f"exceção até {excecoes[n]['ate']}, {excecoes[n]['dono']}" if n in excecoes else "FALHA"
+    falhas += estado == "FALHA"; print(f"{n}  {estado:7}  {texto}")
+print(f"{falhas} falha(s)."); sys.exit(bool(falhas))
+FIM
+chmod 755 /usr/local/bin/auditoria; cp /usr/local/bin/auditoria /root/auditoria
+mkdir -p /run/sshd; ssh-keygen -A >/dev/null 2>&1; rm -f /etc/ssh/sshd_config.d/*
+useradd -m visita; passwd -d visita >/dev/null; useradd -m rosa; usermod -p '*' rosa; chmod 750 /home/ops /home/visita; chmod 755 /home/rosa
+mkdir -p /opt/multas; echo 'echo multas' > /opt/multas/calcula.sh; chmod 777 /opt/multas/calcula.sh
+printf '# quanto tempo ficam os registos\ndias = 30\n' > /etc/registos.conf
+echo 'Acesso reservado a pessoas autorizadas. O uso fica registado.' > /etc/issue.net
+printf 'ftp   21   scanner da sala de leitura\nweb   80   site\n' > /etc/servicos.conf
+mkdir -p $(dirname /home/ops/nota-da-leonor.txt); cat > /home/ops/nota-da-leonor.txt <<'FIM'
+O scanner antigo sai no dia 30 de setembro de 2026. Até lá, precisa do FTP.
+FIM
+chown -R ops: /home/ops/nota-da-leonor.txt
+'''
+hints = ["Uma de cada vez, e volta a correr sudo auditoria.", "find /opt -type f -perm /022 e ls -ld /home/* mostram o que está aberto demais.", "O aviso já está escrito em /etc/issue.net. Falta o sshd saber dele."]
+explanation = "Quatro corrigidas e uma exceção com fim marcado. A auditora prefere isto a um «está tudo bem»."
+teach = "Uma exceção sem data é para sempre. Em outubro, esta volta a aparecer como falha."
+[[exercises.goals]]
+name = "Os cinco controlos que se podem cumprir cumprem-se"
+test = '''
+[ $(python3 /root/auditoria | grep -cE '^[1-5]  cumpre') = 5 ]
+'''
+[[exercises.goals]]
+name = "A exceção do FTP tem motivo, dona e fim"
+test = '''
+python3 /root/auditoria | grep -qi '^6  exceção até 2026-09-30, leonor'
+'''
+[[exercises.goals]]
+name = "Não há exceções a mais, e o scanner continua"
+test = '''
+[ "$(python3 -c "import tomllib; print([e['controlo'] for e in tomllib.load(open('/home/ops/excecoes.toml', 'rb'))['excecao']])")" = '[6]' ] && grep -q '^ftp' /etc/servicos.conf && [ -s /opt/multas/calcula.sh ] && id visita >/dev/null
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/medidas.txt tem as sete medidas da biblioteca. Põe em ~/csf.txt, à frente de cada número, a função do NIST CSF a que pertence. Uma das seis funções não tem medida nenhuma: escreve-a em ~/falta.txt.
+'''
+setup = '''
+mkdir -p $(dirname /home/ops/medidas.txt); cat > /home/ops/medidas.txt <<'FIM'
+1. Lista atualizada de todos os computadores e programas.
+2. Os discos dos portáteis estão cifrados.
+3. Um alerta toca quando uma conta falha a senha em vários postos.
+4. Um guião diz como isolar uma máquina suspeita.
+5. Documento da direção: quem decide sobre segurança, e quem responde por ela.
+6. Só se entra no programa das multas com segundo fator.
+7. Todas as noites se procuram ficheiros maus com YARA.
+FIM
+mkdir -p $(dirname /home/ops/csf.txt); cat > /home/ops/csf.txt <<'FIM'
+1
+2
+3
+4
+5
+6
+7
+FIM
+chown -R ops: /home/ops/medidas.txt /home/ops/csf.txt
+'''
+hints = ["As seis funções estão no manual, cada uma com uma frase.", "Evita que aconteça, ou dá por isso depois?", "Risca as seis funções à medida que as usas."]
+explanation = "Falta recuperar: ninguém sabe como se volta ao normal. Há cópias? Alguém já repôs uma?"
+teach = "A lista não serve para ter pontos. Serve para mostrar onde não há nada."
+[[exercises.goals]]
+name = "Cada medida tem a sua função"
+test = '''
+[ "$(tr -d '\r.' < /home/ops/csf.txt | grep . | sort -n | awk '{printf "%s%s ", $1, tolower($2)}')" = '1identificar 2proteger 3detetar 4responder 5governar 6proteger 7detetar ' ]
+'''
+[[exercises.goals]]
+name = "~/falta.txt tem a função que falta"
+test = '''
+[ "$(tr -d ' \n\r"' < /home/ops/falta.txt | tr A-Z a-z)" = recuperar ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Quem deve verificar se as cópias de segurança estão a ser bem feitas?
+'''
+options = ["Alguém que não as faz", "A pessoa que as faz, porque sabe mais", "O programa das cópias, com o seu próprio relatório", "Ninguém, se nunca houve queixas"]
+answer = 0
+explanation = "Quem faz o trabalho vê o que quis fazer. Quem vem de fora vê o que lá está."
+teach = "Não é desconfiança: é a mesma razão por que outra pessoa revê um texto teu."

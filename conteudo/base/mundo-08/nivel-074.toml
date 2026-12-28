@@ -1,0 +1,152 @@
+id = "m08-n074"
+world = 8
+number = 74
+title = "Quem é o senhor Moreau"
+kind = "lesson"
+roadmap = "Normas, equipas e rumo"
+format = "case"
+ticket = 74
+minutes = 22
+hook = "Três ataques em dois meses. A Bibi acha que são três pessoas. A Leonor acha que é uma, com três bigodes. Os registos dos domínios são públicos."
+teaser = "Mudou de nome. Esqueceu-se de mudar de email."
+reference = '''
+Threat intelligence: saber quem ataca, como e porquê, para decidir melhor. OSINT é a parte que se faz só com fontes públicas.
+whois DOMINIO mostra quem registou um domínio, quando e em que servidores de DNS. Muitos dados aparecem escondidos, por privacidade.
+Um domínio com poucos dias é suspeito. Dois domínios com o mesmo email ou os mesmos servidores podem ser do mesmo dono. Um só ponto em comum é pouco.
+ATT&CK: a lista do MITRE com o que os atacantes fazem. Tática é o objetivo, como persistência; técnica é a maneira, como T1053.003.
+Serve para falar todos da mesma coisa, e para ver que técnicas ainda não sabes detetar.
+Cyber Kill Chain: um ataque em sete passos seguidos. Cortar um deles chega para o travar.
+Diamond Model: liga quatro pontas: adversário, capacidade, infraestrutura e vítima. De uma chega-se às outras.
+Indicadores que duram pouco: impressões digitais e endereços. Os que duram mais: ferramentas e maneiras de agir.
+Ameaça conhecida: já tem assinatura. Desconhecida: só se vê pelo comportamento, ou à procura.
+'''
+
+[[links]]
+label = "MITRE ATT&CK"
+url = "https://attack.mitre.org/"
+
+[[links]]
+label = "Lockheed Martin: Cyber Kill Chain"
+url = "https://www.lockheedmartin.com/en-us/capabilities/cyber/cyber-kill-chain.html"
+
+[[cards]]
+title = "Um domínio, quatro perguntas"
+text = '''
+whois loja-falsa.test
+
+Creation Date: 2026-05-01        de ontem?
+Registrar: ...                   é barato e pede pouco?
+Registrant Email: ...            aparece noutros?
+Name Server: ...                 partilhado com quem?
+'''
+
+[[cards]]
+title = "Procurar numa lista em JSON"
+text = '''
+jq -r '.[] | [.id, .nome, .descricao] | @tsv' attack.json
+'''
+
+[[cards]]
+title = "O diamante"
+text = '''
+adversário       quem
+capacidade       com que ferramentas
+infraestrutura   de que domínios e endereços
+vítima           contra quem
+'''
+
+[guess]
+prompt = "Bloqueias o endereço IP de quem te ataca. Quanto trabalho lhe dás?"
+options = ["Pouco, amanhã tem outro", "Muito, tem de desistir"]
+consequences = ["Certo: um endereço novo custa cêntimos.", "Um endereço novo custa cêntimos. Amanhã tem outro."]
+teach = "Dói-lhe mais quando deixa de poder agir como sempre agiu."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/dominios.txt há sete domínios que apareceram nos registos. O senhor do toner usou faturas-toner.test. Que outros são dele? Escreve-os em ~/dele.txt, um por linha. Precisas de pelo menos dois pontos em comum.
+'''
+setup = '''
+mkdir -p /srv/whois
+cat > /usr/local/bin/whois <<'FIM'
+#!/bin/bash
+# Um registo de domínios de brincar, igual ao verdadeiro no que mostra.
+[ -f "/srv/whois/$1" ] && cat "/srv/whois/$1" || { echo "No match for \"$1\"."; exit 1; }
+FIM
+chmod 755 /usr/local/bin/whois
+python3 - <<'FIM'
+D = {"pecas-toner.test": ("2026-05-02", "Registos Ligeiros", "ns1.sombra-dns.test", "k.moreau@caixa-rapida.test"), "faturas-toner.test": ("2026-03-28", "Registos Ligeiros", "ns1.sombra-dns.test", "k.moreau@caixa-rapida.test"),
+     "biblioteca-renovar.test": ("2026-05-03", "Nomes e Companhia", "ns2.sombra-dns.test", "k.moreau@caixa-rapida.test"), "toner-barato.test": ("2011-09-14", "Registos Ligeiros", "ns1.alojamento-norte.test", "geral@toner-barato.test"),
+     "papelaria-central.test": ("2008-02-20", "Nomes e Companhia", "ns1.alojamento-norte.test", "geral@papelaria-central.test"), "correio-vn.test": ("2026-04-30", "Registos Ligeiros", "ns1.alojamento-norte.test", "informatica@valedenabos.test"),
+     "jornal.test": ("1999-06-01", "Nomes e Companhia", "ns1.jornal.test", "tecnico@jornal.test")}
+for d, (c, r, n, e) in D.items(): open("/srv/whois/" + d, "w").write(f"Domain Name: {d}\nRegistrar: {r}\nCreation Date: {c}\nRegistrant Email: {e}\nName Server: {n}\n")
+open("/home/ops/dominios.txt", "w").write("\n".join(D) + "\n")
+FIM
+chown -R ops: /home/ops
+'''
+hints = ["for d in $(cat ~/dominios.txt); do whois $d; echo; done", "A empresa de registo é a mesma de muita gente. O email e os servidores de DNS, não.", "Um deles é recente e assusta, mas foi registado pela própria autarquia."]
+explanation = "O mesmo email e os mesmos servidores de DNS. A empresa de registo, sozinha, não prova nada."
+teach = "Um dos inocentes tem toner no nome, e o outro é novo. O nome e a idade são só um começo."
+[[exercises.goals]]
+name = "~/dele.txt tem os dele, e só esses"
+test = '''
+[ "$(tr -d ' \r' < /home/ops/dele.txt | grep . | grep -vx faturas-toner.test | sort -u | tr '\n' ' ')" = 'biblioteca-renovar.test pecas-toner.test ' ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/relatorio.txt conta o ataque em cinco frases. Em ~/mapa.txt, escreve à frente de cada número o código da técnica ATT&CK mais exata. A lista está em ~/attack.json.
+'''
+setup = '''
+python3 - <<'FIM'
+import json
+T = [("T1595", "Reconhecimento", "Varrimento ativo", "Bater a muitas portas ou endereços do alvo, de fora."), ("T1566.001", "Acesso inicial", "Phishing: anexo", "Email com um ficheiro que a vitima abre."), ("T1566.002", "Acesso inicial", "Phishing: ligacao", "Email com um endereco em que a vitima carrega."),
+     ("T1078", "Acesso inicial", "Contas validas", "Entrar com uma conta verdadeira."), ("T1059.004", "Execucao", "Consola Unix", "Correr ordens numa consola sh ou bash."), ("T1053.003", "Persistencia", "Tarefa agendada: cron", "Uma linha no cron volta a abrir o programa."),
+     ("T1036.005", "Evasao", "Disfarce: nome ou lugar legitimo", "Dar ao programa o nome de um componente conhecido."), ("T1110.003", "Credenciais", "Password spraying", "A mesma senha, em muitas contas."), ("T1110.001", "Credenciais", "Adivinhar senhas", "Muitas senhas, na mesma conta."),
+     ("T1021.004", "Movimento lateral", "Servicos remotos: SSH", "Passar de uma maquina para outra por SSH."), ("T1048", "Exfiltracao", "Por outro protocolo", "Tirar dados por um caminho diferente do canal de controlo."), ("T1486", "Impacto", "Dados cifrados", "Cifrar os ficheiros da vitima.")]
+open("/home/ops/attack.json", "w").write(json.dumps([dict(zip(("id", "tatica", "nome", "descricao"), t)) for t in T], ensure_ascii=False, indent=1))
+FIM
+mkdir -p $(dirname /home/ops/relatorio.txt); cat > /home/ops/relatorio.txt <<'FIM'
+1. A Dona Rosa recebeu um email com fatura-2207.pdf.sh e abriu-o.
+2. O programa correu com o nome impressora, para parecer do sistema.
+3. Ficou uma linha em /etc/cron.d, que o volta a abrir de hora a hora.
+4. A mesma senha foi experimentada, uma vez, em 20 contas do balcão.
+5. Com a conta que resultou, passou por SSH do posto-08 para o arquivo.
+FIM
+mkdir -p $(dirname /home/ops/mapa.txt); cat > /home/ops/mapa.txt <<'FIM'
+1
+2
+3
+4
+5
+FIM
+chown -R ops: /home/ops/relatorio.txt /home/ops/mapa.txt
+'''
+hints = ["jq -r '.[] | [.id, .nome, .descricao] | @tsv' ~/attack.json", "Na frase 1, o email trazia um ficheiro ou um endereço?", "Na frase 4, uma senha para muitas contas. É diferente de muitas senhas para uma."]
+explanation = "Cinco frases, cinco códigos. Quem ler isto noutra biblioteca sabe exatamente o que aconteceu."
+teach = "A seguir, pergunta-se em quantas destas cinco terias tocado um alarme."
+[[exercises.goals]]
+name = "As cinco frases têm a técnica certa"
+test = '''
+[ "$(tr -d '\r.' < /home/ops/mapa.txt | grep . | sort -n | awk '{printf "%s%s ", $1, toupper($2)}')" = '1T1566001 2T1036005 3T1053003 4T1110003 5T1021004 ' ]
+'''
+
+[[exercises]]
+type = "order"
+prompt = '''
+Põe por ordem os passos da Cyber Kill Chain.
+'''
+items = ["Reconhecimento: estudar o alvo", "Preparação: juntar as peças do ataque", "Entrega: fazê-lo chegar à vítima", "Exploração: a falha ou o engano resulta", "Instalação: ficar lá", "Comando e controlo: receber ordens de fora", "Ações: roubar, estragar, pedir dinheiro"]
+explanation = "Os quatro primeiros são antes de haver um programa instalado. É aí que sai mais barato travar."
+teach = "Nem todos os ataques passam por todos. Quem entra com uma conta roubada salta metade."
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Podes partilhar com as outras bibliotecas uma só coisa sobre o senhor do toner. Qual lhe vai dar mais trabalho?
+'''
+options = ["Manda scripts a dizer que são PDF", "O IP 203.0.113.50", "A impressão digital da última amostra", "O domínio pecas-toner.test"]
+answer = 0
+explanation = "O nome, o endereço e o ficheiro mudam-se numa tarde. A maneira de agir, não."
+teach = "Os indicadores servem para procurar no passado. O comportamento serve para apanhar o próximo."

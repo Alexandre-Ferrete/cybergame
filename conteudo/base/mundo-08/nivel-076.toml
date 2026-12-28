@@ -1,0 +1,151 @@
+id = "m08-n076"
+world = 8
+number = 76
+title = "Quanto vale o medo"
+kind = "lesson"
+roadmap = "Normas, equipas e rumo"
+format = "case"
+ticket = 76
+minutes = 22
+hook = "Há dois mil euros para segurança. O Amílcar quer uma câmara na máquina do café. A Leonor quer uma folha de cálculo. A câmara é mais bonita."
+teaser = "O medo tem coluna, e o preço também."
+reference = '''
+Tríade CIA: confidencialidade, só vê quem pode; integridade, ninguém altera sem se saber; disponibilidade, está lá quando é preciso.
+Ameaça é o que pode acontecer; vulnerabilidade é por onde; risco é a probabilidade vezes o estrago.
+Perda anual esperada = custo de cada vez × vezes por ano. Uma vez em cada dez anos é 0,1.
+Uma medida vale a pena se cortar mais do que custa.
+Há quatro respostas a um risco: reduzir, com uma medida; transferir, com um seguro ou um contrato; evitar, deixando de fazer; aceitar, por escrito.
+Risco residual: o que sobra depois da medida. Há sempre algum.
+Registo de riscos: a lista, com o dono de cada um, a decisão e a data em que se volta a olhar.
+Parte interessada (stakeholder): quem é afetado ou decide: direção, leitores, funcionários, fornecedores.
+Quem aceita um risco é quem manda no que se pode perder, e não quem trata dos computadores.
+Num CSV com ponto e vírgula: awk -F';' 'NR>1 {print $2*$3, $1}' FICHEIRO multiplica duas colunas. sort -rn põe os maiores primeiro.
+'''
+
+[[links]]
+label = "NIST SP 800-30: avaliar riscos"
+url = "https://csrc.nist.gov/pubs/sp/800/30/r1/final"
+
+[[cards]]
+title = "Fazer a conta"
+text = '''
+Portátil roubado: 900 € por vez, 2 vezes por ano
+900 × 2 = 1800 € por ano
+
+Cadeado: 150 € por ano, evita metade
+corta 900 €, custa 150 €: vale a pena
+'''
+
+[[cards]]
+title = "Um risco, quatro respostas"
+text = '''
+O telhado da cave deixa entrar água.
+
+reduzir      arranjar o telhado
+transferir   fazer um seguro
+evitar       tirar os livros da cave
+aceitar      assinar que se sabe, e porquê
+'''
+
+[guess]
+prompt = "Um risco custa 200 € por ano. A medida que o evita custa 900 €. Compras?"
+options = ["Não, aceito o risco", "Sim, segurança primeiro"]
+consequences = ["Certo: e fica escrito quem aceitou.", "Pagavas 900 para poupar 200. Há onde gastar melhor."]
+teach = "Segurança a mais também é dinheiro perdido."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/riscos.csv diz quanto custa cada azar e quantas vezes acontece por ano. Escreve em ~/topo.txt os três com maior perda anual, do maior para o mais pequeno, um por linha, só com o nome.
+'''
+setup = '''
+mkdir -p $(dirname /home/ops/riscos.csv); cat > /home/ops/riscos.csv <<'FIM'
+risco;custo_por_vez;vezes_por_ano
+inundacao;60000;0.02
+luz;400;6
+ransomware;30000;0.1
+portatil;900;2
+ficheiro-apagado;120;9
+phishing;250;14
+FIM
+chown -R ops: /home/ops/riscos.csv
+'''
+hints = ["Perda anual = custo de cada vez × vezes por ano.", "O manual tem o awk que multiplica duas colunas. Falta ordenar."]
+explanation = "O phishing custa pouco de cada vez, mas acontece todos os meses. A inundação assusta mais e pesa menos."
+teach = "Os números são estimativas. Servem para comparar, e não para adivinhar."
+[[exercises.goals]]
+name = "Os três maiores, por ordem"
+test = '''
+[ "$(tr -d ' \r' < /home/ops/topo.txt | grep . | tr '\n' ' ')" = 'phishing ransomware luz ' ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Tens 2000 € por ano. ~/medidas.csv diz quanto custa cada medida, que risco trata e que parte da perda corta. Escolhe as que cortam mais perda ao todo. Duas medidas para o mesmo risco não somam: conta só a melhor. Escreve os nomes em ~/compra.txt.
+'''
+setup = '''
+mkdir -p $(dirname /home/ops/perdas.csv); cat > /home/ops/perdas.csv <<'FIM'
+risco;perda_por_ano
+phishing;3500
+ransomware;3000
+luz;2400
+portatil;1800
+inundacao;1200
+FIM
+mkdir -p $(dirname /home/ops/medidas.csv); cat > /home/ops/medidas.csv <<'FIM'
+medida;custo_por_ano;risco;corta_por_cento
+formacao;700;phishing;50
+segundo-fator;600;phishing;80
+copias-fora;900;ransomware;90
+bateria;1200;luz;90
+cadeados;150;portatil;40
+disco-cifrado;300;portatil;70
+guarda-noturno;1900;portatil;100
+seguro;700;inundacao;90
+FIM
+chown -R ops: /home/ops/perdas.csv /home/ops/medidas.csv
+'''
+hints = ["Primeiro, quanto corta cada uma: perda por ano × percentagem.", "A bateria corta muito, mas leva mais de metade do dinheiro.", "Tenta juntar a melhor de cada risco até não caber mais."]
+explanation = "Segundo fator, cópias fora e disco cifrado: 1800 €, e a perda anual desce 6760 €."
+teach = "A luz e a inundação ficam por tratar. Falta alguém assinar que as aceita este ano."
+[[exercises.goals]]
+name = "O que compraste cabe em 2000 €"
+test = '''
+python3 - <<'FIM'
+m = {l.split(";")[0]: int(l.split(";")[1]) for l in open("/home/ops/medidas.csv").read().split("\n")[1:] if l}
+c = {x.strip() for x in open("/home/ops/compra.txt") if x.strip()}; assert c and c <= set(m) and sum(m[x] for x in c) <= 2000
+FIM
+'''
+[[exercises.goals]]
+name = "Nenhuma outra escolha corta mais"
+test = '''
+python3 - <<'FIM'
+import itertools
+r = {a: int(b) for a, b in (l.split(";") for l in open("/home/ops/perdas.csv").read().split("\n")[1:] if l)}
+m = {a: (int(b), c, int(d)) for a, b, c, d in (l.split(";") for l in open("/home/ops/medidas.csv").read().split("\n")[1:] if l)}
+def corta(e): return sum(max((m[x][2] for x in e if m[x][1] == k), default=0) * v for k, v in r.items())
+melhor = max(corta(e) for n in range(9) for e in itertools.combinations(m, n) if sum(m[x][0] for x in e) <= 2000)
+assert corta({x.strip() for x in open("/home/ops/compra.txt") if x.strip()}) == melhor
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Alguém mudou, sem ninguém dar por isso, as datas de devolução de cinquenta livros. O sistema nunca parou e não saíram dados. O que foi atingido?
+'''
+options = ["A integridade", "A confidencialidade", "A disponibilidade", "Nada, porque o sistema não parou"]
+answer = 0
+explanation = "Os dados estão lá e ninguém de fora os viu. Mas já não são verdade."
+teach = "É das mais difíceis de notar: nada avaria. Servem os registos de quem mudou o quê."
+
+[[exercises]]
+type = "choice"
+prompt = '''
+O programa antigo das multas tem uma falha sem correção, e trocá-lo custa muito. Alguém tem de aceitar o risco até ao verão. Quem assina?
+'''
+options = ["A direção da biblioteca", "A Leonor, que é da informática", "O fornecedor do programa", "Ninguém, fica como está"]
+answer = 0
+explanation = "Quem responde pelo dinheiro e pelos leitores é a direção. A informática explica o risco e propõe."
+teach = "Um risco aceite tem nome, razão e prazo. Sem isso, é só um risco esquecido."

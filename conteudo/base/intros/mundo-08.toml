@@ -1,0 +1,211 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m08-n071"
+[[intros.scenes]]
+kind = "compare"
+title = "Lista ou faro"
+text = "Duas maneiras de reconhecer um ficheiro."
+items = [
+  { label = "Impressão digital", note = "só este, byte a byte" },
+  { label = "Descrição", note = "todos os que tenham este ar" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Uma regra a correr"
+text = "yara REGRA PASTA"
+items = [
+  { label = "yara -rs flores.yar jardim/", note = "o que bate, onde e porquê", output = "tulipa jardim/canteiro/a.txt\n0x0:$cor: vermelha" },
+]
+
+[[intros]]
+level = "m08-n072"
+[[intros.scenes]]
+kind = "compare"
+title = "Ver passar ou estar no caminho"
+text = "Uma letra muda tudo."
+items = [
+  { label = "IDS", note = "vê e avisa: um engano é um aviso" },
+  { label = "IPS", note = "corta: um engano é uma avaria" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Uma regra do Suricata"
+text = "Quatro perguntas numa linha."
+items = [
+  { label = "alert", note = "o que faço?" },
+  { label = "http any any -> any any", note = "em que tráfego?" },
+  { label = "http.host; content:\"...\";", note = "onde olho, e o que procuro?" },
+  { label = "sid:1000009;", note = "que número tem?" },
+]
+
+[[intros]]
+level = "m08-n073"
+[[intros.scenes]]
+kind = "compare"
+title = "Três armadilhas"
+text = "Cada uma apanha uma coisa diferente."
+items = [
+  { label = "Honeypot", note = "quem mexe onde não devia" },
+  { label = "DLP", note = "o que sai e não devia" },
+  { label = "Sandbox", note = "o que um ficheiro faz quando pensa que está sozinho" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Um ficheiro na sandbox"
+text = "Do anexo ao indicador."
+items = [
+  { label = "Abrir", note = "numa máquina descartável" },
+  { label = "Observar", note = "rede, ficheiros, programas" },
+  { label = "Subtrair", note = "o que a máquina já fazia sozinha" },
+  { label = "Procurar", note = "o que sobra, nas outras máquinas" },
+]
+
+[[intros]]
+level = "m08-n074"
+[[intros.scenes]]
+kind = "flow"
+title = "De uma pista a outra"
+text = "A infraestrutura fala."
+items = [
+  { label = "Um domínio", note = "apareceu num registo" },
+  { label = "O registo público", note = "quem, quando, onde" },
+  { label = "Outros domínios", note = "com os mesmos dados" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Um código ATT&CK"
+text = "Uma língua comum."
+items = [
+  { label = "T1053", note = "a técnica: tarefa agendada" },
+  { label = ".003", note = "a variante: cron" },
+  { label = "Persistência", note = "a tática: para que serve" },
+]
+
+[[intros]]
+level = "m08-n075"
+[[intros.scenes]]
+kind = "flow"
+title = "Do primeiro posto aos vizinhos"
+text = "Três passos."
+items = [
+  { label = "Entrada", note = "quem recebeu, e de onde" },
+  { label = "Alcance", note = "quem mais tem" },
+  { label = "Aviso", note = "o que os outros devem procurar" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Um indicador para partilhar"
+text = "Pensa em quem o vai bloquear."
+items = [
+  { label = "Bom", note = "só o atacante o usa" },
+  { label = "Mau", note = "mil sites inocentes também o usam" },
+]
+
+[[intros]]
+level = "m08-n076"
+[[intros.scenes]]
+kind = "parts"
+title = "Três palavras, três perguntas"
+text = "A tríade CIA."
+items = [
+  { label = "Confidencialidade", note = "quem viu?" },
+  { label = "Integridade", note = "ainda é verdade?" },
+  { label = "Disponibilidade", note = "está lá quando preciso?" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Do susto ao número"
+text = "Só depois se decide."
+items = [
+  { label = "Azar", note = "o que pode acontecer" },
+  { label = "Conta", note = "custo × vezes por ano" },
+  { label = "Medida", note = "quanto corta, quanto custa" },
+  { label = "Decisão", note = "com nome e data" },
+]
+
+[[intros]]
+level = "m08-n077"
+[[intros.scenes]]
+kind = "flow"
+title = "As funções do NIST CSF"
+text = "Governar atravessa as outras cinco."
+items = [
+  { label = "Identificar", note = "o que temos" },
+  { label = "Proteger", note = "evitar" },
+  { label = "Detetar", note = "dar por isso" },
+  { label = "Responder", note = "agir" },
+  { label = "Recuperar", note = "voltar" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Dito ou provado"
+text = "A auditora ouve e pede mais."
+items = [
+  { label = "Dito", note = "fazemos cópias todas as noites" },
+  { label = "Provado", note = "aqui está a que repusemos em maio" },
+]
+
+[[intros]]
+level = "m08-n078"
+[[intros.scenes]]
+kind = "flow"
+title = "A vida de uma conta"
+text = "O fim é o passo que falha."
+items = [
+  { label = "Entrar", note = "criada com o que a função pede" },
+  { label = "Mudar", note = "ganha uns acessos, perde outros" },
+  { label = "Sair", note = "fechada no próprio dia" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Quem se chama"
+text = "Cada um tem o seu papel."
+items = [
+  { label = "Recursos humanos", note = "a pessoa" },
+  { label = "Jurídico", note = "a lei, e o que se escreve" },
+  { label = "Conformidade", note = "as regras" },
+  { label = "Gestão", note = "a decisão" },
+]
+
+[[intros]]
+level = "m08-n079"
+[[intros.scenes]]
+kind = "compare"
+title = "Muralha ou porteiro"
+text = "Onde se pergunta quem és."
+items = [
+  { label = "Muralha", note = "uma vez, à entrada" },
+  { label = "Zero Trust", note = "em cada porta, de cada vez" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Um papel com assinatura"
+text = "O que dizem as regras de um teste."
+items = [
+  { label = "Âmbito", note = "em que se pode mexer" },
+  { label = "Horas", note = "quando" },
+  { label = "Proibições", note = "o que nunca se faz" },
+  { label = "Contacto", note = "a quem ligar se partir" },
+]
+
+[[intros]]
+level = "m08-n080"
+[[intros.scenes]]
+kind = "compare"
+title = "Papel e máquina"
+text = "Às vezes não dizem o mesmo."
+items = [
+  { label = "O papel", note = "o que alguém contou" },
+  { label = "A máquina", note = "o que está a acontecer" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Uma passagem de turno"
+text = "Quem chega não esteve lá."
+items = [
+  { label = "Estado", note = "o que aconteceu" },
+  { label = "Dono", note = "quem decide agora" },
+  { label = "Prazo", note = "até quando" },
+  { label = "Cuidado", note = "em que não se mexe" },
+]

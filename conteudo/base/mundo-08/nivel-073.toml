@@ -1,0 +1,201 @@
+id = "m08-n073"
+world = 8
+number = 73
+title = "O pote de mel"
+kind = "lesson"
+roadmap = "Normas, equipas e rumo"
+format = "case"
+ticket = 73
+minutes = 22
+hook = "A Leonor pôs na rede um computador que não serve para nada. O Amílcar ofendeu-se, até perceber que a máquina era de propósito."
+teaser = "Quem lhe mexer tem muito que explicar."
+reference = '''
+Honeypot: uma máquina ou um serviço que só existe para ser atacado. Ninguém tem razão para lhe tocar, por isso quase todos os toques interessam.
+Fica isolado: se alguém tomar conta dele, não chega a mais nada. Nunca leva dados verdadeiros.
+Honeytoken: o mesmo com uma conta, uma chave ou um ficheiro falsos, que avisam quando alguém os usa.
+DLP (data loss prevention): procura dados sensíveis a sair, em emails, pens ou sites. Vive de padrões, e os padrões enganam-se.
+Uma expressão regular: [0-9]{4} são quatro algarismos; [ -]? é um espaço, um traço ou nada; \b é a borda de uma palavra; (?i) ignora maiúsculas.
+Sandbox: um computador descartável onde se corre o que é suspeito, para ver o que faz. Joe Sandbox e ANY.RUN são serviços destes.
+Uma máquina parada também faz coisas: procura atualizações, acerta o relógio. Compara com um relatório de um ficheiro inocente.
+IOC (indicador de compromisso): um sinal que se pode procurar: um endereço, um nome, a impressão digital de um ficheiro.
+VirusTotal passa um ficheiro por dezenas de antivírus. O que lá pões pode ser visto por outros clientes. Procura primeiro pela impressão digital: sha256sum FICHEIRO.
+urlscan e URLVoid fazem o mesmo a endereços de sites.
+'''
+
+[[links]]
+label = "VirusTotal: como funciona"
+url = "https://docs.virustotal.com/docs/how-it-works"
+
+[[links]]
+label = "The Honeynet Project"
+url = "https://www.honeynet.org/"
+
+[[cards]]
+title = "Registar uma linha em JSON"
+text = '''
+import json, time
+linha = {"hora": time.strftime("%H:%M"), "quem": "ana"}
+with open("diario.jsonl", "a") as f:
+    f.write(json.dumps(linha) + "\n")
+'''
+
+[[cards]]
+title = "Um padrão que aguenta gente"
+text = '''
+(?i)\bPT[ -]?[0-9]{3}[ -]?[0-9]{3}\b
+
+apanha   PT-123-456   pt123456   PT 123 456
+larga    APT123456    PT-1234567
+'''
+
+[[cards]]
+title = "O que há de novo?"
+text = '''
+comm -13 inocente.txt suspeito.txt
+
+Só o que está no segundo e não no primeiro. Os dois têm de estar ordenados: sort.
+'''
+
+[guess]
+prompt = "O honeypot registou uma visita, vinda de um posto da própria biblioteca. É grave?"
+options = ["É, ninguém devia lá ir", "Não, é gente da casa"]
+consequences = ["Certo: ou o posto foi tomado, ou alguém anda a bisbilhotar.", "Gente da casa também não tem lá nada que fazer."]
+teach = "Poucos alertas, e quase todos verdadeiros. É por isso que vale a pena."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/isco.py finge ser um arquivo antigo, na porta 2121, mas não toma nota de quem lá vai. Faz com que cada visita junte uma linha JSON a ~/visitas.jsonl, com os campos hora e ip. Depois corre reinicia-isco.
+'''
+network = "10.73.1.0/24"
+address = "10.73.1.10"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p $(dirname /home/ops/isco.py); cat > /home/ops/isco.py <<'FIM'
+"""Um arquivo que não existe. Só serve para ver quem lhe toca."""
+import json
+import socketserver
+import time
+
+
+class Visita(socketserver.BaseRequestHandler):
+    def handle(self):
+        endereco = self.client_address[0]
+        self.request.sendall(b"220 Arquivo antigo da Biblioteca\r\n")
+
+
+socketserver.ThreadingTCPServer.allow_reuse_address = True
+socketserver.ThreadingTCPServer(("0.0.0.0", 2121), Visita).serve_forever()
+FIM
+chown -R ops: /home/ops/isco.py
+cat > /usr/local/bin/reinicia-isco <<'FIM'
+#!/bin/bash
+pkill -f '[i]sco.py'; sleep 0.2
+cd ~ && setsid python3 ~/isco.py </dev/null >/tmp/isco.log 2>&1 &
+sleep 0.6; ss -ltnH 'sport = :2121' | grep -q . && echo 'O isco está à escuta na porta 2121.' || cat /tmp/isco.log
+FIM
+chmod 755 /usr/local/bin/reinicia-isco; runuser -l ops -c reinicia-isco >/dev/null; espera 2121
+'''
+hints = ["O endereço já está numa variável. O primeiro cartão do manual escreve uma linha em JSON.", "O sítio é dentro de handle, uma vez por visita.", "A hora pode ser time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())."]
+explanation = "Agora há uma linha por visita. Num sítio onde ninguém tem de ir, cada linha merece uma pergunta."
+teach = "O registo devia ir logo para outra máquina. Quem tomar conta do isco também o pode apagar."
+[[exercises.hosts]]
+name = "vizinho"
+address = "10.73.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+'''
+[[exercises.goals]]
+name = "O vizinho visita-o e continua a ver um arquivo"
+test = '''
+python3 -c "import socket; s = socket.create_connection(('10.73.1.10', 2121), 2); assert s.recv(99).startswith(b'220 Arquivo antigo')"
+'''
+host = "vizinho"
+[[exercises.goals]]
+name = "Cada visita deixa uma linha com a hora e o ip"
+test = '''
+cp /home/ops/visitas.jsonl /run/v 2>/dev/null; python3 -c "import socket; s = socket.create_connection(('127.0.0.1', 2121), 2); s.recv(99)"; sleep 0.3; python3 -c "import json; v = [json.loads(l) for l in open('/home/ops/visitas.jsonl')]; assert v and all(x['hora'] and x['ip'] for x in v) and v[-1]['ip'] == '127.0.0.1' and any(x['ip'] == '10.73.1.20' for x in v)"; r=$?; if [ -e /run/v ]; then cat /run/v > /home/ops/visitas.jsonl; fi; exit $r
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Os números de leitor são VN, quatro algarismos, e mais quatro. O filtro dlp impede que saiam por email, mas só conhece uma maneira de os escrever. Melhora o padrão em ~/padrao.txt. Os ISBN e os telefones têm de continuar a passar. Experimenta: dlp
+'''
+setup = '''
+cat > /usr/local/bin/dlp <<'FIM'
+#!/usr/bin/python3
+"""dlp [PASTA]: diz que mensagens o padrão de ~/padrao.txt retém."""
+import os, pathlib, re, sys
+padrao = pathlib.Path(os.environ.get("PADRAO", os.path.expanduser("~/padrao.txt"))).read_text().strip()
+try: regra = re.compile(padrao)
+except re.error as erro: sys.exit(f"O padrão não está bem escrito: {erro}")
+for f in sorted(pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/saida")).iterdir()):
+    achado = regra.search(f.read_text()); print(f"{'RETIDA' if achado else 'passa ':6}  {f.name}  {achado[0] if achado else ''}".rstrip())
+FIM
+chmod 755 /usr/local/bin/dlp
+python3 - <<'FIM'
+import os
+M = {"/home/ops/saida": ["O leitor VN-4411-2098 pediu a segunda via.", "Segue a ficha: vn 4411 2098, da Rua do Forno.", "leitora VN73201154, com atraso", "ISBN 978-972-21-2850-1, dois exemplares", "Liguem para o 253 4411 209.", "A encomenda CVN-4411-2098 chega na sexta.", "Lote VN-4411-20987, da tipografia.", "Reuniao as 15h."],
+     "/root/prova": ["sim: VN 1020-3040", "sim: (vn10203040)", "sim: Vn-1020-3040.", "nao: NVN 1020 3040", "nao: VN 1020 30405", "nao: 1020 3040", "nao: ISBN 972-1020-3040"]}
+for p, t in M.items():
+    os.makedirs(p, exist_ok=True)
+    for n, x in enumerate(t, 1): open(f"{p}/{n}.txt", "w").write(x + "\n")
+open("/home/ops/padrao.txt", "w").write(r"VN-[0-9]{4}-[0-9]{4}" + "\n")
+FIM
+chown -R ops: /home/ops
+'''
+hints = ["dlp mostra o que fica retido. As mensagens estão em ~/saida.", "Minúsculas, espaços, ou nada pelo meio: o segundo cartão tem as três coisas.", "Duas ficam retidas por engano: um código com uma letra antes, e um lote com um algarismo a mais."]
+explanation = "O padrão apanha as três maneiras de escrever, e as bordas deixam passar os códigos parecidos."
+teach = "Uma fotografia do ecrã passa por qualquer padrão. O DLP apanha descuidos, e poucos ladrões."
+[[exercises.goals]]
+name = "Na tua pasta, ficam retidas as três que têm um número"
+test = '''
+[ "$(PADRAO=/home/ops/padrao.txt dlp /home/ops/saida | awk '/RETIDA/ {printf "%s ", $2}')" = '1.txt 2.txt 3.txt ' ]
+'''
+[[exercises.goals]]
+name = "Noutras mensagens, também acerta"
+test = '''
+[ "$(PADRAO=/home/ops/padrao.txt dlp /root/prova | awk '/RETIDA/ {printf "%s ", $2}')" = '1.txt 2.txt 3.txt ' ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Um anexo suspeito foi aberto numa sandbox. ~/suspeito.txt diz tudo o que a máquina fez; ~/inocente.txt é o mesmo com um documento vazio. Escreve em ~/indicadores.txt só o que veio do anexo e serve para procurar noutras máquinas: domínio, endereço e ficheiro, um por linha.
+'''
+setup = '''
+python3 - <<'FIM'
+import random
+r = random.Random(733)
+base = ["dns relogio.test", "dns atualizacoes.test", "liga 192.0.2.10:123", "liga 192.0.2.80:443", "escreve /var/log/sistema.log", "escreve /var/cache/atualizacoes/lista", "abre /usr/share/fontes/serifa.ttf", "processo relogio", "processo escritor"] + [f"abre /usr/lib/modulo-{n}.so" for n in range(60)]
+mau = ["dns pecas-toner.test", "liga 203.0.113.91:8443", "escreve /var/tmp/.fila-impressao", "processo sh"]
+a = base + ["abre /home/teste/vazio.doc"]; b = base + mau + ["abre /home/teste/anexo.doc"]; r.shuffle(a); r.shuffle(b)
+open("/home/ops/inocente.txt", "w").write("\n".join(a) + "\n"); open("/home/ops/suspeito.txt", "w").write("\n".join(b) + "\n")
+FIM
+chown -R ops: /home/ops
+'''
+hints = ["O último cartão mostra como ficar só com as diferenças. Os ficheiros não estão ordenados.", "Sobram cinco linhas. Uma é o próprio anexo e outra é um programa que há em todas as máquinas.", "Escreve só o valor: sem dns, sem liga, sem escreve."]
+explanation = "Sem o relatório inocente, ias culpar o acerto do relógio."
+teach = "Um bom indicador é raro nas máquinas boas. O sh está em todas: não serve para procurar."
+[[exercises.goals]]
+name = "~/indicadores.txt tem os três, e mais nada"
+test = '''
+[ "$(sed 's/:8443//' /home/ops/indicadores.txt | tr -d ' \r' | grep . | sort -u | tr '\n' ' ')" = '/var/tmp/.fila-impressao 203.0.113.91 pecas-toner.test ' ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Chegou um contrato com nomes e moradas, num ficheiro que parece suspeito. Queres saber se alguém já o viu. O que fazes primeiro?
+'''
+options = ["Procuro pela impressão digital no VirusTotal", "Envio o contrato para o VirusTotal", "Abro-o no meu computador", "Reencaminho-o para a equipa toda"]
+answer = 0
+explanation = "A impressão digital não revela o conteúdo. Se o ficheiro for conhecido, já tens a resposta."
+teach = "Um ficheiro enviado pode ser descarregado por outros clientes. Um contrato lá posto é uma fuga de dados."

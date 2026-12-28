@@ -2,7 +2,7 @@
 
 Jogo local, em Python, para aprender por níveis, seguindo os roadmaps do roadmap.sh. É um só jogo com várias áreas: Cibersegurança e DevOps, e lugar guardado para Back end, Front end e AI Engineer. Cada área é feita de capítulos. Os comuns fazem-se uma só vez, contam em todas as áreas que os pedem e podem ser saltados. Um só jogador, sem ligação à internet.
 
-Estado: Cibersegurança e DevOps têm o Mundo 1 completo, com 15 níveis em 3 zonas (12 lições, 2 bosses de zona e 1 boss de mundo), um raid e a revisão de turno. Os capítulos comuns são sete (Linux, Redes, Servidores web e correio, Infraestrutura como código e Kubernetes, Observar e recuperar, Cloud e virtualização, Defesa e resposta): 70 níveis em 14 zonas, com 209 [máquinas ou redes verdadeiras](docs/laboratorio.md) para arranjar. O que cada roadmap já tem no jogo está em [docs/roadmap.md](docs/roadmap.md).
+Estado: Cibersegurança e DevOps têm o Mundo 1 completo, com 15 níveis em 3 zonas (12 lições, 2 bosses de zona e 1 boss de mundo), um raid e a revisão de turno. Os capítulos comuns são oito (Linux, Redes, Servidores web e correio, Infraestrutura como código e Kubernetes, Observar e recuperar, Cloud e virtualização, Defesa e resposta, Normas, equipas e rumo): 80 níveis em 16 zonas, com 232 [máquinas ou redes verdadeiras](docs/laboratorio.md) para arranjar. O que cada roadmap já tem no jogo está em [docs/roadmap.md](docs/roadmap.md).
 
 ## Instalar
 

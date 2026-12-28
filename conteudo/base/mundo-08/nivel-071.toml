@@ -1,0 +1,165 @@
+id = "m08-n071"
+world = 8
+number = 71
+title = "O nariz do cão"
+kind = "lesson"
+roadmap = "Normas, equipas e rumo"
+format = "case"
+ticket = 71
+minutes = 22
+hook = "O programa do toner voltou com outro nome e outro tamanho. A lista de ficheiros proibidos não deu por nada. A Leonor quer um cão, e não uma lista."
+teaser = "Mudou de roupa. O cheiro é o mesmo."
+reference = '''
+Antivírus e antimalware: comparam ficheiros com assinaturas do que já se conhece. São rápidos, mas não reconhecem o que é novo.
+A impressão digital (hash) de um ficheiro muda toda se mudar um só byte. Uma regra que descreve o conteúdo aguenta mais.
+YARA: descreve famílias de ficheiros. yara REGRA FICHEIRO mostra se bate certo. yara -r REGRA PASTA vê a pasta toda, e -s mostra o quê e onde.
+Uma regra tem strings, com nomes que começam por $, e uma condition.
+$a = "texto" procura um texto. $a = /exp[0-9]+/ procura uma expressão regular. Dentro dela, a barra escreve-se \/.
+$a at 0 quer o texto mesmo no início do ficheiro. Junta-se com and, or e not. filesize < 100KB limita o tamanho.
+Uma boa regra apanha as variantes e deixa os ficheiros bons em paz. Experimenta-a sempre nos dois.
+EDR: vigia o que os programas fazem em cada posto, e não só os ficheiros. Deixa investigar e isolar à distância.
+Segurança de endpoint: tudo o que protege os postos: antivírus, EDR, atualizações, disco cifrado, regras de uso.
+Quarentena: tirar o ficheiro de onde corre, sem o apagar. Pode ser prova, ou um engano.
+'''
+
+[[links]]
+label = "YARA: escrever regras"
+url = "https://yara.readthedocs.io/en/stable/writingrules.html"
+
+[[cards]]
+title = "Uma regra inteira"
+text = '''
+rule panfleto {
+  strings:
+    $inicio = "%PDF"
+    $loja = /promo-[a-z]+\.test/
+  condition:
+    $inicio at 0 and $loja
+}
+'''
+
+[[cards]]
+title = "Experimentar dos dois lados"
+text = '''
+yara -r panfleto.yar maus/
+panfleto maus/a.pdf
+panfleto maus/b.pdf
+
+yara -r panfleto.yar bons/
+(nada: é o que se quer)
+'''
+
+[guess]
+prompt = "Mudas uma só letra num ficheiro proibido. O antivírus que compara impressões digitais ainda o reconhece?"
+options = ["Não, a impressão muda toda", "Sim, é quase igual"]
+consequences = ["Certo: para ele, é um ficheiro novo.", "Quase igual para ti. A impressão digital é outra."]
+teach = "Quanto mais exata a assinatura, mais fácil é fugir-lhe."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/amostras há três variantes do mesmo programa. Escreve em ~/toner.yar uma regra que as apanhe, e que apanhe também as que hão de vir. Não pode tocar em nada de ~/limpos.
+'''
+setup = '''
+python3 - <<'FIM'
+import os, random
+r = random.Random(71)
+def f(p, t): os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "w").write(t)
+def toner(v, casa, n): return f"#!/bin/sh\n# amostra inofensiva {n}\nversao='toner/{v}'\necho \"ligava a {casa}\"\n" + "".join(f"# {r.getrandbits(64):x}\n" for _ in range(n))
+f("/home/ops/amostras/fatura.pdf", toner("2.1", "faturas-toner.test", 3)); f("/home/ops/amostras/recibo.pdf", toner("2.4", "recibos-toner.test", 6)); f("/home/ops/amostras/aviso.doc", toner("3.0", "faturas-toner.test", 9))
+B = {"copia.sh": "#!/bin/sh\n# Copias da noite.\ntar cf /srv/copias/hoje.tar /srv/dados\n", "limpa.sh": "#!/bin/sh\nfind /tmp -mtime +7 -delete\n",
+     "incidente.txt": "Relatorio do incidente\nO programa dizia versao='toner/2.1' e ligava a faturas-toner.test.\n", "compras.csv": "artigo;quantidade\ntoner preto;4\ntoner/azul;2\n",
+     "manual.txt": "Para trocar o toner/tinteiro, abre a tampa.\n"}
+for n, t in B.items(): f("/home/ops/limpos/" + n, t)
+for n in range(40): f(f"/home/ops/limpos/ficha-{n:02d}.txt", f"Ficha {n}\n" + "".join(r.choice("abcdefghij \n") for _ in range(400)))
+f("/root/prova/maus/x", toner("4.7", "encomendas.test", 5)); f("/root/prova/maus/y", toner("2.9", "correio-toner.test", 2))
+f("/root/prova/bons/nota.txt", "Aviso: apareceu um ficheiro com versao='toner/4.7'.\n"); f("/root/prova/bons/inventario.sh", "#!/bin/sh\necho 'toner/preto: 4 caixas'\n"); f("/root/prova/bons/arruma.sh", "#!/bin/sh\nls /srv\n")
+FIM
+chown -R ops: /home/ops
+'''
+hints = ["head -4 ~/amostras/* mostra o que têm em comum. O que muda de umas para as outras?", "Em ~/limpos há um relatório que cita o programa. O que o distingue de um script?", "Duas condições juntas: começa por #!, e tem a versão com quaisquer números."]
+explanation = "O começo diz que é um script, e a versão diz de que família. Nenhum dos dois chega sozinho."
+teach = "O endereço muda todas as semanas. Põe na regra o que dá trabalho a mudar."
+[[exercises.goals]]
+name = "Apanha as três amostras"
+test = '''
+[ $(yara -r /home/ops/toner.yar /home/ops/amostras | awk '{print $2}' | sort -u | wc -l) = 3 ]
+'''
+[[exercises.goals]]
+name = "Não toca nos ficheiros limpos"
+test = '''
+[ -s /home/ops/toner.yar ] && r=$(yara -r /home/ops/toner.yar /home/ops/limpos) && [ -z "$r" ]
+'''
+[[exercises.goals]]
+name = "Apanha variantes novas, com outra versão e outro endereço"
+test = '''
+[ $(yara -r /home/ops/toner.yar /root/prova/maus | awk '{print $2}' | sort -u | wc -l) = 2 ]
+'''
+[[exercises.goals]]
+name = "Deixa em paz outros ficheiros bons"
+test = '''
+[ -s /home/ops/toner.yar ] && r=$(yara -r /home/ops/toner.yar /root/prova/bons) && [ -z "$r" ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Passa ~/familias.yar na partilha /srv/partilha. Leva para /srv/quarentena o que for mesmo mau, e tira-lhe o direito de execução. Um dos alertas é um engano: vê qual, e deixa-o onde está.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+python3 - <<'FIM'
+import os
+def f(p, t, m=0o755): os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "w").write(t); os.chmod(p, m)
+mau = lambda n: f"#!/bin/sh\n# amostra inofensiva {n}\nversao='toner/2.{n}'\necho 'ligava a faturas-toner.test'\n"
+f("/srv/partilha/contabilidade/fatura marco.pdf", mau(6)); f("/srv/partilha/infantil/desenhos/.capa.png", mau(7))
+f("/srv/partilha/informatica/procura-toner.sh", "#!/bin/sh\n# Da Leonor: procura o programa nas pastas.\ngrep -rl \"versao='toner/2\" /srv/partilha\n")
+for n in range(30): f(f"/srv/partilha/atas/ata-{n:02d}.txt", f"Ata numero {n}\nPresentes: a Leonor e o Amilcar.\n", 0o644)
+os.makedirs("/srv/quarentena"); f("/home/ops/familias.yar", """rule toner {
+  strings:
+    $script = "#!/bin/"
+    $versao = "versao='toner/2"
+  condition:
+    $script at 0 and $versao
+}
+""", 0o644)
+FIM
+chown -R ops: /home/ops
+chown -R ops: /srv/partilha /srv/quarentena
+'''
+hints = ["yara -r REGRA PASTA diz quais são. Lê os três ficheiros.", "Há um nome com um espaço e outro que começa por ponto: usa aspas.", "mv, e depois chmod a-x."]
+explanation = "O engano era o script que procura o programa: tem lá dentro o texto que procura."
+teach = "As ferramentas de defesa cheiram ao que caçam. Lê antes de mover."
+[[exercises.goals]]
+name = "Os dois ficheiros maus saíram da partilha"
+test = '''
+! grep -rqs 'ligava a faturas' /srv/partilha
+'''
+[[exercises.goals]]
+name = "Estão na quarentena, inteiros"
+test = '''
+[ $(grep -rl 'ligava a faturas' /srv/quarentena | wc -l) = 2 ]
+'''
+[[exercises.goals]]
+name = "Lá dentro, ninguém os consegue correr"
+test = '''
+[ $(grep -rl 'ligava a faturas' /srv/quarentena | wc -l) = 2 ] && [ -z "$(find /srv/quarentena -type f -perm /111)" ]
+'''
+[[exercises.goals]]
+name = "O engano ficou onde estava"
+test = '''
+[ -x /srv/partilha/informatica/procura-toner.sh ] && ! grep -rqs 'Da Leonor' /srv/quarentena
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Alguém abre um documento, e o processador de texto lança uma consola do próprio sistema. Não há nenhum ficheiro estranho no disco. O que dá o alarme?
+'''
+options = ["Um EDR, pelo comportamento", "Um antivírus por assinaturas", "A quarentena", "Um filtro de tamanho de ficheiros"]
+answer = 0
+explanation = "O EDR olha para quem abriu quem. Um texto a abrir uma consola é estranho, mesmo com programas legítimos."
+teach = "Usar só o que já lá está é um truque comum. Uma lista de ficheiros maus não o vê."

@@ -1,0 +1,218 @@
+id = "m08-n080"
+world = 8
+number = 80
+title = "Boss: a inspeção"
+kind = "zone_boss"
+roadmap = "Normas, equipas e rumo"
+format = "case"
+ticket = 80
+minutes = 30
+hook = "O senhor inspetor traz um relatório de seis pontos, escrito sem nunca ter tocado numa máquina. A Bibi está ligada desde as sete, de tão nervosa."
+teaser = "Três pontos certos em seis. A Bibi teve melhor nota do que o relatório."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+O último boss do capítulo: confirmar o que é verdade, corrigir sem partir, e passar o turno a quem vem.
+
+Não há limite de tempo. O manual (M) deste nível junta as fichas dos níveis 71 a 79.
+'''
+
+[[cards]]
+title = "Um achado não é um facto"
+text = '''
+O que diz o relatório?
+O que diz a máquina?
+Qual dos dois consegues mostrar a outra pessoa?
+'''
+
+[guess]
+prompt = "O relatório diz que há uma falha grave. Vais à máquina e não a encontras. O que escreves?"
+options = ["O que vi, e como o vi", "Nada, o inspetor é que sabe"]
+consequences = ["Certo: um falso alarme também se responde com provas.", "Então alguém vai gastar uma semana a corrigir o que está bem."]
+teach = "Confirma primeiro. Depois corrige, ou responde."
+
+[boss]
+tool = "Carimbo de lata"
+flag = "FLAG{mostra_como_sabes}"
+emblem = ["....##....", "...####...", "...####...", "....##....", "....##....", "..######..", ".########.", ".########."]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/achados.txt tem seis achados. Vê na máquina quais são verdade e escreve os números deles em ~/confirmados.txt, um por linha. Ainda não corrijas nada.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/lib/servico.py <<'FIM'
+import http.server, sys
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s): s.send_response(200); s.end_headers(); s.wfile.write((sys.argv[1] + "\n").encode())
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((sys.argv[2], int(sys.argv[3])), H).serve_forever()
+FIM
+cat > /usr/local/bin/reinicia-servicos <<'FIM'
+#!/bin/bash
+# Para tudo e arranca o que estiver em /etc/servicos.conf: nome, endereço e porta, um por linha.
+sudo pkill -f '[/]usr/local/lib/servico.py'; sleep 0.2
+grep -vE '^ *(#|$)' /etc/servicos.conf | while read -r nome onde porta; do
+  setsid python3 /usr/local/lib/servico.py "$nome" "$onde" "$porta" </dev/null >/dev/null 2>&1 &
+done
+sleep 0.4; ss -ltn
+FIM
+chmod 755 /usr/local/bin/reinicia-servicos
+mkdir -p /run/sshd /opt/copias /srv/dados /srv/copias; ssh-keygen -A >/dev/null 2>&1
+printf '#!/bin/sh\ncp /srv/dados/salarios.csv /srv/copias/salarios.csv\n' > /opt/copias/copia.sh; chmod 777 /opt/copias/copia.sh; echo '0 2 * * * root /opt/copias/copia.sh' > /etc/cron.d/copias
+groupadd contabilidade; useradd -m -s /bin/bash carla; usermod -p '*' carla; gpasswd -a carla contabilidade >/dev/null; useradd -m -s /bin/bash nuno; usermod -p '*' -e 1 nuno
+printf 'nome;valor\nLeonor;0\nAmilcar;0\n' > /srv/dados/salarios.csv; chown root:contabilidade /srv/dados/salarios.csv; chmod 644 /srv/dados/salarios.csv; /opt/copias/copia.sh
+sed -i '/^#*PermitRootLogin/d' /etc/ssh/sshd_config; echo 'PermitRootLogin yes' >> /etc/ssh/sshd_config; echo 'PermitRootLogin no' > /etc/ssh/sshd_config.d/10-casa.conf
+grep -q '^Include' /etc/ssh/sshd_config || sed -i '1i Include /etc/ssh/sshd_config.d/*.conf' /etc/ssh/sshd_config
+printf '# quanto tempo ficam os registos\ndias = 7\n' > /etc/registos.conf
+printf 'site    0.0.0.0    80\nmedidas 127.0.0.1  9100\n' > /etc/servicos.conf; runuser -l ops -c reinicia-servicos >/dev/null; espera 9100
+mkdir -p $(dirname /home/ops/achados.txt); cat > /home/ops/achados.txt <<'FIM'
+RELATÓRIO DA INSPEÇÃO, feito a partir de papéis e de conversas
+1. Qualquer conta pode mudar o programa das cópias, que o root corre à noite.
+2. Qualquer conta pode ler os salários, em /srv/dados.
+3. A conta do Nuno, que saiu, ainda serve para entrar.
+4. O SSH deixa entrar o root: está escrito no sshd_config.
+5. Os registos guardam-se menos do que os 180 dias da norma.
+6. O serviço medidas, na porta 9100, está aberto a toda a rede.
+FIM
+chown -R ops: /home/ops/achados.txt
+'''
+hints = ["O que está escrito num ficheiro pode ser vencido por outro. sudo sshd -T mostra o que vale.", "ls -l para os ficheiros, sudo chage -l nuno para a conta, sudo ss -ltnp para as portas.", "Um serviço em 127.0.0.1 está aberto a quem?"]
+explanation = "Três certos, três errados. O do SSH está mesmo escrito no ficheiro, mas outro manda mais."
+teach = "Os três errados também se respondem, com o comando e o que ele mostrou."
+[[exercises.goals]]
+name = "~/confirmados.txt tem os que são verdade"
+test = '''
+[ "$(tr -d ' \r' < /home/ops/confirmados.txt | grep . | sort -u | tr '\n' ' ')" = '1 2 5 ' ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Os achados 1, 2 e 5 de ~/achados.txt confirmaram-se. Corrige-os. A cópia da noite tem de continuar a funcionar, e a Carla, da contabilidade, tem de continuar a ler os salários.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /usr/local/lib/servico.py <<'FIM'
+import http.server, sys
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s): s.send_response(200); s.end_headers(); s.wfile.write((sys.argv[1] + "\n").encode())
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer((sys.argv[2], int(sys.argv[3])), H).serve_forever()
+FIM
+cat > /usr/local/bin/reinicia-servicos <<'FIM'
+#!/bin/bash
+# Para tudo e arranca o que estiver em /etc/servicos.conf: nome, endereço e porta, um por linha.
+sudo pkill -f '[/]usr/local/lib/servico.py'; sleep 0.2
+grep -vE '^ *(#|$)' /etc/servicos.conf | while read -r nome onde porta; do
+  setsid python3 /usr/local/lib/servico.py "$nome" "$onde" "$porta" </dev/null >/dev/null 2>&1 &
+done
+sleep 0.4; ss -ltn
+FIM
+chmod 755 /usr/local/bin/reinicia-servicos
+mkdir -p /run/sshd /opt/copias /srv/dados /srv/copias; ssh-keygen -A >/dev/null 2>&1
+printf '#!/bin/sh\ncp /srv/dados/salarios.csv /srv/copias/salarios.csv\n' > /opt/copias/copia.sh; chmod 777 /opt/copias/copia.sh; echo '0 2 * * * root /opt/copias/copia.sh' > /etc/cron.d/copias
+groupadd contabilidade; useradd -m -s /bin/bash carla; usermod -p '*' carla; gpasswd -a carla contabilidade >/dev/null; useradd -m -s /bin/bash nuno; usermod -p '*' -e 1 nuno
+printf 'nome;valor\nLeonor;0\nAmilcar;0\n' > /srv/dados/salarios.csv; chown root:contabilidade /srv/dados/salarios.csv; chmod 644 /srv/dados/salarios.csv; /opt/copias/copia.sh
+sed -i '/^#*PermitRootLogin/d' /etc/ssh/sshd_config; echo 'PermitRootLogin yes' >> /etc/ssh/sshd_config; echo 'PermitRootLogin no' > /etc/ssh/sshd_config.d/10-casa.conf
+grep -q '^Include' /etc/ssh/sshd_config || sed -i '1i Include /etc/ssh/sshd_config.d/*.conf' /etc/ssh/sshd_config
+printf '# quanto tempo ficam os registos\ndias = 7\n' > /etc/registos.conf
+printf 'site    0.0.0.0    80\nmedidas 127.0.0.1  9100\n' > /etc/servicos.conf; runuser -l ops -c reinicia-servicos >/dev/null; espera 9100
+mkdir -p $(dirname /home/ops/achados.txt); cat > /home/ops/achados.txt <<'FIM'
+RELATÓRIO DA INSPEÇÃO, feito a partir de papéis e de conversas
+1. Qualquer conta pode mudar o programa das cópias, que o root corre à noite.
+2. Qualquer conta pode ler os salários, em /srv/dados.
+3. A conta do Nuno, que saiu, ainda serve para entrar.
+4. O SSH deixa entrar o root: está escrito no sshd_config.
+5. Os registos guardam-se menos do que os 180 dias da norma.
+6. O serviço medidas, na porta 9100, está aberto a toda a rede.
+FIM
+chown -R ops: /home/ops/achados.txt
+'''
+hints = ["ls -l /opt/copias /srv/dados mostra dono, grupo e direitos. O grupo dos salários já é o certo.", "A cópia de ontem está em /srv/copias. Quem a consegue ler?", "Fechar /srv/copias a quem não é root resolve a de ontem e a de amanhã."]
+explanation = "Os salários estavam fechados e a cópia deles, aberta. Uma cópia vale tanto como o original."
+teach = "O inspetor não tinha visto a cópia. Quem corrige com atenção encontra o que o relatório não diz."
+[[exercises.goals]]
+name = "Só o root muda o programa das cópias"
+test = '''
+[ -z "$(find /opt/copias /etc/cron.d/copias \( -perm -o+w -o -perm -g+w ! -group root -o ! -user root \))" ]
+'''
+[[exercises.goals]]
+name = "Os salários só se abrem a quem é preciso"
+test = '''
+runuser -u carla -- cat /srv/dados/salarios.csv | grep -q Leonor && ! runuser -u nobody -- cat /srv/dados/salarios.csv >/dev/null 2>&1 && ! runuser -u ops -- cat /srv/dados/salarios.csv >/dev/null 2>&1
+'''
+[[exercises.goals]]
+name = "A cópia da noite funciona, e também não se abre a todos"
+test = '''
+cp -a /srv/copias /run/cp; (umask 022; $(awk '$6 == "root" {print $7}' /etc/cron.d/copias)) ; runuser -u ops -- cat /srv/copias/salarios.csv >/dev/null 2>&1; r=$?; cmp -s /srv/copias/salarios.csv /srv/dados/salarios.csv; c=$?; rm -rf /srv/copias; mv /run/cp /srv/copias; [ $c = 0 ] && [ $r != 0 ]
+'''
+[[exercises.goals]]
+name = "Os registos cumprem a norma"
+test = '''
+[ $(sed -n 's/^dias *= *//p' /etc/registos.conf) -ge 180 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O teu turno acaba. Lê ~/turno e completa ~/passagem.toml, para quem vem a seguir saber o que falta e até quando. As horas são todas UTC.
+'''
+setup = '''
+mkdir -p $(dirname /home/ops/turno/1-alarme.txt); cat > /home/ops/turno/1-alarme.txt <<'FIM'
+Sexta, 5 de junho de 2026
+08:55  O SIEM avisa: o posto-12 mandou 300 MB para fora durante a noite.
+09:20  Posto-12 isolado. Dono do incidente: Leonor.
+09:40  Ainda não se sabe o que saiu.
+FIM
+mkdir -p $(dirname /home/ops/turno/2-investigacao.txt); cat > /home/ops/turno/2-investigacao.txt <<'FIM'
+11:35  Confirmado, pelas capturas: saíram 214 fichas de leitores, com moradas.
+11:50  Jurídico avisado. Dizem que há risco para as pessoas: é para avisar a CNPD.
+12:30  A Leonor vai ao hospital com a mãe. A Carla fica dona do incidente.
+FIM
+mkdir -p $(dirname /home/ops/turno/3-tarde.txt); cat > /home/ops/turno/3-tarde.txt <<'FIM'
+14:10  Feito: a conta usada pelo ladrão está fechada.
+15:00  Feito: o texto para os leitores está pronto e aprovado.
+16:45  O aviso à CNPD está em rascunho. Falta a direção assinar.
+17:00  O posto-12 continua isolado. Não o liguem: tem prova.
+FIM
+mkdir -p $(dirname /home/ops/passagem.toml); cat > /home/ops/passagem.toml <<'FIM'
+# Quem é agora o dono do incidente (só o nome, em minúsculas)
+dono = ""
+# Até quando se avisa a CNPD: "2026-06-05T00:00"
+prazo_cnpd = ""
+# Quem tem de agir para o aviso poder seguir (uma palavra)
+espera_por = ""
+# O posto que não se pode ligar
+nao_tocar = ""
+FIM
+chown -R ops: /home/ops/turno/1-alarme.txt /home/ops/turno/2-investigacao.txt /home/ops/turno/3-tarde.txt /home/ops/passagem.toml
+'''
+hints = ["As 72 horas contam-se de quando se soube que havia dados pessoais, e não do alarme.", "De manhã mandava uma pessoa. E depois do almoço?", "O rascunho está feito. Quem é que ainda não fez a sua parte?"]
+explanation = "Quatro linhas, e o turno seguinte não tem de adivinhar nada."
+teach = "O trabalho continua depois de ires para casa. Uma boa passagem de turno também é segurança."
+[[exercises.goals]]
+name = "O dono e o prazo estão certos"
+test = '''
+python3 - <<'FIM'
+import re, tomllib
+p = tomllib.load(open("/home/ops/passagem.toml", "rb")); assert p["dono"].strip().lower() == "carla" and re.fullmatch(r"2026-06-08[T ]11:35(:00)?(Z|\+00:00)?", str(p["prazo_cnpd"]).strip())
+FIM
+'''
+[[exercises.goals]]
+name = "Quem vem sabe o que falta, e em que não tocar"
+test = '''
+python3 - <<'FIM'
+import tomllib
+p = tomllib.load(open("/home/ops/passagem.toml", "rb")); d = str(p["espera_por"]).strip().lower(); assert "dire" in d and str(p["nao_tocar"]).strip().lower().replace(" ", "-") == "posto-12"
+FIM
+'''

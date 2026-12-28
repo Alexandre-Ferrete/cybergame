@@ -1,0 +1,186 @@
+id = "m08-n079"
+world = 8
+number = 79
+title = "Aqui ninguém é da casa"
+kind = "lesson"
+roadmap = "Normas, equipas e rumo"
+format = "case"
+ticket = 79
+minutes = 22
+hook = "Um portátil desconhecido foi ligado à tomada da sala de leitura. Abriu a pasta dos salários. A firewall não disse nada: ele estava cá dentro."
+teaser = "Bom dia, quem és? Todos os dias, a toda a gente."
+reference = '''
+Modelo antigo: muralha à volta, e confiança em quem está dentro. Basta um entrar.
+Zero Trust: nunca confiar por causa do sítio. Cada pedido mostra quem é, com que aparelho e ao que vem, e recebe só isso.
+Assume-se que alguém já entrou: divide-se a rede, regista-se tudo e dá-se o mínimo.
+Blue Team defende. Red Team ataca, com autorização, para experimentar a defesa. Purple Team: os dois juntos, a ver que ataques deram alarme e a corrigir os que não deram.
+Teste de intrusão: alguém procura falhas com autorização escrita. Sem ela, é crime, mesmo com boa intenção.
+As regras do teste (rules of engagement) dizem: o que se pode testar (âmbito), quando, como, o que é proibido, a quem ligar se algo partir, e o que se faz aos dados encontrados.
+O que não está no âmbito não se toca. Se for de outra empresa, a autorização tem de vir dela.
+Aqui, pedidos aplica ~/politica.toml a ~/pedidos.jsonl. Entra o que alguma regra permite; o resto é recusado.
+Em Python, ipaddress diz se um endereço está numa rede.
+'''
+
+[[links]]
+label = "NIST SP 800-207: Zero Trust"
+url = "https://csrc.nist.gov/pubs/sp/800/207/final"
+
+[[links]]
+label = "NIST SP 800-115: testes de segurança"
+url = "https://csrc.nist.gov/pubs/sp/800/115/final"
+
+[[cards]]
+title = "Uma regra, várias condições"
+text = '''
+[[permite]]
+recurso = "impressoras"
+grupo = ["balcao", "arquivo"]
+aparelho = "gerido"
+
+Todas têm de ser verdade. Uma lista quer dizer: qualquer um destes.
+'''
+
+[[cards]]
+title = "Está na rede?"
+text = '''
+import ipaddress
+rede = ipaddress.ip_network("192.168.4.0/26")
+ipaddress.ip_address("192.168.4.70") in rede    # False
+'''
+
+[[cards]]
+title = "Vermelho, azul e roxo"
+text = '''
+vermelho  abri um anexo falso no posto 4
+azul      não vi nada
+roxo      porquê? falta esse registo. E amanhã repetimos
+'''
+
+[guess]
+prompt = "A Leonor, de casa, com dois fatores. Um desconhecido, na tomada da sala. Em quem confias?"
+options = ["Na Leonor", "No que está cá dentro"]
+consequences = ["Certo: provou quem é, e com que aparelho.", "Ele só provou que há uma tomada."]
+teach = "O sítio não prova nada. Quem pede é que tem de provar."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/politica.toml confia em quem está dentro da rede. Reescreve-a para cumprir ~/quem-precisa.txt, e mais nada. Experimenta: pedidos
+'''
+setup = '''
+cat > /usr/local/bin/pedidos <<'FIM'
+#!/usr/bin/python3
+"""pedidos [PEDIDOS.jsonl]: aplica ~/politica.toml a cada pedido. O que nenhuma regra permite é recusado."""
+import json, os, sys, tomllib
+CAMPOS = {"recurso": ("catalogo", "salarios", "servidores"), "grupo": ("balcao", "contabilidade", "informatica"), "fatores": (1, 2), "aparelho": ("gerido", "desconhecido"), "rede": ("dentro", "fora")}
+try: regras = tomllib.load(open(os.environ.get("POLITICA", os.path.expanduser("~/politica.toml")), "rb")).get("permite", [])
+except tomllib.TOMLDecodeError as erro: sys.exit(f"A política está mal escrita: {erro}")
+lista = lambda v: v if isinstance(v, list) else [v]
+for r in regras:
+    for c, v in r.items():
+        if c not in CAMPOS: sys.exit(f"Não conheço o campo {c}. Só há: {', '.join(CAMPOS)}.")
+        for x in lista(v):
+            if x not in CAMPOS[c]: sys.exit(f"{c} não pode ser {x!r}. Só: {', '.join(map(str, CAMPOS[c]))}.")
+for linha in open(sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/pedidos.jsonl")):
+    p = json.loads(linha); ok = any(all(p[c] in lista(v) for c, v in r.items()) for r in regras)
+    print("entra   " if ok else "recusado", *(f"{p[c]!s:13}" for c in ("recurso", "grupo", "aparelho", "rede")), f"{p['fatores']} fator(es)", p.get("nota", ""), sep="  ")
+FIM
+chmod 755 /usr/local/bin/pedidos
+python3 - <<'FIM'
+import json
+P = [("catalogo", "balcao", 2, "gerido", "dentro", "a Rosa, ao balcao"), ("catalogo", "balcao", 2, "desconhecido", "fora", "a Rosa, em casa"), ("salarios", "contabilidade", 2, "gerido", "fora", "a Carla, em casa"),
+     ("salarios", "balcao", 1, "desconhecido", "dentro", "um portatil ligado a tomada da sala de leitura"), ("servidores", "informatica", 1, "gerido", "dentro", "a Leonor, com pressa"), ("servidores", "informatica", 2, "gerido", "fora", "a Leonor, no comboio"), ("salarios", "informatica", 2, "gerido", "dentro", "a Leonor, por curiosidade")]
+open("/home/ops/pedidos.jsonl", "w").write("".join(json.dumps(dict(zip(("recurso", "grupo", "fatores", "aparelho", "rede", "nota"), p))) + "\n" for p in P))
+FIM
+mkdir -p $(dirname /home/ops/politica.toml); cat > /home/ops/politica.toml <<'FIM'
+# quem está cá dentro é de confiança
+[[permite]]
+rede = "dentro"
+FIM
+mkdir -p $(dirname /home/ops/quem-precisa.txt); cat > /home/ops/quem-precisa.txt <<'FIM'
+catalogo     todos os grupos, em qualquer aparelho
+salarios     só a contabilidade, em aparelhos geridos por nós
+servidores   só a informática, em aparelhos geridos por nós
+Sempre com dois fatores. Trabalha-se de casa como se trabalha cá.
+FIM
+chown -R ops: /home/ops/politica.toml /home/ops/quem-precisa.txt
+'''
+hints = ["São três regras, uma por recurso. A antiga sai.", "Se a rede não prova nada, não precisa de aparecer nas regras.", "fatores = 2 tem de estar em todas."]
+explanation = "A Rosa trabalha de casa, e o portátil da sala de leitura já não vê salários."
+teach = "Nem a Leonor vê os salários. Ser da informática não é razão para ver tudo."
+[[exercises.goals]]
+name = "Entra quem precisa, cá ou em casa"
+test = '''
+python3 - <<'FIM'
+import itertools, json, os, subprocess
+C = [dict(zip(("recurso", "grupo", "fatores", "aparelho", "rede"), c)) for c in itertools.product(("catalogo", "salarios", "servidores"), ("balcao", "contabilidade", "informatica"), (1, 2), ("gerido", "desconhecido"), ("dentro", "fora"))]
+open("/run/todos", "w").write("".join(json.dumps(c) + "\n" for c in C))
+r = subprocess.run(["pedidos", "/run/todos"], capture_output=True, text=True, env={**os.environ, "POLITICA": "/home/ops/politica.toml"}).stdout.splitlines(); assert len(r) == len(C)
+deve = lambda c: c["fatores"] == 2 and (c["recurso"] == "catalogo" or c["aparelho"] == "gerido" and (c["recurso"], c["grupo"]) in (("salarios", "contabilidade"), ("servidores", "informatica")))
+E = [(c, l.startswith("entra"), deve(c)) for c, l in zip(C, r)]
+assert all(e for _, e, d in E if d)
+FIM
+'''
+[[exercises.goals]]
+name = "Não entra mais ninguém"
+test = '''
+python3 - <<'FIM'
+import itertools, json, os, subprocess
+C = [dict(zip(("recurso", "grupo", "fatores", "aparelho", "rede"), c)) for c in itertools.product(("catalogo", "salarios", "servidores"), ("balcao", "contabilidade", "informatica"), (1, 2), ("gerido", "desconhecido"), ("dentro", "fora"))]
+open("/run/todos", "w").write("".join(json.dumps(c) + "\n" for c in C))
+r = subprocess.run(["pedidos", "/run/todos"], capture_output=True, text=True, env={**os.environ, "POLITICA": "/home/ops/politica.toml"}).stdout.splitlines(); assert len(r) == len(C)
+deve = lambda c: c["fatores"] == 2 and (c["recurso"] == "catalogo" or c["aparelho"] == "gerido" and (c["recurso"], c["grupo"]) in (("salarios", "contabilidade"), ("servidores", "informatica")))
+E = [(c, l.startswith("entra"), deve(c)) for c, l in zip(C, r)]
+assert any(e for _, e, _ in E) and not any(e for _, e, d in E if not d)
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Uma equipa vem testar a biblioteca, e entregou ~/alvos.txt. Compara com ~/contrato.txt e escreve em ~/autorizados.txt só os alvos em que podem mexer, um por linha.
+'''
+setup = '''
+mkdir -p $(dirname /home/ops/contrato.txt); cat > /home/ops/contrato.txt <<'FIM'
+AUTORIZAÇÃO PARA TESTE DE INTRUSÃO
+Âmbito: a rede 10.0.3.64/26, e o site www.biblioteca.test (203.0.113.10).
+Fora do âmbito: 10.0.3.99, que é o arquivo e não aguenta testes.
+Os serviços de outras empresas só com autorização delas, que não existe.
+O catálogo, catalogo.biblioteca.test, é alojado pela empresa Estantes SA.
+Proibido: testes de carga, e mexer em dados de leitores.
+Se algo partir, liga-se à Leonor.
+FIM
+mkdir -p $(dirname /home/ops/alvos.txt); cat > /home/ops/alvos.txt <<'FIM'
+10.0.3.12
+10.0.3.64
+10.0.3.80
+10.0.3.99
+10.0.3.120
+10.0.3.127
+10.0.3.128
+10.0.30.70
+www.biblioteca.test
+catalogo.biblioteca.test
+203.0.113.10
+203.0.113.11
+FIM
+chown -R ops: /home/ops/contrato.txt /home/ops/alvos.txt
+'''
+hints = ["Um /26 tem 64 endereços. Onde começa este, e onde acaba?", "Python: ipaddress.ip_address(\"10.0.3.12\") in ipaddress.ip_network(\"10.0.3.64/26\")", "O nome catalogo.biblioteca.test é nosso. A máquina é de quem?"]
+explanation = "Seis alvos. O arquivo está na rede certa, mas o contrato tira-o. O catálogo mora em casa alheia."
+teach = "O contrato protege os dois lados. Guarda-o à mão enquanto o teste durar."
+[[exercises.goals]]
+name = "~/autorizados.txt tem os alvos certos"
+test = '''
+[ "$(tr -d ' \r' < /home/ops/autorizados.txt | grep . | sort -u | tr '\n' ' ')" = '10.0.3.120 10.0.3.127 10.0.3.64 10.0.3.80 203.0.113.10 www.biblioteca.test ' ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+O Red Team fez dez coisas. O Blue Team deu por quatro. Num exercício Purple Team, o que se faz a seguir?
+'''
+options = ["Ver juntos porque falharam as seis, e repetir", "Publicar o resultado: seis a quatro", "Trocar as pessoas do Blue Team", "Fazer dez ataques diferentes"]
+answer = 0
+explanation = "Cada ataque que passou em silêncio mostra uma regra ou um registo em falta. Corrige-se, e repete-se."
+teach = "Não se conta quem ganhou. Conta-se quantos alarmes há a mais no fim."

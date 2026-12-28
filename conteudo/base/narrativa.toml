@@ -304,3 +304,43 @@ elenco = ["bibi", "leonor", "amilcar", "leonor"]
 quem = "leonor"
 fala = "Ninguém sai. Pedi piza. O senhor do toner também não sai."
 elenco = ["amilcar", "leonor", "bibi"]
+[niveis.m08-n071]
+quem = "bibi"
+fala = "Cheirou-me os ficheiros todos. Diz que tenho cookies a mais."
+elenco = ["leonor", "amilcar", "bibi"]
+[niveis.m08-n072]
+quem = "leonor"
+fala = "Dizia PDF por fora. Por dentro, era um pedido de demissão da firewall."
+elenco = ["amilcar", "bibi", "leonor"]
+[niveis.m08-n073]
+quem = "amilcar"
+fala = "Pus lá a minha senha antiga, para parecer verdadeiro. Depois lembrei-me de que é a atual."
+elenco = ["leonor", "bibi", "leonor", "amilcar"]
+[niveis.m08-n074]
+quem = "leonor"
+fala = "Três bigodes, um email. Já vi disfarces melhores no Carnaval."
+elenco = ["bibi", "leonor", "amilcar", "leonor"]
+[niveis.m08-n075]
+quem = "amilcar"
+fala = "O catálogo era lindo. Encomendei duas latas antes de avisar."
+elenco = ["bibi", "leonor", "amilcar"]
+[niveis.m08-n076]
+quem = "amilcar"
+fala = "Se a câmara apanhar quem me leva o açúcar, paga-se sozinha."
+elenco = ["leonor", "amilcar", "bibi", "leonor"]
+[niveis.m08-n077]
+quem = "bibi"
+fala = "Fui auditada. Perguntaram-me a idade e eu disse que era confidencial."
+elenco = ["leonor", "bibi", "amilcar"]
+[niveis.m08-n078]
+quem = "leonor"
+fala = "Telefonei ao Nuno. Só tinha entrado no rio, até ao joelho."
+elenco = ["amilcar", "bibi", "amilcar", "leonor"]
+[niveis.m08-n079]
+quem = "bibi"
+fala = "Pedi à Leonor que provasse quem era. Já não me fala."
+elenco = ["leonor", "amilcar", "bibi"]
+[niveis.m08-n080]
+quem = "leonor"
+fala = "Ele nunca tocou numa máquina. Nota-se: nenhuma se queixou dele."
+elenco = ["bibi", "amilcar", "leonor"]

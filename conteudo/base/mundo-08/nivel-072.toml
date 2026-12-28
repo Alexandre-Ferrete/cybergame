@@ -1,0 +1,201 @@
+id = "m08-n072"
+world = 8
+number = 72
+title = "O porteiro da rede"
+kind = "lesson"
+roadmap = "Normas, equipas e rumo"
+format = "case"
+ticket = 72
+minutes = 22
+hook = "O cão cheira ficheiros. Mas este ficheiro veio pela rede, com um nome de PDF e um coração de script. Quem é que vê passar?"
+teaser = "Olhou para a etiqueta e depois para dentro da mala."
+reference = '''
+IDS: vê o tráfego passar e avisa. IPS: está no caminho e pode cortar.
+NIDS e NIPS vigiam a rede. HIDS e HIPS vigiam uma só máquina, por dentro.
+Suricata é um IDS e IPS de rede. Aqui, vigia-rede REGRAS CAPTURA passa uma captura pelas tuas regras.
+Uma regra: AÇÃO PROTOCOLO ORIGEM PORTA -> DESTINO PORTA (opções). Cada opção acaba em ponto e vírgula.
+alert avisa. drop corta, se o Suricata estiver no caminho. msg é o texto do aviso, e sid o número da regra, a partir de 1000001.
+Escolhe-se primeiro onde procurar, e depois o quê, com content:
+http.host é o nome do site; http.content_type é o tipo que o site diz mandar; file.data é o ficheiro em si; dns.query é o nome procurado.
+startswith quer o texto no início, e endswith no fim.
+dotprefix, antes do content, põe um ponto no início do nome: assim .loja.test apanha loja.test e a.loja.test, mas não ourivesloja.test.
+Com TLS, o ficheiro vai cifrado, e a regra só vê o nome e os tamanhos.
+Firewall de nova geração: junta à firewall normal um IPS e a noção de que programa está a falar.
+'''
+
+[[links]]
+label = "Suricata: regras"
+url = "https://docs.suricata.io/en/latest/rules/intro.html"
+
+[[cards]]
+title = "Por nome do site"
+text = '''
+alert http any any -> any any (msg:"loja falsa";
+ http.host; content:"loja-falsa.test"; sid:1000001;)
+'''
+
+[[cards]]
+title = "Pelo que diz e pelo que é"
+text = '''
+alert http any any -> any any (msg:"imagem que e zip";
+ http.content_type; content:"image/png";
+ file.data; content:"PK"; startswith; sid:1000002;)
+'''
+
+[[cards]]
+title = "Pelo nome procurado"
+text = '''
+alert dns any any -> any any (msg:"familia loja";
+ dns.query; dotprefix; content:".loja.test"; endswith;
+ sid:1000003;)
+'''
+
+[guess]
+prompt = "Pões um IPS a cortar tudo o que parecer estranho, logo no primeiro dia. O que pode correr mal?"
+options = ["Cortar o que é bom", "Nada, é para isso que serve"]
+consequences = ["Certo: um falso alarme num IDS é um aviso. Num IPS, é uma avaria.", "Até ele confundir a loja com um ladrão, a um sábado."]
+teach = "Primeiro avisar, depois afinar, e só no fim cortar."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/captura.pcap, um site mandou um script a dizer que era um PDF. Escreve em ~/minhas.rules uma regra que avise sempre que isso aconteça, venha de que site vier. PDF verdadeiros e scripts que dizem que o são não contam. Experimenta: vigia-rede ~/minhas.rules ~/captura.pcap
+'''
+setup = '''
+cat > /usr/local/lib/faz_captura.py <<'FIM'
+import sys
+semente, dominio, saida = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+import random, struct
+r = random.Random(semente); o = []; t0 = 1778580000
+ip = lambda a: bytes(int(x) for x in a.split("."))
+def junta(t, s, d, proto, b):
+    c = struct.pack(">BBHHHBBH4s4s", 69, 0, 20 + len(b), r.randrange(65536), 0, 64, proto, 0, ip(s), ip(d)); k = sum(struct.unpack(">10H", c)); k = (k & 65535) + (k >> 16); k = ~((k & 65535) + (k >> 16)) & 65535
+    o.append((t, b"\2\0\0\0\0\1\2\0\0\0\0\2\x08\0" + c[:10] + struct.pack(">H", k) + c[12:] + b))
+def tcp(t, s, sp, d, dp, f, seq, ack, x=b""): junta(t, s, d, 6, struct.pack(">HHIIBBHHH", sp, dp, seq, ack, 80, f, 64240, 0, 0) + x)
+def dns(t, s, n, a):
+    q = b"".join(bytes([len(x)]) + x.encode() for x in n.split(".")) + b"\0\0\1\0\1"; i = struct.pack(">H", r.randrange(65536)); p = r.randrange(40000, 60000)
+    for (x, y, pa, pb, b) in ((s, "10.0.0.53", p, 53, i + b"\1\0\0\1\0\0\0\0\0\0" + q), ("10.0.0.53", s, 53, p, i + b"\x81\x80\0\1\0\1\0\0\0\0" + q + b"\xc0\x0c\0\1\0\1\0\0\0\x3c\0\4" + ip(a))): junta(t, x, y, 17, struct.pack(">HHHH", pa, pb, 8 + len(b), 0) + b); t += .01
+def http(t, s, n, d, c, resp):
+    p = r.randrange(40000, 60000); q = f"GET {c} HTTP/1.1\r\nHost: {n}\r\nUser-Agent: navegador\r\n\r\n".encode(); dns(t - .1, s, n, d)
+    tcp(t, s, p, d, 80, 2, 100, 0); tcp(t + .01, d, 80, s, p, 18, 500, 101); tcp(t + .02, s, p, d, 80, 16, 101, 501)
+    tcp(t + .03, s, p, d, 80, 24, 101, 501, q); tcp(t + .05, d, 80, s, p, 24, 501, 101 + len(q), resp); tcp(t + .06, s, p, d, 80, 17, 101 + len(q), 501 + len(resp)); tcp(t + .07, d, 80, s, p, 17, 501 + len(resp), 102 + len(q))
+R = lambda tipo, b: f"HTTP/1.1 200 OK\r\nContent-Type: {tipo}\r\nContent-Length: {len(b)}\r\n\r\n".encode() + b
+T = t0; quem = f"10.0.3.{20 + semente % 10}"
+for i in range(50):
+    T += r.randrange(3, 20); n, d = r.choice([("jornal.test", "192.0.2.20"), ("meteo.test", "192.0.2.31"), ("horarios.test", "192.0.2.44")])
+    http(T, f"10.0.3.{r.randrange(20, 30)}", n, d, r.choice(["/", "/capa.html", "/logotipo.png", "/estilo.css"]), R("text/html", b"<h1>Ola</h1>"))
+    if i == 11: http(T + 1, "10.0.3.22", "jornal.test", "192.0.2.20", "/edicao.pdf", R("application/pdf", b"%PDF-1.7\n1 0 obj\nJornal de hoje\n#!/bin/ e citado aqui\n"))
+    if i == 19: http(T + 1, "10.0.3.24", "programas.test", "192.0.2.60", "/instala.sh", R("text/x-shellscript", b"#!/bin/sh\necho instalar\n"))
+    if i == 25: dns(T + 1, "10.0.3.23", "www.cartoner.test", "192.0.2.70")
+    if i == 28: dns(T + 1, "10.0.3.27", "toner.test.jornal.test", "192.0.2.20")
+    if i in (30, 33, 41): dns(T + 1, quem, f"p{i * semente}.toner.test", "203.0.113.50")
+    if i == 37: http(T + 1.5, quem, dominio, "203.0.113.50", "/docs/fatura.pdf", R("application/pdf", b"#!/bin/bash\n# amostra inofensiva\necho Isto nao e um pdf\n"))
+o.sort(key=lambda x: x[0]); f = open(saida, "wb"); f.write(struct.pack("<IHHiIII", 0xa1b2c3d4, 2, 4, 0, 0, 65535, 1))
+for t, b in o: f.write(struct.pack("<IIII", int(t), int(t % 1 * 1e6), len(b), len(b)) + b)
+FIM
+cat > /usr/local/bin/vigia-rede <<'FIM'
+#!/bin/bash
+# vigia-rede REGRAS CAPTURA: passa a captura pelo Suricata e mostra os alertas.
+[ $# = 2 ] || { echo 'Uso: vigia-rede REGRAS CAPTURA'; exit 2; }
+d=$(mktemp -d); trap 'rm -rf $d' EXIT
+suricata -T -S "$1" -l "$d" >"$d/erros" 2>&1 || { grep -v 'Loading\|Running\|version' "$d/erros" | sed 's/^E: [a-z-]*: //'; echo 'A regra não está bem escrita.'; exit 1; }
+suricata -r "$2" -S "$1" -l "$d" -k none >/dev/null 2>&1
+sed -E 's/^[^ ]+ +\[\*\*\] \[[0-9:]+\] //; s/ \[\*\*\].*\{/  {/' "$d/fast.log"
+echo "$(wc -l < "$d/fast.log") alerta(s)."
+FIM
+chmod 755 /usr/local/bin/vigia-rede
+python3 /usr/local/lib/faz_captura.py 6 faturas-toner.test /home/ops/captura.pcap
+chown -R ops: /home/ops
+'''
+hints = ["Duas coisas têm de ser verdade: o tipo que o site diz, e o começo do ficheiro.", "O cartão da imagem que é zip faz quase isto. Um script começa por #!", "Um dos PDF verdadeiros fala de #!/bin/ a meio: usa startswith."]
+explanation = "A regra compara o que o site diz com o que manda. O nome do site pode mudar à vontade."
+teach = "Uma regra pelo nome do site durava uma semana. Esta dura enquanto o truque for este."
+[[exercises.goals]]
+name = "Avisa uma vez, na tua captura"
+test = '''
+vigia-rede /home/ops/minhas.rules /home/ops/captura.pcap | grep -q '^1 alerta'
+'''
+[[exercises.goals]]
+name = "Avisa noutro dia, com outro site"
+test = '''
+d=$(mktemp -d); trap 'rm -rf $d' EXIT; python3 /usr/local/lib/faz_captura.py 8 recibos.test $d/c; a=$(vigia-rede /home/ops/minhas.rules $d/c) || exit 1; echo "$a" | grep -q '^1 alerta' && echo "$a" | grep -q '10.0.3.28'
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A regra do Amílcar, em ~/minhas.rules, toca com qualquer nome que tenha toner lá dentro. O programa só usa toner.test e nomes que acabem em .toner.test. Afina-a: a loja cartoner.test queixa-se.
+'''
+setup = '''
+cat > /usr/local/lib/faz_captura.py <<'FIM'
+import sys
+semente, dominio, saida = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+import random, struct
+r = random.Random(semente); o = []; t0 = 1778580000
+ip = lambda a: bytes(int(x) for x in a.split("."))
+def junta(t, s, d, proto, b):
+    c = struct.pack(">BBHHHBBH4s4s", 69, 0, 20 + len(b), r.randrange(65536), 0, 64, proto, 0, ip(s), ip(d)); k = sum(struct.unpack(">10H", c)); k = (k & 65535) + (k >> 16); k = ~((k & 65535) + (k >> 16)) & 65535
+    o.append((t, b"\2\0\0\0\0\1\2\0\0\0\0\2\x08\0" + c[:10] + struct.pack(">H", k) + c[12:] + b))
+def tcp(t, s, sp, d, dp, f, seq, ack, x=b""): junta(t, s, d, 6, struct.pack(">HHIIBBHHH", sp, dp, seq, ack, 80, f, 64240, 0, 0) + x)
+def dns(t, s, n, a):
+    q = b"".join(bytes([len(x)]) + x.encode() for x in n.split(".")) + b"\0\0\1\0\1"; i = struct.pack(">H", r.randrange(65536)); p = r.randrange(40000, 60000)
+    for (x, y, pa, pb, b) in ((s, "10.0.0.53", p, 53, i + b"\1\0\0\1\0\0\0\0\0\0" + q), ("10.0.0.53", s, 53, p, i + b"\x81\x80\0\1\0\1\0\0\0\0" + q + b"\xc0\x0c\0\1\0\1\0\0\0\x3c\0\4" + ip(a))): junta(t, x, y, 17, struct.pack(">HHHH", pa, pb, 8 + len(b), 0) + b); t += .01
+def http(t, s, n, d, c, resp):
+    p = r.randrange(40000, 60000); q = f"GET {c} HTTP/1.1\r\nHost: {n}\r\nUser-Agent: navegador\r\n\r\n".encode(); dns(t - .1, s, n, d)
+    tcp(t, s, p, d, 80, 2, 100, 0); tcp(t + .01, d, 80, s, p, 18, 500, 101); tcp(t + .02, s, p, d, 80, 16, 101, 501)
+    tcp(t + .03, s, p, d, 80, 24, 101, 501, q); tcp(t + .05, d, 80, s, p, 24, 501, 101 + len(q), resp); tcp(t + .06, s, p, d, 80, 17, 101 + len(q), 501 + len(resp)); tcp(t + .07, d, 80, s, p, 17, 501 + len(resp), 102 + len(q))
+R = lambda tipo, b: f"HTTP/1.1 200 OK\r\nContent-Type: {tipo}\r\nContent-Length: {len(b)}\r\n\r\n".encode() + b
+T = t0; quem = f"10.0.3.{20 + semente % 10}"
+for i in range(50):
+    T += r.randrange(3, 20); n, d = r.choice([("jornal.test", "192.0.2.20"), ("meteo.test", "192.0.2.31"), ("horarios.test", "192.0.2.44")])
+    http(T, f"10.0.3.{r.randrange(20, 30)}", n, d, r.choice(["/", "/capa.html", "/logotipo.png", "/estilo.css"]), R("text/html", b"<h1>Ola</h1>"))
+    if i == 11: http(T + 1, "10.0.3.22", "jornal.test", "192.0.2.20", "/edicao.pdf", R("application/pdf", b"%PDF-1.7\n1 0 obj\nJornal de hoje\n#!/bin/ e citado aqui\n"))
+    if i == 19: http(T + 1, "10.0.3.24", "programas.test", "192.0.2.60", "/instala.sh", R("text/x-shellscript", b"#!/bin/sh\necho instalar\n"))
+    if i == 25: dns(T + 1, "10.0.3.23", "www.cartoner.test", "192.0.2.70")
+    if i == 28: dns(T + 1, "10.0.3.27", "toner.test.jornal.test", "192.0.2.20")
+    if i in (30, 33, 41): dns(T + 1, quem, f"p{i * semente}.toner.test", "203.0.113.50")
+    if i == 37: http(T + 1.5, quem, dominio, "203.0.113.50", "/docs/fatura.pdf", R("application/pdf", b"#!/bin/bash\n# amostra inofensiva\necho Isto nao e um pdf\n"))
+o.sort(key=lambda x: x[0]); f = open(saida, "wb"); f.write(struct.pack("<IHHiIII", 0xa1b2c3d4, 2, 4, 0, 0, 65535, 1))
+for t, b in o: f.write(struct.pack("<IIII", int(t), int(t % 1 * 1e6), len(b), len(b)) + b)
+FIM
+cat > /usr/local/bin/vigia-rede <<'FIM'
+#!/bin/bash
+# vigia-rede REGRAS CAPTURA: passa a captura pelo Suricata e mostra os alertas.
+[ $# = 2 ] || { echo 'Uso: vigia-rede REGRAS CAPTURA'; exit 2; }
+d=$(mktemp -d); trap 'rm -rf $d' EXIT
+suricata -T -S "$1" -l "$d" >"$d/erros" 2>&1 || { grep -v 'Loading\|Running\|version' "$d/erros" | sed 's/^E: [a-z-]*: //'; echo 'A regra não está bem escrita.'; exit 1; }
+suricata -r "$2" -S "$1" -l "$d" -k none >/dev/null 2>&1
+sed -E 's/^[^ ]+ +\[\*\*\] \[[0-9:]+\] //; s/ \[\*\*\].*\{/  {/' "$d/fast.log"
+echo "$(wc -l < "$d/fast.log") alerta(s)."
+FIM
+chmod 755 /usr/local/bin/vigia-rede
+python3 /usr/local/lib/faz_captura.py 6 faturas-toner.test /home/ops/captura.pcap
+chown -R ops: /home/ops
+mkdir -p $(dirname /home/ops/minhas.rules); cat > /home/ops/minhas.rules <<'FIM'
+alert dns any any -> any any (msg:"nome do toner"; dns.query; content:"toner"; sid:1000001;)
+FIM
+chown -R ops: /home/ops/minhas.rules
+'''
+hints = ["vigia-rede ~/minhas.rules ~/captura.pcap: que máquinas perguntaram o quê? tcpdump -nr ~/captura.pcap port 53 | grep toner", "O nome tem de acabar assim. E antes tem de haver um ponto, ou nada.", "O último cartão tem as duas palavras que faltam."]
+explanation = "endswith prende o fim do nome, e dotprefix trata do princípio. A loja de cartão já pode trabalhar."
+teach = "Um alerta que toca por engano ensina as pessoas a não olhar."
+[[exercises.goals]]
+name = "Na tua captura, só tocam as três perguntas dele"
+test = '''
+r=$(vigia-rede /home/ops/minhas.rules /home/ops/captura.pcap); echo "$r" | grep -q '^3 alerta' && [ $(echo "$r" | grep -c '10.0.3.26') = 3 ]
+'''
+[[exercises.goals]]
+name = "Noutro dia, com outros nomes, também"
+test = '''
+d=$(mktemp -d); trap 'rm -rf $d' EXIT; python3 /usr/local/lib/faz_captura.py 9 toner.test $d/c; a=$(vigia-rede /home/ops/minhas.rules $d/c) || exit 1; [ $(echo "$a" | grep -c '10.0.3.29') = 4 ] && echo "$a" | grep -q '^4 alerta'
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Um programa num servidor tenta mudar um ficheiro do sistema, sem usar a rede. Queres que seja impedido. O que o apanha?
+'''
+options = ["Um HIPS", "Um NIDS", "Um NIPS", "Uma firewall à entrada da rede"]
+answer = 0
+explanation = "Só quem está dentro da máquina vê o que lá se passa, e só um sistema de prevenção impede."
+teach = "H é de host, a máquina. N é de network, a rede. D deteta, e P previne."

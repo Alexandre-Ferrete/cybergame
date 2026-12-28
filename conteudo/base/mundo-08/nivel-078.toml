@@ -1,0 +1,183 @@
+id = "m08-n078"
+world = 8
+number = 78
+title = "As pessoas primeiro"
+kind = "lesson"
+roadmap = "Normas, equipas e rumo"
+format = "case"
+ticket = 78
+minutes = 22
+hook = "O Nuno reformou-se há um mês, com bolo e discurso. Ontem, a conta dele entrou no sistema. O Nuno estava a pescar."
+teaser = "Levou o bolo. Deixou a conta."
+reference = '''
+Recursos humanos: sabem quem entra, quem muda e quem sai. Sem esse aviso, as contas ficam abertas.
+Revisão de acessos: de tempos a tempos, comparar as contas com a lista de pessoas. Cada um fica só com o que a função pede.
+Quem muda de função ganha acessos novos, e tem de perder os antigos.
+sudo usermod -e 1 CONTA faz a conta expirar, e já não se entra nem com chave. sudo gpasswd -d CONTA GRUPO tira-a de um grupo. id CONTA mostra os grupos.
+Fechar não é apagar: as pastas podem ser precisas.
+RGPD: a lei europeia dos dados pessoais. Só se guarda o que é preciso, para um fim dito, e durante o tempo preciso.
+Se houver uma fuga de dados pessoais, avisa-se a autoridade (em Portugal, a CNPD) em 72 horas, a contar de quando se soube. Só se dispensa se for pouco provável haver risco para as pessoas.
+Se o risco for alto, avisam-se também as próprias pessoas.
+Jurídico: diz o que a lei obriga, e o que se escreve a quem. Conformidade: confirma que se cumpre. Gestão: decide e paga.
+Investigar uma pessoa faz-se com os recursos humanos e o jurídico, e nunca sozinho.
+'''
+
+[[links]]
+label = "CNPD"
+url = "https://www.cnpd.pt/"
+
+[[links]]
+label = "RGPD, texto oficial"
+url = "https://eur-lex.europa.eu/eli/reg/2016/679/oj?locale=pt"
+
+[[cards]]
+title = "Duas listas lado a lado"
+text = '''
+comm -13 <(sort pessoas.txt) <(sort contas.txt)
+
+Contas que não são de ninguém.
+
+awk -F: '$3 >= 1000 {print $1}' /etc/passwd
+As contas de pessoas desta máquina.
+'''
+
+[[cards]]
+title = "Guardar menos, em Python"
+text = '''
+import csv
+linhas = list(csv.DictReader(open("a.csv")))
+ficam = [l for l in linhas if l["ano"] >= "2024"]
+'''
+
+[guess]
+prompt = "Uma colega passa da informática para o balcão. O que fazes à conta?"
+options = ["Tiro-lhe os acessos antigos", "Junto-lhe os do balcão"]
+consequences = ["Certo: e dou-lhe os novos.", "Isso também. Mas se ficar com os antigos, daqui a anos tem as chaves todas."]
+teach = "As pessoas mudam de lugar. As chaves deviam mudar com elas."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Hoje é 1 de junho de 2026. Compara as contas desta máquina com ~/pessoas.csv e ~/contas-de-servico.txt. Fecha as que já não têm dono e tira os acessos que já não fazem sentido: só a informática pertence ao grupo informatica. As pastas ficam.
+'''
+setup = '''
+groupadd informatica; for u in rosa gil nuno ana carla estagio24 copias; do useradd -m -s /bin/bash $u; usermod -p '*' $u; echo "notas de $u" > /home/$u/notas.txt; done
+for u in ana gil copias; do gpasswd -a $u informatica >/dev/null; done; mkdir -p /home/nuno/.ssh; echo 'ssh-ed25519 AAAA nuno' > /home/nuno/.ssh/authorized_keys; passwd -l nuno >/dev/null
+mkdir -p $(dirname /home/ops/pessoas.csv); cat > /home/ops/pessoas.csv <<'FIM'
+nome,conta,funcao,saida
+Rosa,rosa,balcao,
+Gil,gil,balcao,
+Nuno,nuno,balcao,2026-04-30
+Ana,ana,informatica,2026-07-31
+Carla,carla,contabilidade,2026-05-15
+FIM
+mkdir -p $(dirname /home/ops/contas-de-servico.txt); cat > /home/ops/contas-de-servico.txt <<'FIM'
+copias   cópias da noite   responsável: leonor   precisa do grupo informatica
+ops      a tua, nesta máquina
+FIM
+chown -R ops: /home/ops/pessoas.csv /home/ops/contas-de-servico.txt
+'''
+hints = ["awk -F: '$3 >= 1000 {print $1}' /etc/passwd lista as contas. Quais não estão em nenhum dos dois ficheiros?", "A senha do nuno já está trancada. E a chave dele, em .ssh?", "A Ana só sai em julho. O Gil mudou-se para o balcão."]
+explanation = "Três contas fechadas, incluindo a do estágio de 2024, de que já ninguém se lembrava."
+teach = "A do Nuno tinha a senha trancada e uma chave a funcionar. Expirar a conta fecha as duas."
+[[exercises.goals]]
+name = "As contas sem dono já não servem para entrar"
+test = '''
+python3 - <<'FIM'
+import subprocess, time
+S = {l.split(":")[0]: l.split(":") for l in open("/etc/shadow")}; P = {l.split(":")[0]: l.strip().split(":") for l in open("/etc/passwd")}
+def fechada(u): return u not in P or P[u][6].endswith(("nologin", "false")) or (S[u][7] != "" and int(S[u][7]) < time.time() / 86400)
+assert all(fechada(u) for u in ("nuno", "carla", "estagio24"))
+FIM
+'''
+[[exercises.goals]]
+name = "As outras continuam a entrar"
+test = '''
+python3 - <<'FIM'
+S = {l.split(":")[0]: l.split(":") for l in open("/etc/shadow")}; P = {l.split(":")[0]: l.strip().split(":") for l in open("/etc/passwd")}
+assert all(P[u][6].endswith("bash") and S[u][7] == "" and not S[u][1].startswith("!") for u in ("rosa", "gil", "ana", "copias"))
+FIM
+'''
+[[exercises.goals]]
+name = "O grupo informatica só tem quem precisa"
+test = '''
+[ "$(getent group informatica | cut -d: -f4 | tr , '\n' | sort | tr '\n' ' ')" = 'ana copias ' ]
+'''
+[[exercises.goals]]
+name = "As pastas continuam lá"
+test = '''
+for u in rosa gil nuno ana carla estagio24 copias; do [ -s /home/$u/notas.txt ] || exit 1; done
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/leitores.csv tem dados a mais. A regra está em ~/regra.txt. Escreve em ~/leitores-novo.csv só o que se pode guardar, com as colunas pela mesma ordem. O original fica como está, até a Leonor confirmar.
+'''
+setup = '''
+mkdir -p $(dirname /home/ops/regra.txt); cat > /home/ops/regra.txt <<'FIM'
+Hoje é 2026-06-01.
+Apagam-se os leitores sem visitas desde antes de 2023-06-01.
+Exceção: quem ainda tem livros por devolver.
+Não temos motivo para guardar a religião nem o número de contribuinte.
+FIM
+chown -R ops: /home/ops/regra.txt
+python3 - <<'FIM'
+import random
+r = random.Random(782); nomes = "Ana Bento Carla Dinis Elsa Filipe Gil Helena Ivo Joana Lia Mario Nuno Olga Paula Rui Sara Tiago Vera Xavier".split()
+fixos = [("2023-06-01", 0), ("2023-05-31", 0), ("2019-02-11", 2), ("2020-10-05", 0), ("2026-05-30", 0)]
+o = ["numero,nome,contribuinte,ultima_visita,religiao,livros_por_devolver"]
+for n in range(120):
+    d, l = fixos[n] if n < 5 else (f"{r.randrange(2018, 2026)}-{r.randrange(1, 13):02d}-{r.randrange(1, 29):02d}", r.choice([0, 0, 0, 1, 3]))
+    o.append(f"VN-{1000 + n},{r.choice(nomes)},{r.randrange(200000000, 299999999)},{d},{r.choice(['', 'sim', 'nao'])},{l}")
+open("/home/ops/leitores.csv", "w").write("\n".join(o) + "\n")
+FIM
+cp /home/ops/leitores.csv /root/leitores.csv
+chown -R ops: /home/ops
+'''
+hints = ["Datas escritas como 2023-06-01 comparam-se como texto, tanto em Python como no awk.", "Fica quem visitou depois da data, ou quem ainda deve livros.", "awk -F, imprime as colunas que quiseres: 1, 2, 4 e 6. A primeira linha também passa."]
+explanation = "O que não se guarda não se perde, nem se rouba."
+teach = "Faltam as cópias de segurança: os dados antigos também lá estão, e têm de ter um prazo."
+[[exercises.goals]]
+name = "Só ficam os leitores que a regra permite"
+test = '''
+python3 - <<'FIM'
+import csv
+a = list(csv.DictReader(open("/root/leitores.csv"))); b = list(csv.DictReader(open("/home/ops/leitores-novo.csv")))
+assert [x["numero"] for x in b] == [x["numero"] for x in a if x["ultima_visita"] >= "2023-06-01" or x["livros_por_devolver"] != "0"]
+FIM
+'''
+[[exercises.goals]]
+name = "Sem as colunas a mais, e com as outras certas"
+test = '''
+python3 - <<'FIM'
+import csv
+a = {x["numero"]: x for x in csv.DictReader(open("/root/leitores.csv"))}; b = list(csv.DictReader(open("/home/ops/leitores-novo.csv"))); c = ["numero", "nome", "ultima_visita", "livros_por_devolver"]
+assert b and all(list(x) == c and all(x[k] == a[x["numero"]][k] for k in c) for x in b)
+FIM
+'''
+[[exercises.goals]]
+name = "O original está como estava"
+test = '''
+cmp -s /root/leitores.csv /home/ops/leitores.csv
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Os dados saíram na segunda. O alarme tocou na quarta às 10h, e às 15h a Leonor confirmou que havia fichas de leitores. Até quando se avisa a CNPD?
+'''
+options = ["Sábado, às 15h", "Quinta, 72 horas depois de saírem", "Segunda, porque o fim de semana não conta", "Quando a investigação acabar"]
+answer = 0
+explanation = "Conta-se de quando se soube, com razoável certeza, que havia dados pessoais: quarta às 15h, mais 72 horas."
+teach = "O fim de semana não para o relógio. Se ainda faltarem respostas, avisa-se com o que há e completa-se depois."
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Os registos sugerem que um colega copiou a base de leitores para uma pen. O que fazes primeiro?
+'''
+options = ["Guardo os registos e falo com os RH e o jurídico", "Pergunto-lhe à frente de todos", "Vejo o email dele, para ter a certeza", "Fecho-lhe a conta e não digo nada"]
+answer = 0
+explanation = "Pode haver uma explicação. E uma investigação mal feita não serve de prova, e magoa quem não fez nada."
+teach = "Tu guardas os registos como estão. Quem fala com a pessoa são eles."

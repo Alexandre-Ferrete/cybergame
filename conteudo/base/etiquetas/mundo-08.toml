@@ -1,0 +1,235 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m08-n071"
+[[levels.exercises]]
+id = "b8-yara-familia"
+type = "lab"
+skill = "analisar"
+topics = ["YARA", "antivírus"]
+tools = ["yara:usar"]
+[[levels.exercises]]
+id = "b8-yara-quarentena"
+type = "lab"
+skill = "aplicar"
+topics = ["YARA", "quarentena"]
+tools = ["yara:usar", "find:usar"]
+[[levels.exercises]]
+id = "b8-edr-comportamento"
+type = "choice"
+skill = "analisar"
+topics = ["EDR", "antivírus"]
+tools = []
+
+[[levels]]
+id = "m08-n072"
+[[levels.exercises]]
+id = "b8-ids-disfarce"
+type = "lab"
+skill = "analisar"
+topics = ["IDS e IPS", "captura de pacotes"]
+tools = ["suricata:usar"]
+[[levels.exercises]]
+id = "b8-ids-afinar"
+type = "lab"
+skill = "analisar"
+topics = ["IDS e IPS", "falsos positivos e negativos"]
+tools = ["suricata:usar"]
+[[levels.exercises]]
+id = "b8-ids-hips"
+type = "choice"
+skill = "compreender"
+topics = ["IDS e IPS"]
+tools = []
+
+[[levels]]
+id = "m08-n073"
+[[levels.exercises]]
+id = "b8-honeypot-regista"
+type = "lab"
+skill = "aplicar"
+topics = ["honeypot"]
+tools = ["python:usar"]
+[[levels.exercises]]
+id = "b8-dlp-padrao"
+type = "lab"
+skill = "analisar"
+topics = ["DLP", "falsos positivos e negativos"]
+tools = ["dlp:usar"]
+[[levels.exercises]]
+id = "b8-sandbox-ler"
+type = "lab"
+skill = "analisar"
+topics = ["sandbox", "IOC"]
+tools = ["comm:usar", "jq:usar"]
+[[levels.exercises]]
+id = "b8-virustotal-contrato"
+type = "choice"
+skill = "analisar"
+topics = ["sandbox"]
+tools = []
+
+[[levels]]
+id = "m08-n074"
+[[levels.exercises]]
+id = "b8-osint-whois"
+type = "lab"
+skill = "analisar"
+topics = ["OSINT", "threat intelligence"]
+tools = ["whois:usar"]
+[[levels.exercises]]
+id = "b8-attack-mapa"
+type = "lab"
+skill = "analisar"
+topics = ["ATT&CK"]
+tools = ["jq:usar"]
+[[levels.exercises]]
+id = "b8-kill-chain"
+type = "order"
+skill = "compreender"
+topics = ["Cyber Kill Chain"]
+tools = []
+[[levels.exercises]]
+id = "b8-intel-dura"
+type = "choice"
+skill = "analisar"
+topics = ["threat intelligence", "ameaças desconhecidas"]
+tools = []
+
+[[levels]]
+id = "m08-n075"
+[[levels.exercises]]
+id = "b8-boss75-entrada"
+type = "lab"
+skill = "analisar"
+topics = ["IDS e IPS", "captura de pacotes"]
+tools = ["suricata:usar", "tcpdump:usar"]
+[[levels.exercises]]
+id = "b8-boss75-procura"
+type = "lab"
+skill = "analisar"
+topics = ["YARA", "threat hunting"]
+tools = ["yara:usar"]
+[[levels.exercises]]
+id = "b8-boss75-partilha"
+type = "lab"
+skill = "analisar"
+topics = ["IOC", "threat intelligence"]
+tools = ["sha256sum:usar"]
+
+[[levels]]
+id = "m08-n076"
+[[levels.exercises]]
+id = "b8-risco-anual"
+type = "lab"
+skill = "aplicar"
+topics = ["risco", "registo de riscos"]
+tools = ["awk:usar"]
+[[levels.exercises]]
+id = "b8-risco-orcamento"
+type = "lab"
+skill = "analisar"
+topics = ["risco"]
+tools = ["awk:usar", "python:usar"]
+[[levels.exercises]]
+id = "b8-cia-integridade"
+type = "choice"
+skill = "compreender"
+topics = ["tríade CIA"]
+tools = []
+[[levels.exercises]]
+id = "b8-risco-dono"
+type = "choice"
+skill = "analisar"
+topics = ["partes interessadas", "registo de riscos"]
+tools = []
+
+[[levels]]
+id = "m08-n077"
+[[levels.exercises]]
+id = "b8-norma-auditoria"
+type = "lab"
+skill = "aplicar"
+topics = ["normas", "hardening", "CIS"]
+tools = ["auditoria:usar", "chmod:usar"]
+[[levels.exercises]]
+id = "b8-norma-csf"
+type = "lab"
+skill = "analisar"
+topics = ["CSF"]
+tools = []
+[[levels.exercises]]
+id = "b8-auditoria-papel"
+type = "choice"
+skill = "analisar"
+topics = ["auditoria e conformidade"]
+tools = []
+
+[[levels]]
+id = "m08-n078"
+[[levels.exercises]]
+id = "b8-acessos-revisao"
+type = "lab"
+skill = "analisar"
+topics = ["revisão de acessos", "recursos humanos"]
+tools = ["usermod:usar", "awk:usar"]
+[[levels.exercises]]
+id = "b8-rgpd-minimizar"
+type = "lab"
+skill = "aplicar"
+topics = ["RGPD"]
+tools = ["python:usar"]
+[[levels.exercises]]
+id = "b8-rgpd-72h"
+type = "choice"
+skill = "aplicar"
+topics = ["RGPD"]
+tools = []
+[[levels.exercises]]
+id = "b8-rh-suspeita"
+type = "choice"
+skill = "analisar"
+topics = ["recursos humanos", "jurídico"]
+tools = []
+
+[[levels]]
+id = "m08-n079"
+[[levels.exercises]]
+id = "b8-zero-trust"
+type = "lab"
+skill = "analisar"
+topics = ["Zero Trust"]
+tools = []
+[[levels.exercises]]
+id = "b8-pentest-ambito"
+type = "lab"
+skill = "analisar"
+topics = ["regras de um teste de intrusão"]
+tools = ["python:usar"]
+[[levels.exercises]]
+id = "b8-purple-seguinte"
+type = "choice"
+skill = "analisar"
+topics = ["Blue, Red e Purple Team"]
+tools = []
+
+[[levels]]
+id = "m08-n080"
+[[levels.exercises]]
+id = "b8-boss80-confirmar"
+type = "lab"
+skill = "analisar"
+topics = ["auditoria e conformidade", "hardening"]
+tools = ["ss:usar", "sshd:usar", "find:usar"]
+[[levels.exercises]]
+id = "b8-boss80-corrigir"
+type = "lab"
+skill = "aplicar"
+topics = ["hardening", "normas"]
+tools = ["chmod:usar"]
+[[levels.exercises]]
+id = "b8-boss80-passagem"
+type = "lab"
+skill = "analisar"
+topics = ["RGPD", "resposta a incidentes", "partes interessadas"]
+tools = []
