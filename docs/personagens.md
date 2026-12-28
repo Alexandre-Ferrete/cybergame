@@ -9,7 +9,7 @@
 - A primeira personagem fica com o progresso que já existia, nas pastas de sempre, e não se remove.
 - Remover não apaga: a pasta passa para `jogadores/removidos/`.
 
-Joga uma pessoa de cada vez. Ao trocar, os separadores que estavam abertos com a outra personagem deixam de ser aceites e pedem para recarregar: assim nunca escrevem no progresso errado (`web/table.py` faz uma aplicação nova, com um token novo).
+Joga uma pessoa de cada vez. Ao trocar, os separadores que estavam abertos com a outra personagem deixam de ser aceites e pedem para recarregar: assim nunca escrevem no progresso errado (em `web/table.py`, cada pessoa tem uma aplicação com o seu token).
 
 ## Onde fica guardado
 
@@ -21,7 +21,7 @@ jogador-2/<área>/progresso.json     # e o resto dos ficheiros dessa área
 removidos/
 ```
 
-Se a lista se estragar, fica de lado com `.corrompido-<data>` e as personagens voltam a aparecer pelas pastas, com nomes "Jogador N". `--resumo-registo` mostra a primeira; para outra, indica o ficheiro com `--estado`.
+Se a lista se estragar, fica de lado com `.corrompido-<data>` e as personagens voltam a aparecer pelas pastas, com nomes "Jogador N". Não abras dois jogos ao mesmo tempo sobre a mesma pasta: ganha o último a gravar. `--resumo-registo` mostra a primeira; para outra, indica o ficheiro com `--estado`.
 
 ## Personalizar
 

@@ -50,7 +50,7 @@ def run_web(found: list[areas.Area], states: Path | None, port: int) -> int:
     main = {name: states / name / "progresso.json" if states else area.state_path
             for name, (area, _content) in loaded.items()}
     shared = next((area.id for area in found if area.common), next(iter(loaded)))
-    roster = players.Roster(states / "jogadores" if states else main[shared].parent / "jogadores", datetime.now())
+    home = states / "jogadores" if states else main[shared].parent / "jogadores"
 
     def path_of(player: str, area_id: str) -> Path:
         return roster.state_path(player, area_id, main[area_id])
@@ -68,10 +68,13 @@ def run_web(found: list[areas.Area], states: Path | None, port: int) -> int:
         return games
 
     try:
+        roster = players.Roster(home, datetime.now())
         seats = table.Table(roster, path_of, load)
     except players.PlayerError as exc:
         print(f"Erro no estado: {exc}", file=sys.stderr)
         return 2
+    if seats.notice:
+        print(f"Aviso: {seats.notice}", file=sys.stderr)
     problem = server.serve(found, seats, port, maps)
     if problem is not None:
         print(f"Erro: {problem}", file=sys.stderr)

@@ -1,6 +1,6 @@
 """A mesa: vários jogadores no mesmo servidor, um de cada vez.
 
-Cada troca faz uma aplicação nova, com os jogos dessa pessoa e um token novo. Um separador que ficou
+Cada pessoa tem a sua aplicação, com os jogos dela e um token próprio. Um separador que ficou
 aberto com outro jogador deixa de ser aceite, por isso nunca escreve no progresso errado.
 """
 
@@ -22,8 +22,18 @@ class Table:
         self.path_of = path_of
         self.load = load
         self.lock = threading.RLock()
-        self.opened = {roster.active: load(roster.active)}    # quem volta encontra os mesmos jogos
-        self.make: Callable | None = None                     # faz a aplicação; o servidor põe-na aqui
+        self.notice = ""
+        try:
+            first = load(roster.active)
+        except PlayerError as exc:            # a pasta de uma pessoa não impede as outras de jogar
+            if roster.active == MAIN:
+                raise
+            self.notice = f"{self.name} não pode jogar: {exc}"
+            roster.active = MAIN
+            first = load(MAIN)
+        self.opened = {roster.active: first}  # quem volta encontra os mesmos jogos e a mesma aplicação
+        self.apps: dict = {}
+        self.make: Callable | None = None     # faz a aplicação; o servidor põe-na aqui
         self.app = None
 
     @property
@@ -39,7 +49,13 @@ class Table:
 
     def start(self, make: Callable) -> None:
         self.make = make
-        self.app = make()
+        self._show()
+
+    def _show(self) -> None:
+        active = self.roster.active
+        if active not in self.apps:
+            self.apps[active] = self.make()
+        self.app = self.apps[active]
 
     def every(self) -> list:
         return [game for games in list(self.opened.values()) for game in games.values()]
@@ -47,6 +63,12 @@ class Table:
     def close(self) -> None:
         for game in self.every():
             game.close()
+
+    @staticmethod
+    def _close_later(games: dict) -> None:
+        """Larga as máquinas dos laboratórios sem fazer esperar quem pediu."""
+        for game in games.values():
+            threading.Thread(target=game.close, daemon=True).start()
 
     def _guarded(self, action, *args):
         try:
@@ -85,10 +107,8 @@ class Table:
                 self._guarded(self.roster.get, player_id)
                 self._open(player_id)
                 self._guarded(self.roster.choose, player_id)
-                old = self.opened[before]
-                self.app = self.make()
-                for game in old.values():         # larga a máquina do laboratório sem fazer esperar
-                    threading.Thread(target=game.close, daemon=True).start()
+                self._show()
+                self._close_later(self.opened[before])
             return {"ok": True}
 
     def add(self, name: str, sex: str) -> dict:
@@ -97,7 +117,12 @@ class Table:
             raise GameError("Essa opção não existe.", 404)
         with self.lock:
             player_id = self._guarded(self.roster.add, name)
-            look.Look(self._open(player_id)).change({"sexo": sex})
+            try:
+                look.Look(self._open(player_id)).change({"sexo": sex})
+            except GameError:                     # não fica uma personagem que não se consegue abrir
+                self.opened.pop(player_id, None)
+                self._guarded(self.roster.remove, player_id)
+                raise
             return self.choose(player_id)
 
     def rename(self, player_id: str, name: str) -> dict:
@@ -108,8 +133,8 @@ class Table:
     def remove(self, player_id: str) -> dict:
         with self.lock:
             self._guarded(self.roster.remove, player_id)
-            for game in self.opened.pop(player_id, {}).values():
-                game.close()
+            self.apps.pop(player_id, None)
+            self._close_later(self.opened.pop(player_id, {}))
             return self.view()
 
 

@@ -114,6 +114,12 @@ class TestRoster(Folder):
                 self.assertEqual([item.read_text(encoding="utf-8") for item in kept], [text])
                 self.assertEqual(roster.add("Novo"), "jogador-4")
 
+    def test_a_list_that_cannot_be_read_is_left_alone(self):
+        self.roster().add("Ana")
+        with mock.patch.object(Path, "read_text", side_effect=PermissionError), self.assertRaises(players.PlayerError):
+            self.roster()
+        self.assertEqual(self.names(self.roster()), [players.MAIN_NAME, "Ana"])
+
     def test_if_it_cannot_be_written_nothing_changes(self):
         roster = self.roster()
         ana = roster.add("Ana")
@@ -197,6 +203,78 @@ class TestTable(Folder):
         self.stop()
         self.start()
         self.assertEqual((self.goal(), self.table.name), (9, "Ana"))
+
+    def test_switching_and_removing_close_the_old_games_without_waiting(self):
+        self.sit("Ana")
+        free, closed = threading.Event(), threading.Semaphore(0)
+        self.addCleanup(free.set)
+
+        def slow():                                # como uma máquina que ainda se está a preparar
+            free.wait(10)
+            closed.release()
+
+        ana = [mock.patch.object(game, "close", side_effect=slow) for game in self.table.games.values()]
+        for each in ana:
+            each.start()
+            self.addCleanup(each.stop)
+        begin = time.monotonic()
+        self.assertEqual(self.ask("POST", "/api/players/choose", {"player": "principal"})[0], 200)
+        self.token = self.page_token()
+        self.assertEqual(self.ask("POST", "/api/players/remove", {"player": "jogador-2"})[0], 200)
+        self.assertEqual(len(self.people()), 1)
+        self.assertLess(time.monotonic() - begin, 5)
+        free.set()
+        for _each in range(2 * len(ana)):          # fechados ao trocar e outra vez ao remover
+            self.assertTrue(closed.acquire(timeout=5))
+
+    def test_coming_back_finds_the_same_games_with_nothing_repeated(self):
+        listeners = len(self.table.games["base"].listeners)
+        self.sit("Ana")
+        for _turn in range(3):
+            for player in ("principal", "jogador-2"):
+                self.ask("POST", "/api/players/choose", {"player": player})
+                self.token = self.page_token()
+        self.assertEqual(len(self.table.games["base"].listeners), listeners)
+
+    def test_a_player_whose_folder_cannot_be_used_is_not_chosen_nor_created(self):
+        self.sit("Ana")
+        self.ask("POST", "/api/players/choose", {"player": "principal"})
+        self.token = self.page_token()
+        self.table.opened.pop("jogador-2")
+        with mock.patch.object(self.table, "load", side_effect=players.PlayerError("sem escrita")):
+            self.assertEqual(self.ask("POST", "/api/players/choose", {"player": "jogador-2"})[0], 409)
+            self.assertEqual(self.ask("POST", "/api/players/add", {"name": "Rui", "sex": "neutro"})[0], 409)
+        self.assertEqual([(one["name"], one["active"]) for one in self.people()], [(players.MAIN_NAME, True), ("Ana", False)])
+        self.assertEqual(json.loads((self.root / "jogadores/jogadores.json").read_text())["active"], "principal")
+        self.sit("Rui")
+
+    def test_a_bad_folder_of_the_last_player_does_not_stop_the_others(self):
+        self.sit("Ana")
+        self.stop()
+        path = self.root / "jogadores/jogador-2/base/progresso.json"
+        path.unlink()
+        path.mkdir()                               # serve também a quem corre os testes como root
+        self.start()
+        self.assertEqual(self.table.name, players.MAIN_NAME)
+        self.assertIn("Ana", self.table.notice)
+
+    def test_the_same_name_at_the_same_time_makes_one_player(self):
+        self.table.add("Zé", "neutro")
+        found = []
+
+        def create():
+            try:
+                self.table.add("Ana", "neutro")
+                found.append(1)
+            except Exception:
+                found.append(0)
+
+        threads = [threading.Thread(target=create) for _ in range(6)]
+        for each in threads:
+            each.start()
+        for each in threads:
+            each.join(10)
+        self.assertEqual((sum(found), len(self.table.roster.players)), (1, 3))
 
     def test_a_tab_of_another_player_cannot_play(self):
         old = self.token

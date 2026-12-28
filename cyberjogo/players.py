@@ -28,7 +28,9 @@ def clean_name(text: str) -> str:
     name = " ".join(text.split())
     if not name:
         raise PlayerError("Escreve um nome.")
-    if len(name) > NAME_MAX or not name.isprintable():
+    if not name.isprintable():
+        raise PlayerError("O nome tem um símbolo que o jogo não aceita. Usa letras, números e sinais simples.")
+    if len(name) > NAME_MAX:
         raise PlayerError(f"O nome pode ter até {NAME_MAX} letras.")
     return name
 
@@ -62,9 +64,11 @@ class Roster:
         missing, data = False, None
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except FileNotFoundError:
+        except (FileNotFoundError, NotADirectoryError):
             missing = True
-        except (OSError, ValueError, RecursionError):
+        except OSError:            # existe mas não se deixa ler: não se mexe
+            raise PlayerError(f"não foi possível ler a lista de personagens em {path}.") from None
+        except (ValueError, RecursionError):
             pass
         if _valid(data):
             self.players = [{"id": one["id"], "name": clean_name(one["name"])} for one in data["players"]]

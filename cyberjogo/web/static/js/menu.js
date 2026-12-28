@@ -115,10 +115,12 @@ function drawMenu() {
     h("button", { onclick: askQuit }, "Sair")));
 }
 
+let closeDialog = () => { dialog.hidden = true; };
+
 /** Pergunta antes de fazer. Com `field`, a ação recebe o que lá estiver escrito. */
 function ask(title, text, yes, action, no = "Cancelar", field = null) {
   const back = document.activeElement;
-  const close = () => { dialog.hidden = true; if (back) back.focus(); };
+  const close = closeDialog = () => { dialog.hidden = true; if (back) back.focus(); };
   const go = () => run(() => action(field && field.value));
   const cancel = h("button", { onclick: close }, no);
   if (field) field.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); go(); } });
@@ -440,7 +442,7 @@ window.addEventListener("pageshow", (event) => { if (event.persisted) { location
 document.addEventListener("keydown", (event) => {
   if (event.ctrlKey || event.altKey || event.metaKey) return;
   if (!dialog.hidden) {
-    if (event.key === "Escape") { dialog.hidden = true; main.querySelector("button").focus(); }
+    if (event.key === "Escape") closeDialog();
     if (event.key === "Tab") {
       const items = [...dialog.querySelectorAll("button, input")];
       const edge = event.shiftKey ? items[0] : items.at(-1);
