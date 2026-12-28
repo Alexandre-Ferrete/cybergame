@@ -11,7 +11,6 @@ hook = "Ninguém vê a água a fugir. Vê-se a conta. A desta noite veio muito a
 teaser = "Dez gigabytes não saem pela porta sem ninguém ver a conta."
 reference = '''
 NetFlow: um resumo de cada conversa na rede. Quem, com quem, quando, que porta e quantos bytes. Não guarda o que foi dito.
-É como a conta do telefone: tem os números e a duração, e não a conversa.
 Captura de pacotes (pcap): guarda tudo o que passou. É a melhor prova, e ocupa muito.
 Exfiltração: dados a sair para fora. Procura muitos bytes enviados, para um destino que não é o costume, fora de horas.
 Beaconing: um programa que dá sinal de vida ao dono, com intervalos regulares e poucos bytes.
@@ -91,12 +90,12 @@ teach = "Quem rouba devagar conta com que olhes linha a linha. Soma sempre por p
 [[exercises.goals]]
 name = "~/maquina.txt tem a máquina"
 test = '''
-[ "$(tr -d ' \n\r"' < /home/ops/maquina.txt)" = 10.0.3.33 ]
+[ "$(tr -d ' \n\r"' < /home/ops/maquina.txt | tr A-Z a-z)" = 10.0.3.33 ]
 '''
 [[exercises.goals]]
 name = "~/destino.txt tem o destino"
 test = '''
-[ "$(tr -d ' \n\r"' < /home/ops/destino.txt)" = 203.0.113.50 ]
+[ "$(tr -d ' \n\r"' < /home/ops/destino.txt | tr A-Z a-z)" = 203.0.113.50 ]
 '''
 
 [[exercises]]
@@ -128,7 +127,7 @@ teach = "Nem tudo o que é regular é mau: os relógios e as atualizações tamb
 [[exercises.goals]]
 name = "~/destino.txt tem quem recebe os sinais"
 test = '''
-[ "$(tr -d ' \n\r"' < /home/ops/destino.txt)" = 198.51.100.23 ]
+[ "$(tr -d ' \n\r"' < /home/ops/destino.txt | tr A-Z a-z)" = 198.51.100.23 ]
 '''
 
 [[exercises]]
@@ -173,17 +172,17 @@ teach = "Com HTTP, a captura guarda até o ficheiro. Com HTTPS, terias o site, a
 [[exercises.goals]]
 name = "~/site.txt tem o nome do site"
 test = '''
-[ "$(tr -d ' \n\r"' < /home/ops/site.txt)" = faturas-toner.test ]
+[ "$(tr -d ' \n\r"' < /home/ops/site.txt | tr A-Z a-z)" = faturas-toner.test ]
 '''
 [[exercises.goals]]
 name = "~/ficheiro.txt tem o caminho pedido"
 test = '''
-[ "$(tr -d ' \n\r"' < /home/ops/ficheiro.txt)" = /docs/fatura-2207.pdf ]
+[ "$(tr -d ' \n\r"' < /home/ops/ficheiro.txt | tr A-Z a-z)" = /docs/fatura-2207.pdf ]
 '''
 [[exercises.goals]]
 name = "~/verdade.txt diz o que era"
 test = '''
-grep -qiwE 'script|bash' /home/ops/verdade.txt
+grep -qiwE 'script|bash' /home/ops/verdade.txt && ! grep -qiE 'pdf|imagem' /home/ops/verdade.txt
 '''
 
 [[exercises]]

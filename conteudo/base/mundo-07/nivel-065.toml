@@ -36,7 +36,7 @@ O número é o pid que o ss mostra.
 prompt = "Vês um programa estranho a correr no balcão 2. O que fazes primeiro?"
 options = ["Olho para ele antes de o parar", "Paro-o já, por segurança"]
 consequences = ["Certo: um programa parado já não te diz com quem falava.", "Parado, já não te diz com quem falava."]
-teach = "Um minuto a olhar vale por uma tarde a adivinhar. Depois pára-se."
+teach = "Um minuto a olhar vale por uma tarde a adivinhar. Depois para-se."
 
 [boss]
 tool = "Lupa de selos"
@@ -76,7 +76,7 @@ sleep 0.5
 '''
 hints = ["~/normal.txt diz o que é esperado. O resto não é.", "O nome que o processo mostra pode ser inventado. A pasta onde corre, não.", "sudo ls -l /proc/NUMERO/cwd dá a pasta. O cmdline dá o ficheiro."]
 explanation = "Chamava-se impressora, corria numa pasta escondida e falava com uma máquina de fora."
-teach = "Um processo escolhe o nome que mostra. O /proc vem do núcleo do sistema, e não vai na conversa."
+teach = "Um processo escolhe o nome que mostra. O exe e o cwd, no /proc, são escritos pelo núcleo do sistema."
 [[exercises.hosts]]
 name = "base"
 address = "10.65.1.30"
@@ -108,12 +108,12 @@ espera 8443
 [[exercises.goals]]
 name = "~/programa.txt tem o caminho do ficheiro"
 test = '''
-[ "$(tr -d ' \n\r"' < /home/ops/programa.txt)" = /var/tmp/.toner/fatura.py ]
+[ "$(tr -d ' \n\r"' < /home/ops/programa.txt | tr A-Z a-z)" = /var/tmp/.toner/fatura.py ]
 '''
 [[exercises.goals]]
 name = "~/destino.txt tem o endereço de fora"
 test = '''
-[ "$(tr -d ' \n\r"' < /home/ops/destino.txt)" = 10.65.1.50 ]
+[ "$(tr -d ' \n\r"' < /home/ops/destino.txt | tr A-Z a-z)" = 10.65.1.50 ]
 '''
 [[exercises.goals]]
 name = "Continua a correr, para se poder estudar"
@@ -140,11 +140,17 @@ try: regra = tomllib.load(open(sys.argv[1], "rb"))
 except tomllib.TOMLDecodeError as erro: sys.exit(f"A regra está mal escrita: {erro}")
 conhecidas = {"titulo", "por", "contar", "minimo", "janela_minutos", "procura", "ignora"}
 if regra.keys() - conhecidas: sys.exit(f"Não conheço: {', '.join(sorted(regra.keys() - conhecidas))}. Só há: {', '.join(sorted(conhecidas))}.")
+for campo in ("minimo", "janela_minutos"):
+    if type(regra.get(campo, 1)) is not int: sys.exit(f"{campo} é um número, sem aspas.")
+registos = sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser("~/registos.jsonl")
+campos = sorted({c for linha in open(registos) for c in json.loads(linha)})
+for usado in [regra[c] for c in ("por", "contar") if c in regra] + [*regra.get("procura", {}), *regra.get("ignora", {})]:
+    if usado not in campos: sys.exit(f"Os registos não têm o campo {usado}. Só há: {', '.join(campos)}.")
 lista = lambda v: v if isinstance(v, list) else [v]
 bate = lambda e, campos: all(e.get(c) in lista(v) for c, v in campos.items())
 por, contar, minimo, janela = regra.get("por", "ip"), regra.get("contar"), regra.get("minimo", 1), 60 * regra.get("janela_minutos", 5)
 grupos = collections.defaultdict(list)
-for linha in open(sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser("~/registos.jsonl")):
+for linha in open(registos):
     e = json.loads(linha)
     if bate(e, regra.get("procura", {})) and not any(e.get(c) in lista(v) for c, v in regra.get("ignora", {}).items()):
         grupos[e.get(por)].append((datetime.datetime.fromisoformat(e["hora"]).timestamp(), e.get(contar) if contar else len(grupos[e.get(por)]), e["hora"]))
@@ -200,7 +206,7 @@ test = '''
 for n in 2 5; do d=$(mktemp -d); python3 /usr/local/lib/gera65.py $n $d/r; a=$(vigia /home/ops/regra.toml $d/r) || exit 1; [ $(echo "$a" | grep -c ALERTA) = 2 ] || exit 1; done
 '''
 [[exercises.goals]]
-name = "Não ignora máquinas inteiras"
+name = "Não depende do endereço do ladrão, nem esquece uma máquina"
 test = '''
 python3 -c "import tomllib; r = tomllib.load(open('/home/ops/regra.toml','rb')); assert 'maquina' not in r.get('ignora', {}) and 'maquina' not in r['procura']; assert '203.0.113.50' not in str(r['procura'])"
 '''
@@ -208,7 +214,7 @@ python3 -c "import tomllib; r = tomllib.load(open('/home/ops/regra.toml','rb'));
 [[exercises]]
 type = "lab"
 prompt = '''
-O programa voltava todas as noites, e alguém o lá punha por um serviço antigo. ~/servicos.txt diz o que é preciso. Fecha o serviço que ninguém usa e o ficheiro que qualquer pessoa pode mudar e o root corre. O site e a limpeza da noite continuam.
+Apagámos o programa três vezes, e todas as manhãs lá estava outra vez. Descobre por onde entra e fecha-lhe o caminho. ~/servicos.txt diz o que esta máquina deve ter. O site e a limpeza da noite têm de continuar.
 '''
 setup = '''
 solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
@@ -224,7 +230,7 @@ http.server.ThreadingHTTPServer((sys.argv[2], int(sys.argv[3])), H).serve_foreve
 FIM
 cat > /usr/local/bin/reinicia-servicos <<'FIM'
 #!/bin/bash
-# Pára tudo e arranca o que estiver em /etc/servicos.conf: nome, endereço e porta, um por linha.
+# Para tudo e arranca o que estiver em /etc/servicos.conf: nome, endereço e porta, um por linha.
 sudo pkill -f '[/]usr/local/lib/servico.py'; sleep 0.2
 grep -vE '^ *(#|$)' /etc/servicos.conf | while read -r nome onde porta; do
   setsid python3 /usr/local/lib/servico.py "$nome" "$onde" "$porta" </dev/null >/dev/null 2>&1 &
@@ -265,14 +271,14 @@ hints = ["sudo ss -ltnp e ~/servicos.txt, lado a lado.", "O que corre a limpeza,
 explanation = "A partilha do toner estava aberta desde 2021, e um dos passos da limpeza era de quem o apanhasse."
 teach = "O programa era o sintoma. Sem fechar estas duas portas, na terça seguinte havia outro."
 [[exercises.goals]]
-name = "O serviço antigo está desligado, e assim fica"
+name = "Só está aberto o que é preciso, e assim fica"
 test = '''
 i=$(hostname -i | cut -d' ' -f1); ! curl -s -m1 http://$i:8445/ && ! curl -s -m1 http://127.0.0.1:8445/ && ! grep -v '^ *#' /etc/servicos.conf | grep -q 8445
 '''
 [[exercises.goals]]
-name = "Só o root muda o que a limpeza corre"
+name = "Só o root manda no que corre sozinho à noite"
 test = '''
-for f in /usr/local/sbin/limpeza /etc/limpeza.d /etc/limpeza.d/*.sh /etc/cron.d/limpeza; do [ -z "$(find $f -maxdepth 0 \( -perm /022 -o ! -user root \))" ] || exit 1; done
+for f in /usr/local/sbin/limpeza /etc/limpeza.d /etc/limpeza.d/*.sh /etc/cron.d/limpeza; do [ -z "$(find $f -maxdepth 0 \( -perm -o+w -o -perm -g+w ! -group root -o ! -user root \))" ] || exit 1; done
 '''
 [[exercises.goals]]
 name = "O site e a limpeza continuam"

@@ -7,7 +7,7 @@ roadmap = "Defesa e resposta"
 format = "case"
 ticket = 61
 minutes = 22
-hook = "O servidor tem nove portas abertas. A Leonor pergunta para que servem. O Amílcar sabe de quatro, e desconfia de uma quinta."
+hook = "O servidor tem cinco portas abertas. A Leonor pergunta para que servem. O Amílcar sabe de três, e desconfia de uma quarta."
 teaser = "O que não está ligado não avaria, nem deixa entrar."
 reference = '''
 Superfície de ataque: tudo por onde alguém pode tentar entrar. Endurecer (hardening) é encolhê-la.
@@ -84,7 +84,7 @@ http.server.ThreadingHTTPServer((sys.argv[2], int(sys.argv[3])), H).serve_foreve
 FIM
 cat > /usr/local/bin/reinicia-servicos <<'FIM'
 #!/bin/bash
-# Pára tudo e arranca o que estiver em /etc/servicos.conf: nome, endereço e porta, um por linha.
+# Para tudo e arranca o que estiver em /etc/servicos.conf: nome, endereço e porta, um por linha.
 sudo pkill -f '[/]usr/local/lib/servico.py'; sleep 0.2
 grep -vE '^ *(#|$)' /etc/servicos.conf | while read -r nome onde porta; do
   setsid python3 /usr/local/lib/servico.py "$nome" "$onde" "$porta" </dev/null >/dev/null 2>&1 &
@@ -124,9 +124,9 @@ test = '''
 curl -s -m1 http://127.0.0.1:5432/ | grep -q base && curl -s -m1 http://127.0.0.1:8081/ | grep -q estado
 '''
 [[exercises.goals]]
-name = "Continua assim depois de reiniciar"
+name = "Vai continuar assim quando os serviços reiniciarem"
 test = '''
-reinicia-servicos >/dev/null; i=$(hostname -i | cut -d' ' -f1); for p in 5432 9100 8081; do curl -s -m1 http://$i:$p/ >/dev/null && exit 1; done; curl -s -m1 http://127.0.0.1:9100/ >/dev/null && exit 1; curl -s -m1 http://$i:80/ | grep -q site && curl -s -m1 http://127.0.0.1:5432/ | grep -q base
+! curl -s -m1 http://127.0.0.1:9100/ >/dev/null && [ "$(grep -vE '^ *(#|$)' /etc/servicos.conf | awk '{print $3, ($2 ~ /^127\./ ? "dentro" : "fora")}' | sort | tr '\n' ';')" = '5432 dentro;80 fora;8081 dentro;873 fora;' ]
 '''
 
 [[exercises]]
@@ -212,7 +212,7 @@ ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
 [[exercises.goals]]
 name = "O root não entra, nem com chave"
 test = '''
-sshd -T | grep -qx 'permitrootlogin no' && mkdir -p /root/.ssh && cp /home/ops/.ssh/id_ed25519.pub /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys; runuser -l ops -c 'ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@127.0.0.1 true' 2>/dev/null; r=$?; rm -f /root/.ssh/authorized_keys; [ $r != 0 ] && sshd -T | grep -qx 'permitrootlogin no' && pgrep -x sshd >/dev/null
+cp /root/.ssh/authorized_keys /run/chaves-root 2>/dev/null; mkdir -p /root/.ssh && cp /home/ops/.ssh/id_ed25519.pub /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys; runuser -l ops -c 'ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@127.0.0.1 true' 2>/dev/null; r=$?; rm -f /root/.ssh/authorized_keys; [ ! -e /run/chaves-root ] || mv /run/chaves-root /root/.ssh/authorized_keys; [ $r != 0 ] && pgrep -x sshd >/dev/null
 '''
 [[exercises.goals]]
 name = "A conta ops continua a entrar com a chave"
@@ -262,7 +262,7 @@ teach = "Um ficheiro de configuração lido por um script é tão perigoso como 
 [[exercises.goals]]
 name = "Só o root muda o que o root corre"
 test = '''
-for f in /usr/local/sbin/limpa-temporarios /opt/relatorios/semana.sh /opt/relatorios/opcoes.conf /opt/relatorios /usr/local/sbin; do [ -e $f ] && [ -z "$(find $f -maxdepth 0 \( -perm /022 -o ! -user root \))" ] || exit 1; done
+for f in /usr/local/sbin/limpa-temporarios /opt/relatorios/semana.sh /opt/relatorios/opcoes.conf /opt/relatorios /usr/local/sbin; do [ -e $f ] && [ -z "$(find $f -maxdepth 0 \( -perm -o+w -o -perm -g+w ! -group root -o ! -user root \))" ] || exit 1; done
 '''
 [[exercises.goals]]
 name = "Os dois trabalhos da noite continuam a funcionar"

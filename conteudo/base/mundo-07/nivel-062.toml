@@ -12,7 +12,7 @@ teaser = "O da letra Z era o que estava a arder."
 reference = '''
 Vulnerabilidade: um defeito que alguém pode aproveitar. Um CVE é o número de cada uma. Uma correção (patch) é a versão que a tira.
 Gestão de vulnerabilidades: saber o que tens, saber o que saiu, escolher, corrigir e confirmar.
-CVSS: uma nota de 0 a 10 para a gravidade. Não sabe se a tua máquina está exposta, nem se alguém já a usa.
+CVSS: uma nota de 0 a 10 para a gravidade. A nota base, que é a que sai no aviso, não sabe se a tua máquina está exposta, nem se alguém já a usa.
 Por esta ordem: primeiro o que já está a ser explorado; depois o que está exposto à internet; em cada grupo, a nota mais alta.
 A CISA publica a lista das que estão a ser exploradas (KEV).
 As versões não se comparam letra a letra: 2.4.13 é mais nova do que 2.4.9. sort -V ordena versões.
@@ -160,7 +160,7 @@ http.server.ThreadingHTTPServer(("", 5000), H).serve_forever()
 FIM
 chmod 755 $d $d/usr/bin/catalogod; dpkg-deb --root-owner-group -Zgzip -b $d /srv/pacotes/catalogod_${v}_all.deb >/dev/null; rm -r $d; done
 dpkg -i /srv/pacotes/catalogod_2.4.9_all.deb >/dev/null 2>&1; rm /srv/pacotes/catalogod_2.4.9_all.deb; solta catalogod; espera 5000
-printf '#!/bin/bash\n# Pára o catálogo e volta a arrancá-lo.\nsudo pkill -f "[/]usr/bin/catalogod"; sleep 0.3; setsid /usr/bin/catalogod </dev/null >/dev/null 2>&1 &\nsleep 0.8\n' > /usr/local/bin/reinicia-catalogo; chmod 755 /usr/local/bin/reinicia-catalogo
+printf '#!/bin/bash\n# Para o catálogo e volta a arrancá-lo.\nsudo pkill -f "[/]usr/bin/catalogod"; sleep 0.3; setsid /usr/bin/catalogod </dev/null >/dev/null 2>&1 &\nsleep 0.8\n' > /usr/local/bin/reinicia-catalogo; chmod 755 /usr/local/bin/reinicia-catalogo
 printf 'Falha no catalogod. Corrigida na 2.4.13. Nao basta a 2.4.12.\n' > /home/ops/aviso.txt; chown ops: /home/ops/aviso.txt
 '''
 hints = ["Em /srv/pacotes há mais do que um. Lê ~/aviso.txt.", "Depois de instalar, pergunta ao programa que versão é."]
