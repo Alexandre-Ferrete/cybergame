@@ -1,0 +1,187 @@
+id = "m06-n052"
+world = 6
+number = 52
+title = "O armário de outra pessoa"
+kind = "lesson"
+roadmap = "Cloud e virtualização"
+format = "case"
+ticket = 52
+minutes = 22
+hook = "A cave está cheia. A Leonor alugou espaço num edifício que ninguém viu, noutro país, a pagar ao grão. O Amílcar pergunta se tem janelas."
+teaser = "Fica longe, e paga-se ao grão."
+reference = '''
+Cloud: alugar computadores, discos e programas a quem os tem aos milhares. Paga-se o que se usa.
+Pública: partilhada com outros clientes (AWS, Azure, Google Cloud). Privada: só tua. Híbrida: um pouco de cada. On-premises: na tua cave.
+IaaS: alugas máquinas e tratas do sistema. PaaS: entregas o código, e eles tratam da máquina. SaaS: usas o programa já feito.
+Responsabilidade partilhada: eles tratam do edifício e do hardware. Os teus dados e quem lhes acede são sempre contigo.
+Região: a zona do mundo onde ficam as coisas, como eu-west-1 (Irlanda). Escolhe-se pela lei, pela distância e pelo preço.
+S3: o armazém de ficheiros da AWS. Um bucket é um balde com nome único, e um objeto é um ficheiro com um caminho.
+aws s3 ls mostra os buckets. aws s3 mb s3://NOME cria um. aws s3 cp FICHEIRO s3://NOME/ copia.
+aws s3 sync PASTA s3://NOME copia só o que falta ou mudou. --exclude '*.bak' deixa ficheiros de fora.
+aws s3api get-bucket-location --bucket NOME diz em que região está.
+Versões: se estiverem ligadas, apagar só põe um marcador por cima. aws s3api list-object-versions --bucket NOME mostra tudo.
+aws s3api delete-object --bucket NOME --key CAMINHO --version-id ID apaga uma versão, ou um marcador.
+Nesta máquina, a nuvem é um simulador: não há conta, nem fatura.
+'''
+
+[[links]]
+label = "AWS: responsabilidade partilhada"
+url = "https://aws.amazon.com/compliance/shared-responsibility-model/"
+
+[[links]]
+label = "AWS: comandos do S3"
+url = "https://docs.aws.amazon.com/cli/latest/userguide/cli-services-s3-commands.html"
+
+[[cards]]
+title = "Um balde com nome"
+text = '''
+aws s3 mb s3://fotos-da-feira
+aws s3 sync ~/fotos s3://fotos-da-feira
+aws s3 ls s3://fotos-da-feira
+
+2026-05-02 10:11:12   48211 palco.jpg
+'''
+
+[[cards]]
+title = "Quem trata de quê"
+text = '''
+IaaS: tu tratas do sistema para cima.
+PaaS: tu tratas do código e dos dados.
+SaaS: tu tratas dos dados e das contas.
+
+Os dados são sempre teus.
+'''
+
+[[cards]]
+title = "Apagado, mas não perdido"
+text = '''
+Com versões ligadas, apagar põe um DeleteMarker no topo.
+
+Tirar o marcador traz o ficheiro de volta.
+'''
+
+[guess]
+prompt = "Alugas uma máquina virtual na cloud. Quem instala as atualizações de segurança do Linux?"
+options = ["Eu", "A cloud"]
+consequences = ["Certo: numa IaaS, do sistema para cima é contigo.", "Ela trata do hardware e do hipervisor. O Linux lá dentro é teu."]
+teach = "Mudar para a cloud muda quem trata das coisas. Convém saber onde passa a linha."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Põe as capas dos livros na nuvem: cria o bucket capas-nabos e copia para lá o que está em ~/capas, com as mesmas pastas. Os ficheiros .tmp ficam de fora.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+
+FIM
+mkdir -p /home/ops/capas/{romance,poesia}; for f in romance/maias romance/sibila poesia/mensagem; do echo "<svg>$f</svg>" > /home/ops/capas/$f.svg; done; echo x > /home/ops/capas/romance/maias.tmp; echo x > /home/ops/capas/lista.tmp; chown -R ops: /home/ops/capas
+'''
+hints = ["Primeiro o balde, depois a pasta inteira de uma vez.", "sync aceita --exclude, com o padrão entre plicas.", "Se os .tmp já lá foram: aws s3 rm s3://BALDE/CAMINHO."]
+explanation = "Um balde, uma sincronização. Se correres outra vez, só vai o que mudou."
+teach = "As pastas não existem no S3: romance/maias.svg é só um nome comprido com uma barra."
+[[exercises.goals]]
+name = "O bucket capas-nabos existe"
+test = '''
+nuvem prova <<'FIM'
+cliente("s3").head_bucket(Bucket="capas-nabos")
+FIM
+'''
+[[exercises.goals]]
+name = "As três capas estão lá, nas mesmas pastas"
+test = '''
+nuvem prova <<'FIM'
+for k in ("romance/maias.svg", "romance/sibila.svg", "poesia/mensagem.svg"):
+    assert cliente("s3").get_object(Bucket="capas-nabos", Key=k)["Body"].read() == open("/home/ops/capas/" + k, "rb").read()
+FIM
+'''
+[[exercises.goals]]
+name = "Nenhum .tmp foi parar à nuvem"
+test = '''
+nuvem prova <<'FIM'
+assert not [o for o in cliente("s3").list_objects_v2(Bucket="capas-nabos").get("Contents", []) if o["Key"].endswith(".tmp")]
+cliente("s3").head_bucket(Bucket="capas-nabos")
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Ontem alguém apagou leitores.csv do bucket fichas-nabos. As versões estavam ligadas. Traz o ficheiro de volta, tal como estava antes de ser apagado, sem perder o histórico.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+s3 = cliente("s3"); balde("fichas-nabos")
+s3.put_bucket_versioning(Bucket="fichas-nabos", VersioningConfiguration={"Status": "Enabled"})
+for n in (3, 5, 8): s3.put_object(Bucket="fichas-nabos", Key="leitores.csv", Body="".join(f"{i};leitor {i}\n" for i in range(1, n + 1)).encode())
+s3.put_object(Bucket="fichas-nabos", Key="horario.csv", Body=b"9;18\n")
+s3.delete_object(Bucket="fichas-nabos", Key="leitores.csv")
+FIM
+'''
+hints = ["aws s3api list-object-versions mostra as versões e, à parte, os DeleteMarkers.", "O ficheiro está todo lá, por baixo do marcador.", "O marcador também tem um VersionId."]
+explanation = "O ficheiro nunca saiu dali: tinha um marcador por cima. Tirá-lo destapou a última versão."
+teach = "As versões salvam-te dos enganos, mas cada uma paga renda. Costumam ter uma regra que apaga as antigas."
+[[exercises.goals]]
+name = "leitores.csv abre outra vez"
+test = '''
+nuvem prova <<'FIM'
+cliente("s3").get_object(Bucket="fichas-nabos", Key="leitores.csv")
+FIM
+'''
+[[exercises.goals]]
+name = "Tem os 8 leitores da última versão"
+test = '''
+nuvem prova <<'FIM'
+assert cliente("s3").get_object(Bucket="fichas-nabos", Key="leitores.csv")["Body"].read().count(b"leitor ") == 8
+FIM
+'''
+[[exercises.goals]]
+name = "As três versões antigas continuam guardadas"
+test = '''
+nuvem prova <<'FIM'
+v = cliente("s3").list_object_versions(Bucket="fichas-nabos", Prefix="leitores.csv")["Versions"]
+t = {cliente("s3").get_object(Bucket="fichas-nabos", Key="leitores.csv", VersionId=x["VersionId"])["Body"].read().count(b"leitor ") for x in v}
+assert t == {3, 5, 8}
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A lei exige que os dados dos leitores fiquem na União Europeia. Um dos nossos buckets foi criado fora dela. Escreve o nome dele em ~/fora.txt.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+for n, r in (("capas-nabos", "eu-west-1"), ("copias-nabos", "eu-central-1"), ("fichas-nabos", "ca-central-1"), ("registos-nabos", "eu-south-1"), ("site-nabos", "eu-west-3")): balde(n, r)
+FIM
+'''
+hints = ["Pergunta a região de cada um.", "Os nomes das regiões começam pela zona do mundo."]
+explanation = "fichas-nabos estava em ca-central-1, no Canadá. Os outros estão na Irlanda, em Frankfurt, em Milão e em Paris."
+teach = "Um bucket não muda de região: cria-se outro, copia-se e apaga-se o primeiro. Mais vale acertar à primeira."
+[[exercises.goals]]
+name = "~/fora.txt tem o bucket que está fora da União Europeia"
+test = '''
+[ "$(tr -d ' \n"' < /home/ops/fora.txt)" = fichas-nabos ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Um leitor entrou na conta de outro porque a senha era 1234. A biblioteca usa um programa SaaS. De quem é o problema?
+'''
+options = ["Da biblioteca: contas e acessos são com ela", "Do fornecedor: o programa é dele", "Da cloud onde o programa corre", "De ninguém: o SaaS inclui a segurança"]
+answer = 0
+explanation = "Num SaaS, eles tratam do programa e das máquinas. As contas e as regras das senhas são de quem usa."
+teach = "Quanto mais alugas já feito, menos te sobra. Mas as contas e os dados sobram sempre."

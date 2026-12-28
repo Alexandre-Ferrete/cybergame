@@ -1,0 +1,182 @@
+id = "m06-n051"
+world = 6
+number = 51
+title = "Um computador que não existe"
+kind = "lesson"
+roadmap = "Cloud e virtualização"
+format = "case"
+ticket = 51
+minutes = 22
+hook = "A biblioteca precisa de mais sete computadores. O Amílcar já limpou espaço na cave. A Leonor diz que cabem todos dentro do que lá está."
+teaser = "Sete num, e nenhum deles se vê."
+reference = '''
+Máquina virtual (VM): um computador inteiro, a fingir. Tem disco, memória, placa de rede e o seu próprio sistema.
+Hipervisor: o programa que as cria e reparte o computador verdadeiro por elas.
+Tipo 1: instala-se no próprio servidor, sem outro sistema por baixo. ESXi (da VMware), Proxmox, Hyper-V.
+Tipo 2: é um programa no teu computador. VirtualBox, VMware Workstation.
+Anfitrião (host) é o computador verdadeiro. Convidado (guest) é o sistema dentro da VM.
+Um contentor não tem sistema próprio: usa o núcleo do anfitrião. Arranca mais depressa, mas isola menos.
+O disco de uma VM é um ficheiro: .vmdk na VMware, .vdi no VirtualBox, .qcow2 no Proxmox e no QEMU.
+qemu-img info DISCO mostra o formato e o tamanho. qemu-img convert -O FORMATO ORIGEM DESTINO cria uma cópia noutro formato.
+Snapshot: uma fotografia do disco. qemu-img snapshot -l DISCO lista-as, e -a NOME DISCO volta a uma. Com a VM desligada.
+Disco por cima de outro: qemu-img create -f qcow2 -b BASE -F qcow2 NOVO. Só guarda as diferenças, e a base não pode mudar.
+Um snapshot não é uma cópia de segurança: está no mesmo ficheiro.
+'''
+
+[[links]]
+label = "QEMU: qemu-img"
+url = "https://www.qemu.org/docs/master/tools/qemu-img.html"
+
+[[links]]
+label = "Proxmox VE"
+url = "https://www.proxmox.com/en/products/proxmox-virtual-environment/overview"
+
+[[cards]]
+title = "Um disco é um ficheiro"
+text = '''
+qemu-img info loja.vdi
+
+file format: vdi
+virtual size: 40 GiB
+disk size: 3.1 GiB
+
+A VM vê 40. No anfitrião só ocupa 3,1.
+'''
+
+[[cards]]
+title = "Voltar atrás"
+text = '''
+qemu-img snapshot -l loja.qcow2
+
+ID  TAG            DATE
+1   loja-nova      2026-02-01
+2   com-impostos   2026-03-01
+
+qemu-img snapshot -a loja-nova loja.qcow2
+'''
+
+[[cards]]
+title = "Partilhar o modelo"
+text = '''
+modelo.qcow2       2 GB
+  caixa1.qcow2     6 MB
+  caixa2.qcow2     9 MB
+
+Cada caixa guarda só o que tem de diferente.
+'''
+
+[guess]
+prompt = "Tens cinco VMs num servidor. O servidor avaria. O que acontece às VMs?"
+options = ["Param todas", "Continuam, são virtuais"]
+consequences = ["Certo: virtual ou não, correm em cima daquele servidor.", "Virtual é o computador, e não a eletricidade."]
+teach = "Juntar máquinas num só servidor poupa dinheiro, e junta também as avarias."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo corre numa VM da VMware, e o disco dela está em ~/catalogo.vmdk. O servidor novo é um Proxmox, que usa qcow2. Cria ~/catalogo.qcow2 com o mesmo conteúdo, sem estragar o original.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cd /home/ops; qemu-img create -q -f vmdk catalogo.vmdk 2G; qemu-io -c 'write -P 0x5a 0 12M' catalogo.vmdk >/dev/null; qemu-io -c 'write -P 0x33 900M 6M' catalogo.vmdk >/dev/null; chown ops: catalogo.vmdk; sha256sum catalogo.vmdk > /run/soma
+'''
+hints = ["Mudar o nome do ficheiro não muda o formato.", "Há um comando do qemu-img que lê um formato e escreve noutro."]
+explanation = "O disco foi lido em vmdk e escrito em qcow2, bloco a bloco. O sistema lá dentro não dá por nada."
+teach = "É assim que se muda uma VM de um hipervisor para outro. O resto são placas de rede e nomes."
+[[exercises.goals]]
+name = "~/catalogo.qcow2 é mesmo um disco qcow2"
+test = '''
+qemu-img info --output json /home/ops/catalogo.qcow2 | grep -q '"format": "qcow2"'
+'''
+[[exercises.goals]]
+name = "O conteúdo é igual ao do original"
+test = '''
+qemu-img info --output json /home/ops/catalogo.qcow2 | grep -q '"format": "qcow2"' && qemu-img compare -f vmdk -F qcow2 /home/ops/catalogo.vmdk /home/ops/catalogo.qcow2
+'''
+[[exercises.goals]]
+name = "O original está como estava"
+test = '''
+cd /home/ops && sha256sum -c /run/soma
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A VM do balcão deixou de arrancar depois da atualização de terça, dia 10. Está desligada, e o disco é ~/balcao.qcow2. Põe-na como estava logo antes dessa atualização, sem perder nenhuma das fotografias.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+faketime_() { qemu-img snapshot -c "$2" balcao.qcow2; python3 - "$1" "$2" <<'FIM'
+import calendar, struct, sys, time
+quando = calendar.timegm(time.strptime(sys.argv[1], "%Y-%m-%d %H:%M"))
+with open("balcao.qcow2", "r+b") as f:
+    f.seek(60); quantas, inicio = struct.unpack(">IQ", f.read(12)); p = inicio
+    for _ in range(quantas):
+        f.seek(p); c = f.read(40); ident, nome, extra = struct.unpack(">H", c[12:14])[0], struct.unpack(">H", c[14:16])[0], struct.unpack(">I", c[36:40])[0]
+        f.seek(p + 40 + extra + ident); n = f.read(nome).decode()
+        if n == sys.argv[2]: f.seek(p + 16); f.write(struct.pack(">I", quando))
+        p += (40 + extra + ident + nome + 7) // 8 * 8
+FIM
+}
+cd /home/ops; qemu-img create -q -f qcow2 balcao.qcow2 1G; qemu-io -c 'write -P 0x11 0 4M' balcao.qcow2 >/dev/null; faketime_ '2026-02-02 09:00' instalado; qemu-io -c 'write -P 0x22 0 4M' balcao.qcow2 >/dev/null; faketime_ '2026-03-03 18:10' impressora-nova; qemu-io -c 'write -P 0x44 0 4M' balcao.qcow2 >/dev/null; faketime_ '2026-03-10 08:55' terca-de-manha; qemu-io -c 'write -P 0x66 0 4M' balcao.qcow2 >/dev/null; faketime_ '2026-03-10 19:20' terca-a-noite; qemu-io -c 'write -P 0xee 0 4M' balcao.qcow2 >/dev/null; chown ops: balcao.qcow2
+'''
+hints = ["Lista as fotografias e olha para as horas.", "A atualização foi feita durante o dia 10. Há uma fotografia de antes e outra de depois.", "-a aplica. -d apaga: cuidado."]
+explanation = "A fotografia da manhã já existia. Voltar a ela demorou um segundo."
+teach = "Tira uma fotografia antes de cada mudança grande, e apaga-a quando já não precisares: atrasa o disco e ocupa espaço."
+[[exercises.goals]]
+name = "O disco está como na manhã de terça, antes da atualização"
+test = '''
+qemu-io -r -c 'read -P 0x44 0 4M' /home/ops/balcao.qcow2 | grep -q 'read 4194304' && ! qemu-io -r -c 'read -P 0x44 0 4M' /home/ops/balcao.qcow2 | grep -qi 'verification failed'
+'''
+[[exercises.goals]]
+name = "As quatro fotografias continuam lá"
+test = '''
+[ $(qemu-img snapshot -l /home/ops/balcao.qcow2 | grep -cE 'instalado|impressora-nova|terca-de-manha|terca-a-noite') = 4 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Vêm aí três balcões novos, iguais ao modelo: ~/modelo.qcow2. Cria os discos ~/balcao1.qcow2, ~/balcao2.qcow2 e ~/balcao3.qcow2. No servidor só sobram 30 MB, por isso cada um só pode guardar o que tiver de diferente.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cd /home/ops; qemu-img create -q -f qcow2 modelo.qcow2 1G; qemu-io -c 'write -P 0x77 0 40M' modelo.qcow2 >/dev/null; chown ops: modelo.qcow2; sha256sum modelo.qcow2 > /run/soma
+'''
+hints = ["Uma cópia de cada vez não cabe.", "No manual: um disco por cima de outro. A base é o modelo."]
+explanation = "Cada disco novo aponta para o modelo e começa vazio. Só cresce com o que o balcão mudar."
+teach = "É assim que uma cloud te dá uma máquina em segundos. Mas se alguém mexer no modelo, estragam-se todas."
+[[exercises.goals]]
+name = "Os três discos têm o conteúdo do modelo"
+test = '''
+cd /home/ops; for i in 1 2 3; do qemu-img compare modelo.qcow2 balcao$i.qcow2 || exit 1; done
+'''
+[[exercises.goals]]
+name = "Juntos, ocupam menos de 30 MB"
+test = '''
+cd /home/ops; [ -f balcao1.qcow2 ] && [ -f balcao2.qcow2 ] && [ -f balcao3.qcow2 ] && [ $(du -ck balcao1.qcow2 balcao2.qcow2 balcao3.qcow2 | tail -1 | cut -f1) -lt 30000 ]
+'''
+[[exercises.goals]]
+name = "Cada um pode mudar sem mexer nos outros"
+test = '''
+cd /home/ops; sha256sum -c /run/soma && for i in 1 2 3; do [ -f balcao$i.qcow2 ] && [ ! -L balcao$i.qcow2 ] || exit 1; done; [ $(stat -c %i modelo.qcow2 balcao[123].qcow2 | sort -u | wc -l) = 4 ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Chegou um servidor vazio, só para correr umas vinte VMs. O que lhe instalas?
+'''
+options = ["Proxmox ou ESXi, no próprio servidor", "Windows, e o VirtualBox por cima", "Docker, com um contentor por VM", "Nada: as VMs trazem tudo"]
+answer = 0
+explanation = "Num servidor dedicado, o hipervisor de tipo 1 fica diretamente sobre o hardware: menos camadas e menos avarias."
+teach = "O tipo 2 é prático no teu portátil, para experimentar. Num servidor, o sistema por baixo só atrapalha."

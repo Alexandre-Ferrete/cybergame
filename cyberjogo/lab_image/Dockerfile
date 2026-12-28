@@ -24,6 +24,20 @@ ADD --checksum=sha256:eff4cc82c8c057bd2dc432025b933616637dcf3df91e9e06720d920874
     https://github.com/k3s-io/k3s/releases/download/v1.31.4%2Bk3s1/k3s-arm64 /k3s
 FROM k3s-${TARGETARCH} AS k3s
 
+# A nuvem dos exercícios: o comando aws e um simulador, só com os serviços que os níveis usam.
+# O segredo "ca" é opcional: serve a quem constrói atrás de um proxy com certificado próprio.
+FROM ubuntu:24.04 AS nuvem
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates python3-venv
+RUN --mount=type=secret,id=ca,required=false \
+    python3 -m venv /tmp/pip && if [ -s /run/secrets/ca ]; then export PIP_CERT=/run/secrets/ca; fi \
+    && /tmp/pip/bin/pip install -q --no-cache-dir --target /opt/nuvem/lib/python3.12/site-packages \
+         'moto[ec2,iam,s3,sts]==5.2.7' flask==3.1.2 flask-cors==6.0.1 awscli==1.46.3 \
+    && cd /opt/nuvem/lib/python3.12/site-packages && rm -rf awscli/examples \
+    && for pasta in awscli/botocore/data/*/ botocore/data/*/; do case " $(basename "$pasta") " in \
+         *' s3 '*|*' ec2 '*|*' iam '*|*' sts '*|*' sqs '*|*' sdb '*|*' emr '*|*' cloudfront '*|*' sso '*|*' sso-oidc '*|*' signin '*|*' codedeploy '*|*' config '*|*' sagemaker-runtime '*|*' sms-voice '*) ;; \
+         *) rm -rf "$pasta" ;; esac; done \
+    && (python3 -m compileall -q . || true)
+
 # A máquina dos laboratórios. Muda este ficheiro e o jogo volta a construí-la.
 FROM ubuntu:24.04
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -62,3 +76,11 @@ COPY no.py /usr/local/lib/no.py
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       jq keepalived logrotate prometheus prometheus-alertmanager prometheus-node-exporter restic rsyslog sqlite3 \
     && rm -rf /var/lib/apt/lists/*
+
+# Cloud e virtualização
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends qemu-utils \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=nuvem /opt/nuvem /opt/nuvem
+RUN printf '#!/bin/sh\nexport PYTHONPATH=/opt/nuvem/lib/python3.12/site-packages\nexec python3 $PYTHONPATH/bin/aws "$@"\n' > /usr/local/bin/aws \
+    && chmod 755 /usr/local/bin/aws && aws --version
+COPY --chmod=755 nuvem.py /usr/local/bin/nuvem

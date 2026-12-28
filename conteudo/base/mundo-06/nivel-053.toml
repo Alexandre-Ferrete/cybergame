@@ -1,0 +1,221 @@
+id = "m06-n053"
+world = 6
+number = 53
+title = "Só o que precisas"
+kind = "lesson"
+roadmap = "Cloud e virtualização"
+format = "case"
+ticket = 53
+minutes = 22
+hook = "O programa do catálogo tem a chave de tudo: pode ler as capas, apagar as fichas e comprar computadores. Só precisa de ler as capas."
+teaser = "Uma chave por porta, e mais nada."
+reference = '''
+IAM: quem pode fazer o quê na AWS. Por omissão, ninguém pode nada.
+Utilizador: uma pessoa ou um programa. Grupo: vários utilizadores com as mesmas regras. Role: um papel que se veste por umas horas.
+Política (policy): um JSON com regras. Effect (Allow ou Deny), Action (o que se faz) e Resource (em quê).
+Um Deny ganha sempre a um Allow, esteja onde estiver.
+ARN: o nome completo de cada coisa. arn:aws:s3:::fotos é o bucket. arn:aws:s3:::fotos/* são os ficheiros lá dentro.
+s3:ListBucket (listar) aplica-se ao bucket. s3:GetObject (ler), s3:PutObject (escrever) e s3:DeleteObject aplicam-se aos ficheiros.
+Privilégio mínimo: dar só as ações e os recursos de que alguém precisa.
+Nesta máquina, aws --profile NOME ... corre um comando com a chave de outro utilizador. Serve para experimentar.
+aws iam get-user-policy --user-name U --policy-name P mostra uma política. list-user-policies diz os nomes.
+aws iam put-user-policy --user-name U --policy-name P --policy-document file://FICHEIRO.json grava-a.
+aws iam create-access-key --user-name U cria uma chave. list-access-keys mostra-as.
+aws iam update-access-key --user-name U --access-key-id ID --status Inactive desliga uma. As chaves de cada perfil estão em ~/.aws/credentials.
+'''
+
+[[links]]
+label = "AWS IAM: boas práticas"
+url = "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+
+[[links]]
+label = "AWS IAM: ações do S3"
+url = "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-iam.html"
+
+[[cards]]
+title = "Uma regra"
+text = '''
+{"Effect": "Allow",
+ "Action": ["s3:GetObject"],
+ "Resource": "arn:aws:s3:::fotos/*"}
+
+Deixa ler as fotos. Não deixa listar, nem escrever.
+'''
+
+[[cards]]
+title = "O balde ou o que está dentro"
+text = '''
+arn:aws:s3:::fotos     o balde: listar
+arn:aws:s3:::fotos/*   os ficheiros: ler e escrever
+
+Trocar um pelo outro dá AccessDenied.
+'''
+
+[[cards]]
+title = "Trocar uma chave"
+text = '''
+1. Criar a nova
+2. Pô-la no programa e experimentar
+3. Desativar a antiga
+4. Dias depois, apagá-la
+'''
+
+[guess]
+prompt = "Um utilizador novo, sem nenhuma política. O que pode fazer?"
+options = ["Nada", "Ler, mas não escrever"]
+consequences = ["Certo: tudo o que não está permitido está proibido.", "Nem isso. Sem um Allow, a resposta é AccessDenied."]
+teach = "Na dúvida, a AWS recusa. Quem abre as portas és tu, uma de cada vez."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O utilizador catalogo pode fazer tudo. Encolhe a política acesso dele, em ~/politica.json: deve poder listar o bucket capas-nabos e ler o que lá está. Nada mais.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+balde("capas-nabos", **{"maias.svg": "<svg/>"}); balde("fichas-nabos", **{"leitores.csv": "1;ana"})
+perfil("catalogo", utilizador("catalogo", ("*", "*")))
+FIM
+cat > /home/ops/politica.json <<'FIM'
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "*",
+      "Resource": "*"
+    }
+  ]
+}
+FIM
+chown ops: /home/ops/politica.json
+'''
+hints = ["Listar é uma ação sobre o bucket. Ler é sobre os ficheiros.", "Podem ser duas regras, ou uma com duas ações e dois recursos.", "Depois de gravar com put-user-policy, experimenta: aws --profile catalogo s3 ls s3://capas-nabos"]
+explanation = "Duas ações, dois recursos. O resto ficou fechado sem precisares de o proibir."
+teach = "Se esta chave for roubada, o ladrão pode ver capas de livros. Que lhe façam bom proveito."
+[[exercises.goals]]
+name = "O catalogo lista e lê as capas"
+test = '''
+nuvem prova <<'FIM'
+s = cliente("s3", chave_de("catalogo"))
+assert s.get_object(Bucket="capas-nabos", Key="maias.svg")["Body"].read() == b"<svg/>"
+s.list_objects_v2(Bucket="capas-nabos")
+FIM
+'''
+[[exercises.goals]]
+name = "O catalogo não escreve nem apaga capas"
+test = '''
+nuvem prova <<'FIM'
+s = cliente("s3", chave_de("catalogo"))
+assert not pode(s.put_object, Bucket="capas-nabos", Key="prova", Body=b"x") and not pode(s.delete_object, Bucket="capas-nabos", Key="prova")
+FIM
+'''
+[[exercises.goals]]
+name = "O catalogo não vê as fichas nem os utilizadores"
+test = '''
+nuvem prova <<'FIM'
+k = chave_de("catalogo"); s = cliente("s3", k)
+assert not pode(s.get_object, Bucket="fichas-nabos", Key="leitores.csv") and not pode(s.list_objects_v2, Bucket="fichas-nabos") and not pode(cliente("iam", k).list_users)
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O programa das cópias, com o utilizador copias, recebe AccessDenied quando tenta guardar um ficheiro no bucket copias-nabos. Resolve, sem lhe dar mais do que escrever nesse bucket.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+balde("copias-nabos", **{"segunda.tar": "dados"}); balde("fichas-nabos", **{"leitores.csv": "1;ana"})
+perfil("copias", utilizador("copias", ("s3:PutObject", "arn:aws:s3:::copias-nabos")))
+FIM
+'''
+hints = ["aws iam list-user-policies --user-name copias diz o nome da política. Lê-a.", "A ação está certa. E o recurso?", "Um ficheiro não é o bucket: está lá dentro."]
+explanation = "PutObject aplica-se aos ficheiros, e o recurso só dizia o bucket. Faltava o /* no fim."
+teach = "Quem faz cópias não precisa de as apagar. Assim, uma chave roubada não destrói as cópias."
+[[exercises.goals]]
+name = "O utilizador copias guarda ficheiros em copias-nabos"
+test = '''
+nuvem prova <<'FIM'
+s = cliente("s3", chave_de("copias"))
+for k in ("prova", "2026/marco/prova"): s.put_object(Bucket="copias-nabos", Key=k, Body=b"x")
+FIM
+'''
+[[exercises.goals]]
+name = "Continua sem poder apagar nem ler as cópias"
+test = '''
+nuvem prova <<'FIM'
+s = cliente("s3", chave_de("copias"))
+assert not pode(s.delete_object, Bucket="copias-nabos", Key="nada") and not pode(s.get_object, Bucket="copias-nabos", Key="segunda.tar")
+FIM
+'''
+[[exercises.goals]]
+name = "Continua sem poder escrever noutro bucket"
+test = '''
+nuvem prova <<'FIM'
+assert not pode(cliente("s3", chave_de("copias")).put_object, Bucket="fichas-nabos", Key="prova", Body=b"x")
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A chave do utilizador envio apareceu num repositório público. O programa ~/envia.sh usa o perfil envio e não pode parar. Troca a chave por uma nova e desativa a antiga.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+balde("registos-nabos")
+k = utilizador("envio", ("s3:PutObject", "arn:aws:s3:::registos-nabos/*")); perfil("envio", k)
+open("/run/antiga", "w").write(k[0])
+FIM
+printf '#!/bin/bash\n# Envia o registo do dia para a nuvem.\ndate > /tmp/registo.txt\naws --profile envio s3 cp /tmp/registo.txt s3://registos-nabos/registo.txt\n' > /home/ops/envia.sh; chmod 755 /home/ops/envia.sh; chown ops: /home/ops/envia.sh
+'''
+hints = ["Primeiro cria a nova. Se desativares a antiga já, o programa pára.", "A nova vai para ~/.aws/credentials, na secção [envio]. A parte secreta só aparece uma vez.", "Corre ~/envia.sh antes de desativares a antiga."]
+explanation = "Durante uns minutos houve duas chaves a funcionar. Por isso ninguém deu pela troca."
+teach = "Apagar o ficheiro do repositório não chega: a chave já foi copiada. Só trocá-la resolve."
+[[exercises.goals]]
+name = "A chave antiga já não funciona"
+test = '''
+nuvem prova <<'FIM'
+v = open("/run/antiga").read()
+assert all(k["Status"] == "Inactive" for k in cliente("iam").list_access_keys(UserName="envio")["AccessKeyMetadata"] if k["AccessKeyId"] == v)
+FIM
+'''
+[[exercises.goals]]
+name = "~/envia.sh continua a enviar, com uma chave nova do mesmo utilizador"
+test = '''
+runuser -l ops -c '~/envia.sh' >/dev/null && nuvem prova <<'FIM'
+k = chave_de("envio"); assert k[0] != open("/run/antiga").read()
+assert k[0] in [x["AccessKeyId"] for x in cliente("iam").list_access_keys(UserName="envio")["AccessKeyMetadata"]]
+FIM
+'''
+[[exercises.goals]]
+name = "O utilizador envio tem uma só chave ativa"
+test = '''
+nuvem prova <<'FIM'
+v = open("/run/antiga").read(); a = [k["AccessKeyId"] for k in cliente("iam").list_access_keys(UserName="envio")["AccessKeyMetadata"] if k["Status"] == "Active"]
+assert len(a) == 1 and a != [v]
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Um programa corre numa máquina virtual da AWS e precisa de ler um bucket. Como lhe dás acesso?
+'''
+options = ["Com uma role associada à máquina", "Com uma chave escrita no código", "Com a chave do administrador", "Com o bucket aberto a todos"]
+answer = 0
+explanation = "Com uma role na máquina, a AWS entrega ao programa chaves que duram poucas horas e se renovam sozinhas."
+teach = "A melhor chave para guardar é a que não existe. Usa roles sempre que o programa correr dentro da cloud."
