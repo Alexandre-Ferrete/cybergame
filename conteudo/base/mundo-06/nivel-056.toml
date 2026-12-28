@@ -1,0 +1,225 @@
+id = "m06-n056"
+world = 6
+number = 56
+title = "A conta do que ninguém usa"
+kind = "lesson"
+roadmap = "Cloud e virtualização"
+format = "case"
+ticket = 56
+minutes = 20
+hook = "A fatura da nuvem chegou. O Amílcar diz que não gastou nada: só experimentou umas coisas em fevereiro. Continuam todas ligadas."
+teaser = "Desligado, já não se paga."
+reference = '''
+Na cloud paga-se pelo que está ligado, e não pelo que se usa. Uma máquina parada ainda paga o disco.
+Os esquecidos do costume: discos (volumes) sem máquina, IPs públicos por usar, ambientes de teste e cópias antigas.
+aws ec2 describe-volumes mostra os discos. State available quer dizer que não estão ligados a nada. aws ec2 delete-volume --volume-id ID apaga.
+aws ec2 describe-addresses mostra os IPs reservados. aws ec2 release-address --allocation-id ID devolve um.
+Etiquetas (tags): pares como projeto=feira. Sem elas, ninguém sabe de quem é nada.
+Classes do S3: STANDARD para o que se usa, GLACIER para o que quase nunca se lê. Guardar é mais barato, ler é mais caro.
+Lifecycle: regras do bucket. Transitions muda de classe ao fim de uns dias, e Expiration apaga. Filter com Prefix escolhe os ficheiros.
+aws s3api put-bucket-lifecycle-configuration --bucket B --lifecycle-configuration file://F.json grava-as.
+Preços: on-demand (à hora), reservado (compromisso de 1 ou 3 anos, mais barato), spot (muito barato, mas pode ser-te tirado com 2 minutos de aviso).
+Um orçamento com alerta avisa. Não desliga nada.
+'''
+
+[[links]]
+label = "AWS: regras de lifecycle"
+url = "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html"
+
+[[links]]
+label = "AWS: tipos de compra"
+url = "https://aws.amazon.com/ec2/pricing/"
+
+[[cards]]
+title = "Discos sem dono"
+text = '''
+aws ec2 describe-volumes --output table \
+  --query 'Volumes[].[VolumeId,State,Size,Tags]'
+
+in-use     está ligado a uma máquina
+available  ninguém o usa, e paga-se
+'''
+
+[[cards]]
+title = "Uma regra que arruma"
+text = '''
+{"Rules": [{
+  "ID": "fotos", "Status": "Enabled",
+  "Filter": {"Prefix": "fotos/"},
+  "Transitions": [{"Days": 60,
+    "StorageClass": "GLACIER"}],
+  "Expiration": {"Days": 365}}]}
+'''
+
+[[cards]]
+title = "Três preços"
+text = '''
+on-demand  à hora, sem compromisso
+reservado  um a três anos, com desconto
+spot       sobras, podem acabar a qualquer hora
+'''
+
+[guess]
+prompt = "Paraste uma máquina virtual na sexta-feira. O que pagas no fim de semana?"
+options = ["O disco dela", "Nada, está parada"]
+consequences = ["Certo: a máquina pára, mas o disco continua guardado.", "O disco continua lá, à tua espera, e à tua conta."]
+teach = "Parar não é apagar. E o que não se apaga, paga-se."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Apaga os discos que não estão ligados a máquina nenhuma, e devolve os IPs reservados que ninguém usa. Os discos com a etiqueta manter=sim ficam, mesmo soltos.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+e = cliente("ec2")
+def nome(n): return [{"Key": "Name", "Value": n}]
+def rede(cidr="10.0.0.0/16"):
+    v = e.create_vpc(CidrBlock=cidr)["Vpc"]["VpcId"]; e.create_tags(Resources=[v], Tags=nome("biblioteca"))
+    i = e.create_internet_gateway()["InternetGateway"]["InternetGatewayId"]; e.create_tags(Resources=[i], Tags=nome("internet")); e.attach_internet_gateway(InternetGatewayId=i, VpcId=v)
+    return v, i
+def subrede(v, n, cidr, i=None, zona="eu-west-1a"):
+    s = e.create_subnet(VpcId=v, CidrBlock=cidr, AvailabilityZone=zona)["Subnet"]["SubnetId"]; r = e.create_route_table(VpcId=v)["RouteTable"]["RouteTableId"]
+    e.create_tags(Resources=[s, r], Tags=nome(n)); e.associate_route_table(SubnetId=s, RouteTableId=r)
+    if i: e.create_route(RouteTableId=r, DestinationCidrBlock="0.0.0.0/0", GatewayId=i)
+    return s, r
+def porta(p, cidr=None, grupo=None):
+    d = {"IpProtocol": "tcp", "FromPort": p, "ToPort": p}
+    if cidr: d["IpRanges"] = [{"CidrIp": cidr}]
+    if grupo: d["UserIdGroupPairs"] = [{"GroupId": grupo}]
+    return d
+def grupo(v, n, *portas):
+    g = e.create_security_group(GroupName=n, Description=n, VpcId=v)["GroupId"]
+    if portas: e.authorize_security_group_ingress(GroupId=g, IpPermissions=list(portas))
+    return g
+def maquina(n, s, g, publica=False, **k):
+    e.modify_subnet_attribute(SubnetId=s, MapPublicIpOnLaunch={"Value": publica})
+    m = e.run_instances(ImageId="ami-12345678", MinCount=1, MaxCount=1, InstanceType="t3.small", SubnetId=s, SecurityGroupIds=[g], TagSpecifications=[{"ResourceType": "instance", "Tags": nome(n)}], **k)
+    return m["Instances"][0]["InstanceId"]
+
+v, i = rede(); p, _ = subrede(v, "publica", "10.0.1.0/24", i); m = maquina("site", p, grupo(v, "web", porta(443, "0.0.0.0/0")))
+def disco(gb, **t): return e.create_volume(AvailabilityZone="eu-west-1a", Size=gb, TagSpecifications=[{"ResourceType": "volume", "Tags": [{"Key": k, "Value": x} for k, x in t.items()]}])["VolumeId"]
+usado = disco(40, Name="dados-site"); e.attach_volume(VolumeId=usado, InstanceId=m, Device="/dev/sdf")
+guarda = disco(80, Name="arquivo-2019", manter="sim"); soltos = [disco(100, Name="teste-amilcar"), disco(200, Name="feira"), disco(50, manter="nao")]
+a = e.allocate_address(Domain="vpc")["AllocationId"]; e.associate_address(AllocationId=a, InstanceId=m); b = [e.allocate_address(Domain="vpc")["AllocationId"] for _ in range(2)]
+json.dump({"fica": [x["VolumeId"] for x in e.describe_volumes()["Volumes"] if x["VolumeId"] not in soltos], "ip": a}, open("/run/discos", "w"))
+FIM
+'''
+hints = ["State diz quais estão soltos. Lê as etiquetas de cada um antes de apagar.", "Um IP em uso tem um InstanceId ou um AssociationId."]
+explanation = "Eram 350 GB e dois endereços que ninguém usava, e que se pagavam todos os meses."
+teach = "Um disco apagado não volta. Na dúvida, tira-se um snapshot, que é mais barato, e apaga-se depois."
+[[exercises.goals]]
+name = "Já não há discos soltos, tirando os que são para manter"
+test = '''
+nuvem prova <<'FIM'
+d = json.load(open("/run/discos"))
+assert {x["VolumeId"] for x in cliente("ec2").describe_volumes()["Volumes"]} <= set(d["fica"])
+FIM
+'''
+[[exercises.goals]]
+name = "Os discos em uso e os que são para manter continuam lá"
+test = '''
+nuvem prova <<'FIM'
+d = json.load(open("/run/discos"))
+assert set(d["fica"]) <= {x["VolumeId"] for x in cliente("ec2").describe_volumes()["Volumes"]}
+FIM
+'''
+[[exercises.goals]]
+name = "Só resta o IP que o site usa"
+test = '''
+nuvem prova <<'FIM'
+d = json.load(open("/run/discos"))
+assert [x["AllocationId"] for x in cliente("ec2").describe_addresses()["Addresses"]] == [d["ip"]]
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+No bucket registos-nabos, os ficheiros de logs/ passam para GLACIER ao fim de 30 dias e são apagados ao fim de 90. O que está em contratos/ não pode ser tocado. Grava essa regra no bucket.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+balde("registos-nabos", **{"logs/2026-01-02.log": "ok", "logs/2026-03-09.log": "ok", "contratos/estante.pdf": "assinado"})
+FIM
+'''
+hints = ["O manual tem uma regra quase igual. Escreve a tua num ficheiro .json.", "Uma regra sem Prefix vale para o bucket inteiro."]
+explanation = "A partir de agora arruma-se sozinho, e os contratos ficam de fora."
+teach = "Antes de pôr uma Expiration, confirma por quanto tempo a lei te obriga a guardar."
+[[exercises.goals]]
+name = "logs/ passa para GLACIER aos 30 dias"
+test = '''
+nuvem prova <<'FIM'
+r = [x for x in cliente("s3").get_bucket_lifecycle_configuration(Bucket="registos-nabos")["Rules"] if x["Status"] == "Enabled"]
+assert any((t.get("Days"), t["StorageClass"]) == (30, "GLACIER") for x in r for t in x.get("Transitions", []))
+FIM
+'''
+[[exercises.goals]]
+name = "logs/ é apagado aos 90 dias"
+test = '''
+nuvem prova <<'FIM'
+r = [x for x in cliente("s3").get_bucket_lifecycle_configuration(Bucket="registos-nabos")["Rules"] if x["Status"] == "Enabled"]
+assert [x["Expiration"]["Days"] for x in r if "Expiration" in x] == [90]
+FIM
+'''
+[[exercises.goals]]
+name = "Nenhuma regra toca em contratos/"
+test = '''
+nuvem prova <<'FIM'
+r = cliente("s3").get_bucket_lifecycle_configuration(Bucket="registos-nabos")["Rules"]
+p = [(x.get("Filter") or {}).get("Prefix", x.get("Prefix", "")) for x in r]
+assert p and all(q in ("logs/", "logs") for q in p)
+cliente("s3").head_object(Bucket="registos-nabos", Key="contratos/estante.pdf")
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A fatura subiu de fevereiro para março. ~/fatura.csv tem o custo de cada recurso, em euros. Escreve em ~/subiu.txt o nome do recurso que mais fez subir a conta.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /home/ops/fatura.csv <<'FIM'
+recurso,servico,fevereiro,marco
+site,maquinas,31.20,31.20
+dados,base de dados,58.40,58.40
+catalogo,maquinas,31.20,32.10
+capas-nabos,armazenamento,2.10,2.30
+copias-nabos,armazenamento,9.80,11.00
+nat-feira,rede,4.10,47.90
+registos,registos,6.00,14.20
+site,transferencia,12.50,18.40
+dados,copias,3.10,3.10
+FIM
+chown ops: /home/ops/fatura.csv
+'''
+hints = ["O mais caro não é o que mais subiu.", "awk -F, separa por vírgulas, e pode subtrair duas colunas."]
+explanation = "O nat-feira subiu 43,80 euros. Os mais caros da lista quase não mexeram."
+teach = "A feira acabou e a rede dela ficou. Procura primeiro o que mudou, e só depois o que é caro."
+[[exercises.goals]]
+name = "~/subiu.txt tem o recurso certo"
+test = '''
+[ "$(tr -d ' \n"' < /home/ops/subiu.txt)" = nat-feira ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Todas as noites, um programa converte capas durante quatro horas. Se parar a meio, retoma onde ia. Que preço escolhes para a máquina?
+'''
+options = ["Spot", "Reservado por três anos", "On-demand, ligada o dia todo", "A maior máquina, para acabar depressa"]
+answer = 0
+explanation = "Spot é o mais barato, e ser interrompido não estraga um trabalho que sabe retomar."
+teach = "Para a base de dados seria o contrário: está sempre ligada e não pode parar. Aí compensa o reservado."

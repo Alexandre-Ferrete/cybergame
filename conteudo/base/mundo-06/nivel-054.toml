@@ -1,0 +1,291 @@
+id = "m06-n054"
+world = 6
+number = 54
+title = "As paredes também são alugadas"
+kind = "lesson"
+roadmap = "Cloud e virtualização"
+format = "case"
+ticket = 54
+minutes = 22
+hook = "A rede nova não tem cabos, nem portas, nem um Amílcar a tropeçar neles. Tem regras. A primeira que alguém escreveu foi: entra toda a gente."
+teaser = "Cada porta sabe quem deixa entrar."
+reference = '''
+VPC: a tua rede privada dentro da cloud. Divide-se em sub-redes (subnets), e cada uma fica numa zona.
+Tabela de rotas (route table): por onde sai o tráfego de uma sub-rede.
+Internet gateway (igw-...): a porta da VPC para a internet. Sub-rede pública é a que tem a rota 0.0.0.0/0 para ele. Privada é a que não tem.
+Security group (SG): a firewall de cada máquina. Por omissão, nada entra e tudo sai. A resposta a um pedido aceite passa sempre.
+A origem de uma regra pode ser um endereço (CIDR) ou outro SG: «só as máquinas do grupo web».
+Para uma máquina ser alcançada da internet é preciso tudo: IP público, sub-rede com rota, e SG que deixe.
+aws ec2 describe-security-groups, describe-route-tables, describe-subnets e describe-instances mostram o que há. --output table lê-se melhor.
+aws ec2 authorize-security-group-ingress --group-id SG --protocol tcp --port P --source-group SG2 abre. Com --cidr, abre a endereços.
+revoke-security-group-ingress, com as mesmas opções, fecha. Para o que sai é ...-egress, com --ip-permissions.
+aws ec2 create-route --route-table-id RTB --destination-cidr-block REDE --gateway-id IGW junta uma rota.
+'''
+
+[[links]]
+label = "AWS: VPC"
+url = "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html"
+
+[[links]]
+label = "AWS: security groups"
+url = "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
+
+[[cards]]
+title = "Quem pode entrar"
+text = '''
+SG loja:
+  443  de 0.0.0.0/0    toda a gente
+SG armazem:
+  6379 de sg-loja      só as máquinas da loja
+
+O armazém não precisa de saber os IPs.
+'''
+
+[[cards]]
+title = "Pública ou privada"
+text = '''
+Sub-rede com 0.0.0.0/0 -> igw-1a2b    pública
+Sub-rede só com 10.0.0.0/16 -> local   privada
+
+A diferença é uma rota.
+'''
+
+[[cards]]
+title = "Ver só o que interessa"
+text = '''
+aws ec2 describe-instances --output table \
+  --query 'Reservations[].Instances[].[Tags[0].Value,PublicIpAddress]'
+'''
+
+[guess]
+prompt = "Uma base de dados numa sub-rede privada, com o SG aberto a 0.0.0.0/0. Chega-se lá da internet?"
+options = ["Não, mas está por um fio", "Sim, está aberta a todos"]
+consequences = ["Certo: falta a rota. Basta alguém a criar.", "Falta a rota, por agora. Um engano e fica exposta."]
+teach = "Convém que haja sempre duas paredes. Se uma cair, sobra a outra."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O SG dados protege a base de dados, na porta 5432, e aceita ligações de toda a gente. Só as máquinas do SG web devem poder ligar-se. A máquina dos administradores, 10.0.9.5, já tem a sua regra, e fica.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+e = cliente("ec2")
+def nome(n): return [{"Key": "Name", "Value": n}]
+def rede(cidr="10.0.0.0/16"):
+    v = e.create_vpc(CidrBlock=cidr)["Vpc"]["VpcId"]; e.create_tags(Resources=[v], Tags=nome("biblioteca"))
+    i = e.create_internet_gateway()["InternetGateway"]["InternetGatewayId"]; e.create_tags(Resources=[i], Tags=nome("internet")); e.attach_internet_gateway(InternetGatewayId=i, VpcId=v)
+    return v, i
+def subrede(v, n, cidr, i=None, zona="eu-west-1a"):
+    s = e.create_subnet(VpcId=v, CidrBlock=cidr, AvailabilityZone=zona)["Subnet"]["SubnetId"]; r = e.create_route_table(VpcId=v)["RouteTable"]["RouteTableId"]
+    e.create_tags(Resources=[s, r], Tags=nome(n)); e.associate_route_table(SubnetId=s, RouteTableId=r)
+    if i: e.create_route(RouteTableId=r, DestinationCidrBlock="0.0.0.0/0", GatewayId=i)
+    return s, r
+def porta(p, cidr=None, grupo=None):
+    d = {"IpProtocol": "tcp", "FromPort": p, "ToPort": p}
+    if cidr: d["IpRanges"] = [{"CidrIp": cidr}]
+    if grupo: d["UserIdGroupPairs"] = [{"GroupId": grupo}]
+    return d
+def grupo(v, n, *portas):
+    g = e.create_security_group(GroupName=n, Description=n, VpcId=v)["GroupId"]
+    if portas: e.authorize_security_group_ingress(GroupId=g, IpPermissions=list(portas))
+    return g
+def maquina(n, s, g, publica=False, **k):
+    e.modify_subnet_attribute(SubnetId=s, MapPublicIpOnLaunch={"Value": publica})
+    m = e.run_instances(ImageId="ami-12345678", MinCount=1, MaxCount=1, InstanceType="t3.small", SubnetId=s, SecurityGroupIds=[g], TagSpecifications=[{"ResourceType": "instance", "Tags": nome(n)}], **k)
+    return m["Instances"][0]["InstanceId"]
+
+v, i = rede(); w = grupo(v, "web", porta(443, "0.0.0.0/0")); grupo(v, "dados", porta(5432, "0.0.0.0/0"), porta(5432, "10.0.9.5/32")); grupo(v, "impressoras", porta(9100, "10.0.0.0/16"))
+FIM
+'''
+hints = ["Vê primeiro os GroupId dos dois grupos.", "A origem da regra nova é outro grupo, e não um endereço.", "Depois de abrir a quem deve, fecha a toda a gente."]
+explanation = "A regra fala do grupo, e não de endereços. Uma máquina web nova já nasce com acesso."
+teach = "Bases de dados abertas a 0.0.0.0/0 são encontradas em minutos. Há quem as procure o dia inteiro."
+[[exercises.goals]]
+name = "As máquinas do SG web chegam à porta 5432"
+test = '''
+nuvem prova <<'FIM'
+e = cliente("ec2")
+def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Values": [n]}])["SecurityGroups"][0]
+def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
+def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
+def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
+def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+assert g("web")["GroupId"] in grupos(abre(g("dados")["IpPermissions"], 5432))
+FIM
+'''
+[[exercises.goals]]
+name = "Do resto, só o 10.0.9.5 entra"
+test = '''
+nuvem prova <<'FIM'
+e = cliente("ec2")
+def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Values": [n]}])["SecurityGroups"][0]
+def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
+def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
+def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
+def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+r = g("dados")["IpPermissions"]
+assert set(mundo(r)) == {"10.0.9.5/32"} and grupos(r) <= {g("web")["GroupId"]}
+FIM
+'''
+[[exercises.goals]]
+name = "O SG web continua a aceitar visitantes na porta 443"
+test = '''
+nuvem prova <<'FIM'
+e = cliente("ec2")
+def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Values": [n]}])["SecurityGroups"][0]
+def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
+def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
+def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
+def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+assert "0.0.0.0/0" in mundo(abre(g("web")["IpPermissions"], 443))
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O site está na sub-rede publica, tem IP público, e o SG deixa entrar na porta 443. Mesmo assim, ninguém lhe chega da internet. Descobre o que falta. A sub-rede privada tem de continuar privada.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+e = cliente("ec2")
+def nome(n): return [{"Key": "Name", "Value": n}]
+def rede(cidr="10.0.0.0/16"):
+    v = e.create_vpc(CidrBlock=cidr)["Vpc"]["VpcId"]; e.create_tags(Resources=[v], Tags=nome("biblioteca"))
+    i = e.create_internet_gateway()["InternetGateway"]["InternetGatewayId"]; e.create_tags(Resources=[i], Tags=nome("internet")); e.attach_internet_gateway(InternetGatewayId=i, VpcId=v)
+    return v, i
+def subrede(v, n, cidr, i=None, zona="eu-west-1a"):
+    s = e.create_subnet(VpcId=v, CidrBlock=cidr, AvailabilityZone=zona)["Subnet"]["SubnetId"]; r = e.create_route_table(VpcId=v)["RouteTable"]["RouteTableId"]
+    e.create_tags(Resources=[s, r], Tags=nome(n)); e.associate_route_table(SubnetId=s, RouteTableId=r)
+    if i: e.create_route(RouteTableId=r, DestinationCidrBlock="0.0.0.0/0", GatewayId=i)
+    return s, r
+def porta(p, cidr=None, grupo=None):
+    d = {"IpProtocol": "tcp", "FromPort": p, "ToPort": p}
+    if cidr: d["IpRanges"] = [{"CidrIp": cidr}]
+    if grupo: d["UserIdGroupPairs"] = [{"GroupId": grupo}]
+    return d
+def grupo(v, n, *portas):
+    g = e.create_security_group(GroupName=n, Description=n, VpcId=v)["GroupId"]
+    if portas: e.authorize_security_group_ingress(GroupId=g, IpPermissions=list(portas))
+    return g
+def maquina(n, s, g, publica=False, **k):
+    e.modify_subnet_attribute(SubnetId=s, MapPublicIpOnLaunch={"Value": publica})
+    m = e.run_instances(ImageId="ami-12345678", MinCount=1, MaxCount=1, InstanceType="t3.small", SubnetId=s, SecurityGroupIds=[g], TagSpecifications=[{"ResourceType": "instance", "Tags": nome(n)}], **k)
+    return m["Instances"][0]["InstanceId"]
+
+v, i = rede(); p, _ = subrede(v, "publica", "10.0.1.0/24"); d, _ = subrede(v, "privada", "10.0.2.0/24")
+maquina("site", p, grupo(v, "web", porta(443, "0.0.0.0/0")), True); maquina("dados", d, grupo(v, "dados", porta(5432, "10.0.1.0/24")))
+FIM
+'''
+hints = ["IP público, rota e SG. Dois deles estão confirmados.", "Cada sub-rede tem a sua tabela de rotas, com o mesmo nome.", "Procura o igw com describe-internet-gateways."]
+explanation = "A sub-rede chamava-se publica, mas não tinha a rota. O nome não faz nada."
+teach = "O que torna uma sub-rede pública é uma linha na tabela de rotas. O resto é decoração."
+[[exercises.goals]]
+name = "A sub-rede publica tem saída para a internet"
+test = '''
+nuvem prova <<'FIM'
+e = cliente("ec2")
+def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Values": [n]}])["SecurityGroups"][0]
+def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
+def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
+def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
+def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+assert any(r.get("DestinationCidrBlock") == "0.0.0.0/0" and r.get("GatewayId", "").startswith("igw-") for r in rotas("publica"))
+FIM
+'''
+[[exercises.goals]]
+name = "A sub-rede privada continua sem ela"
+test = '''
+nuvem prova <<'FIM'
+e = cliente("ec2")
+def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Values": [n]}])["SecurityGroups"][0]
+def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
+def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
+def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
+def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+assert not any(r.get("DestinationCidrBlock") == "0.0.0.0/0" for r in rotas("privada"))
+FIM
+'''
+[[exercises.goals]]
+name = "Os SG estão como estavam"
+test = '''
+nuvem prova <<'FIM'
+e = cliente("ec2")
+def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Values": [n]}])["SecurityGroups"][0]
+def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
+def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
+def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
+def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+assert mundo(g("web")["IpPermissions"]) == ["0.0.0.0/0"] and mundo(g("dados")["IpPermissions"]) == ["10.0.1.0/24"]
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Quais das nossas máquinas aceitam SSH, na porta 22, vindo de qualquer sítio da internet? Escreve os nomes em ~/expostas.txt, um por linha. Não mudes nada.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+e = cliente("ec2")
+def nome(n): return [{"Key": "Name", "Value": n}]
+def rede(cidr="10.0.0.0/16"):
+    v = e.create_vpc(CidrBlock=cidr)["Vpc"]["VpcId"]; e.create_tags(Resources=[v], Tags=nome("biblioteca"))
+    i = e.create_internet_gateway()["InternetGateway"]["InternetGatewayId"]; e.create_tags(Resources=[i], Tags=nome("internet")); e.attach_internet_gateway(InternetGatewayId=i, VpcId=v)
+    return v, i
+def subrede(v, n, cidr, i=None, zona="eu-west-1a"):
+    s = e.create_subnet(VpcId=v, CidrBlock=cidr, AvailabilityZone=zona)["Subnet"]["SubnetId"]; r = e.create_route_table(VpcId=v)["RouteTable"]["RouteTableId"]
+    e.create_tags(Resources=[s, r], Tags=nome(n)); e.associate_route_table(SubnetId=s, RouteTableId=r)
+    if i: e.create_route(RouteTableId=r, DestinationCidrBlock="0.0.0.0/0", GatewayId=i)
+    return s, r
+def porta(p, cidr=None, grupo=None):
+    d = {"IpProtocol": "tcp", "FromPort": p, "ToPort": p}
+    if cidr: d["IpRanges"] = [{"CidrIp": cidr}]
+    if grupo: d["UserIdGroupPairs"] = [{"GroupId": grupo}]
+    return d
+def grupo(v, n, *portas):
+    g = e.create_security_group(GroupName=n, Description=n, VpcId=v)["GroupId"]
+    if portas: e.authorize_security_group_ingress(GroupId=g, IpPermissions=list(portas))
+    return g
+def maquina(n, s, g, publica=False, **k):
+    e.modify_subnet_attribute(SubnetId=s, MapPublicIpOnLaunch={"Value": publica})
+    m = e.run_instances(ImageId="ami-12345678", MinCount=1, MaxCount=1, InstanceType="t3.small", SubnetId=s, SecurityGroupIds=[g], TagSpecifications=[{"ResourceType": "instance", "Tags": nome(n)}], **k)
+    return m["Instances"][0]["InstanceId"]
+
+v, i = rede(); p, _ = subrede(v, "publica", "10.0.1.0/24", i); d, _ = subrede(v, "privada", "10.0.2.0/24")
+aberto = grupo(v, "provisorio", porta(22, "0.0.0.0/0")); web = grupo(v, "web", porta(443, "0.0.0.0/0")); adm = grupo(v, "administracao", porta(22, "192.0.2.10/32"))
+largo = grupo(v, "testes", {"IpProtocol": "tcp", "FromPort": 0, "ToPort": 1024, "IpRanges": [{"CidrIp": "0.0.0.0/0"}]})
+maquina("site", p, web, True); maquina("salto", p, adm, True); maquina("feira", p, aberto, True); maquina("arquivo", d, aberto); maquina("ensaio", p, largo, True); maquina("copias", p, aberto)
+FIM
+'''
+hints = ["São precisas três coisas ao mesmo tempo: IP público, rota e SG.", "Uma regra pode abrir um intervalo de portas. A 22 está dentro de 0-1024?"]
+explanation = "A feira tinha a 22 aberta às claras. O ensaio abria-a dentro de um intervalo, de 0 a 1024."
+teach = "As outras duas do grupo provisorio não têm IP público. Ainda assim, essa regra é para tirar."
+[[exercises.goals]]
+name = "~/expostas.txt tem as máquinas certas, e só essas"
+test = '''
+[ "$(tr -d ' \r' < /home/ops/expostas.txt | grep . | sort | tr '\n' ' ')" = 'ensaio feira ' ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+As máquinas da sub-rede privada têm de ir buscar atualizações à internet, mas ninguém de fora lhes pode chegar. O que usas?
+'''
+options = ["Um NAT gateway", "Um internet gateway na sub-rede privada", "Um IP público em cada máquina", "Um SG aberto à saída"]
+answer = 0
+explanation = "O NAT gateway faz sair os pedidos com o endereço dele. Só entram as respostas."
+teach = "Fica numa sub-rede pública, e a rota 0.0.0.0/0 da privada aponta para ele. Paga-se à hora e ao gigabyte."

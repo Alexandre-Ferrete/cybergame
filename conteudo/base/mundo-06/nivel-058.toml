@@ -1,0 +1,481 @@
+id = "m06-n058"
+world = 6
+number = 58
+title = "Só o código, por favor"
+kind = "lesson"
+roadmap = "Cloud e virtualização"
+format = "case"
+ticket = 58
+minutes = 22
+hook = "A Leonor entregou o código a uma plataforma que trata das máquinas. A plataforma tem três regras. O Amílcar leu duas, e a terceira estava no verso."
+teaser = "Afinal, a terceira era a importante."
+reference = '''
+PaaS: entregas o código, e a plataforma trata das máquinas, da rede e dos certificados. Heroku, Render, Railway, Fly.io.
+Vercel, Netlify e Cloudflare Pages são para frontend: páginas perto do visitante, e funções pequenas.
+Aqui, publica envia o que está em ~/site e troca de versão. http://localhost mostra a que está a servir.
+Procfile diz como arrancar: web: python3 app.py.
+A porta não és tu que a escolhes: vem na variável PORT. Em Python: int(os.environ["PORT"]).
+O disco é descartável: cada versão começa com uma cópia nova do código. Aqui, só a pasta indicada na variável DISCO sobrevive.
+Ao trocar de versão, a antiga recebe o sinal SIGTERM: deve acabar os pedidos a meio e fechar. Se não fechar a tempo, é morta com SIGKILL.
+signal.signal(signal.SIGTERM, FUNCAO) diz que função corre quando o sinal chega. Sem isso, o Python morre logo.
+Os doze fatores (12factor.net) juntam estas regras: configuração no ambiente, nada no disco, arrancar e fechar depressa.
+Quando a plataforma já não chega, há Kubernetes gerido: EKS, GKE e AKS.
+'''
+
+[[links]]
+label = "Os doze fatores"
+url = "https://12factor.net/pt_br/"
+
+[[links]]
+label = "Render: web services"
+url = "https://render.com/docs/web-services"
+
+[[cards]]
+title = "A porta vem de fora"
+text = '''
+Procfile:
+web: python3 loja.py
+
+loja.py:
+porta = int(os.environ["PORT"])
+'''
+
+[[cards]]
+title = "O disco vai-se embora"
+text = '''
+versão 1  /app/fotos/gato.jpg
+publica
+versão 2  /app/fotos está vazia
+
+O que é para ficar guarda-se fora da aplicação.
+'''
+
+[[cards]]
+title = "Fechar com modos"
+text = '''
+def acaba(sinal, quadro):
+    ...  # acaba o que tem entre mãos
+
+signal.signal(signal.SIGTERM, acaba)
+'''
+
+[guess]
+prompt = "Uma aplicação guarda sessões num ficheiro local e passa a ter três cópias. O que se nota?"
+options = ["Os visitantes perdem a sessão ao calhas", "Nada, cada cópia tem as suas"]
+consequences = ["Certo: o pedido seguinte pode ir a uma cópia que não os conhece.", "Cada uma tem as suas, e o pedido seguinte pode ir a outra."]
+teach = "Se a aplicação não guarda nada, tanto faz ter uma cópia como trinta."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O site funciona no portátil da Leonor, mas a plataforma recusa-o. Corre publica, lê o que diz e corrige ~/site até http://localhost mostrar a página.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/plataforma/disco /srv/plataforma/versoes
+cat > /usr/local/bin/publica <<'FIM'
+#!/usr/bin/python3
+"""Faz o que faz uma plataforma: copia ~/site, arranca-o numa porta à escolha e, se responder, reforma a versão anterior."""
+import os, pathlib, random, shutil, signal, subprocess, sys, time, urllib.request
+raiz, origem = pathlib.Path("/srv/plataforma"), pathlib.Path.home() / "site"
+numero = len(list((raiz / "versoes").iterdir())) + 1; pasta = raiz / "versoes" / f"v{numero}"
+shutil.copytree(origem, pasta)
+receita = [l.split(":", 1)[1].strip() for l in (pasta / "Procfile").read_text().splitlines() if l.startswith("web:")]
+if not receita: sys.exit("O Procfile não tem uma linha web:")
+porta = random.randint(20000, 29999); registo = open(raiz / "registo.txt", "w")
+ambiente = {"PATH": os.environ["PATH"], "HOME": str(pasta), "PORT": str(porta), "DISCO": str(raiz / "disco"), "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"}
+print(f"-> Versão {numero}: {receita[0]}, com PORT={porta}")
+nova = subprocess.Popen("exec " + receita[0], shell=True, cwd=pasta, env=ambiente, stdin=subprocess.DEVNULL, stdout=registo, stderr=registo, start_new_session=True)
+def responde():
+    try: return urllib.request.urlopen(f"http://127.0.0.1:{porta}/", timeout=1).status == 200
+    except OSError: return False
+for _ in range(20):
+    if responde(): break
+    if nova.poll() is not None: break
+    time.sleep(0.15)
+else: pass
+if not responde():
+    nova.kill(); shutil.rmtree(pasta)
+    print((raiz / "registo.txt").read_text()[-600:], end="")
+    sys.exit(f"-> FALHOU: nada respondeu na porta {porta} em 3 segundos. Fica a versão anterior.")
+atual = raiz / "atual"; antiga = atual.read_text().split() if atual.exists() else None
+novo = raiz / "atual.novo"; novo.write_text(f"{porta} {nova.pid}"); novo.rename(atual)
+print("-> A versão nova já recebe os pedidos.")
+if antiga:
+    pid = int(antiga[1])
+    def viva():
+        try: return pathlib.Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+        except OSError: return False
+    if viva():
+        os.kill(pid, signal.SIGTERM); print("-> SIGTERM para a versão anterior.")
+        for _ in range(50):
+            if not viva(): break
+            time.sleep(0.1)
+        else: os.kill(pid, signal.SIGKILL); print("-> SIGKILL: não fechou em 5 segundos.")
+    if pid != nova.pid: shutil.rmtree(raiz / "versoes" / f"v{numero - 1}", ignore_errors=True); (raiz / "versoes" / f"v{numero - 1}").mkdir()
+FIM
+cat > /usr/local/sbin/entrada <<'FIM'
+#!/usr/bin/python3
+"""A porta de entrada da plataforma: leva cada pedido à versão que está a servir."""
+import pathlib, socket, socketserver, threading
+class Ligacao(socketserver.BaseRequestHandler):
+    def handle(self):
+        try: porta = int(pathlib.Path("/srv/plataforma/atual").read_text().split()[0]); destino = socket.create_connection(("127.0.0.1", porta), 2)
+        except (OSError, ValueError, IndexError):
+            self.request.recv(4096); self.request.sendall(b"HTTP/1.0 503 Sem versao\r\nContent-Length: 0\r\n\r\n"); return
+        destino.settimeout(None)
+        def leva(a, b):
+            try:
+                while dados := a.recv(65536): b.sendall(dados)
+            except OSError: pass
+            try: b.shutdown(socket.SHUT_WR)
+            except OSError: pass
+        volta = threading.Thread(target=leva, args=(self.request, destino), daemon=True); volta.start(); leva(destino, self.request); destino.close()
+class Servidor(socketserver.ThreadingTCPServer): allow_reuse_address = daemon_threads = True
+Servidor(("127.0.0.1", 80), Ligacao).serve_forever()
+FIM
+chmod 755 /usr/local/bin/publica /usr/local/sbin/entrada; chown -R ops: /srv/plataforma
+setsid entrada </dev/null >/dev/null 2>&1 & espera 80
+mkdir -p $(dirname /home/ops/site/app.py); cat > /home/ops/site/app.py <<'FIM'
+"""O site da biblioteca."""
+import os
+import signal
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+
+class Pagina(BaseHTTPRequestHandler):
+    def responde(self, texto):
+        dados = (texto + "\n").encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(dados)))
+        self.end_headers()
+        self.wfile.write(dados)
+
+    def do_GET(self):
+        self.responde("Biblioteca aberta")
+
+    def log_message(self, *_):
+        pass
+
+
+class Servidor(ThreadingHTTPServer):
+    daemon_threads = False
+
+
+servidor = Servidor(("0.0.0.0", 8000), Pagina)
+print("A servir na porta 8000")
+servidor.serve_forever()
+FIM
+mkdir -p $(dirname /home/ops/site/Procfile); cat > /home/ops/site/Procfile <<'FIM'
+web: python3 app.py
+FIM
+chown -R ops: /home/ops
+'''
+hints = ["Em que porta escuta o programa, e em que porta procura a plataforma?", "A variável é um texto, e a porta tem de ser um número."]
+explanation = "O programa escutava sempre na 8000, e a plataforma escolhe outra de cada vez."
+teach = "Assim cabem muitas aplicações na mesma máquina, sem brigarem pela porta."
+[[exercises.goals]]
+name = "http://localhost mostra o site"
+test = '''
+curl -s -m2 http://localhost/ | grep -q 'Biblioteca aberta'
+'''
+[[exercises.goals]]
+name = "Voltar a publicar funciona sempre"
+test = '''
+runuser -l ops -c publica >/dev/null && runuser -l ops -c publica >/dev/null && curl -s -m2 http://localhost/ | grep -q 'Biblioteca aberta'
+'''
+[[exercises.goals]]
+name = "A porta vem da variável PORT"
+test = '''
+! grep -Eq 'Servidor\(.*[0-9]{4}' /home/ops/site/app.py && grep -rq PORT /home/ops/site
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O site guarda opiniões dos leitores, e cada vez que se publica uma versão nova elas desaparecem. Corrige-o. As que já lá estão, em http://localhost, também não se podem perder.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/plataforma/disco /srv/plataforma/versoes
+cat > /usr/local/bin/publica <<'FIM'
+#!/usr/bin/python3
+"""Faz o que faz uma plataforma: copia ~/site, arranca-o numa porta à escolha e, se responder, reforma a versão anterior."""
+import os, pathlib, random, shutil, signal, subprocess, sys, time, urllib.request
+raiz, origem = pathlib.Path("/srv/plataforma"), pathlib.Path.home() / "site"
+numero = len(list((raiz / "versoes").iterdir())) + 1; pasta = raiz / "versoes" / f"v{numero}"
+shutil.copytree(origem, pasta)
+receita = [l.split(":", 1)[1].strip() for l in (pasta / "Procfile").read_text().splitlines() if l.startswith("web:")]
+if not receita: sys.exit("O Procfile não tem uma linha web:")
+porta = random.randint(20000, 29999); registo = open(raiz / "registo.txt", "w")
+ambiente = {"PATH": os.environ["PATH"], "HOME": str(pasta), "PORT": str(porta), "DISCO": str(raiz / "disco"), "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"}
+print(f"-> Versão {numero}: {receita[0]}, com PORT={porta}")
+nova = subprocess.Popen("exec " + receita[0], shell=True, cwd=pasta, env=ambiente, stdin=subprocess.DEVNULL, stdout=registo, stderr=registo, start_new_session=True)
+def responde():
+    try: return urllib.request.urlopen(f"http://127.0.0.1:{porta}/", timeout=1).status == 200
+    except OSError: return False
+for _ in range(20):
+    if responde(): break
+    if nova.poll() is not None: break
+    time.sleep(0.15)
+else: pass
+if not responde():
+    nova.kill(); shutil.rmtree(pasta)
+    print((raiz / "registo.txt").read_text()[-600:], end="")
+    sys.exit(f"-> FALHOU: nada respondeu na porta {porta} em 3 segundos. Fica a versão anterior.")
+atual = raiz / "atual"; antiga = atual.read_text().split() if atual.exists() else None
+novo = raiz / "atual.novo"; novo.write_text(f"{porta} {nova.pid}"); novo.rename(atual)
+print("-> A versão nova já recebe os pedidos.")
+if antiga:
+    pid = int(antiga[1])
+    def viva():
+        try: return pathlib.Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+        except OSError: return False
+    if viva():
+        os.kill(pid, signal.SIGTERM); print("-> SIGTERM para a versão anterior.")
+        for _ in range(50):
+            if not viva(): break
+            time.sleep(0.1)
+        else: os.kill(pid, signal.SIGKILL); print("-> SIGKILL: não fechou em 5 segundos.")
+    if pid != nova.pid: shutil.rmtree(raiz / "versoes" / f"v{numero - 1}", ignore_errors=True); (raiz / "versoes" / f"v{numero - 1}").mkdir()
+FIM
+cat > /usr/local/sbin/entrada <<'FIM'
+#!/usr/bin/python3
+"""A porta de entrada da plataforma: leva cada pedido à versão que está a servir."""
+import pathlib, socket, socketserver, threading
+class Ligacao(socketserver.BaseRequestHandler):
+    def handle(self):
+        try: porta = int(pathlib.Path("/srv/plataforma/atual").read_text().split()[0]); destino = socket.create_connection(("127.0.0.1", porta), 2)
+        except (OSError, ValueError, IndexError):
+            self.request.recv(4096); self.request.sendall(b"HTTP/1.0 503 Sem versao\r\nContent-Length: 0\r\n\r\n"); return
+        destino.settimeout(None)
+        def leva(a, b):
+            try:
+                while dados := a.recv(65536): b.sendall(dados)
+            except OSError: pass
+            try: b.shutdown(socket.SHUT_WR)
+            except OSError: pass
+        volta = threading.Thread(target=leva, args=(self.request, destino), daemon=True); volta.start(); leva(destino, self.request); destino.close()
+class Servidor(socketserver.ThreadingTCPServer): allow_reuse_address = daemon_threads = True
+Servidor(("127.0.0.1", 80), Ligacao).serve_forever()
+FIM
+chmod 755 /usr/local/bin/publica /usr/local/sbin/entrada; chown -R ops: /srv/plataforma
+setsid entrada </dev/null >/dev/null 2>&1 & espera 80
+mkdir -p $(dirname /home/ops/site/app.py); cat > /home/ops/site/app.py <<'FIM'
+"""O site da biblioteca."""
+import os
+import signal
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+FICHEIRO = Path("opinioes.txt")
+
+
+class Pagina(BaseHTTPRequestHandler):
+    def responde(self, texto):
+        dados = (texto + "\n").encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(dados)))
+        self.end_headers()
+        self.wfile.write(dados)
+
+    def do_GET(self):
+        opinioes = FICHEIRO.read_text() if FICHEIRO.exists() else "Ainda ninguém escreveu."
+        self.responde(opinioes)
+
+    def do_POST(self):
+        texto = self.rfile.read(int(self.headers["Content-Length"])).decode()
+        with FICHEIRO.open("a") as f:
+            f.write(texto + "\n")
+        self.responde("Obrigado!")
+
+    def log_message(self, *_):
+        pass
+
+
+class Servidor(ThreadingHTTPServer):
+    daemon_threads = False
+
+
+servidor = Servidor(("0.0.0.0", int(os.environ["PORT"])), Pagina)
+servidor.serve_forever()
+FIM
+mkdir -p $(dirname /home/ops/site/Procfile); cat > /home/ops/site/Procfile <<'FIM'
+web: python3 app.py
+FIM
+chown -R ops: /home/ops
+runuser -l ops -c publica >/dev/null || exit 1
+for t in 'O gato do balcão é muito atencioso.' 'Faltam cadeiras.'; do curl -s -d "$t" http://127.0.0.1/ >/dev/null; done
+'''
+hints = ["Guarda primeiro as opiniões que já existem, antes de publicares.", "curl http://localhost > FICHEIRO.", "A pasta que sobrevive vem na variável DISCO. Aqui, é /srv/plataforma/disco."]
+explanation = "As opiniões estavam na pasta da versão, que é deitada fora. Agora estão fora dela."
+teach = "O disco persistente é o remendo. Quando houver várias cópias, isto vai para uma base de dados."
+[[exercises.goals]]
+name = "As duas opiniões antigas continuam no site"
+test = '''
+r=$(curl -s -m2 http://localhost/); echo "$r" | grep -q atencioso && echo "$r" | grep -q cadeiras
+'''
+[[exercises.goals]]
+name = "Uma opinião nova sobrevive a duas publicações"
+test = '''
+grep -rq cadeiras /srv/plataforma/disco || exit 1; curl -s -m2 -d 'Prova de vida' http://localhost/ >/dev/null; runuser -l ops -c publica >/dev/null && runuser -l ops -c publica >/dev/null && r=$(curl -s -m2 http://localhost/) && echo "$r" | grep -q 'Prova de vida' && echo "$r" | grep -q cadeiras
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O relatório, em /relatorio, demora dois segundos. Quem o pede no momento em que se publica uma versão nova fica com a página cortada. A função fecha() já trata disso, mas ninguém a chama. Liga as pontas.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/plataforma/disco /srv/plataforma/versoes
+cat > /usr/local/bin/publica <<'FIM'
+#!/usr/bin/python3
+"""Faz o que faz uma plataforma: copia ~/site, arranca-o numa porta à escolha e, se responder, reforma a versão anterior."""
+import os, pathlib, random, shutil, signal, subprocess, sys, time, urllib.request
+raiz, origem = pathlib.Path("/srv/plataforma"), pathlib.Path.home() / "site"
+numero = len(list((raiz / "versoes").iterdir())) + 1; pasta = raiz / "versoes" / f"v{numero}"
+shutil.copytree(origem, pasta)
+receita = [l.split(":", 1)[1].strip() for l in (pasta / "Procfile").read_text().splitlines() if l.startswith("web:")]
+if not receita: sys.exit("O Procfile não tem uma linha web:")
+porta = random.randint(20000, 29999); registo = open(raiz / "registo.txt", "w")
+ambiente = {"PATH": os.environ["PATH"], "HOME": str(pasta), "PORT": str(porta), "DISCO": str(raiz / "disco"), "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"}
+print(f"-> Versão {numero}: {receita[0]}, com PORT={porta}")
+nova = subprocess.Popen("exec " + receita[0], shell=True, cwd=pasta, env=ambiente, stdin=subprocess.DEVNULL, stdout=registo, stderr=registo, start_new_session=True)
+def responde():
+    try: return urllib.request.urlopen(f"http://127.0.0.1:{porta}/", timeout=1).status == 200
+    except OSError: return False
+for _ in range(20):
+    if responde(): break
+    if nova.poll() is not None: break
+    time.sleep(0.15)
+else: pass
+if not responde():
+    nova.kill(); shutil.rmtree(pasta)
+    print((raiz / "registo.txt").read_text()[-600:], end="")
+    sys.exit(f"-> FALHOU: nada respondeu na porta {porta} em 3 segundos. Fica a versão anterior.")
+atual = raiz / "atual"; antiga = atual.read_text().split() if atual.exists() else None
+novo = raiz / "atual.novo"; novo.write_text(f"{porta} {nova.pid}"); novo.rename(atual)
+print("-> A versão nova já recebe os pedidos.")
+if antiga:
+    pid = int(antiga[1])
+    def viva():
+        try: return pathlib.Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+        except OSError: return False
+    if viva():
+        os.kill(pid, signal.SIGTERM); print("-> SIGTERM para a versão anterior.")
+        for _ in range(50):
+            if not viva(): break
+            time.sleep(0.1)
+        else: os.kill(pid, signal.SIGKILL); print("-> SIGKILL: não fechou em 5 segundos.")
+    if pid != nova.pid: shutil.rmtree(raiz / "versoes" / f"v{numero - 1}", ignore_errors=True); (raiz / "versoes" / f"v{numero - 1}").mkdir()
+FIM
+cat > /usr/local/sbin/entrada <<'FIM'
+#!/usr/bin/python3
+"""A porta de entrada da plataforma: leva cada pedido à versão que está a servir."""
+import pathlib, socket, socketserver, threading
+class Ligacao(socketserver.BaseRequestHandler):
+    def handle(self):
+        try: porta = int(pathlib.Path("/srv/plataforma/atual").read_text().split()[0]); destino = socket.create_connection(("127.0.0.1", porta), 2)
+        except (OSError, ValueError, IndexError):
+            self.request.recv(4096); self.request.sendall(b"HTTP/1.0 503 Sem versao\r\nContent-Length: 0\r\n\r\n"); return
+        destino.settimeout(None)
+        def leva(a, b):
+            try:
+                while dados := a.recv(65536): b.sendall(dados)
+            except OSError: pass
+            try: b.shutdown(socket.SHUT_WR)
+            except OSError: pass
+        volta = threading.Thread(target=leva, args=(self.request, destino), daemon=True); volta.start(); leva(destino, self.request); destino.close()
+class Servidor(socketserver.ThreadingTCPServer): allow_reuse_address = daemon_threads = True
+Servidor(("127.0.0.1", 80), Ligacao).serve_forever()
+FIM
+chmod 755 /usr/local/bin/publica /usr/local/sbin/entrada; chown -R ops: /srv/plataforma
+setsid entrada </dev/null >/dev/null 2>&1 & espera 80
+mkdir -p $(dirname /home/ops/site/app.py); cat > /home/ops/site/app.py <<'FIM'
+"""O site da biblioteca."""
+import os
+import signal
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+
+class Pagina(BaseHTTPRequestHandler):
+    def responde(self, texto):
+        dados = (texto + "\n").encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(dados)))
+        self.end_headers()
+        self.wfile.write(dados)
+
+    def do_GET(self):
+        if self.path == "/relatorio":
+            time.sleep(2)
+            self.responde("Relatório completo")
+        else:
+            self.responde("Biblioteca aberta")
+
+    def log_message(self, *_):
+        pass
+
+
+class Servidor(ThreadingHTTPServer):
+    daemon_threads = False
+
+
+servidor = Servidor(("0.0.0.0", int(os.environ["PORT"])), Pagina)
+
+
+def fecha(*_):
+    """Deixa de aceitar pedidos e espera pelos que estão a meio."""
+    threading.Thread(target=servidor.shutdown).start()
+
+
+servidor.serve_forever()
+servidor.server_close()
+FIM
+mkdir -p $(dirname /home/ops/site/Procfile); cat > /home/ops/site/Procfile <<'FIM'
+web: python3 app.py
+FIM
+chown -R ops: /home/ops
+runuser -l ops -c publica >/dev/null || exit 1
+'''
+hints = ["Que sinal manda a plataforma à versão antiga? publica mostra-o.", "O manual tem a linha que liga um sinal a uma função.", "A ligação tem de ser feita antes de o servidor começar a servir."]
+explanation = "Ao receber o SIGTERM, o programa acaba o que tem entre mãos e só depois sai."
+teach = "O Docker e o Kubernetes mandam o mesmo sinal. Um programa que o ignora perde pedidos em cada publicação."
+[[exercises.goals]]
+name = "Um relatório a meio de uma publicação chega completo"
+test = '''
+runuser -l ops -c publica >/dev/null; (curl -s -m6 http://localhost/relatorio > /run/rel) & sleep 0.5; runuser -l ops -c publica >/run/pub; wait; grep -q 'completo' /run/rel
+'''
+[[exercises.goals]]
+name = "A versão antiga fecha sozinha, sem ser morta"
+test = '''
+runuser -l ops -c publica >/dev/null; sleep 0.2; r=$(runuser -l ops -c publica); curl -s -m2 http://localhost/ | grep -q aberta && echo "$r" | grep -q SIGTERM && ! echo "$r" | grep -q SIGKILL && grep -q 'signal.signal' /home/ops/site/app.py
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+São duas pessoas, com uma API em Python e uma base de dados. Querem publicar esta semana, e ninguém sabe Kubernetes. O que escolhes?
+'''
+options = ["Uma PaaS, como o Render ou o Railway", "Um Kubernetes gerido, como o EKS", "Uma máquina virtual por serviço", "O Netlify, só com páginas estáticas"]
+answer = 0
+explanation = "Uma PaaS dá-lhes publicação, HTTPS e base de dados em minutos, e deixa-lhes o tempo para o produto."
+teach = "Muda-se quando houver razão: preço, limites ou regras. Antes disso, um aglomerado é trabalho a mais."

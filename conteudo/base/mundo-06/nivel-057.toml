@@ -1,0 +1,394 @@
+id = "m06-n057"
+world = 6
+number = 57
+title = "Só quando é preciso"
+kind = "lesson"
+roadmap = "Cloud e virtualização"
+format = "case"
+ticket = 57
+minutes = 22
+hook = "O programa das miniaturas está ligado dia e noite, à espera de capas novas. Chegam duas por semana. O Amílcar compreende-o: também passa muito tempo à espera."
+teaser = "Acorda, trabalha e volta a dormir."
+reference = '''
+Serverless: entregas uma função, e a cloud corre-a quando acontece alguma coisa. Pagas o tempo que ela corre. Na AWS chama-se Lambda.
+A função recebe um evento, em JSON: um ficheiro novo no bucket, um pedido HTTP, uma hora marcada.
+Aqui, está em ~/funcao/funcao.py. invoca EVENTO.json chama-a. Vários eventos seguidos usam a mesma instância.
+handler(event, context) é o que corre em cada evento. O que está fora dele corre uma só vez, quando a instância arranca.
+Arranque a frio (cold start): o primeiro pedido espera que a instância arranque. Os seguintes já a encontram quente.
+Uma instância pode desaparecer a qualquer hora. O que é para guardar vai para fora: um bucket, uma base de dados.
+Num evento do S3, o nome do ficheiro vem codificado como num URL: espaço é +, ã é %C3%A3. Em Python: from urllib.parse import unquote_plus.
+O mesmo evento pode chegar duas vezes. A função tem de dar o mesmo resultado: é ser idempotente.
+Uma função Lambda corre, no máximo, 15 minutos.
+'''
+
+[[links]]
+label = "AWS Lambda"
+url = "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html"
+
+[[links]]
+label = "Eventos do S3 no Lambda"
+url = "https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html"
+
+[[cards]]
+title = "Um evento, uma resposta"
+text = '''
+def handler(event, context):
+    nome = event["nome"]
+    return {"texto": f"Olá, {nome}"}
+
+A função não sabe quem a chamou, nem precisa.
+'''
+
+[[cards]]
+title = "Dentro ou fora"
+text = '''
+tabela = carrega()        # uma vez, ao arrancar
+
+def handler(event, context):
+    return tabela[event["id"]]   # em cada evento
+'''
+
+[[cards]]
+title = "Duas vezes o mesmo"
+text = '''
+Somar 1 a um contador: à segunda, fica errado.
+
+Gravar o resultado com o id do evento no nome: à segunda, grava por cima do mesmo.
+'''
+
+[guess]
+prompt = "A função guardou um ficheiro em /tmp. No evento seguinte, ainda lá está?"
+options = ["Talvez, não posso contar com isso", "Sim, é um disco como outro"]
+consequences = ["Certo: depende de ser a mesma instância, e não és tu que escolhes.", "Só se calhar a mesma instância. E amanhã não calha."]
+teach = "Uma função não tem memória. O que importa fica fora dela."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A função copia cada capa nova para o bucket miniaturas-nabos. Com ~/simples.json funciona. Com ~/estranha.json, falha: o ficheiro existe, mas ela não o encontra. Corrige-a para qualquer nome.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+balde("capas-nabos", **{"maias.svg": "<svg>maias</svg>", "poesia/São João & Cª.svg": "<svg>joao</svg>", "a+b.svg": "<svg>mais</svg>"}); balde("miniaturas-nabos")
+perfil("funcao", utilizador("funcao", ("s3:GetObject", "arn:aws:s3:::capas-nabos/*"), ("s3:ListBucket", "arn:aws:s3:::capas-nabos"), ("s3:PutObject", "arn:aws:s3:::miniaturas-nabos/*")))
+FIM
+cat > /usr/local/bin/invoca <<'FIM'
+#!/usr/bin/python3
+"""Faz o que faz o AWS Lambda: abre uma instância da função e entrega-lhe os eventos, um a um."""
+import json, os, sys, time, traceback
+sys.path[:0] = [os.path.expanduser("~/funcao"), "/opt/nuvem/lib/python3.12/site-packages"]
+sys.dont_write_bytecode = True
+os.environ.setdefault("AWS_PROFILE", "funcao")
+if len(sys.argv) < 2: sys.exit("Uso: invoca EVENTO.json [OUTRO.json ...]")
+falhas = 0
+inicio = time.time()
+try: from funcao import handler
+except Exception: traceback.print_exc(limit=-1); sys.exit("A função não arrancou.")
+print(f"INIT    {1000 * (time.time() - inicio):6.0f} ms   instância nova")
+for ficheiro in sys.argv[1:]:
+    evento = json.load(open(ficheiro)); inicio = time.time()
+    try: print("RESPOSTA", json.dumps(handler(evento, None), ensure_ascii=False))
+    except Exception: falhas += 1; traceback.print_exc(limit=-1)
+    print(f"REPORT  {1000 * (time.time() - inicio):6.0f} ms   {os.path.basename(ficheiro)}")
+sys.exit(1 if falhas else 0)
+FIM
+chmod 755 /usr/local/bin/invoca
+mkdir -p $(dirname /home/ops/funcao/funcao.py); cat > /home/ops/funcao/funcao.py <<'FIM'
+"""Copia cada capa nova para o bucket das miniaturas."""
+import boto3
+
+s3 = boto3.client("s3")
+
+
+def handler(event, context):
+    feitas = []
+    for registo in event["Records"]:
+        balde = registo["s3"]["bucket"]["name"]
+        nome = registo["s3"]["object"]["key"]
+        capa = s3.get_object(Bucket=balde, Key=nome)["Body"].read()
+        s3.put_object(Bucket="miniaturas-nabos", Key=nome, Body=capa)
+        feitas.append(nome)
+    return feitas
+FIM
+mkdir -p $(dirname /home/ops/simples.json); cat > /home/ops/simples.json <<'FIM'
+{
+  "Records": [
+    {
+      "eventName": "ObjectCreated:Put",
+      "s3": {
+        "bucket": {
+          "name": "capas-nabos"
+        },
+        "object": {
+          "key": "maias.svg"
+        }
+      }
+    }
+  ]
+}
+FIM
+mkdir -p $(dirname /home/ops/estranha.json); cat > /home/ops/estranha.json <<'FIM'
+{
+  "Records": [
+    {
+      "eventName": "ObjectCreated:Put",
+      "s3": {
+        "bucket": {
+          "name": "capas-nabos"
+        },
+        "object": {
+          "key": "poesia/S%C3%A3o+Jo%C3%A3o+%26+C%C2%AA.svg"
+        }
+      }
+    }
+  ]
+}
+FIM
+chown -R ops: /home/ops
+cat > /run/mais.json <<'FIM'
+{
+  "Records": [
+    {
+      "eventName": "ObjectCreated:Put",
+      "s3": {
+        "bucket": {
+          "name": "capas-nabos"
+        },
+        "object": {
+          "key": "a%2Bb.svg"
+        }
+      }
+    }
+  ]
+}
+FIM
+chmod 644 /run/mais.json
+'''
+hints = ["Compara o nome no evento com o nome no bucket: aws s3 ls s3://capas-nabos --recursive.", "O manual diz como vêm os nomes, e que função os descodifica."]
+explanation = "O nome vinha codificado no evento. unquote_plus devolve-lhe os espaços e os acentos."
+teach = "É um engano que só aparece com o primeiro ficheiro com espaços. Testa sempre com nomes feios."
+[[exercises.goals]]
+name = "A capa de nome estranho chega às miniaturas"
+test = '''
+runuser -l ops -c 'invoca ~/estranha.json' >/dev/null && nuvem prova <<'FIM'
+assert cliente("s3").get_object(Bucket="miniaturas-nabos", Key="poesia/São João & Cª.svg")["Body"].read() == b"<svg>joao</svg>"
+FIM
+'''
+[[exercises.goals]]
+name = "Uma capa com um + no nome também"
+test = '''
+runuser -l ops -c 'invoca /run/mais.json' >/dev/null && nuvem prova <<'FIM'
+cliente("s3").head_object(Bucket="miniaturas-nabos", Key="a+b.svg")
+FIM
+'''
+[[exercises.goals]]
+name = "As de nome simples continuam a funcionar"
+test = '''
+runuser -l ops -c 'invoca ~/simples.json' >/dev/null && nuvem prova <<'FIM'
+cliente("s3").head_object(Bucket="miniaturas-nabos", Key="maias.svg")
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Cada empréstimo é um evento com um id. A função junta uma linha a emprestimos.csv, e o mesmo evento às vezes chega duas vezes: ficam linhas repetidas. Faz com que cada empréstimo só fique registado uma vez, em qualquer ordem de chegada.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+balde("emprestimos-nabos", **{"emprestimos.csv": "id,livro\n"})
+perfil("funcao", utilizador("funcao", ("s3:*", "arn:aws:s3:::emprestimos-nabos"), ("s3:*", "arn:aws:s3:::emprestimos-nabos/*")))
+FIM
+cat > /usr/local/bin/invoca <<'FIM'
+#!/usr/bin/python3
+"""Faz o que faz o AWS Lambda: abre uma instância da função e entrega-lhe os eventos, um a um."""
+import json, os, sys, time, traceback
+sys.path[:0] = [os.path.expanduser("~/funcao"), "/opt/nuvem/lib/python3.12/site-packages"]
+sys.dont_write_bytecode = True
+os.environ.setdefault("AWS_PROFILE", "funcao")
+if len(sys.argv) < 2: sys.exit("Uso: invoca EVENTO.json [OUTRO.json ...]")
+falhas = 0
+inicio = time.time()
+try: from funcao import handler
+except Exception: traceback.print_exc(limit=-1); sys.exit("A função não arrancou.")
+print(f"INIT    {1000 * (time.time() - inicio):6.0f} ms   instância nova")
+for ficheiro in sys.argv[1:]:
+    evento = json.load(open(ficheiro)); inicio = time.time()
+    try: print("RESPOSTA", json.dumps(handler(evento, None), ensure_ascii=False))
+    except Exception: falhas += 1; traceback.print_exc(limit=-1)
+    print(f"REPORT  {1000 * (time.time() - inicio):6.0f} ms   {os.path.basename(ficheiro)}")
+sys.exit(1 if falhas else 0)
+FIM
+chmod 755 /usr/local/bin/invoca
+mkdir -p $(dirname /home/ops/funcao/funcao.py); cat > /home/ops/funcao/funcao.py <<'FIM'
+"""Regista um empréstimo no bucket emprestimos-nabos."""
+import boto3
+
+s3 = boto3.client("s3")
+BALDE, FICHEIRO = "emprestimos-nabos", "emprestimos.csv"
+
+
+def handler(event, context):
+    texto = s3.get_object(Bucket=BALDE, Key=FICHEIRO)["Body"].read().decode()
+    linha = f"{event['id']},{event['livro']}\n"
+    s3.put_object(Bucket=BALDE, Key=FICHEIRO, Body=(texto + linha).encode())
+    return "registado"
+FIM
+mkdir -p $(dirname /home/ops/a.json); cat > /home/ops/a.json <<'FIM'
+{"id": "e-101", "livro": "Os Maias"}
+FIM
+mkdir -p $(dirname /home/ops/b.json); cat > /home/ops/b.json <<'FIM'
+{"id": "e-102", "livro": "Mensagem"}
+FIM
+chown -R ops: /home/ops
+'''
+hints = ["Guardar os ids numa variável não chega: a instância seguinte começa vazia.", "Podes ver se o id já lá está. Ou podes gravar um ficheiro por empréstimo, com o id no nome."]
+explanation = "Com o id a decidir, repetir o evento já não muda nada."
+teach = "Um ficheiro por id é o mais seguro: ler, juntar e gravar perde linhas se dois eventos chegarem ao mesmo tempo."
+[[exercises.goals]]
+name = "O mesmo evento, repetido, deixa um só registo"
+test = '''
+nuvem prova <<'FIM'
+import subprocess, tempfile, os, uuid
+s = cliente("s3"); B = "emprestimos-nabos"; u = uuid.uuid4().hex[:8]
+def tudo(): return {o["Key"]: s.get_object(Bucket=B, Key=o["Key"])["Body"].read() for o in s.list_objects_v2(Bucket=B).get("Contents", [])}
+def regista(*vezes):
+    antes = tudo(); d = tempfile.mkdtemp(); os.chmod(d, 0o755)
+    for n, i, l in ((1, u + "1", "Prova"), (2, u + "2", "Ensaio"), (3, u, "Prova")): open(f"{d}/{n}", "w").write(json.dumps({"id": "e-" + i, "livro": l + u}))
+    try:
+        for v in vezes: subprocess.run(["runuser", "-l", "ops", "-c", "invoca " + " ".join(f"{d}/{n}" for n in v)], check=True, capture_output=True)
+        t = " ".join(k + " " + x.decode() for k, x in tudo().items()); return t.count("Prova" + u), t.count("Ensaio" + u)
+    finally:
+        for k in tudo().keys() - antes.keys(): s.delete_object(Bucket=B, Key=k)
+        for k, x in antes.items(): s.put_object(Bucket=B, Key=k, Body=x)
+assert regista([1], [2, 1], [1, 1]) == (1, 1)
+FIM
+'''
+[[exercises.goals]]
+name = "Dois empréstimos diferentes do mesmo livro ficam os dois"
+test = '''
+nuvem prova <<'FIM'
+import subprocess, tempfile, os, uuid
+s = cliente("s3"); B = "emprestimos-nabos"; u = uuid.uuid4().hex[:8]
+def tudo(): return {o["Key"]: s.get_object(Bucket=B, Key=o["Key"])["Body"].read() for o in s.list_objects_v2(Bucket=B).get("Contents", [])}
+def regista(*vezes):
+    antes = tudo(); d = tempfile.mkdtemp(); os.chmod(d, 0o755)
+    for n, i, l in ((1, u + "1", "Prova"), (2, u + "2", "Ensaio"), (3, u, "Prova")): open(f"{d}/{n}", "w").write(json.dumps({"id": "e-" + i, "livro": l + u}))
+    try:
+        for v in vezes: subprocess.run(["runuser", "-l", "ops", "-c", "invoca " + " ".join(f"{d}/{n}" for n in v)], check=True, capture_output=True)
+        t = " ".join(k + " " + x.decode() for k, x in tudo().items()); return t.count("Prova" + u), t.count("Ensaio" + u)
+    finally:
+        for k in tudo().keys() - antes.keys(): s.delete_object(Bucket=B, Key=k)
+        for k, x in antes.items(): s.put_object(Bucket=B, Key=k, Body=x)
+assert regista([1, 3]) == (2, 0)
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A função diz em que sala está um livro. Em cada pedido vai buscar o catálogo inteiro, que quase não muda, e isso demora. Faz com que uma instância só o vá buscar uma vez. Experimenta: invoca ~/p1.json ~/p2.json ~/p3.json
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+balde("catalogo-nabos", **{"salas.json": json.dumps({"Os Maias": "Norte", "Mensagem": "Sul", "A Sibila": "Entrada"})})
+perfil("funcao", utilizador("funcao", ("s3:GetObject", "arn:aws:s3:::catalogo-nabos/*")))
+FIM
+cat > /usr/local/bin/invoca <<'FIM'
+#!/usr/bin/python3
+"""Faz o que faz o AWS Lambda: abre uma instância da função e entrega-lhe os eventos, um a um."""
+import json, os, sys, time, traceback
+sys.path[:0] = [os.path.expanduser("~/funcao"), "/opt/nuvem/lib/python3.12/site-packages"]
+sys.dont_write_bytecode = True
+os.environ.setdefault("AWS_PROFILE", "funcao")
+if len(sys.argv) < 2: sys.exit("Uso: invoca EVENTO.json [OUTRO.json ...]")
+falhas = 0
+inicio = time.time()
+try: from funcao import handler
+except Exception: traceback.print_exc(limit=-1); sys.exit("A função não arrancou.")
+print(f"INIT    {1000 * (time.time() - inicio):6.0f} ms   instância nova")
+for ficheiro in sys.argv[1:]:
+    evento = json.load(open(ficheiro)); inicio = time.time()
+    try: print("RESPOSTA", json.dumps(handler(evento, None), ensure_ascii=False))
+    except Exception: falhas += 1; traceback.print_exc(limit=-1)
+    print(f"REPORT  {1000 * (time.time() - inicio):6.0f} ms   {os.path.basename(ficheiro)}")
+sys.exit(1 if falhas else 0)
+FIM
+chmod 755 /usr/local/bin/invoca
+mkdir -p $(dirname /home/ops/funcao/funcao.py); cat > /home/ops/funcao/funcao.py <<'FIM'
+"""Diz em que sala está um livro."""
+import json
+import time
+
+import boto3
+
+s3 = boto3.client("s3")
+
+
+def carrega():
+    print("A buscar o catálogo inteiro...")
+    time.sleep(0.6)
+    return json.load(s3.get_object(Bucket="catalogo-nabos", Key="salas.json")["Body"])
+
+
+def handler(event, context):
+    salas = carrega()
+    return salas.get(event["livro"], "não temos")
+FIM
+mkdir -p $(dirname /home/ops/p1.json); cat > /home/ops/p1.json <<'FIM'
+{"livro": "Os Maias"}
+FIM
+mkdir -p $(dirname /home/ops/p2.json); cat > /home/ops/p2.json <<'FIM'
+{"livro": "Mensagem"}
+FIM
+mkdir -p $(dirname /home/ops/p3.json); cat > /home/ops/p3.json <<'FIM'
+{"livro": "Lusitânia"}
+FIM
+chown -R ops: /home/ops
+'''
+hints = ["O que está fora do handler corre quando a instância arranca.", "Uma linha muda de sítio."]
+explanation = "O catálogo passou para o arranque. O primeiro pedido espera, e os outros já o encontram."
+teach = "Se o catálogo mudar, as instâncias quentes ficam com o antigo. Costuma pôr-se um prazo de uns minutos."
+[[exercises.goals]]
+name = "Uma instância só vai buscar o catálogo uma vez"
+test = '''
+r=$(runuser -l ops -c 'invoca ~/p1.json ~/p2.json ~/p3.json'); [ $(echo "$r" | grep -c 'A buscar') = 1 ]
+'''
+[[exercises.goals]]
+name = "As respostas continuam certas"
+test = '''
+r=$(runuser -l ops -c 'invoca ~/p1.json ~/p2.json ~/p3.json'); [ "$(echo "$r" | grep RESPOSTA | tr -d '\n')" = 'RESPOSTA "Norte"RESPOSTA "Sul"RESPOSTA "não temos"' ]
+'''
+[[exercises.goals]]
+name = "O catálogo continua a vir do bucket"
+test = '''
+nuvem prova <<'FIM'
+import subprocess
+s = cliente("s3"); v = s.get_object(Bucket="catalogo-nabos", Key="salas.json")["Body"].read()
+s.put_object(Bucket="catalogo-nabos", Key="salas.json", Body=json.dumps({"Os Maias": "Cave"}).encode())
+try: assert "Cave" in subprocess.run(["runuser", "-l", "ops", "-c", "invoca ~/p1.json"], capture_output=True, text=True).stdout
+finally: s.put_object(Bucket="catalogo-nabos", Key="salas.json", Body=v)
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+Qual destes trabalhos não serve para uma função serverless?
+'''
+options = ["Converter um vídeo durante três horas", "Enviar um aviso quando chega um livro", "Validar um formulário, dez vezes por dia", "Limpar ficheiros antigos, todas as noites"]
+answer = 0
+explanation = "Três horas seguidas passam muito do limite de 15 minutos. É trabalho para um contentor ou uma máquina."
+teach = "As funções são boas para trabalho curto e irregular. Com pedidos sempre a chegar, uma máquina sai mais barata."

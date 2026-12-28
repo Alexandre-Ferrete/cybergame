@@ -1,0 +1,214 @@
+id = "m06-n055"
+world = 6
+number = 55
+title = "Boss: o balde aberto"
+kind = "zone_boss"
+roadmap = "Cloud e virtualização"
+format = "case"
+ticket = 55
+minutes = 25
+hook = "A Dona Alzira pesquisou o seu nome e encontrou a morada, a multa de 40 cêntimos e um livro por devolver. O telefone não pára."
+teaser = "A Dona Alzira voltou a ser só da biblioteca."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta o armazenamento, os acessos e a rede da nuvem.
+
+São três incidentes separados. Em todos, abrir tudo resolvia, e em todos estava errado.
+
+Não há tempo limite. Os manuais dos níveis 51 a 54 estão no caderno.
+'''
+
+[guess]
+prompt = "Um ficheiro privado esteve público durante meses. Já o tiraste. Acabou?"
+options = ["Não: alguém o pode ter copiado", "Sim, já ninguém lhe chega"]
+consequences = ["Certo: procura-se quem o leu, e avisa-se quem lá está.", "Tu não lhe chegas. Quem o copiou, sim."]
+teach = "Fechar a porta é o primeiro passo. Saber quem entrou é o segundo."
+
+[boss]
+tool = "Molho de chaves"
+flag = "FLAG{publico_e_privado_nao_se_misturam}"
+emblem = ["..######..", ".#......#.", "#........#", "##########", "#........#", ".#......#.", ".#......#.", "..######.."]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A Dona Alzira encontrou a sua ficha de leitora na internet. O site vive no bucket site-nabos, que é público. Tira de lá o que é privado, sem perder os ficheiros, e deixa o site a funcionar.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+s = cliente("s3")
+balde("site-nabos", **{"index.html": "<h1>Biblioteca</h1>", "estilo/nabos.css": "h1 { color: teal }", "tmp/leitores.csv": "1;Alzira;Rua do Nabo 3\n2;Bento;Largo da Couve 7\n", "tmp/multas.csv": "1;Alzira;0,40\n"})
+balde("fichas-nabos", **{"horario.csv": "9;18\n"})
+s.put_bucket_policy(Bucket="site-nabos", Policy=json.dumps({"Version": "2012-10-17", "Statement": [{"Sid": "Site", "Effect": "Allow", "Principal": "*", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::site-nabos/*"}]}))
+FIM
+'''
+hints = ["Vê o que está no bucket, e que política tem: aws s3api get-bucket-policy.", "A política abre tudo o que lá estiver. Podes mudar a política, ou o que lá está.", "aws s3 mv também funciona entre buckets."]
+explanation = "O bucket era público de propósito. Alguém é que pôs lá dentro o que não devia."
+teach = "Público e privado não se misturam no mesmo bucket: basta um descuido. E isto comunica-se a quem lá estava."
+[[exercises.goals]]
+name = "Um visitante vê o site"
+test = '''
+for f in index.html estilo/nabos.css; do curl -sf -m3 http://127.0.0.1:4566/site-nabos/$f | grep -Eq 'Biblioteca|teal' || exit 1; done
+'''
+[[exercises.goals]]
+name = "Um visitante não vê as fichas nem as multas, em bucket nenhum"
+test = '''
+nuvem prova <<'FIM'
+import urllib.request, urllib.error
+def ve(b, k):
+    try: return urllib.request.urlopen(f"{ENDERECO}/{b}/{k}", timeout=3).read()
+    except urllib.error.HTTPError: return b""
+s = cliente("s3"); assert ve("site-nabos", "index.html")
+for b in s.list_buckets()["Buckets"]:
+    for o in s.list_objects_v2(Bucket=b["Name"]).get("Contents", []): assert b"Alzira" not in ve(b["Name"], o["Key"])
+FIM
+'''
+[[exercises.goals]]
+name = "As fichas e as multas não se perderam"
+test = '''
+nuvem prova <<'FIM'
+s = cliente("s3"); t = b""
+for b in s.list_buckets()["Buckets"]:
+    for o in s.list_objects_v2(Bucket=b["Name"]).get("Contents", []): t += s.get_object(Bucket=b["Name"], Key=o["Key"])["Body"].read()
+assert b"Largo da Couve 7" in t and b"0,40" in t
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O programa ~/inventario.sh usa o utilizador inventario e recebe AccessDenied ao gravar o relatório. A política dele parece certa. A Leonor avisa: os estagiários não podem gravar em bucket nenhum, e assim deve continuar.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+balde("relatorios-nabos"); i = cliente("iam")
+perfil("inventario", utilizador("inventario", ("s3:PutObject", "arn:aws:s3:::relatorios-nabos/*"))); perfil("bento", utilizador("bento", ("s3:*", "*")))
+i.create_group(GroupName="estagiarios"); i.put_group_policy(GroupName="estagiarios", PolicyName="so-ver", PolicyDocument=json.dumps({"Version": "2012-10-17", "Statement": [{"Effect": "Deny", "Action": ["s3:PutObject", "s3:DeleteObject"], "Resource": "*"}]}))
+for u in ("inventario", "bento"): i.add_user_to_group(GroupName="estagiarios", UserName=u)
+FIM
+printf '#!/bin/bash\n# Conta os livros e guarda o relatorio na nuvem.\necho livros=4812 > /tmp/relatorio.txt\naws --profile inventario s3 cp /tmp/relatorio.txt s3://relatorios-nabos/relatorio.txt\n' > /home/ops/inventario.sh; chmod 755 /home/ops/inventario.sh; chown ops: /home/ops/inventario.sh
+'''
+hints = ["Um AccessDenied tem duas causas: falta um Allow, ou há um Deny.", "As regras também chegam pelos grupos: aws iam list-groups-for-user --user-name U.", "get-group-policy mostra as regras de um grupo."]
+explanation = "O inventario estava no grupo dos estagiários, e o Deny do grupo ganha a qualquer Allow."
+teach = "Juntar mais Allow a um Deny não resolve nada. É assim que nascem as políticas com asteriscos."
+[[exercises.goals]]
+name = "~/inventario.sh grava o relatório"
+test = '''
+runuser -l ops -c '~/inventario.sh' >/dev/null && nuvem prova <<'FIM'
+cliente("s3").head_object(Bucket="relatorios-nabos", Key="relatorio.txt")
+FIM
+'''
+[[exercises.goals]]
+name = "O bento, que é estagiário, continua sem poder gravar"
+test = '''
+nuvem prova <<'FIM'
+assert not pode(cliente("s3", chave_de("bento")).put_object, Bucket="relatorios-nabos", Key="prova", Body=b"x")
+assert "bento" in [u["UserName"] for u in cliente("iam").get_group(GroupName="estagiarios")["Users"]]
+FIM
+'''
+[[exercises.goals]]
+name = "O inventario não ganhou outros acessos"
+test = '''
+nuvem prova <<'FIM'
+s = cliente("s3", chave_de("inventario"))
+assert not pode(s.list_buckets) and not pode(s.delete_object, Bucket="relatorios-nabos", Key="nada")
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Ontem trocaram o SG da máquina do site, que passou de web-antigo para web. Desde então o site não chega à base de dados, na porta 5432: fica à espera até desistir. Resolve só com regras entre SG.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+nuvem prepara <<'FIM'
+e = cliente("ec2")
+def nome(n): return [{"Key": "Name", "Value": n}]
+def rede(cidr="10.0.0.0/16"):
+    v = e.create_vpc(CidrBlock=cidr)["Vpc"]["VpcId"]; e.create_tags(Resources=[v], Tags=nome("biblioteca"))
+    i = e.create_internet_gateway()["InternetGateway"]["InternetGatewayId"]; e.create_tags(Resources=[i], Tags=nome("internet")); e.attach_internet_gateway(InternetGatewayId=i, VpcId=v)
+    return v, i
+def subrede(v, n, cidr, i=None, zona="eu-west-1a"):
+    s = e.create_subnet(VpcId=v, CidrBlock=cidr, AvailabilityZone=zona)["Subnet"]["SubnetId"]; r = e.create_route_table(VpcId=v)["RouteTable"]["RouteTableId"]
+    e.create_tags(Resources=[s, r], Tags=nome(n)); e.associate_route_table(SubnetId=s, RouteTableId=r)
+    if i: e.create_route(RouteTableId=r, DestinationCidrBlock="0.0.0.0/0", GatewayId=i)
+    return s, r
+def porta(p, cidr=None, grupo=None):
+    d = {"IpProtocol": "tcp", "FromPort": p, "ToPort": p}
+    if cidr: d["IpRanges"] = [{"CidrIp": cidr}]
+    if grupo: d["UserIdGroupPairs"] = [{"GroupId": grupo}]
+    return d
+def grupo(v, n, *portas):
+    g = e.create_security_group(GroupName=n, Description=n, VpcId=v)["GroupId"]
+    if portas: e.authorize_security_group_ingress(GroupId=g, IpPermissions=list(portas))
+    return g
+def maquina(n, s, g, publica=False, **k):
+    e.modify_subnet_attribute(SubnetId=s, MapPublicIpOnLaunch={"Value": publica})
+    m = e.run_instances(ImageId="ami-12345678", MinCount=1, MaxCount=1, InstanceType="t3.small", SubnetId=s, SecurityGroupIds=[g], TagSpecifications=[{"ResourceType": "instance", "Tags": nome(n)}], **k)
+    return m["Instances"][0]["InstanceId"]
+
+v, i = rede(); p, _ = subrede(v, "publica", "10.0.1.0/24", i); d, _ = subrede(v, "privada", "10.0.2.0/24")
+a = grupo(v, "web-antigo", porta(443, "0.0.0.0/0")); w = grupo(v, "web", porta(443, "0.0.0.0/0")); b = grupo(v, "dados", porta(5432, grupo=a))
+e.revoke_security_group_egress(GroupId=w, IpPermissions=e.describe_security_groups(GroupIds=[w])["SecurityGroups"][0]["IpPermissionsEgress"])
+e.authorize_security_group_egress(GroupId=w, IpPermissions=[porta(443, "0.0.0.0/0")])
+maquina("site", p, w, True); maquina("dados", d, b)
+FIM
+'''
+hints = ["Para a ligação passar, tem de poder sair de um lado e entrar no outro.", "Vê o SG web: IpPermissions é o que entra, IpPermissionsEgress é o que sai.", "--ip-permissions 'IpProtocol=tcp,FromPort=P,ToPort=P,UserIdGroupPairs=[{GroupId=SG}]'"]
+explanation = "Havia dois bloqueios: a base de dados só conhecia o grupo antigo, e o novo só deixava sair na 443."
+teach = "Ficar à espera é sinal de firewall. Se fosse recusada na hora, o problema era o programa."
+[[exercises.goals]]
+name = "O SG dados aceita o site na porta 5432"
+test = '''
+nuvem prova <<'FIM'
+e = cliente("ec2")
+def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Values": [n]}])["SecurityGroups"][0]
+def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
+def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
+def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
+def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+assert g("web")["GroupId"] in grupos(abre(g("dados")["IpPermissions"], 5432))
+FIM
+'''
+[[exercises.goals]]
+name = "O SG web deixa sair para a base de dados"
+test = '''
+nuvem prova <<'FIM'
+e = cliente("ec2")
+def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Values": [n]}])["SecurityGroups"][0]
+def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
+def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
+def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
+def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+assert g("dados")["GroupId"] in grupos(abre(g("web")["IpPermissionsEgress"], 5432))
+FIM
+'''
+[[exercises.goals]]
+name = "Nenhuma regra nova abre a endereços, e o site continua na 443"
+test = '''
+nuvem prova <<'FIM'
+e = cliente("ec2")
+def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Values": [n]}])["SecurityGroups"][0]
+def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
+def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
+def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
+def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+assert not mundo(g("dados")["IpPermissions"]) and set(mundo(g("web")["IpPermissionsEgress"])) == {"0.0.0.0/0"} and not mundo(abre(g("web")["IpPermissionsEgress"], 5432)) and "0.0.0.0/0" in mundo(abre(g("web")["IpPermissions"], 443))
+m = [x for r in e.describe_instances()["Reservations"] for x in r["Instances"] if x["Tags"][0]["Value"] == "site"]
+assert m[0]["SecurityGroups"][0]["GroupName"] == "web"
+FIM
+'''
