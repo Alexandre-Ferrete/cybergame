@@ -274,7 +274,7 @@ function deskHeader(data) {
       h("b", null, T("Integridade do sistema")), bar(percent / 100), h("span", { class: "mono" }, percent + "%"),
       h("p", { class: "muted small" }, missed > allowed
         ? T("Sistema comprometido: já não dá para conter à primeira. Podes continuar para treinar.")
-        : `Falhas: ${missed}. Aguenta ${allowed}. Sem limite de tempo.`)));
+        : (allowed ? `Falhas: ${missed}. Aguenta ${allowed}. ` : "") + "Sem limite de tempo.")));
   }
   return parts;
 }
