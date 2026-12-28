@@ -15,6 +15,10 @@ function h(tag, props, ...children) {
   return node;
 }
 
+/** O cargo no feminino, para quem escolheu esse sexo. */
+const FEMININE = { "Estagiário": "Estagiária", "Operador": "Operadora", "Arquiteto": "Arquiteta" };
+const jobTitle = (name, sex) => (sex === "feminino" && name ? name.replace(/^\S+/, (word) => FEMININE[word] || word) : name);
+
 /** Um comando curto com hífen, como txt-record=..., não se parte a meio da linha. */
 function unbroken(text) {
   return text.split(/(\S*-\S*)/).map((part, i) => (i % 2 && part.length <= 40 ? h("span", { class: "unbroken" }, part) : part));

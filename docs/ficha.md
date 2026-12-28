@@ -22,7 +22,7 @@ Regras:
 
 ## Personalizar
 
-No cartão do personagem, "Personalizar" muda o cabelo, a cor, a cara e o tamanho. É só visual e guarda-se logo. As opções estão em `cyberjogo/web/look.py`, os nomes em `menu.js` e o desenho em `menu.html` (`data-only="parte:opção"`). Fica em `personagem`, no progresso dos capítulos comuns, porque o personagem é o mesmo em todas as áreas.
+Vê [personagens.md](personagens.md).
 
 ## Onde fica guardado
 

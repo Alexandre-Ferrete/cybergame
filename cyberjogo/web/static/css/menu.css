@@ -18,20 +18,57 @@
 .figure .lit[data-gear="ai-engineer"] .shape { fill: #134e4a; stroke: #5eead4; }
 .figure .full .shape { filter: drop-shadow(0 0 8px #38bdf8aa); }
 
-/* As cores do cabelo, no desenho e nas amostras. O preto leva um contorno para se ver no fundo escuro. */
-.hair-castanho { --hair: #6b4226; --hair-edge: #6b4226; }
-.hair-preto { --hair: #18181b; --hair-edge: #52525b; }
-.hair-loiro { --hair: #e3b341; --hair-edge: #e3b341; }
-.hair-rosa { --hair: #f472b6; --hair-edge: #f472b6; }
+/* As cores do personagem, no desenho e nas amostras. O preto leva um contorno para se ver no fundo escuro. */
+.cor-castanho { --hair: #6b4226; --hair-edge: #6b4226; }
+.cor-preto { --hair: #18181b; --hair-edge: #52525b; }
+.cor-loiro { --hair: #e3b341; --hair-edge: #e3b341; }
+.cor-rosa { --hair: #f472b6; --hair-edge: #f472b6; }
+.cor-ruivo { --hair: #c2541b; --hair-edge: #c2541b; }
+.cor-grisalho { --hair: #a8b0bb; --hair-edge: #a8b0bb; }
+.cor-azul { --hair: #3b82f6; --hair-edge: #3b82f6; }
+.cor-verde { --hair: #22a06b; --hair-edge: #22a06b; }
+.cor-roxo { --hair: #8b5cf6; --hair-edge: #8b5cf6; }
+.pele-media { --skin: #e0a981; }
+.pele-clara { --skin: #f6d3b8; }
+.pele-morena { --skin: #c68a5e; }
+.pele-castanha { --skin: #95613c; }
+.pele-escura { --skin: #7a4b2e; }
+.olhos-pretos { --eye: #0f172a; }
+.olhos-castanhos { --eye: #5b3416; }
+.olhos-verdes { --eye: #15803d; }
+.olhos-azuis { --eye: #1d4ed8; }
+.cor_roupa-cinzento { --cloth: #475569; }
+.cor_roupa-azul { --cloth: #2563eb; }
+.cor_roupa-verde { --cloth: #15803d; }
+.cor_roupa-vermelho { --cloth: #b91c1c; }
+.cor_roupa-roxo { --cloth: #7e22ce; }
+.cor_roupa-amarelo { --cloth: #ca8a04; }
+.cor_roupa-rosa { --cloth: #db2777; }
+.cor_roupa-branco { --cloth: #cbd5e1; }
+.calcas-azul { --trousers: #1e3a5f; }
+.calcas-preto { --trousers: #1c1c22; }
+.calcas-bege { --trousers: #a08a68; }
+.calcas-verde { --trousers: #3f5138; }
+.calcas-bordeaux { --trousers: #6b1d33; }
 .figure .hair { fill: var(--hair); stroke: var(--hair-edge); stroke-width: 1.5; }
 .figure .beard { fill: color-mix(in srgb, var(--hair) 78%, #000); }
+.figure .shaved { fill: color-mix(in srgb, var(--hair) 60%, var(--skin)); stroke: none; }
 .figure .strand { fill: none; stroke: var(--hair); stroke-width: 3; stroke-linecap: round; }
+.figure .skin { fill: var(--skin); }
+.figure .skin-dark { fill: color-mix(in srgb, var(--skin) 88%, #000); }
+.figure .limb { fill: none; stroke: var(--skin); stroke-width: 18; stroke-linecap: round; }
+.figure .sleeve { fill: none; stroke: color-mix(in srgb, var(--cloth) 84%, #000); stroke-width: 22; stroke-linecap: round; }
+.figure .cloth { fill: var(--cloth); }
+.figure .cloth-dark { fill: color-mix(in srgb, var(--cloth) 72%, #000); }
+.figure .seam { fill: none; stroke: color-mix(in srgb, var(--cloth) 72%, #000); stroke-width: 3; }
+.figure .trousers { fill: var(--trousers); }
+.figure .eye { fill: var(--eye); }
+.figure .ink { fill: none; stroke: #0f172a; stroke-width: 3; stroke-linecap: round; }
+.figure .frame { fill: #e0f2fe33; stroke: #0f172a; stroke-width: 3; stroke-linejoin: round; }
+.figure .frame.dark { fill: #0f172a; }
 
-.stage:has(.wardrobe[open]) { position: static; }   /* aberto, pode ser mais alto do que a janela */
-.stage:has(.wardrobe[open]) .figure { position: sticky; top: 0; z-index: 1; height: min(290px, 40vh); width: 100%; background: #16294a; border-radius: 9px; }
-.wardrobe { text-align: left; }
-.wardrobe summary { cursor: pointer; text-align: center; border: 1px solid var(--line); border-radius: 9px; padding: .5rem; background: var(--card); }
-.wardrobe summary:hover { border-color: var(--info); }
+/* O guarda-roupa: o desenho fica à vista enquanto se escolhe. */
+.wardrobe { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; align-items: start; }
 .wardrobe fieldset { border: 0; margin: .9rem 0 0; padding: 0; min-width: 0; }
 .wardrobe fieldset:disabled { opacity: .45; }
 .wardrobe legend { padding: 0; font-size: .85rem; color: var(--muted); }
@@ -43,7 +80,7 @@
 .wardrobe input:hover:not(:disabled) + span { border-color: var(--info); }
 .wardrobe input:checked + span { border-color: var(--info); box-shadow: 0 0 0 1px var(--info) inset; background: #0c4a6e; }
 .wardrobe input:focus-visible + span { outline: 2px solid var(--info); outline-offset: 2px; }
-.wardrobe .swatch::before { content: ""; display: inline-block; width: .75em; height: .75em; margin-right: .4em; border-radius: 50%; background: var(--hair); border: 1px solid var(--hair-edge); }
+.wardrobe .swatch::before { content: ""; display: inline-block; width: .75em; height: .75em; margin-right: .4em; border-radius: 50%; background: var(--swatch); border: 1px solid #64748b; }
 
 .sheet { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 .stage { position: sticky; top: 1.5rem; display: grid; gap: .75rem; text-align: center; padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: radial-gradient(circle at 50% 35%, #1e3a5f 0, var(--deep) 70%); }
@@ -89,3 +126,29 @@
 .chips .good { border-color: var(--safe); background: rgb(16 185 129 / .16); }
 .chips .seen { border-color: var(--info); }
 .chips .missing { border-style: dashed; color: var(--muted); }
+
+/* --- amostras de cor --- */
+.swatch[class*=" cor-"] { --swatch: var(--hair); }
+.swatch[class*=" pele-"] { --swatch: var(--skin); }
+.swatch[class*=" olhos-"] { --swatch: var(--eye); }
+.swatch[class*=" cor_roupa-"] { --swatch: var(--cloth); }
+.swatch[class*=" calcas-"] { --swatch: var(--trousers); }
+
+/* --- personagens --- */
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; align-items: stretch; }
+.person { text-align: center; align-content: start; }
+.person.active { border-color: var(--info); }
+.person .figure { height: 170px; margin: 0 auto; }
+.person .row { justify-content: center; }
+.person h2 { overflow-wrap: anywhere; }
+.person form { display: grid; gap: .8rem; text-align: left; }
+input[type="text"] { width: 100%; font: inherit; color: var(--text); background: var(--deep); border: 1px solid var(--line); border-radius: 7px; padding: .5rem .6rem; }
+@media (max-width: 820px) {
+  .stage.dressing { position: sticky; top: 0; z-index: 1; padding: .6rem; background: #16294a; }
+  .stage.dressing .figure { height: 24vh; }
+  html:has(.stage.dressing) { scroll-padding-top: calc(24vh + 100px); }
+}
+.sexes { border: 0; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.sexes legend { padding: 0 0 .3rem; }
+.sexes label { display: flex; align-items: center; gap: .5rem; }
+.sexes input { width: auto; }

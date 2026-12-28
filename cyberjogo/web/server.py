@@ -11,6 +11,7 @@ própria máquina e pela própria página:
 """
 
 import errno
+import html
 import secrets
 import signal
 import socket
@@ -29,9 +30,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .. import roadmap
 from ..areas import Area
+from ..players import MAIN_NAME
 from .career import Career, chapters_of
 from .game import MAX_TEXT, GameError, WebGame
 from .look import Look
+from .table import Table
 
 HOST = "127.0.0.1"
 DEFAULT_PORT = 8765                # igual a cli.DEFAULT_WEB_PORT
@@ -149,8 +152,20 @@ class ChapterBody(Body):
 
 
 class LookBody(Body):
-    part: Short
-    value: Short
+    look: Annotated[dict[Short, Short], Field(max_length=30)]
+
+
+class PlayerBody(Body):
+    player: Short
+
+
+class NameBody(PlayerBody):
+    name: Short
+
+
+class NewPlayerBody(Body):
+    name: Short
+    sex: Short
 
 
 class ActionBody(Body):
@@ -175,7 +190,7 @@ def refusal(request: Request, hosts: set[str], token: str) -> tuple[int, str] | 
         return None if request.method in ("GET", "HEAD") else (405, "Método não aceite.")
     given = request.headers.get(TOKEN_HEADER, "")
     if not secrets.compare_digest(given.encode(), token.encode()):
-        return 403, "Sessão inválida: o jogo foi reiniciado. Recarrega a página."
+        return 403, "Sessão inválida: o jogo foi reiniciado ou mudou de personagem. Recarrega a página."
     origin = request.headers.get("origin")
     # O Origin tem de ser o da página que fez o pedido, e não só um dos aceites.
     if origin != f"http://{host}" and (origin is not None or request.method not in ("GET", "HEAD")):
@@ -354,8 +369,8 @@ def game_routes(game: Career) -> APIRouter:
 
 
 def create_app(areas: list[Area], games: dict[str, WebGame], port: int, token: str | None = None,
-               stop: Callable[[], None] = lambda: None, maps: dict | None = None) -> FastAPI:
-    """As áreas, pela ordem da ficha, e o jogo de cada uma que já tenha conteúdo."""
+               stop: Callable[[], None] = lambda: None, maps: dict | None = None, table: Table | None = None) -> FastAPI:
+    """As áreas, pela ordem da ficha, e o jogo de cada uma que já tenha conteúdo, para um só jogador."""
     shown = [area for area in areas if not area.common]
     careers = {area.id: Career(area, games) for area in shown if area.id in games}
     look = Look(games)
@@ -394,7 +409,10 @@ def create_app(areas: list[Area], games: dict[str, WebGame], port: int, token: s
 
     @app.get("/", response_class=HTMLResponse)
     def index() -> str:
-        return menu.replace("{{personagem}}", " ".join(look.view().values()))    # só opções conhecidas chegam ao HTML
+        return named(menu.replace("{{personagem}}", " ".join(look.view().values())))    # só opções conhecidas chegam ao HTML
+
+    def named(page: str) -> str:
+        return page.replace("{{jogador}}", html.escape(table.name if table else MAIN_NAME))
 
     @app.get("/api/areas")
     def sheets() -> dict:
@@ -406,7 +424,28 @@ def create_app(areas: list[Area], games: dict[str, WebGame], port: int, token: s
 
     @app.post("/api/look")
     def change_look(body: LookBody) -> dict:
-        return {"look": look.change(body.part, body.value)}
+        return {"look": look.change(body.look)}
+
+    if table is not None:
+        @app.get("/api/players")
+        def player_list() -> dict:
+            return table.view()
+
+        @app.post("/api/players/add")
+        def player_add(body: NewPlayerBody) -> dict:
+            return table.add(body.name, body.sex)
+
+        @app.post("/api/players/choose")
+        def player_choose(body: PlayerBody) -> dict:
+            return table.choose(body.player)
+
+        @app.post("/api/players/rename")
+        def player_rename(body: NameBody) -> dict:
+            return table.rename(body.player, body.name)
+
+        @app.post("/api/players/remove")
+        def player_remove(body: PlayerBody) -> dict:
+            return table.remove(body.player)
 
     @app.post("/api/quit")
     def leave(tasks: BackgroundTasks) -> dict:
@@ -417,7 +456,7 @@ def create_app(areas: list[Area], games: dict[str, WebGame], port: int, token: s
     def play(area_id: str) -> str:
         if area_id not in careers:
             raise GameError("Essa área não existe.", 404)
-        return desk.replace("{{area}}", area_id)      # só ids conhecidos chegam ao HTML
+        return named(desk.replace("{{area}}", area_id).replace("{{sexo}}", look.view()["sexo"]))    # só ids conhecidos
 
     for area_id, career in careers.items():
         app.include_router(game_routes(career), prefix=f"/api/{area_id}")
@@ -437,7 +476,7 @@ def bind(port: int) -> socket.socket:
     return sock
 
 
-def serve(areas: list[Area], games: dict[str, WebGame], port: int = DEFAULT_PORT,
+def serve(areas: list[Area], table: Table, port: int = DEFAULT_PORT,
           maps: dict | None = None) -> str | None:
     """Corre o servidor até Sair ou Ctrl+C. Devolve uma mensagem de erro se não puder arrancar."""
     try:
@@ -450,7 +489,7 @@ def serve(areas: list[Area], games: dict[str, WebGame], port: int = DEFAULT_PORT
     server: uvicorn.Server
 
     def release() -> None:                     # um terminal aberto tem um pedido à espera: acorda-o
-        for game in games.values():
+        for game in table.every():
             threading.Thread(target=game.close, daemon=True).start()
 
     def stop(*_args) -> None:
@@ -462,8 +501,9 @@ def serve(areas: list[Area], games: dict[str, WebGame], port: int = DEFAULT_PORT
             release()
             super().handle_exit(sig, frame)
 
-    server = Server(uvicorn.Config(create_app(areas, games, port, stop=stop, maps=maps), log_level="warning",
-                                           access_log=False, server_header=False, timeout_graceful_shutdown=2))
+    table.start(lambda: create_app(areas, table.games, port, stop=stop, maps=maps, table=table))
+    server = Server(uvicorn.Config(table, log_level="warning",
+                                   access_log=False, server_header=False, timeout_graceful_shutdown=2))
     if hasattr(signal, "SIGHUP"):
         signal.signal(signal.SIGHUP, stop)      # fechar a janela do terminal também fecha o jogo
     print(f"Jogo em http://localhost:{port}  (Ctrl+C para sair)", flush=True)
@@ -472,7 +512,6 @@ def serve(areas: list[Area], games: dict[str, WebGame], port: int = DEFAULT_PORT
     except KeyboardInterrupt:
         pass
     finally:
-        for game in games.values():
-            game.close()
+        table.close()
         sock.close()
     return None

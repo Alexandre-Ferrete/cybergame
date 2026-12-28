@@ -6,7 +6,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from . import (areas, content, events, intro_content, progress, raid, raid_balance, raid_content, review_content,
+from . import (areas, content, events, intro_content, players, progress, raid, raid_balance, raid_content, review_content,
                roadmap, tag_content, workspace)
 
 CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
@@ -39,27 +39,43 @@ def load_roadmaps(found: list[areas.Area]) -> dict:
 
 
 def run_web(found: list[areas.Area], states: Path | None, port: int) -> int:
-    """Abre todas as áreas num só servidor, cada uma com o seu progresso."""
+    """Abre todas as áreas num só servidor, cada uma com o seu progresso, para cada jogador."""
     try:
-        from .web import game, server  # só aqui: o resto do jogo não precisa do FastAPI
+        from .web import game, server, table  # só aqui: o resto do jogo não precisa do FastAPI
     except ModuleNotFoundError as exc:
         print(f"Erro: falta a biblioteca {exc.name}. Corre: pip install -r requirements.txt", file=sys.stderr)
         return 2
-    games = {}
     maps = load_roadmaps(found)
-    for area in found:
-        if area.soon:
-            continue
-        levels, raids, reviews, intros, tags = load_content(area.folder)
-        path = states / area.id / "progresso.json" if states else area.state_path
-        problem = state_problem(path)
-        if problem is not None:
-            print(f"Erro no estado: {problem}", file=sys.stderr)
-            return 2
-        state, warning = progress.load(path, datetime.now())
-        games[area.id] = game.WebGame(levels, raids, state, path, warning, reviews=reviews, intros=intros,
-                                      tags=tags, area=area)
-    problem = server.serve(found, games, port, maps)
+    loaded = {area.id: (area, load_content(area.folder)) for area in found if not area.soon}
+    main = {name: states / name / "progresso.json" if states else area.state_path
+            for name, (area, _content) in loaded.items()}
+    shared = next((area.id for area in found if area.common), next(iter(loaded)))
+    home = states / "jogadores" if states else main[shared].parent / "jogadores"
+
+    def path_of(player: str, area_id: str) -> Path:
+        return roster.state_path(player, area_id, main[area_id])
+
+    def load(player: str) -> dict:
+        games = {}
+        for name, (area, (levels, raids, reviews, intros, tags)) in loaded.items():
+            path = path_of(player, name)
+            problem = state_problem(path)
+            if problem is not None:
+                raise players.PlayerError(problem)
+            state, warning = progress.load(path, datetime.now())
+            games[name] = game.WebGame(levels, raids, state, path, warning, reviews=reviews, intros=intros,
+                                       tags=tags, area=area)
+        return games
+
+    try:
+        roster = players.Roster(home, datetime.now())
+        seats = table.Table(roster, path_of, load)
+    except players.PlayerError as exc:
+        print(f"Erro no estado: {exc}", file=sys.stderr)
+        return 2
+    if seats.notice:
+        print(f"Aviso: {seats.notice}", file=sys.stderr)
+    problem = server.serve(found, seats, port, maps)
     if problem is not None:
         print(f"Erro: {problem}", file=sys.stderr)
         return 2

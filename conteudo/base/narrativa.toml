@@ -19,7 +19,7 @@ certo = ["Ai, que alívio. Tinha isso atravessado desde março.", "Sinto-me dez 
 errado = ["Eu espero. É literalmente o que faço à noite.", "Não te preocupes, já me fizeram pior num feriado.", "Fica assim por agora. Estou habituada."]
 
 [geral]
-hub_inicio = "Bem-vindo à Biblioteca de Vale de Nabos. Os livros estão por ordem. O servidor, nem por isso."
+hub_inicio = "Boas-vindas à Biblioteca de Vale de Nabos. Os livros estão por ordem. O servidor, nem por isso."
 hub_meio = "Há mais uma máquina a queixar-se. Baixinho, que isto é uma biblioteca."
 hub_fim = "Está tudo arranjado. Aproveita e lê um livro."
 raid = "Está tudo calmo na cave."

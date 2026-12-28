@@ -92,7 +92,9 @@ No primeiro nível, o jogo pede para preparar a máquina: descarrega cerca de 60
 
 Abre o endereço que aparece no terminal (`http://localhost:8765`). Com `--web 9000` usa outra porta. No WSL2, abre o mesmo endereço no browser do Windows.
 
-O menu tem **Iniciar** e **Sair**. Iniciar mostra o teu personagem, com os atributos de cada área ([docs/ficha.md](docs/ficha.md)), que podes personalizar (cabelo, cor, cara e tamanho), e um livro que ganha uma página por cada nível que abres. "Jogar" entra na área; "← Personagem" volta. Sair fecha o jogo todo, como Ctrl+C no terminal.
+O menu tem **Iniciar**, **Personagens** e **Sair**. Iniciar mostra o teu personagem, com os atributos de cada área ([docs/ficha.md](docs/ficha.md)), que podes personalizar em 13 partes, do sexo à roupa, e um livro que ganha uma página por cada nível que abres. "Jogar" entra na área; "← Personagem" volta. Sair fecha o jogo todo, como Ctrl+C no terminal.
+
+Em **Personagens**, cada pessoa que usa o computador tem a sua personagem e o seu progresso ([docs/personagens.md](docs/personagens.md)). O que já tinhas jogado é da primeira.
 
 Dentro de cada área, o jogo é um turno de trabalho: num SOC em Cibersegurança, numa equipa de operações em DevOps.
 
@@ -161,6 +163,8 @@ O progresso é separado: `~/.cyberjogo-base/` nos capítulos comuns, `~/.cyberjo
 ├── trabalho/<id do nível>/ex03_nome_da_funcao.py   # o teu código, um ficheiro por exercício
 └── entregas/<id do nível>.md                       # entregas dos bosses de mundo
 ```
+
+As outras personagens têm o mesmo em `~/.cyberjogo-base/jogadores/jogador-2/<área>/`, `jogador-3/`, etc.
 
 O jogo nunca apaga nem substitui estes ficheiros (ao registo de eventos só acrescenta linhas).
 
@@ -285,6 +289,7 @@ cyberjogo/
 ├── progress.py     # desbloqueio, sessão a meio, guardar e ler
 ├── raid.py         # motor do raid: turnos, atacante, desfecho e equilíbrio
 ├── raid_balance.py # regras de equilíbrio extra, usadas no raid de DevOps
+├── players.py      # as personagens deste computador e a pasta de cada uma
 ├── sheet.py        # a ficha do personagem
 ├── lab.py          # as máquinas dos laboratórios (Docker)
 ├── roadmap.py      # o mapa dos roadmaps

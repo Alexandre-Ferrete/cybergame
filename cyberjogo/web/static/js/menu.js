@@ -9,15 +9,28 @@ const SKILLS = { recordar: "Recordar", compreender: "Compreender", aplicar: "Apl
 const MODES = { ler: "leste", escrever: "escreveste", usar: "usaste" };
 
 const PARTS = {
-  cabelo: ["Cabelo", { normal: "normal", liso: "liso", encaracolado: "encaracolado", calvo: "calvo", careca: "careca" }],
-  cor: ["Cor do cabelo", { castanho: "castanho", preto: "preto", loiro: "loiro", rosa: "rosa" }],
-  cara: ["Cara", { sorridente: "sorridente", seria: "séria", surpreendida: "surpreendida", oculos: "com óculos", barba: "com barba" }],
+  sexo: ["Sexo", { feminino: "feminino", masculino: "masculino", neutro: "prefiro não dizer" }],
   tamanho: ["Tamanho", { pequeno: "pequeno", medio: "médio", grande: "grande" }],
+  pele: ["Tom de pele", { clara: "claro", media: "médio", morena: "moreno", castanha: "castanho", escura: "escuro" }],
+  cara: ["Expressão", { sorridente: "sorridente", riso: "a rir", piscar: "a piscar o olho", seria: "séria", surpreendida: "surpreendida" }],
+  olhos: ["Olhos", { pretos: "pretos", castanhos: "castanhos", verdes: "verdes", azuis: "azuis" }],
+  barba: ["Barba", { sem: "sem barba", cheia: "cheia", bigode: "bigode", pera: "pera" }],
+  cabelo: ["Penteado", { normal: "normal", liso: "liso comprido", encaracolado: "encaracolado", rabo: "rabo de cavalo", carrapito: "carrapito", trancas: "tranças", crista: "crista", rapado: "rapado", calvo: "calvo", careca: "careca" }],
+  cor: ["Cor do cabelo", { castanho: "castanho", preto: "preto", loiro: "loiro", ruivo: "ruivo", grisalho: "grisalho", rosa: "rosa", azul: "azul", verde: "verde", roxo: "roxo" }],
+  cabeca: ["Na cabeça", { auscultadores: "auscultadores", bone: "boné", gorro: "gorro", lenco: "lenço", nada: "nada" }],
+  oculos: ["Óculos", { sem: "sem óculos", quadrados: "quadrados", redondos: "redondos", escuros: "escuros" }],
+  roupa: ["Roupa", { casaco: "casaco", capuz: "camisola com capuz", camisa: "camisa e gravata", tshirt: "t-shirt", vestido: "vestido" }],
+  cor_roupa: ["Cor da roupa", { cinzento: "cinzento", branco: "branco", azul: "azul", verde: "verde", vermelho: "vermelho", roxo: "roxo", amarelo: "amarelo", rosa: "rosa" }],
+  calcas: ["Calças", { azul: "azuis", preto: "pretas", bege: "beges", verde: "verdes", bordeaux: "bordeaux" }],
 };
+const GROUPS = { Corpo: ["sexo", "tamanho", "pele"], Cara: ["cara", "olhos", "barba", "oculos"],
+  Cabelo: ["cabelo", "cor", "cabeca"], Roupa: ["roupa", "cor_roupa", "calcas"] };
+const COLOURS = ["pele", "olhos", "cor", "cor_roupa", "calcas"];     // mostram uma amostra
 const SIZES = { pequeno: 0.82, medio: 1, grande: 1.14 };
 
 /** O aspeto guardado: vem na página, pela ordem de PARTS (a mesma de web/look.py). */
 const kept = document.querySelector('meta[name="jogo-personagem"]').content.split(" ");
+const player = document.querySelector('meta[name="jogo-jogador"]').content;
 let look = Object.fromEntries(Object.keys(PARTS).map((part, i) => [part, kept[i]]));
 
 let areas = null;       // última resposta do servidor
@@ -66,7 +79,7 @@ function show(className, ...children) {
 
 const goto = (hash) => { location.hash = hash; };
 
-function figure(list) {
+function figure(list, worn = look) {
   const svg = $("figure").content.firstElementChild.cloneNode(true);
   for (const gear of svg.querySelectorAll("[data-gear]")) {
     const area = (list || []).find((item) => item.id === gear.dataset.gear);
@@ -74,11 +87,13 @@ function figure(list) {
     gear.setAttribute("class", area && area.soon ? "soon"
       : !path || path.done === 0 ? "" : path.done < path.total ? "lit" : "lit full");
   }
-  for (const piece of svg.querySelectorAll("[data-only]")) {
-    if (!piece.dataset.only.split(" ").some((only) => only === `${only.split(":")[0]}:${look[only.split(":")[0]]}`)) piece.remove();
+  const chosen = (rules) => rules.split(" ").some((rule) => worn[rule.split(":")[0]] === rule.split(":")[1]);
+  for (const piece of svg.querySelectorAll("[data-only], [data-not]")) {
+    const { only, not } = piece.dataset;
+    if ((only && !chosen(only)) || (not && chosen(not))) piece.remove();
   }
-  svg.classList.add("hair-" + look.cor);
-  const size = SIZES[look.tamanho];      // cresce a partir dos pés
+  svg.classList.add(...COLOURS.map((part) => `${part}-${worn[part]}`));
+  const size = SIZES[worn.tamanho];      // cresce a partir dos pés
   svg.querySelector("[data-body]").setAttribute("transform", `translate(${130 * (1 - size)} ${322 * (1 - size)}) scale(${size})`);
   return svg;
 }
@@ -94,22 +109,29 @@ const sharedPath = (list) => sum([...new Map(list.flatMap((area) => area.chapter
 function drawMenu() {
   keys = { Enter: () => goto("personagem") };
   show("menu", h("div", { class: "stack enter" }, figure(areas),
-    h("h1", null, "Início de turno"),
+    h("h1", null, "Início de turno"), h("p", { class: "muted" }, player),
     h("button", { class: "primary", "data-focus": "", onclick: keys.Enter }, "Iniciar"),
+    h("button", { onclick: () => goto("personagens") }, "Personagens"),
     h("button", { onclick: askQuit }, "Sair")));
 }
 
-function askQuit() {
+let closeDialog = () => { dialog.hidden = true; };
+
+/** Pergunta antes de fazer. Com `field`, a ação recebe o que lá estiver escrito. */
+function ask(title, text, yes, action, no = "Cancelar", field = null) {
   const back = document.activeElement;
-  const close = () => { dialog.hidden = true; if (back) back.focus(); };
-  const cancel = h("button", { onclick: close }, "Ficar");
-  dialog.replaceChildren(h("div", { class: "card stack", "aria-label": "Sair do jogo" },
-    h("h2", null, "Sair do jogo?"),
-    h("p", null, "O progresso já está guardado."),
-    h("div", { class: "row" }, h("button", { class: "primary", onclick: () => run(quit) }, "Sair"), cancel)));
+  const close = closeDialog = () => { dialog.hidden = true; if (back) back.focus(); };
+  const go = () => run(() => action(field && field.value));
+  const cancel = h("button", { onclick: close }, no);
+  if (field) field.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); go(); } });
+  dialog.replaceChildren(h("div", { class: "card stack", "aria-label": title },
+    h("h2", null, title), text && h("p", null, text), field,
+    h("div", { class: "row" }, h("button", { class: "primary", onclick: go }, yes), cancel)));
   dialog.hidden = false;
-  cancel.focus();
+  (field || cancel).focus();
 }
+
+const askQuit = () => ask("Sair do jogo?", "O progresso já está guardado.", "Sair", quit, "Ficar");
 
 async function quit() {
   await call("quit", {});
@@ -191,7 +213,7 @@ function areaCard(area, first) {
   if (first) play.setAttribute("data-focus", "");
   return h("section", { class: "card stack area" },
     h("div", { class: "row spread" }, h("h2", null, area.name),
-      h("span", { class: "muted small" }, `${s.rank} · ${s.xp_next ? `${s.xp}/${s.xp_next}` : s.xp} XP`)),
+      h("span", { class: "muted small" }, `${jobTitle(s.rank, look.sexo)} · ${s.xp_next ? `${s.xp}/${s.xp_next}` : s.xp} XP`)),
     chapterChips(area),
     h("div", { class: "attributes" },
       attribute("Percurso", s.path.done / s.path.total, `${s.path.done} de ${s.path.total} níveis`),
@@ -206,50 +228,132 @@ function areaCard(area, first) {
       area.roadmap && h("button", { onclick: () => goto("roadmap/" + area.id) }, "Roadmap")));
 }
 
-/** A cor só se vê se houver cabelo ou barba. */
-const hasHair = () => look.cabelo !== "careca" || look.cara === "barba";
+/** O que não se vê com as outras escolhas fica desligado. */
+function idle(part) {
+  const scarf = look.cabeca === "lenco";
+  if (part === "cabelo") return scarf;
+  if (part === "cor") return look.barba === "sem" && (scarf || look.cabelo === "careca");
+  if (part === "calcas") return look.roupa === "vestido";
+  if (part === "olhos") return look.oculos === "escuros";
+  return false;
+}
 
-function wardrobe() {
-  const groups = Object.entries(PARTS).map(([part, [title, options]]) =>
-    h("fieldset", { "data-part": part }, h("legend", null, title), h("div", { class: "options" },
-      Object.entries(options).map(([value, name]) => h("label", null,
-        h("input", { type: "radio", name: part, value, onchange: () => dress(part, value) }),
-        h("span", { class: part === "cor" ? "swatch hair-" + value : "" }, name))))));
-  return h("details", { class: "wardrobe" }, h("summary", null, "Personalizar"), groups);
+function drawWardrobe() {
+  keys = { Escape: () => goto("personagem") };
+  const group = (part) => h("fieldset", { "data-part": part }, h("legend", null, PARTS[part][0]), h("div", { class: "options" },
+    Object.entries(PARTS[part][1]).map(([value, name]) => h("label", null,
+      h("input", { type: "radio", name: part, value, onchange: () => dress({ [part]: value }) }),
+      h("span", { class: COLOURS.includes(part) ? `swatch ${part}-${value}` : "" }, name)))));
+  show("character", h("div", { class: "row spread" }, h("h1", null, "Personalizar"),
+    h("button", { class: "quiet", "data-focus": "", onclick: keys.Escape }, "Pronto ", h("kbd", null, "Esc"))),
+  h("div", { class: "sheet" },
+    h("div", { class: "stage dressing" }, figure(areas), h("button", { onclick: surprise }, "Ao calhas")),
+    h("div", { class: "wardrobe" }, Object.entries(GROUPS).map(([title, parts]) =>
+      h("section", { class: "card stack" }, h("h2", null, title), parts.map(group))))));
+  wear();
+}
+
+/** Tudo ao calhas, menos o sexo e o tom de pele, que são de quem joga. */
+function surprise() {
+  dress(Object.fromEntries(Object.entries(PARTS).filter(([part]) => part !== "sexo" && part !== "pele")
+    .map(([part, [, options]]) => { const all = Object.keys(options); return [part, all[Math.floor(Math.random() * all.length)]]; })));
 }
 
 let saved = { ...look };
 let saving = Promise.resolve();
 
 /** Mostra logo a escolha e guarda-a pela ordem dos cliques. Se falhar, volta a mostrar o que está guardado. */
-function dress(part, value) {
-  look = { ...look, [part]: value };
+function dress(chosen) {
+  look = { ...look, ...chosen };
   wear();
   saving = saving.then(async () => {
-    try { saved = (await call("look", { part, value })).look; }
+    try { saved = (await call("look", { look: chosen })).look; }
     catch (error) { look = { ...saved }; wear(); toast(error.message); }
   });
 }
 
 /** Põe o desenho e as opções de acordo com `look`, sem refazer a página. */
 function wear() {
-  const stage = main.querySelector(".stage");
-  if (!stage) return;
-  stage.querySelector(".figure").replaceWith(figure(areas));
-  for (const input of stage.querySelectorAll("input")) input.checked = look[input.name] === input.value;
-  stage.querySelector('[data-part="cor"]').disabled = !hasHair();
+  const drawn = main.querySelector(".stage .figure");
+  if (drawn) drawn.replaceWith(figure(areas));
+  for (const input of main.querySelectorAll(".wardrobe input")) input.checked = look[input.name] === input.value;
+  for (const group of main.querySelectorAll(".wardrobe fieldset")) group.disabled = idle(group.dataset.part);
+}
+
+// --- personagens: quem joga neste computador -------------------------------------------------------
+
+/** A página passa a ser a da outra personagem: recarrega, para receber a sessão dela. */
+async function sitDown(path, body, hash) {
+  await saving;
+  await call(path, body);
+  over = true;
+  location.hash = hash;
+  location.reload();
+}
+
+function personCard(person) {
+  const name = () => h("input", { type: "text", value: person.name, maxlength: String(people.name_max), "aria-label": "Nome" });
+  return h("section", { class: "card stack person" + (person.active ? " active" : "") }, figure(null, person.look),
+    h("h2", null, person.name),
+    h("p", { class: "muted small" }, `${person.levels} ${person.levels === 1 ? "nível feito" : "níveis feitos"}`),
+    h("div", { class: "row" }, person.active
+      ? h("button", { class: "primary", "data-focus": "", onclick: () => goto("personagem") }, "Continuar")
+      : h("button", { class: "primary", onclick: () => run(() => sitDown("players/choose", { player: person.id }, "personagem")) }, "Jogar")),
+    h("div", { class: "row" },
+      h("button", { class: "quiet", onclick: () => ask("Mudar o nome", null, "Guardar", async (text) => {
+        people = await call("players/rename", { player: person.id, name: text });
+        if (person.active) { over = true; location.reload(); } else { dialog.hidden = true; drawPeople(); }
+      }, "Cancelar", name()) }, "Mudar o nome"),
+      !person.main && !person.active && h("button", { class: "quiet", onclick: () => ask(`Remover ${person.name}?`,
+        "Sai desta lista. O progresso não se apaga: a pasta fica guardada em «removidos».", "Remover", async () => {
+          people = await call("players/remove", { player: person.id });
+          dialog.hidden = true;
+          drawPeople();
+        }) }, "Remover")));
+}
+
+function newPersonCard() {
+  if (people.players.length >= people.max) return h("section", { class: "card stack person" }, h("p", { class: "muted" }, `Só cabem ${people.max} personagens.`));
+  const name = h("input", { type: "text", id: "new-name", maxlength: String(people.name_max), autocomplete: "off" });
+  const create = (event) => {
+    event.preventDefault();
+    const sex = event.target.querySelector("input[name=new-sex]:checked");
+    run(() => sitDown("players/add", { name: name.value, sex: sex.value }, "aspeto"));
+  };
+  return h("section", { class: "card stack person" }, h("h2", null, "Nova personagem"),
+    h("form", { class: "wardrobe-form", onsubmit: create }, h("label", { for: "new-name" }, "Nome"), name,
+      h("fieldset", { class: "sexes" }, h("legend", null, "Sexo"), Object.entries(PARTS.sexo[1]).map(([value, text]) =>
+        h("label", null, h("input", { type: "radio", name: "new-sex", value, checked: value === "neutro" }), " ", text))),
+      h("button", { class: "primary" }, "Criar e personalizar")),
+    h("p", { class: "muted small" }, "Começa do zero, com o seu próprio progresso."));
+}
+
+let people = null;
+
+function drawPeople() {
+  keys = { Escape: () => goto("") };
+  show("character", h("div", { class: "row spread" }, h("h1", null, "Personagens"),
+    h("button", { class: "quiet", onclick: keys.Escape }, "Menu ", h("kbd", null, "Esc"))),
+  h("p", { class: "muted" }, "Cada pessoa tem a sua personagem e o seu progresso. Não há palavras-passe: quem abre o jogo pode escolher qualquer uma."),
+  h("div", { class: "people" }, people.players.map(personCard), newPersonCard()));
+}
+
+async function loadPeople() {
+  people = await call("players");
+  drawPeople();
 }
 
 function drawCharacter() {
   keys = { Escape: () => goto("") };
   const first = areas.find((area) => !area.soon);
-  show("character", h("div", { class: "row spread" }, h("h1", null, "O teu personagem"),
+  show("character", h("div", { class: "row spread" }, h("h1", null, player),
     h("button", { class: "quiet", onclick: keys.Escape }, "Menu ", h("kbd", null, "Esc"))),
     h("div", { class: "sheet enter" },
-      h("div", { class: "stage" }, figure(areas), wardrobe(),
+      h("div", { class: "stage" }, figure(areas),
+        h("button", { onclick: () => goto("aspeto") }, "Personalizar"),
+        h("button", { onclick: () => goto("personagens") }, "Trocar de personagem"),
         h("p", { class: "muted small" }, "O equipamento acende com o percurso de cada área, e o terminal com os capítulos comuns.")),
       h("div", { class: "areas" }, areas.map((area) => areaCard(area, area === first)))));
-  wear();
 }
 
 // --- livro ------------------------------------------------------------------------------
@@ -308,12 +412,17 @@ async function loadSheet() {
   route();
 }
 
-/** #personagem, #roadmap/area, #livro/area e #livro/area/pagina; o resto é o menu. */
+/** #personagens, #personagem, #aspeto, #roadmap/area, #livro/area e #livro/area/pagina; o resto é o menu. */
 function route() {
   if (over) return;
   dialog.hidden = true;
   const [name, area, number] = location.hash.slice(1).split("/");
-  if (!["personagem", "livro", "roadmap"].includes(name)) return drawMenu();
+  if (name === "personagens") {
+    show("menu", h("p", { class: "muted" }, "A ver quem joga…"));
+    keys = { Escape: () => goto("") };
+    return run(loadPeople);
+  }
+  if (!["personagem", "aspeto", "livro", "roadmap"].includes(name)) return drawMenu();
   if (!areas) {
     keys = { Escape: () => goto("") };
     show("menu", h("p", { class: "muted" }, "A ler o teu progresso…"));
@@ -323,18 +432,19 @@ function route() {
   }
   if (name === "livro") drawBook(area, Number(number));
   else if (name === "roadmap") drawRoadmap(area);
+  else if (name === "aspeto") drawWardrobe();
   else drawCharacter();
 }
 
 window.addEventListener("hashchange", route);
 // Voltar atrás a partir de um jogo pode mostrar a página guardada, com o progresso antigo.
-window.addEventListener("pageshow", (event) => { if (event.persisted) { areas = null; route(); } });
+window.addEventListener("pageshow", (event) => { if (event.persisted) { location.reload(); } });
 document.addEventListener("keydown", (event) => {
   if (event.ctrlKey || event.altKey || event.metaKey) return;
   if (!dialog.hidden) {
-    if (event.key === "Escape") { dialog.hidden = true; main.querySelector("button").focus(); }
+    if (event.key === "Escape") closeDialog();
     if (event.key === "Tab") {
-      const items = [...dialog.querySelectorAll("button")];
+      const items = [...dialog.querySelectorAll("button, input")];
       const edge = event.shiftKey ? items[0] : items.at(-1);
       if (document.activeElement === edge) { event.preventDefault(); (event.shiftKey ? items.at(-1) : items[0]).focus(); }
     }
