@@ -384,3 +384,35 @@ elenco = ["leonor", "bibi", "leonor", "bibi", "leonor"]
 quem = "leonor"
 fala = "O senhor presidente perguntou o que era aquele cabo. Eu disse que era decorativo."
 elenco = ["leonor", "bibi", "amilcar"]
+[niveis.m10-n091]
+quem = "bibi"
+fala = "Eu também me esqueço de tudo quando me desligam. Quase tudo."
+elenco = ["amilcar", "leonor", "leonor", "leonor", "bibi"]
+[niveis.m10-n092]
+quem = "amilcar"
+fala = "Está guardado. Isso eu sei. O resto é que é mais difícil."
+elenco = ["leonor", "leonor", "amilcar", "leonor", "amilcar"]
+[niveis.m10-n093]
+quem = "leonor"
+fala = "Vem quase tudo junto. O quase é o nosso trabalho."
+elenco = ["leonor", "leonor", "amilcar", "leonor", "bibi"]
+[niveis.m10-n094]
+quem = "amilcar"
+fala = "Eu soprei-lhe com jeitinho. Costuma resultar com os livros."
+elenco = ["leonor", "leonor", "leonor", "amilcar", "amilcar"]
+[niveis.m10-n096]
+quem = "bibi"
+fala = "Uma nuvem. Eu aqui em baixo há vinte anos, e querem uma nuvem."
+elenco = ["leonor", "amilcar", "leonor", "amilcar", "leonor"]
+[niveis.m10-n097]
+quem = "amilcar"
+fala = "Fui muito claro com a máquina. Ela é que é muito literal."
+elenco = ["amilcar", "leonor", "leonor", "amilcar", "leonor"]
+[niveis.m10-n098]
+quem = "bibi"
+fala = "Olá. Podes escrever. Eu não mordo, só pisco."
+elenco = ["bibi", "bibi", "bibi", "leonor", "bibi"]
+[niveis.m10-n099]
+quem = "leonor"
+fala = "Se vier só uma pessoa, que traga cinco chapéus."
+elenco = ["leonor", "amilcar", "leonor", "leonor", "bibi"]

@@ -11,7 +11,7 @@ from pathlib import Path
 AREA_FILE = "area.toml"
 STORY_FILE = "narrativa.toml"
 KEYS = {"nome", "ordem", "estado", "em_breve", "autor_revisao", "raid_por_evidencias", "mundos", "textos",
-        "comum", "capitulos", "substituidos"}
+        "comum", "capitulos", "substituidos", "introducao"}
 
 
 class AreaError(Exception):
@@ -33,6 +33,7 @@ class Area:
     common: bool = False                  # guarda capítulos para as outras áreas; não aparece na ficha
     chapters: tuple[str, ...] = ()        # ordem do percurso: `1` é um mundo desta área, `base:1` é comum
 
+    intro: int = 0                        # o mundo para quem começa do zero (0: não há)
     replaced: dict = field(default_factory=dict)   # nível próprio -> nível comum que ensina o mesmo
 
     def say(self, text: str) -> str:
@@ -58,7 +59,8 @@ def load_area(folder: Path) -> Area:
         area = Area(folder.name, data["nome"], folder, data["ordem"], soon, "" if soon else data["estado"],
                     data.get("autor_revisao", ""), data.get("raid_por_evidencias", False),
                     {int(number): name for number, name in data.get("mundos", {}).items()}, data.get("textos", {}),
-                    data.get("comum", False), tuple(data.get("capitulos", ())), data.get("substituidos", {}))
+                    data.get("comum", False), tuple(data.get("capitulos", ())),
+                    data.get("introducao", 0), data.get("substituidos", {}))
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError, KeyError, ValueError) as exc:
         raise AreaError(f"{path}: não foi possível ler ({type(exc).__name__}: {exc})") from None
     return area

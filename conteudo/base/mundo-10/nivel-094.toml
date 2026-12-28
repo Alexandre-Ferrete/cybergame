@@ -1,0 +1,72 @@
+id = "m10-n094"
+world = 10
+number = 94
+title = "O que acontece quando abres um site"
+kind = "lesson"
+roadmap = "Do zero"
+format = "case"
+ticket = 94
+minutes = 6
+hook = "A biblioteca tem um site. Hoje, no computador do Amílcar, não abre. Ele já o desligou, soprou-lhe e pediu desculpa. Está na hora de perceber o caminho."
+teaser = "O site mora num servidor. E onde mora o servidor?"
+reference = """
+Internet: muitos computadores ligados entre si, no mundo todo.
+Browser (navegador): o programa que mostra sites. Chrome, Firefox, Edge, Safari.
+Servidor: um computador que espera por pedidos e responde.
+Abrir um site: o teu browser pede, o servidor responde, o browser desenha a página.
+Endereço de um site: o nome que escreves, como biblioteca.example.
+Endereço IP: o número de cada computador numa rede, como 192.0.2.10.
+DNS: a lista telefónica da internet. Troca o nome pelo número.
+WiFi: a ligação sem fios até à caixa da internet (o router). Não é a internet inteira.
+Se só um site não abre, o problema costuma ser dele. Se nenhum abre, costuma ser a tua ligação.
+"""
+
+[[cards]]
+title = "Um pedido e uma resposta"
+text = """
+Funciona como um restaurante. Tu pedes (o browser), a cozinha prepara (o servidor) e o prato vem para a mesa (a página).
+
+Se o prato não chega, a pergunta é sempre a mesma: em que ponto do caminho parou?
+"""
+
+[guess]
+prompt = "Quando abres um site, onde está a página?"
+options = ["Já estava no teu computador", "Noutro computador, que a envia"]
+consequences = ["Se estivesse, não precisavas de internet.", "Isso mesmo: tu pedes e ele responde."]
+best = 1
+teach = "Esse outro computador chama-se servidor. Está ligado dia e noite, à espera de pedidos."
+
+[[exercises]]
+type = "order"
+prompt = "Explica ao Amílcar o que acontece quando ele abre o site da biblioteca. Põe os passos por ordem."
+items = ["Escreves o endereço no browser", "O pedido viaja até ao servidor", "O servidor responde", "O browser desenha a página"]
+explanation = "Pedido para lá, resposta para cá. Quase tudo na internet funciona assim."
+
+[[exercises]]
+type = "choice"
+prompt = "Os computadores encontram-se por números, mas nós escrevemos nomes. Quem troca o nome do site pelo número?"
+options = ["O WiFi", "O ecrã", "O DNS"]
+answer = 2
+explanation = "O DNS é a lista telefónica da internet: dás-lhe o nome e ele devolve o número."
+teach = "A esse número chama-se endereço IP."
+
+[[exercises]]
+type = "choice"
+prompt = "No computador do Amílcar, o site da biblioteca não abre. Os outros sites abrem todos. Onde é mais provável estar o problema?"
+options = ["Na internet da sala", "No site da biblioteca", "No teclado"]
+answer = 1
+explanation = "Se os outros abrem, a ligação dele funciona. O problema está mais perto daquele site."
+
+[[exercises]]
+type = "choice"
+prompt = "E se não abrisse nenhum site, em nenhum computador da sala?"
+options = ["Via primeiro a ligação da sala", "Telefonava a cada site", "Trocava o monitor"]
+answer = 0
+explanation = "Quando falha tudo ao mesmo tempo, procura-se o que todos têm em comum: a ligação."
+teach = "Esta pergunta (falha só um, ou falham todos?) resolve metade das avarias."
+
+[[exercises]]
+type = "truefalse"
+prompt = "O telemóvel mostra que está ligado ao WiFi. Por isso, a internet funciona de certeza."
+answer = false
+explanation = "O WiFi leva-te só até ao router, a caixa da internet. Dali para fora, a ligação pode estar em baixo."

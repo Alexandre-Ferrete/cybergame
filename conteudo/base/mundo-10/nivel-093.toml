@@ -1,0 +1,70 @@
+id = "m10-n093"
+world = 10
+number = 93
+title = "Quem manda aqui"
+kind = "lesson"
+roadmap = "Do zero"
+format = "case"
+ticket = 93
+minutes = 5
+hook = "A Leonor traz um computador novo. O Amílcar quer escrever a ata e não encontra o programa. «Mas isto não vem tudo junto?», pergunta, muito desiludido."
+teaser = "Já escreve. Agora quer mostrar ao mundo."
+reference = """
+Programa (ou aplicação): instruções que o computador segue para fazer uma coisa. Escrever, ouvir música, navegar.
+Sistema operativo: o programa que arranca primeiro e toma conta do computador. Reparte a memória, o disco e o ecrã pelos outros.
+Exemplos: Windows, macOS e Linux nos computadores; Android e iOS nos telemóveis.
+Linux: gratuito e muito usado em servidores. É por isso que quem trabalha em informática o aprende.
+Instalar: pôr um programa no computador. Tira-o sempre do sítio oficial.
+Atualizar: receber a versão nova. Corrige erros e fecha falhas de segurança.
+"""
+
+[[cards]]
+title = "O porteiro do prédio"
+text = """
+O sistema operativo é como o porteiro de um prédio: abre de manhã, distribui o espaço e resolve conflitos.
+
+Os programas são os inquilinos. Cada um faz a sua vida, mas pede-lhe tudo: um bocado de memória, um ficheiro, um canto do ecrã.
+"""
+
+[guess]
+prompt = "Qual destes é o que toma conta do computador todo?"
+options = ["O programa de escrever", "O Windows"]
+consequences = ["Esse só escreve. E pede licença para o fazer.", "Certo: é ele que recebe os outros."]
+best = 1
+teach = "O Windows é um sistema operativo: arranca primeiro e reparte o computador pelos outros programas."
+
+[[exercises]]
+type = "choice"
+prompt = "O Amílcar tem uma lista de nomes. Qual destes é um sistema operativo?"
+options = ["Linux", "Google", "Um leitor de música"]
+answer = 0
+explanation = "O Linux é um sistema operativo, como o Windows e o macOS."
+teach = "O Google é uma empresa, e também o nome do seu site de pesquisa."
+
+[[exercises]]
+type = "order"
+prompt = "O computador novo está desligado. Põe por ordem o que acontece até o Amílcar poder escrever."
+items = ["Carregas no botão de ligar", "Arranca o sistema operativo", "Abres o programa de escrever", "Escreves a ata"]
+explanation = "O sistema operativo vem antes de qualquer programa: é ele que os abre."
+
+[[exercises]]
+type = "choice"
+prompt = "Falta instalar o programa de escrever. De onde o tiras?"
+options = ["Do primeiro anúncio que aparecer", "De um email que o oferece", "Do site oficial de quem o faz"]
+answer = 2
+explanation = "No site oficial, ou na loja do sistema, sabes quem o fez."
+teach = "Noutros sítios, o programa pode vir com companhia que não pediste."
+
+[[exercises]]
+type = "choice"
+prompt = "Aparece um aviso do próprio sistema: há uma atualização. O Amílcar carrega em «mais tarde» há seis meses. O que lhe dizes?"
+options = ["Que faz bem: se funciona, não se mexe", "Que a instale: corrige erros e falhas", "Que as atualizações só mudam as cores"]
+answer = 1
+explanation = "As atualizações corrigem erros e fecham falhas de segurança que já são conhecidas."
+teach = "Quanto mais tempo se espera, mais gente sabe dessas falhas."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Um programa é uma lista de instruções que o computador segue."
+answer = true
+explanation = "É só isso. Alguém escreveu essas instruções, e o computador cumpre-as à letra."

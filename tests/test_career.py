@@ -25,12 +25,19 @@ for _name in ("base", "cyber", "devops"):
                      tag_content.load_tags(AREAS[_name].folder, _levels))
 
 
+INTRO = "base:10"              # o capítulo para quem começa do zero, o primeiro de todas as áreas
+
+
 class CareerCase(unittest.TestCase):
+    knows_the_basics = True    # a maioria dos testes começa no Linux, com a introdução saltada
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
         self.start()
+        if self.knows_the_basics:
+            self.devops.skip_chapter(INTRO, True)
 
     def start(self):
         """Abre o jogo com o que estiver guardado, como num arranque a sério."""
@@ -65,6 +72,10 @@ class CareerCase(unittest.TestCase):
                 career.answer(attempt, choice=now.options.index(exercise.answer))
             elif exercise.type == "order":
                 career.answer(attempt, order=[now.items.index(item) for item in exercise.items])
+            elif exercise.type == "truefalse":
+                career.answer(attempt, value=exercise.answer)
+            elif exercise.type == "shell":
+                career.answer(attempt, text=exercise.answers[0])
             else:
                 self.fail(exercise.type)
             view = career.advance(attempt)
@@ -97,8 +108,8 @@ class TestOnce(CareerCase):
         keys = lambda career: [chapter["key"] for chapter in career.hub()["chapters"]]
         for career, area in ((self.cyber, "cyber"), (self.devops, "devops")):
             self.assertEqual(keys(career), [key if ":" in key else f"{area}:{key}" for key in AREAS[area].chapters])
-        self.assertEqual((keys(self.cyber)[0], keys(self.cyber)[-1]), ("base:1", "cyber:1"))
-        self.assertEqual((keys(self.devops)[0], keys(self.devops)[-2:]), ("base:1", ["devops:1", "base:9"]))
+        self.assertEqual((keys(self.cyber)[:2], keys(self.cyber)[-1]), ([INTRO, "base:1"], "cyber:1"))
+        self.assertEqual((keys(self.devops)[:2], keys(self.devops)[-2:]), ([INTRO, "base:1"], ["devops:1", "base:9"]))
 
     def test_a_shared_level_done_in_one_area_is_done_in_the_others(self):
         view = self.play(self.devops, "base:m01-n001")
@@ -331,7 +342,51 @@ class TestSkip(CareerCase):
         for damaged in ("base", 3, {"1": True}, ["x", None]):
             self.games["base"].state["skipped_worlds"] = damaged
             self.assertEqual(self.chapter(self.devops, "base:1")["state"], "open")
-            self.assertEqual(self.devops.skip_chapter("base:1", True)["chapters"][0]["state"], "skipped")
+            self.devops.skip_chapter("base:1", True)
+            self.assertEqual(self.chapter(self.devops, "base:1")["state"], "skipped")
+
+
+class TestIntro(CareerCase):
+    """O capítulo de quem nunca tocou na área: abre o percurso, e não empurra para trás quem já joga."""
+    knows_the_basics = False
+
+    def states(self):
+        return {self.chapter(career, INTRO)["state"] for career in (self.cyber, self.devops)}
+
+    def test_a_new_player_starts_from_zero_in_every_area(self):
+        for career in (self.cyber, self.devops):
+            self.assertEqual(career.hub()["next"], "base:m10-n091")
+        self.assertEqual(self.play(self.cyber, "base:m10-n091")["result"]["next"]["id"], "base:m10-n092")
+
+    def test_it_never_asks_for_a_machine_nor_for_code(self):
+        levels = [level for level in LOADED["base"][0] if level.world == 10]
+        self.assertGreaterEqual(len(levels), 8)
+        kinds = {exercise.type for level in levels for exercise in level.exercises}
+        self.assertLessEqual(kinds, {"choice", "truefalse", "order", "shell"})
+
+    def test_who_already_played_finds_it_skipped_whatever_the_area(self):
+        for name, level in (("base", "m02-n011"), ("devops", "m01-n001"), ("cyber", "m01-n001")):
+            with self.subTest(name):
+                self.setUp()
+                progress.record_result(self.games[name].state, level, 1.0, 2, NOW)
+                self.games[name].save()
+                self.start()
+                self.assertEqual(self.states(), {"skipped"})
+                self.assertNotEqual(self.devops.hub()["next"], "base:m10-n091")
+
+    def test_who_goes_back_to_it_is_not_sent_away_again(self):
+        progress.record_result(self.games["base"].state, "m01-n001", 1.0, 2, NOW)
+        self.games["base"].save()
+        self.start()
+        self.devops.skip_chapter(INTRO, False)
+        self.start()
+        self.assertEqual(self.states(), {"open"})
+
+    def test_who_is_halfway_through_it_stays_in_it(self):
+        self.play(self.cyber, "base:m10-n091")
+        self.play(self.cyber, "base:m01-n001")
+        self.start()
+        self.assertEqual((self.states(), self.cyber.hub()["next"]), ({"open"}, "base:m10-n092"))
 
 
 class TestSheet(CareerCase):
@@ -345,15 +400,16 @@ class TestSheet(CareerCase):
         self.play(self.devops, "base:m01-n001")
         pages = self.devops.sheet()["book"]
         self.assertEqual([page["chapter"] for page in pages if page["open"]], ["Linux e terminal"])
-        self.assertEqual({page["chapter"] for page in pages}, {chapter.name for chapter in self.devops.chapters})
+        self.assertEqual({page["chapter"] for page in pages}, 
+                         {chapter.name for chapter in self.devops.chapters if not chapter.skipped})
         self.assertEqual(len(self.cyber.inventory()["cards"]), 1)
 
     def test_an_area_still_to_come_shows_what_already_counts(self):
         self.finish("base:2")
         shown = [chapter.view() for chapter in chapters_of(AREAS["backend"], self.games)]
-        self.assertEqual([(chapter["name"], chapter["state"]) for chapter in shown[:2]],
-                         [("Linux e terminal", "open"), ("Redes", "done")])
-        self.assertEqual({chapter["state"] for chapter in shown[2:]}, {"open"})
+        self.assertEqual([(chapter["name"], chapter["state"]) for chapter in shown[:3]],
+                         [("Do zero", "skipped"), ("Linux e terminal", "open"), ("Redes", "done")])
+        self.assertEqual({chapter["state"] for chapter in shown[3:]}, {"open"})
 
 
 if __name__ == "__main__":

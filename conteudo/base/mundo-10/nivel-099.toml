@@ -1,0 +1,81 @@
+id = "m10-n099"
+world = 10
+number = 99
+title = "Quem faz o quê"
+kind = "lesson"
+roadmap = "Do zero"
+format = "case"
+ticket = 99
+minutes = 6
+hook = "A biblioteca vai ter uma loja de livros usados na internet. A Leonor quer saber quem chamar. O Amílcar sugeriu «o rapaz dos computadores». São precisos vários."
+reference = """
+Frontend: o que se vê e em que se carrega. Páginas, botões, menus.
+Backend: o que não se vê. Guarda os dados, faz as contas, trata os pedidos.
+DevOps: põe tudo no ar e mantém-no a funcionar, mesmo quando há novidades.
+Cibersegurança: protege pessoas, computadores e dados, e investiga quando algo corre mal.
+AI Engineer: cria aplicações que usam inteligência artificial.
+Nas equipas pequenas, a mesma pessoa faz várias coisas.
+Ninguém sabe tudo de cor. Sabe-se procurar, ler mensagens de erro e fazer boas perguntas.
+Uma boa pergunta diz o que querias fazer, o que fizeste e o que apareceu.
+"""
+
+[[cards]]
+title = "Um restaurante"
+text = """
+Frontend: a sala e a ementa.
+Backend: a cozinha.
+DevOps: quem mantém a luz, o gás e as portas a funcionar.
+Cibersegurança: quem guarda a casa e repara na janela aberta.
+AI Engineer: quem ensina o ajudante novo a responder aos clientes.
+"""
+
+[[cards]]
+title = "E a seguir?"
+text = """
+Os capítulos seguintes têm máquinas verdadeiras para arranjar. O jogo cria-as e apaga-as: não mexem no teu computador. É preciso ter o Docker instalado, e o README do jogo explica como.
+
+Se já não te lembrares de alguma coisa, volta aqui. O Livro também a guarda.
+"""
+
+[guess]
+prompt = "O botão «Comprar» está fora do sítio. Quem costuma tratar disso?"
+options = ["Frontend", "Cibersegurança"]
+consequences = ["Certo: é a parte que se vê.", "Só se o botão estiver a roubar alguém."]
+best = 0
+teach = "Frontend trata do que se vê e em que se carrega. As outras partes trabalham por trás."
+
+[[exercises]]
+type = "choice"
+prompt = "A loja tem de guardar as encomendas e somar os preços. Quem constrói essa parte, que ninguém vê?"
+options = ["Frontend", "Backend", "Cibersegurança"]
+answer = 1
+explanation = "O backend é a cozinha: recebe o pedido, faz as contas e guarda os dados."
+
+[[exercises]]
+type = "choice"
+prompt = "A loja vai ganhar uma página nova, a meio de um sábado cheio de clientes. Quem a põe no ar sem fechar a loja?"
+options = ["Backend", "AI Engineer", "DevOps"]
+answer = 2
+explanation = "DevOps trata de entregar as novidades e de manter tudo a funcionar."
+
+[[exercises]]
+type = "choice"
+prompt = "Alguém entrou na conta de um cliente a meio da noite, a partir de outro país. Quem investiga?"
+options = ["Cibersegurança", "Frontend", "Backend"]
+answer = 0
+explanation = "Proteger, vigiar e investigar é o trabalho da cibersegurança."
+teach = "Depois fala com as outras equipas, para fechar a porta por onde entraram."
+
+[[exercises]]
+type = "choice"
+prompt = "Ficaste sem saber o que fazer e vais pedir ajuda. Que mensagem tem mais hipóteses de ter resposta?"
+options = ["Não funciona. Ajudem, é urgente!!!", "Queria abrir a loja, carreguei em Entrar e apareceu «Erro 500»", "Alguém percebe de computadores?"]
+answer = 1
+explanation = "Diz o que querias, o que fizeste e o que apareceu. Quem ajuda já sabe por onde começar."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Quem trabalha nesta área sabe os comandos todos de cor."
+answer = false
+explanation = "Ninguém sabe. Procura-se, lê-se e experimenta-se, todos os dias."
+teach = "Já deste os primeiros passos: o resto aprende-se da mesma maneira."

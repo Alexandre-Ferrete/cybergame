@@ -150,7 +150,7 @@ function openLevel(id) {
   const session = view.view === "hub" && !view.sessions.includes(id) && view.sessions.find((one) => source(one) === source(id));
   if (session) {
     const other = view.levels.find((level) => level.id === session);
-    ask("Tens um turno a meio", `O ticket ${other.number} (${other.title}) está a meio. Se responderes neste, perdes o que já fizeste no outro.`,
+    ask("Tens um turno a meio", `O ticket «${other.title}» está a meio. Se responderes neste, perdes o que já fizeste no outro.`,
       "Abrir na mesma", () => go("level/open", { level: id }));
   } else go("level/open", { level: id });
 }
@@ -163,7 +163,7 @@ function drawHub(data) {
     speech(data.speaker),
     h("div", { class: "row" },
       next && h("button", { class: "primary", "data-focus": "", onclick: () => openLevel(next.id) },
-        `${resume ? "Retomar" : "Abrir"} ${KINDS[next.kind].toLowerCase()} ${next.number}: ${next.title}`),
+        `${resume ? "Retomar" : "Abrir"} ${KINDS[next.kind].toLowerCase()}: ${next.title}`),
       h("button", { onclick: () => go("inventory") }, "Inventário"),
       h("button", { onclick: () => weekDialog(data.header) }, "Objetivo semanal"),
       h("a", { class: "button", href: "/#personagem" }, "← Personagem")),
@@ -305,7 +305,7 @@ function drawIntro(data) {
   const { hook, minutes, tickets, allowed, kept } = data.intro;
   const boss = data.level.kind === "zone_boss";
   return introPlayer(data, boss ? "Responder ao incidente" : "Abrir tickets", nextStep, [
-    h("h1", null, boss ? "Incidente crítico" : `Turno ${data.level.number}`),
+    h("h1", null, boss ? "Incidente crítico" : "Novo turno"),
     hook && h("p", { class: "prompt" }, hook),
     kept > 0 && h("p", { class: "muted" }, plural(kept, "máquina já resolvida", "máquinas já resolvidas") + ": não tens de as repetir."),
     h("p", { class: "muted" }, plural(tickets, "ticket", "tickets") + " na fila" + (minutes ? `, cerca de ${minutes} minutos` : "") + ". "

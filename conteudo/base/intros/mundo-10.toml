@@ -1,0 +1,167 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m10-n091"
+[[intros.scenes]]
+kind = "compare"
+title = "Três peças"
+text = "Um computador é uma pessoa a trabalhar numa sala."
+items = [
+  { label = "Processador", note = "a pessoa: faz o trabalho" },
+  { label = "Memória", note = "a mesa: o que está aberto agora" },
+  { label = "Disco", note = "o armário: o que fica guardado" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Guardar uma receita"
+text = "Só no fim é que está a salvo."
+items = [
+  { label = "Escreves", note = "está na mesa" },
+  { label = "Guardas", note = "vai uma cópia para o armário" },
+  { label = "Desligas", note = "a mesa fica limpa, o armário não" },
+]
+
+[[intros]]
+level = "m10-n092"
+[[intros.scenes]]
+kind = "parts"
+title = "A morada de um ficheiro"
+text = "receitas/doces/arroz.txt"
+items = [
+  { label = "receitas", note = "uma pasta" },
+  { label = "doces", note = "outra pasta, dentro da primeira" },
+  { label = "arroz", note = "o nome do ficheiro" },
+  { label = ".txt", note = "o tipo: texto simples" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Copiar ou mover"
+text = "Parecem iguais. Olha para o que fica para trás."
+items = [
+  { label = "Copiar", note = "fica um cá e outro lá" },
+  { label = "Mover", note = "deixa de estar cá" },
+]
+
+[[intros]]
+level = "m10-n093"
+[[intros.scenes]]
+kind = "flow"
+title = "Quem pede a quem"
+text = "Um programa nunca mexe sozinho nas peças."
+items = [
+  { label = "Leitor de música", note = "quer tocar uma canção" },
+  { label = "Sistema operativo", note = "dá-lhe o ficheiro e as colunas" },
+  { label = "Colunas", note = "ouve-se" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Já conheces alguns"
+text = "O sistema operativo muda, a ideia é a mesma."
+items = [
+  { label = "Windows, macOS", note = "em portáteis e computadores de casa" },
+  { label = "Android, iOS", note = "em telemóveis" },
+  { label = "Linux", note = "em muitos servidores" },
+]
+
+[[intros]]
+level = "m10-n094"
+[[intros.scenes]]
+kind = "flow"
+title = "Ver o tempo para amanhã"
+text = "Um pedido vai, uma resposta vem."
+items = [
+  { label = "Tu", note = "abres o site do tempo" },
+  { label = "Browser", note = "envia o pedido" },
+  { label = "Servidor", note = "procura a previsão e responde" },
+  { label = "Browser", note = "mostra-te o sol, ou não" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Nome e número"
+text = "Nós usamos nomes. Os computadores usam números."
+items = [
+  { label = "tempo.example", note = "o nome, para ti" },
+  { label = "192.0.2.44", note = "o número, para os computadores" },
+]
+
+[[intros]]
+level = "m10-n096"
+[[intros.scenes]]
+kind = "compare"
+title = "Quem pede e quem responde"
+text = "São papéis, como cliente e empregado de mesa."
+items = [
+  { label = "Cliente", note = "o telemóvel que abre o email" },
+  { label = "Servidor", note = "o computador que guarda o email e o entrega" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Em casa ou na nuvem"
+text = "O computador existe sempre. Muda o dono."
+items = [
+  { label = "Em casa", note = "compras, arranjas e pagas a luz" },
+  { label = "Na nuvem", note = "é de outra empresa, e pagas para o usar" },
+]
+
+[[intros]]
+level = "m10-n097"
+[[intros.scenes]]
+kind = "file"
+title = "Uma receita é um programa"
+text = "Uma linha de cada vez, de cima para baixo."
+items = [
+  { label = "ovos = 2", note = "guarda um número com nome" },
+  { label = "se ovos for menor do que 3:", note = "faz uma pergunta" },
+  { label = "    compra ovos", note = "só acontece se a resposta for sim" },
+  { label = "bate os ovos", note = "acontece sempre" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "O que disseste e o que querias"
+text = "O computador só ouve a primeira."
+items = [
+  { label = "«Compra pão. Se houver ovos, traz 6.»", note = "traz 6 quê?" },
+  { label = "«Compra 1 pão. Se houver ovos, traz 6 ovos.»", note = "agora não há dúvida", tone = "good" },
+]
+
+[[intros]]
+level = "m10-n098"
+[[intros.scenes]]
+kind = "parts"
+title = "O que está no ecrã"
+text = "tu@bibi:~$ ls"
+items = [
+  { label = "tu@bibi", note = "quem és, e em que computador" },
+  { label = "~", note = "a pasta onde estás: a tua" },
+  { label = "$", note = "podes escrever a seguir" },
+  { label = "ls", note = "a ordem que escreveste" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Perguntas e respostas"
+text = "Escreves, carregas em Enter e lês."
+items = [
+  { label = "pwd", note = "onde estou?", output = "/home/tu" },
+  { label = "cat receita.txt", note = "o que diz este ficheiro?", output = "Dois ovos e paciencia." },
+]
+
+[[intros]]
+level = "m10-n099"
+[[intros.scenes]]
+kind = "flow"
+title = "Comprar um bilhete de cinema"
+text = "Um clique, várias pessoas por trás."
+items = [
+  { label = "Frontend", note = "fez o botão em que carregas" },
+  { label = "Backend", note = "vê se há lugar e guarda a compra" },
+  { label = "DevOps", note = "mantém o site de pé na estreia" },
+  { label = "Cibersegurança", note = "protege os teus dados" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Pedir ajuda"
+text = "Quem ajuda não está a ver o teu ecrã."
+items = [
+  { label = "«Está estragado.»", note = "e agora, por onde se começa?", tone = "bad" },
+  { label = "«Fiz isto e apareceu aquilo.»", note = "já dá para ajudar", tone = "good" },
+]

@@ -21,6 +21,7 @@ conteudo/devops/
 | `capitulos` | ordem do percurso: `"1"` é o mundo 1 desta área, `"base:2"` é o mundo 2 da pasta `base`. Os mundos próprios que faltarem vêm no fim |
 | `[substituidos]` | níveis próprios que um capítulo comum já ensina (`m01-n013 = "base:m02-n011"`): saem do percurso e do roadmap, mas o XP que deram fica, e os relatórios deles na revisão de turno abrem com o nível comum |
 | `comum` | `true`: a pasta guarda capítulos para as outras áreas e não aparece como área |
+| `introducao` | numa pasta `comum`: o mundo para quem começa do zero |
 | `[mundos]` | nomes dos mundos, que são os capítulos |
 | `[textos]` | textos do motor que a área diz de outra maneira |
 
@@ -33,6 +34,7 @@ Um tema, um capítulo. Se mais do que uma área precisar dele, vai para `conteud
 - O XP, o cargo, o percurso, a semana, o livro e o inventário de uma área contam os capítulos comuns que ela pede. O XP comum não é gravado na área: soma-se ao mostrar (`cyberjogo/web/career.py`).
 - O primeiro nível de cada capítulo está sempre aberto; dentro do capítulo, um nível abre quando o anterior estiver concluído, ou quando o jogador escolhe seguir em frente e o deixa por concluir. O projeto final de um mundo exige todos os outros níveis dele concluídos.
 - Qualquer capítulo pode ser saltado, e retomado. Saltar vale em todas as áreas, não apaga nada e não conta como aprendido no roadmap.
+- O capítulo de `introducao` ("Do zero") só tem perguntas e um terminal a fingir: não pede o Docker nem conhecimentos. Quem já tinha níveis feitos noutros capítulos encontra-o saltado, uma só vez; se voltar a ele, fica aberto.
 - Uma área `em_breve` também pode ter `capitulos`: a ficha mostra o que já conta para ela.
 - Nos pedidos, um nível comum leva o nome da pasta: `base:m02-n011`.
 

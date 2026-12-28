@@ -1,0 +1,71 @@
+id = "m10-n091"
+world = 10
+number = 91
+title = "O que está dentro da caixa"
+kind = "lesson"
+roadmap = "Do zero"
+format = "case"
+ticket = 91
+minutes = 5
+hook = "Primeiro dia na biblioteca. O Amílcar escreveu três páginas, faltou a luz e o texto desapareceu. Ele acha que o computador o apagou de propósito."
+teaser = "As três páginas foram guardadas. Agora ninguém as encontra."
+reference = """
+Processador (CPU): faz as contas e segue as instruções. É quem trabalha.
+Memória (RAM): a mesa de trabalho. Guarda o que está aberto agora. Sem energia, fica vazia.
+Disco: o armário. Guarda tudo o que mandaste guardar, mesmo com o computador desligado.
+Guardar: copiar da mesa para o armário.
+Computador lento com muita coisa aberta: costuma ser a mesa cheia. Fechar programas ajuda.
+"Não há espaço": é o armário cheio. Apagar ou mudar ficheiros de sítio ajuda.
+Um telemóvel também é um computador: tem processador, memória e armazenamento.
+"""
+
+[[cards]]
+title = "Uma pessoa, uma mesa e um armário"
+text = """
+O processador é a pessoa que trabalha. A memória é a mesa, com o que está aberto agora. O disco é o armário.
+
+Quando o dia acaba (ou falta a luz), a mesa é limpa. O que está no armário fica.
+"""
+
+[guess]
+prompt = "Porque é que o texto desapareceu?"
+options = ["O computador estragou-se", "Ainda não tinha sido guardado"]
+consequences = ["Está ótimo. O texto é que nunca chegou a um sítio seguro.", "É isso: só existia enquanto havia luz."]
+best = 1
+teach = "O que está aberto vive na memória, que se esvazia sem energia. Guardar é passar uma cópia para o disco, onde fica."
+
+[[exercises]]
+type = "choice"
+prompt = "Imagina uma secretária e um armário. Qual destas peças é o armário, que guarda as coisas mesmo sem luz?"
+options = ["A memória (RAM)", "O processador", "O disco"]
+answer = 2
+explanation = "O disco guarda os ficheiros mesmo com o computador desligado."
+teach = "A memória é a secretária: rápida, mas fica vazia quando se desliga."
+
+[[exercises]]
+type = "choice"
+prompt = "O computador da receção ficou lento. Tem quarenta páginas e cinco programas abertos. O que experimentas primeiro?"
+options = ["Fechar o que não está a ser usado", "Comprar outro computador", "Apagar as fotografias"]
+answer = 0
+explanation = "Cada coisa aberta ocupa lugar na memória, que é a mesa de trabalho. Fechar o que não se usa liberta-a."
+teach = "Apagar fotografias arruma o disco, que é outro sítio."
+
+[[exercises]]
+type = "choice"
+prompt = "Noutro computador aparece um aviso: «Não há espaço para guardar o ficheiro». Que peça está cheia?"
+options = ["O processador", "O disco", "O ecrã"]
+answer = 1
+explanation = "Guardar é escrever no disco. Se não há espaço, é ele que está cheio."
+teach = "Apaga-se o que já não faz falta, ou passa-se para outro sítio."
+
+[[exercises]]
+type = "order"
+prompt = "O Amílcar vai escrever tudo outra vez. Põe por ordem o que tem de acontecer para não perder o texto."
+items = ["Abre o programa de escrever", "Escreve o texto", "Carrega em Guardar", "Desliga o computador"]
+explanation = "Guardar vem sempre antes de desligar: é aí que o texto passa da memória para o disco."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Um telemóvel também tem processador, memória e um sítio para guardar ficheiros."
+answer = true
+explanation = "Um telemóvel é um computador pequeno. As peças são as mesmas, mais apertadas."

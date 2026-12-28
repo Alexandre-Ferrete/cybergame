@@ -16,6 +16,7 @@ from .errors import GameError
 from .spaced_desk import SpacedDesk
 
 SKIPPED = "skipped_worlds"         # no estado do jogo a que o capítulo pertence: saltar vale em todas as áreas
+INTRO_CHECKED = "intro_checked"    # a introdução já foi saltada sozinha uma vez; se o jogador voltar a ela, fica
 
 
 @dataclasses.dataclass(frozen=True)
@@ -81,6 +82,7 @@ class Career:
         self.own.more_to_play = lambda: any(chapter.pending for chapter in self.chapters if chapter.shared)
         self.own.stands_in = self._stands_in
         self.spaced = SpacedDesk(self)
+        self._skip_intro(games)
         for game in self.shared:
             game.listeners.append(self._credit)
         if self.own.sync_week():
@@ -89,6 +91,18 @@ class Career:
     def __getattr__(self, name: str):
         # Raid, semana, revisão de turno: só existem no jogo da própria área.
         return getattr(self.own, name)
+
+    def _skip_intro(self, games: dict) -> None:
+        """Quem já tinha níveis feitos noutros capítulos não começa do zero: a introdução aparece saltada."""
+        for chapter in self.chapters:
+            if not chapter.shared or chapter.world != chapter.game.area.intro:
+                continue
+            state, intro = chapter.game.state, {level.id for level in chapter.levels}
+            passed = [(game is chapter.game and level_id in intro) for game in games.values()
+                      for level_id in game.state["levels"] if progress.is_passed(game.state, level_id)]
+            if passed and not any(passed) and not state.get(INTRO_CHECKED):
+                state[INTRO_CHECKED] = True
+                self._mark(chapter, True)
 
     def _stands_in(self, level_id: str) -> bool:
         owner, _, twin = self.area.replaced.get(level_id, "").partition(":")
@@ -210,12 +224,16 @@ class Career:
         chapter = next((found for found in self.chapters if found.key == key), None)
         if chapter is None:
             raise GameError("Esse capítulo não existe.", 404)
+        self._mark(chapter, skipped)
+        return self.hub()
+
+    @staticmethod
+    def _mark(chapter: Chapter, skipped: bool) -> None:
         with chapter.game.lock:
             kept = chapter.game.state.get(SKIPPED)
             worlds = {world for world in kept if isinstance(world, int)} if isinstance(kept, list) else set()
             chapter.game.state[SKIPPED] = sorted(worlds | {chapter.world} if skipped else worlds - {chapter.world})
             chapter.game.save()
-        return self.hub()
 
     def open_level(self, level_id: str) -> dict:
         game, own_id = self._split(level_id)

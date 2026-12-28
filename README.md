@@ -2,7 +2,7 @@
 
 Jogo local, em Python, para aprender por níveis, seguindo os roadmaps do roadmap.sh. É um só jogo com várias áreas: Cibersegurança e DevOps, e lugar guardado para Back end, Front end e AI Engineer. Cada área é feita de capítulos. Os comuns fazem-se uma só vez, contam em todas as áreas que os pedem e podem ser saltados. Um só jogador, sem ligação à internet.
 
-Estado: Cibersegurança e DevOps têm o Mundo 1 completo, com 15 níveis em 3 zonas (12 lições, 2 bosses de zona e 1 boss de mundo), um raid e a revisão de turno. Os capítulos comuns são nove (Linux, Redes, Servidores web e correio, Infraestrutura como código e Kubernetes, Observar e recuperar, Cloud e virtualização, Defesa e resposta, Normas, equipas e rumo, Plataformas e entrega): 90 níveis em 18 zonas, com 261 [máquinas ou redes verdadeiras](docs/laboratorio.md) para arranjar. O que cada roadmap já tem no jogo está em [docs/roadmap.md](docs/roadmap.md).
+Estado: Cibersegurança e DevOps têm o Mundo 1 completo, com 15 níveis em 3 zonas (12 lições, 2 bosses de zona e 1 boss de mundo), um raid e a revisão de turno. Os capítulos comuns são dez. O primeiro, "Do zero", é para quem nunca tocou na área: 8 lições curtas, sem instalar nada. Os outros nove (Linux, Redes, Servidores web e correio, Infraestrutura como código e Kubernetes, Observar e recuperar, Cloud e virtualização, Defesa e resposta, Normas, equipas e rumo, Plataformas e entrega) têm 90 níveis em 18 zonas, com 261 [máquinas ou redes verdadeiras](docs/laboratorio.md) para arranjar. O que cada roadmap já tem no jogo está em [docs/roadmap.md](docs/roadmap.md).
 
 ## Instalar
 
@@ -72,7 +72,7 @@ sudo apt install docker.io docker-buildx
 sudo usermod -aG docker $USER
 ```
 
-O `docker-buildx` é preciso para preparar a máquina: sem ele, nenhum nível dos capítulos comuns abre.
+O `docker-buildx` é preciso para preparar a máquina: sem ele, só o capítulo "Do zero" se faz até ao fim.
 
 O último comando deixa o teu utilizador usar o Docker sem `sudo`. Quem está nesse grupo tem, na prática, poderes de administrador dentro do WSL. Para ter efeito, fecha o WSL, a partir do PowerShell, e volta a abri-lo:
 

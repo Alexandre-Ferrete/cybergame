@@ -1,0 +1,84 @@
+id = "m10-n097"
+world = 10
+number = 97
+title = "Dar ordens a quem leva tudo à letra"
+kind = "lesson"
+roadmap = "Do zero"
+format = "case"
+ticket = 97
+minutes = 6
+hook = "A máquina do café aceita instruções. O Amílcar escreveu «aquece e serve». Ela aqueceu e serviu. Ninguém tinha falado em pôr a chávena, e o chão agradeceu."
+teaser = "Já sabes dar ordens. Falta uma janela onde as escrever."
+reference = """
+Programar: escrever instruções que o computador segue, uma a uma, pela ordem em que estão.
+O computador não adivinha: faz o que está escrito, e não o que querias dizer.
+Variável: uma caixa com nome, que guarda um valor. idade = 12
+Condição: uma escolha. Se chover, leva guarda-chuva; senão, não leves.
+Ciclo: repetir. Para cada livro, cola uma etiqueta.
+Erro (bug): o programa faz uma coisa diferente do que se queria. Acontece a toda a gente, todos os dias.
+Linguagem de programação: a forma de escrever as instruções. Python, JavaScript e muitas outras.
+"""
+
+[[cards]]
+title = "Três ideias que chegam longe"
+text = """
+Guardar: livros = 3
+Escolher: se livros for maior do que 5, avisa
+Repetir: para cada livro, cola uma etiqueta
+
+Os programas grandes são feitos destas ideias, muitas vezes.
+"""
+
+[guess]
+prompt = "De quem foi a culpa do café no chão?"
+options = ["Da máquina", "Das instruções"]
+consequences = ["Coitada. Cumpriu as duas ordens que lhe deram.", "Pois: faltava um passo, e ela não adivinha."]
+best = 1
+teach = "Um computador faz o que está escrito, pela ordem em que está escrito. O que falta, falta."
+
+[[exercises]]
+type = "order"
+prompt = "Reescreve as instruções da máquina do café, por ordem, para não haver mais acidentes."
+items = ["Aquece a água", "Verifica se há chávena", "Se houver, serve o café", "Avisa que está pronto"]
+explanation = "Verificar antes de servir faz toda a diferença. A ordem das instruções conta."
+
+[[exercises]]
+type = "choice"
+prompt = "Lê de cima para baixo. No fim, quanto vale livros?"
+evidence = """
+livros = 3
+livros = livros + 2
+"""
+options = ["3", "2", "5"]
+answer = 2
+explanation = "Começa em 3. A segunda linha pega nesse valor, soma 2 e guarda o resultado: 5."
+teach = "livros é uma variável: uma caixa com nome, onde o valor pode mudar."
+
+[[exercises]]
+type = "choice"
+prompt = "A biblioteca perdoa atrasos até 7 dias. Um livro vem com 10 dias de atraso. O que faz este programa?"
+evidence = """
+se atraso for maior do que 7:
+    cobra multa
+senão:
+    agradece
+"""
+options = ["Cobra multa", "Agradece", "Faz as duas coisas"]
+answer = 0
+explanation = "10 é maior do que 7, por isso segue o primeiro caminho. O outro fica por fazer."
+teach = "A isto chama-se condição: o programa escolhe um dos caminhos."
+
+[[exercises]]
+type = "choice"
+prompt = "Há 400 livros para etiquetar. O que faz um programador?"
+options = ["Escreve 400 vezes a mesma ordem", "Escreve a ordem uma vez e manda repetir", "Etiqueta à mão"]
+answer = 1
+explanation = "Repetir é o que o computador faz melhor. A isso chama-se um ciclo."
+
+[[exercises]]
+type = "choice"
+prompt = "O programa das multas cobra a quem entrega a tempo. O que é que isso quer dizer?"
+options = ["O computador está zangado", "Tem um erro nas instruções", "Precisa de mais memória"]
+answer = 1
+explanation = "O computador cumpriu o que lá está. O erro está no que alguém escreveu, e chama-se bug."
+teach = "Encontrá-lo e corrigi-lo faz parte do trabalho de todos os dias."

@@ -1,0 +1,72 @@
+id = "m10-n092"
+world = 10
+number = 92
+title = "Onde é que eu pus isto"
+kind = "lesson"
+roadmap = "Do zero"
+format = "case"
+ticket = 92
+minutes = 5
+hook = "O Amílcar guardou o texto. Tem a certeza. Só não sabe onde, nem com que nome. No ecrã dele há sessenta coisas, e doze chamam-se «documento»."
+teaser = "O ficheiro apareceu. Falta um programa que o abra."
+reference = """
+Ficheiro: uma coisa guardada, com nome. Um texto, uma fotografia, uma música.
+Pasta: junta ficheiros, e também outras pastas.
+Extensão: o fim do nome, depois do último ponto. Diz de que tipo é o ficheiro. Alguns computadores escondem-na.
+.txt texto simples · .jpg fotografia · .mp3 som · .pdf documento para ler ou imprimir
+Mudar a extensão não muda o que está lá dentro.
+Caminho: a morada de um ficheiro. Lê-se da esquerda para a direita: biblioteca/2026/cartaz.pdf
+Copiar deixa o original onde estava. Mover tira-o de lá.
+"""
+
+[[cards]]
+title = "A morada de um ficheiro"
+text = """
+biblioteca/2026/cartaz.pdf
+
+Lê-se como uma morada: na pasta biblioteca, dentro da pasta 2026, está o ficheiro cartaz.pdf.
+"""
+
+[guess]
+prompt = "Como encontras o ficheiro mais depressa?"
+options = ["Abrir todos, um a um", "Usar a pesquisa do computador"]
+consequences = ["Funciona. Daqui a meia hora.", "Boa: o computador procura melhor do que nós."]
+best = 1
+teach = "Podes pesquisar pelo nome, ou ordenar por data: o mais recente aparece primeiro."
+
+[[exercises]]
+type = "choice"
+prompt = "Lê esta morada: biblioteca/cartazes/festa.jpg. Em que pasta está o ficheiro?"
+options = ["festa", "cartazes", "jpg"]
+answer = 1
+explanation = "A pasta logo antes do nome do ficheiro é cartazes, que está dentro da pasta biblioteca."
+teach = "A essa morada chama-se caminho."
+
+[[exercises]]
+type = "choice"
+prompt = "O Amílcar recebeu um ficheiro chamado entrevista.mp3. O que espera encontrar lá dentro?"
+options = ["Uma fotografia", "Um texto", "Som"]
+answer = 2
+explanation = "O fim do nome, .mp3, é a extensão: diz de que tipo é o ficheiro. Este é de som."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Se mudares o nome de foto.jpg para foto.mp3, a fotografia passa a ser uma música."
+answer = false
+explanation = "Só mudou a etiqueta. Lá dentro continua uma fotografia."
+teach = "É como colar um rótulo de compota num frasco de pregos."
+
+[[exercises]]
+type = "choice"
+prompt = "Queres levar o cartaz numa pen, mas ele também tem de ficar no computador. O que fazes?"
+options = ["Copio", "Movo", "Mudo-lhe o nome"]
+answer = 0
+explanation = "Copiar deixa o original onde está e cria outro igual. Mover tirava-o do computador."
+
+[[exercises]]
+type = "choice"
+prompt = "Daqui a um ano alguém vai procurar a ata da reunião de março de 2026. Que nome ajuda mais?"
+options = ["documento-final-2", "ata-2026-03", "coisas da reunião"]
+answer = 1
+explanation = "O nome diz o que é e de quando é, sem ser preciso abrir."
+teach = "Com o ano primeiro, os ficheiros ficam arrumados por data sozinhos."

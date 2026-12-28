@@ -1,0 +1,117 @@
+id = "m10-n098"
+world = 10
+number = 98
+title = "A janela preta"
+kind = "lesson"
+roadmap = "Do zero"
+format = "case"
+ticket = 98
+minutes = 7
+hook = "O ecrã da Bibi não tem botões. Tem letras e um cursor a piscar. Nos filmes, é aqui que aparece alguém de capuz. Hoje és tu, sem capuz."
+teaser = "Já falaste com um computador por escrito. Falta escolher o que fazer com isso."
+reference = """
+Terminal: uma janela onde se escrevem ordens. Cada ordem chama-se comando.
+Escreves o comando, carregas em Enter e lês a resposta.
+O texto antes do cursor já lá está. Não se escreve: diz quem és e onde estás. Costuma acabar em $.
+pwd mostra em que pasta estás.
+ls mostra o que há nessa pasta.
+cd NOME entra numa pasta. cd .. volta atrás.
+cat NOME mostra o que está escrito num ficheiro.
+As maiúsculas contam, e os espaços também: cd livros, e não cdlivros.
+Uma mensagem de erro é uma pista. Lê-a até ao fim: costuma dizer o que falhou.
+No Linux, muitos comandos não respondem nada quando corre bem.
+"""
+
+[[cards]]
+title = "Quatro comandos"
+text = """
+pwd            onde estou?
+ls             o que há aqui?
+cd livros      entra na pasta livros
+cat nota.txt   mostra o que diz nota.txt
+"""
+
+[[cards]]
+title = "Aqui não estragas nada"
+text = """
+Este terminal é a fingir: só reconhece o que o ticket pede. Engana-te à vontade.
+"""
+
+[guess]
+prompt = "Porque é que alguém escreve ordens em vez de carregar em botões?"
+options = ["Para parecer importante", "Porque dá para repetir e automatizar"]
+consequences = ["Também acontece. Mas há uma razão melhor.", "Sim: o que se escreve pode guardar-se e correr outra vez."]
+best = 1
+teach = "Muitos servidores nem têm ecrã nem rato. Escrever é a forma de falar com eles, mesmo à distância."
+
+[[exercises]]
+type = "shell"
+prompt = "Vê o que há na pasta onde estás. O comando são duas letras: ls (um L e um S, minúsculos). Escreve-o e carrega em Enter."
+expect = "command"
+host = "tu@bibi:~$"
+answers = ["ls"]
+patterns = ['^ls( -[a-zA-Z]+)*( \.)?$']
+result = """
+avisos.txt
+livros
+"""
+explanation = "O teu primeiro comando. A Bibi respondeu com o que há ali: um ficheiro e uma pasta."
+teach = "ls vem de list, que quer dizer listar."
+[[exercises.commands]]
+input = "pwd"
+output = "/home/tu"
+
+[[exercises]]
+type = "shell"
+prompt = "Há um ficheiro chamado avisos.txt. Para ler um ficheiro usa-se cat, um espaço e o nome dele. Lê os avisos."
+expect = "command"
+host = "tu@bibi:~$"
+answers = ["cat avisos.txt"]
+patterns = ['^(cat|less|more) (\./|~/)?avisos\.txt$']
+result = """
+Fechamos às 18h.
+O gato nao pode entrar na cave.
+"""
+explanation = "cat mostra o que está escrito no ficheiro."
+[[exercises.commands]]
+input = "ls"
+output = """
+avisos.txt
+livros
+"""
+
+[[exercises]]
+type = "shell"
+prompt = "Agora entra na pasta livros. O comando para mudar de pasta é cd, um espaço e o nome da pasta."
+expect = "command"
+host = "tu@bibi:~$"
+answers = ["cd livros"]
+patterns = ['^cd (\./|~/)?livros/?$']
+explanation = "Não respondeu nada, e isso é bom sinal: correu bem."
+teach = "Repara no início da linha seguinte: passa a dizer livros, a pasta onde estás."
+[[exercises.commands]]
+input = "ls"
+output = """
+avisos.txt
+livros
+"""
+
+[[exercises]]
+type = "choice"
+prompt = "O Amílcar tentou ler um ficheiro e assustou-se com a resposta. O que quer ela dizer?"
+evidence = """
+tu@bibi:~/livros$ cat lsita.txt
+cat: lsita.txt: No such file or directory
+"""
+options = ["A Bibi avariou", "O ficheiro foi apagado agora", "Não há nenhum ficheiro com esse nome"]
+answer = 2
+explanation = "No such file or directory: não existe esse ficheiro ou pasta. O nome tem as letras trocadas."
+teach = "Quase sempre, a mensagem de erro diz o que falhou. Vale a pena lê-la."
+
+[[exercises]]
+type = "choice"
+prompt = "Perdeste-te nas pastas. Que comando te diz em que pasta estás?"
+options = ["cat", "pwd", "cd .."]
+answer = 1
+explanation = "pwd mostra a morada completa da pasta onde estás."
+teach = "cd .. é para voltar à pasta de cima."

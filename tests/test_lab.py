@@ -276,13 +276,17 @@ class TestDesk(unittest.TestCase):
         shown = self.game.attempt
         if exercise.type == "choice":
             return self.game.answer(attempt, choice=list(shown.options).index(exercise.answer))
+        if exercise.type == "truefalse":
+            return self.game.answer(attempt, value=exercise.answer)
+        if exercise.type == "shell":
+            return self.game.answer(attempt, text=exercise.answers[0])
         self.assertEqual(exercise.type, "order")
         return self.game.answer(attempt, order=[shown.items.index(item) for item in exercise.items])
 
     def test_solving_everything_finishes_the_area(self):
         self.engine.passed = range(10)
-        for level in LEVELS:
-            self.assertEqual(self.game.hub()["header"]["levels_done"], level.number - 1)
+        for done, level in enumerate(LEVELS):
+            self.assertEqual(self.game.hub()["header"]["levels_done"], done)
             attempt = self.game.open_level(level.id)["attempt"]
             if self.game.attempt.phase == "intro":
                 self.game.advance(attempt)

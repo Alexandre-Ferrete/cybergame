@@ -1,0 +1,71 @@
+id = "m10-n096"
+world = 10
+number = 96
+title = "A cave e a nuvem"
+kind = "lesson"
+roadmap = "Do zero"
+format = "case"
+ticket = 96
+minutes = 5
+hook = "A Leonor quer pôr as fotografias da biblioteca «na nuvem». O Amílcar foi à janela ver. A Bibi, que é um servidor e vive na cave, sentiu-se trocada."
+teaser = "Os computadores fazem o que lhes dizem. Quem é que lhes diz?"
+reference = """
+Servidor: um computador que faz um serviço para outros. Guarda um site, emails, fotografias. Costuma estar sempre ligado.
+Cliente: quem pede. O teu browser ou a aplicação do telemóvel.
+Nuvem (cloud): servidores de outra empresa, usados pela internet. Paga-se o que se usa, ou uma mensalidade.
+A nuvem poupa a compra e a manutenção das máquinas. Em troca, dependes da ligação e dessa empresa.
+Cópia de segurança (backup): outra cópia, noutro sítio. Se uma se perder, há a outra.
+Muitos serviços de sincronização copiam também os erros: se apagas num lado, apaga no outro. Por isso não substituem um backup.
+"""
+
+[[cards]]
+title = "Comprar ou alugar"
+text = """
+Ter um servidor na cave é como ter carro: compras, arranjas e pões gasolina.
+
+A nuvem é como o táxi: está sempre alguém a conduzir, e pagas a viagem. O carro continua a existir, só não é teu.
+"""
+
+[guess]
+prompt = "Onde ficam, afinal, as fotografias que estão na nuvem?"
+options = ["Num computador de outra empresa", "No ar, entre antenas"]
+consequences = ["Certo: num edifício cheio deles, com muito ar condicionado.", "Ficavam difíceis de encontrar. E molhavam-se."]
+best = 0
+teach = "A nuvem são servidores de outra empresa, que usas pela internet."
+
+[[exercises]]
+type = "choice"
+prompt = "O Amílcar pergunta o que tem a Bibi de diferente do computador dele. O que faz dela um servidor?"
+options = ["Ser maior e fazer mais barulho", "Responder a pedidos de outros computadores", "Não ter internet"]
+answer = 1
+explanation = "Servidor é um papel, e não um tamanho: é quem presta um serviço a outros computadores."
+teach = "Quem pede chama-se cliente."
+
+[[exercises]]
+type = "choice"
+prompt = "A internet da biblioteca foi abaixo. O que deixa de estar ao alcance da Leonor?"
+options = ["O texto guardado no computador dela", "O rato e o teclado", "As fotografias que só estão na nuvem"]
+answer = 2
+explanation = "A nuvem está do outro lado da internet. Sem ligação, não se chega lá."
+teach = "O que está no disco do próprio computador continua à mão."
+
+[[exercises]]
+type = "choice"
+prompt = "As fotografias da biblioteca estão só num disco. O que falta para dormir descansado?"
+options = ["Uma cópia noutro sítio", "Um disco mais bonito", "Mudar-lhes o nome"]
+answer = 0
+explanation = "Os discos avariam. Uma cópia de segurança (backup), guardada noutro sítio, resolve esse dia."
+
+[[exercises]]
+type = "truefalse"
+prompt = "A Leonor guarda a única cópia de segurança na mesma pen que tem o original. Está protegida se perder a pen."
+answer = false
+explanation = "Perde as duas de uma vez. Uma cópia só ajuda se estiver noutro sítio."
+
+[[exercises]]
+type = "choice"
+prompt = "Que frase explica melhor a nuvem ao Amílcar?"
+options = ["Internet sem fios", "Computadores de outros, usados pela internet", "Um programa para fotografias"]
+answer = 1
+explanation = "Em vez de comprar a máquina, usa-se a de outra empresa."
+teach = "Há nuvem para fotografias, mas também para sites, programas e empresas inteiras."
