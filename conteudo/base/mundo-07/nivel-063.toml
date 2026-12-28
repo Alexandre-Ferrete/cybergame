@@ -161,6 +161,7 @@ for n, c in enumerate(gente):
     for _ in range(r.randrange(3)): ev(r.randrange(28800, 64800), "entrada_falhou", f"10.0.3.{20 + n}", c)
 t = 30600
 for _ in range(14): ev(t, "entrada_falhou", "10.0.3.32", "nuno"); t += r.randrange(5, 20)
+for c in ("gil", "lia", "rui"): ev(r.randrange(50400, 52200), "entrada_falhou", "10.0.3.50", c); ev(r.randrange(52200, 54000), "entrada_ok", "10.0.3.50", c)
 for _ in range(25): ev(r.randrange(28800, 30000), "entrada_falhou", "10.0.3.5", r.choice(gente))
 t = 7200 + r.randrange(3600)
 for c in gente * 3: ev(t, "entrada_falhou", f"203.0.113.{40 + semente % 7}", c); t += 2
@@ -189,7 +190,7 @@ test = '''
 d=$(mktemp -d); for n in 7 101; do python3 /usr/local/lib/gera63.py $n $d/r; a=$(vigia /home/ops/regra.toml $d/r) || exit 1; { echo "$a" | grep -q "ip=203.0.113.$((40 + n % 7)) " && echo "$a" | grep -q "ip=198.51.100.$((60 + n % 9)) "; } || exit 1; done
 '''
 [[exercises.goals]]
-name = "Não toca por quem se engana na própria senha"
+name = "Não toca por quem cá trabalha e se engana"
 test = '''
 d=$(mktemp -d); for n in 7 101; do python3 /usr/local/lib/gera63.py $n $d/r; a=$(vigia /home/ops/regra.toml $d/r) || exit 1; { ! echo "$a" | grep -Eq 'ip=10\.0\.3\.[2-9][0-9]' && echo "$a" | grep -q ALERTA; } || exit 1; done
 '''
