@@ -15,7 +15,7 @@ const PARTS = {
   cara: ["Expressão", { sorridente: "sorridente", riso: "a rir", piscar: "a piscar o olho", seria: "séria", surpreendida: "surpreendida" }],
   olhos: ["Olhos", { pretos: "pretos", castanhos: "castanhos", verdes: "verdes", azuis: "azuis" }],
   barba: ["Barba", { sem: "sem barba", cheia: "cheia", bigode: "bigode", pera: "pera" }],
-  cabelo: ["Penteado", { normal: "normal", liso: "liso comprido", encaracolado: "encaracolado", rabo: "rabo de cavalo", carrapito: "carrapito", trancas: "tranças", crista: "crista", rapado: "rapado", calvo: "calvo", careca: "careca" }],
+  cabelo: ["Penteado", { normal: "normal", liso: "liso comprido", encaracolado: "encaracolado", encaracolado_comprido: "encaracolado comprido", rabo: "rabo de cavalo", carrapito: "carrapito", trancas: "tranças", crista: "crista", rapado: "rapado", calvo: "calvo", careca: "careca" }],
   cor: ["Cor do cabelo", { castanho: "castanho", preto: "preto", loiro: "loiro", ruivo: "ruivo", grisalho: "grisalho", rosa: "rosa", azul: "azul", verde: "verde", roxo: "roxo" }],
   cabeca: ["Na cabeça", { auscultadores: "auscultadores", bone: "boné", gorro: "gorro", lenco: "lenço", nada: "nada" }],
   oculos: ["Óculos", { sem: "sem óculos", quadrados: "quadrados", redondos: "redondos", escuros: "escuros" }],

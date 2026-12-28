@@ -14,7 +14,7 @@ PARTS = {
     "cara": ("sorridente", "seria", "surpreendida", "riso", "piscar"),
     "olhos": ("pretos", "castanhos", "verdes", "azuis"),
     "barba": ("sem", "cheia", "bigode", "pera"),
-    "cabelo": ("normal", "liso", "encaracolado", "rabo", "carrapito", "trancas", "crista", "rapado", "calvo", "careca"),
+    "cabelo": ("normal", "liso", "encaracolado", "encaracolado_comprido", "rabo", "carrapito", "trancas", "crista", "rapado", "calvo", "careca"),
     "cor": ("castanho", "preto", "loiro", "rosa", "ruivo", "grisalho", "azul", "verde", "roxo"),
     "cabeca": ("auscultadores", "bone", "gorro", "lenco", "nada"),
     "oculos": ("sem", "quadrados", "redondos", "escuros"),
