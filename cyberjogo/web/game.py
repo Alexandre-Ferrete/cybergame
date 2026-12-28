@@ -48,6 +48,17 @@ def needed_to_pass(total: int) -> int:
     return next(solved for solved in range(total + 1) if solved == total or grading.passed(total - solved, total))
 
 
+def is_required(level: Level, exercise: Exercise) -> bool:
+    """Num boss, o código tem de ficar resolvido: é a parte que não se copia das respostas mostradas."""
+    return level.kind == "zone_boss" and exercise.type == "code"
+
+
+def can_pass(level: Level, dropped: set[int]) -> bool:
+    """O nível ainda pode fechar com estes exercícios por resolver?"""
+    return (grading.passed(len(dropped), len(level.exercises))
+            and not any(is_required(level, level.exercises[index]) for index in dropped))
+
+
 def read_player_file(path: Path) -> str:
     try:
         return path.read_bytes().decode("utf-8").replace("\r\n", "\n")
@@ -570,7 +581,7 @@ class WebGame:
         score = grading.ratio(first_try, total)
         missed, unsolved = len(attempt.missed), len(attempt.dropped)
         if level.kind == "zone_boss":
-            outcome = rewards.record_zone_boss(state, level.id, score, grading.passed(unsolved, total), now,
+            outcome = rewards.record_zone_boss(state, level.id, score, can_pass(level, attempt.dropped), now,
                                                clean=missed <= misses_allowed(total))
         else:
             outcome = rewards.record_lesson(state, level.id, score, grading.stars(missed, unsolved, total), now)
@@ -648,7 +659,7 @@ class WebGame:
         allowed = misses_allowed(total)
         missed = len(attempt.missed)
         view = {
-            "can_pass": grading.passed(len(attempt.dropped), total), "needed": needed_to_pass(total),
+            "can_pass": can_pass(level, attempt.dropped), "needed": needed_to_pass(total),
             "view": "level", "header": self.header(), "attempt": attempt.id, "phase": attempt.phase,
             "level": {"id": level.id, "number": level.number, "title": level.title, "kind": level.kind},
             "total": total, "remaining": len(attempt.queue), "first_try_missed": missed,
@@ -686,7 +697,7 @@ class WebGame:
             "evidence": exercise.evidence.strip("\n"),
             **self._help(attempt, exercise),
             "skip": "last" if index in attempt.postponed | attempt.missed else "free" if exercise.type == "lab" else "counts",
-            "skip_fails": not grading.passed(len(attempt.dropped) + 1, len(level.exercises)),
+            "skip_fails": not can_pass(level, attempt.dropped | {index}), "required": is_required(level, exercise),
         }
         if exercise.type == "choice":
             ticket["options"] = [exercise.options[position] for position in attempt.options]
@@ -718,6 +729,7 @@ class WebGame:
             "passed": outcome["passed"], "stars": outcome["stars"], "xp": outcome["xp"],
             "first_try": len(level.exercises) - len(failed), "total": len(level.exercises), "failed": failed,
             "unsolved": len(attempt.dropped),
+            "required_left": any(is_required(level, level.exercises[index]) for index in attempt.dropped),
             "loot": self._loot(level, outcome["loot"]),
             "rank_up": self._rank_up(outcome["xp"]),
             "week_counted": outcome["week_counted"],

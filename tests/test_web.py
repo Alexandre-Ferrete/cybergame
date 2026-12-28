@@ -298,6 +298,20 @@ class TestBoss(GameCase):
                 self.assertEqual((view["result"]["passed"], view["result"]["xp"]), (True, xp))
                 self.assertEqual(view["integrity"]["percent"] > 0, wrong == allowed)
 
+    def test_a_boss_needs_its_code_solved_and_a_lesson_does_not(self):
+        for number, passes in ((5, False), (4, True)):
+            with self.subTest(number=number):
+                self.setUp()
+                self.pass_until(number)
+                view = self.to_ticket(self.game.open_level(LEVELS[number - 1].id))
+                while view["phase"] == "ticket":
+                    code = view["ticket"]["type"] == "code"
+                    if code and view["ticket"]["skip"] == "last":
+                        self.assertEqual(view["ticket"]["skip_fails"], not passes)
+                    view = self.to_ticket(self.reply(view, right=not code))
+                self.assertEqual((view["result"]["passed"], view["can_pass"]), (passes, passes))
+                self.assertEqual(view["result"]["required_left"], not passes)
+
     def test_boss_code_stays_last_in_the_case_format(self):
         self.pass_until(5)
         view = self.to_ticket(self.game.open_level("m01-n005"))

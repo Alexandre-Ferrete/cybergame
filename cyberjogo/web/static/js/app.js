@@ -465,7 +465,8 @@ function practiceTools(body, data) {
   const skip = h("button", { class: "quiet", onclick: () => ask("Adiar este ticket?",
     ({ free: "Volta no fim da fila e ainda não conta como falhado.", counts: "Conta como falhado à primeira e volta no fim da fila.",
       last: "É a segunda vez: fica por resolver e não volta a aparecer neste turno." })[ticket.skip]
-      + (ticket.skip === "last" && ticket.skip_fails ? ` O turno já não fecha: precisas de ${data.needed} de ${data.total} resolvidos.` : ""),
+      + (ticket.skip === "last" && ticket.skip_fails ? (ticket.required ? " O turno já não fecha: num boss, o código tem de ficar resolvido."
+        : ` O turno já não fecha: precisas de ${data.needed} de ${data.total} resolvidos.`) : ""),
     "Adiar", () => safely(() => go("level/skip", { attempt: data.attempt }))) }, "Adiar");
   keys.F8 = () => skip.click();
   return { hints, example, buttons: [ticket.hints_total ? button : "", skip] };
@@ -648,7 +649,7 @@ function drawResult(data) {
   return [h("div", { class: "card stack enter" }, h("h1", null, title),
     h("p", null, `${r.first_try} de ${r.total} resolvidos à primeira` + "."
       + (r.unsolved ? ` ${plural(r.unsolved, "ficou", "ficaram")} por resolver.` : "")
-      + (r.passed ? "" : ` Para fechar o turno, resolve ${data.needed === data.total ? "todos" : `pelo menos ${data.needed} de ${data.total}`}, à primeira ou não.`)),
+      + (r.passed ? "" : r.required_left ? " Num boss, o código tem de ficar resolvido." : ` Para fechar o turno, resolve ${data.needed === data.total ? "todos" : `pelo menos ${data.needed} de ${data.total}`}, à primeira ou não.`)),
     r.passed && !boss && h("p", { "aria-label": plural(r.stars, "estrela", "estrelas") }, "★".repeat(r.stars) + "☆".repeat(3 - r.stars),
       h("span", { class: "muted small" }, r.stars < 2 ? "  A segunda ganha-se com tudo resolvido e, no máximo, uma falha à primeira." : "")),
     h("p", null, h("b", null, `+${r.xp} XP`), r.passed && r.xp === 0 ? h("span", { class: "muted" }, "  Só há XP quando melhoras o teu resultado.") : "",

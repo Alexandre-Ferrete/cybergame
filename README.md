@@ -115,7 +115,7 @@ Os ficheiros estão em `cyberjogo/web/`: `game.py` (adaptador sobre a lógica), 
 
 ### Níveis
 
-- Um nível passa com pelo menos 70% dos exercícios resolvidos, à primeira ou não. A segunda estrela pede tudo resolvido e, no máximo, uma falha à primeira. A terceira vem da revisão espaçada, que ainda não existe.
+- Um nível passa com pelo menos 70% dos exercícios resolvidos, à primeira ou não. Num boss, o exercício de código tem de ficar resolvido. A segunda estrela pede tudo resolvido e, no máximo, uma falha à primeira. A terceira vem da revisão espaçada, que ainda não existe.
 - Nas respostas escritas não contam as maiúsculas, os espaços a mais, os acentos nem a pontuação no fim.
 - Um exercício falhado volta no fim do nível, até acertares. Um exercício prático que saltes duas vezes fica por resolver e já não volta, para nunca prender o nível.
 - **Seguir em frente** deixa um nível por concluir, sem estrelas nem XP, e abre o seguinte. Podes voltar a ele quando quiseres. O projeto final de um capítulo só abre com os outros níveis todos concluídos.
