@@ -211,7 +211,7 @@ type = "choice"
 prompt = '''
 O servidor instala sempre a imagem site:latest. Hoje reiniciou e ficou com uma versão que ninguém mandou instalar. O que mudas?
 '''
-options = ["Peço uma versão exata, ou a soma da imagem", "Desligo os reinícios automáticos", "Apago as versões antigas", "Publico menos vezes"]
+options = ["Peço uma versão exata, ou a soma da imagem", "Desligo os reinícios automáticos do servidor", "Apago as versões antigas", "Publico menos vezes"]
 answer = 0
 explanation = "latest aponta para a última publicada. Um reinício passou a ser uma publicação, sem ninguém dar por isso."
 teach = "O mais firme é a soma da imagem, site@sha256:... Um nome de versão ainda se pode trocar em muitos registos."

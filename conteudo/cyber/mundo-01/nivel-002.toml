@@ -14,6 +14,7 @@ NFC: poucos centímetros (pagamentos contactless, cartões de acesso).
 Bluetooth: cerca de 10 metros. Para trocar dados de forma protegida, os dispositivos normalmente emparelham-se (pairing).
 WiFi: dezenas de metros, atravessa paredes. Usa cifra (WPA2 ou WPA3).
 Infravermelhos: exigem linha de vista (comandos de televisão).
+No Linux, nmcli device wifi list mostra as redes ao alcance. Na coluna SECURITY, -- quer dizer sem cifra.
 Mais alcance significa atacante mais longe. Desliga as ligações que não usas para reduzir a superfície de ataque (nas definições: em alguns telemóveis o atalho rápido só desliga os acessórios).
 """
 
@@ -115,7 +116,7 @@ teach = "O NFC, dos pagamentos contactless, fica-se por poucos centímetros; o B
 [[exercises]]
 type = "short"
 prompt = "Ao pagar, um cliente encosta o cartão ao terminal do balcão. Que tecnologia sem fios está a usar? (sigla)"
-answers = ["NFC"]
+answers = ["NFC", "near field communication"]
 explanation = "NFC, de near field communication. Funciona a poucos centímetros."
 teach = "Para quem ataca, isso é uma limitação: tem de estar quase a tocar no cartão."
 

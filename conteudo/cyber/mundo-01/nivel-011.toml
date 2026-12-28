@@ -62,7 +62,7 @@ explanation = "Os logs têm data e hora, por isso deixam ver o que o sistema reg
 [[exercises]]
 type = "short"
 prompt = "Que comando do Linux mostra o journal do systemd, onde ficam os logs do sistema?"
-answers = ["journalctl", "journalctl -b", "sudo journalctl", "sudo journalctl -b"]
+answers = ["journalctl", "journalctl -b", "journalctl -e", "journalctl -xe", "sudo journalctl", "sudo journalctl -b"]
 explanation = "journalctl. Com -b mostra só o que foi registado desde o último arranque. No Windows o equivalente é o Visualizador de Eventos, e no macOS é a aplicação Consola."
 
 [[exercises]]

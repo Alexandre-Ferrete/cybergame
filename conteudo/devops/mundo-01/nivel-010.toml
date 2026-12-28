@@ -67,11 +67,11 @@ output = """
 
 [[exercises]]
 type = "shell"
-prompt = "Vê o que mudou nesse commit."
+prompt = "Vê o que mudou no commit 7be0c12."
 expect = "command"
 host = "ops@merenda:~/loja$"
 answers = ["git show 7be0c12"]
-patterns = ['^git (show|log -1 -p|log -p -1|diff 22d90e9) 7be0c12$']
+patterns = ['''(?:^git (show|log -1 -p|log -p -1|diff 22d90e9) 7be0c12$)|(?:^git (--no-pager )?(show( HEAD| 7be0c12)?( -p)?|diff (HEAD|7be0c12)(~1?|\^) (HEAD|7be0c12))$)''']
 result = """
 --- a/servico.yaml
 +++ b/servico.yaml
@@ -122,11 +122,11 @@ teach = "Primeiro repor o serviço, depois corrigir com calma."
 
 [[exercises]]
 type = "shell"
-prompt = "Faz o revert desse commit."
+prompt = "Faz o revert do commit 7be0c12."
 expect = "command"
 host = "ops@merenda:~/loja$"
 answers = ["git revert 7be0c12", "git revert --no-edit 7be0c12"]
-patterns = ['^git revert (--no-edit )?7be0c12( --no-edit)?$']
+patterns = ['''(?:^git revert (--no-edit )?7be0c12( --no-edit)?$)|(?:^git revert (--no-edit )?HEAD( --no-edit)?$)''']
 result = """
 [main 91d04ff] Revert "Versao 2.5.0"
  2 files changed, 1 insertion(+), 2 deletions(-)
@@ -139,7 +139,7 @@ output = "* main"
 
 [[exercises]]
 type = "truefalse"
-prompt = "O revert tirou o .env da versão atual. A password da base de dados está outra vez a salvo."
+prompt = "O revert do 7be0c12 também tirou o .env da versão atual. A password da base de dados está outra vez a salvo."
 answer = false
 explanation = "O commit 7be0c12 continua no histórico, com a password lá dentro. Quem tiver o repositório consegue lê-la."
 
@@ -182,7 +182,7 @@ prompt = "Leva a correção até produção, sem repetir a sexta-feira."
 items = [
   "Resolver o conflito e tirar as marcas",
   "git add e git commit",
-  "Correr os testes",
+  "Correr os testes sobre esse commit",
   "Publicar",
   "Fazer um pedido de teste",
 ]

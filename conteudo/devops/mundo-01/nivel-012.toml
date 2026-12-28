@@ -14,7 +14,8 @@ Imagem: pacote só de leitura com a app e tudo o que ela precisa. Container: um 
 docker run -d --name pedidos -p 8080:8000 IMAGEM: porta 8080 do servidor liga à 8000 do container.
 docker ps: containers a correr. docker ps -a: também os que pararam. docker logs NOME: o que a app escreveu.
 O que se escreve dentro do container perde-se quando ele é apagado. Dados ficam num volume (-v dados:/dados).
-Dockerfile: a receita da imagem. Cada linha é uma camada em cache; o que muda mais vai para o fim.
+Dockerfile: a receita da imagem. FROM: a imagem de partida, sempre a primeira. WORKDIR: a pasta de trabalho, logo a seguir. COPY: traz ficheiros. RUN: corre ao construir. CMD: o que corre no arranque, no fim.
+Cada linha é uma camada em cache; o que muda mais vai para o fim.
 Etiqueta com versão (pedidos:2.4.0), e não latest: saber o que corre e poder voltar atrás.
 """
 

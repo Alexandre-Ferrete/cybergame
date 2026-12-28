@@ -30,9 +30,9 @@ url = "https://git-scm.com/docs/gitignore"
 [[cards]]
 title = "Variáveis de ambiente"
 text = """
-DB_HOST=db1 cria uma variável só neste terminal. export DB_HOST=db1 faz com que os programas lançados a partir dele também a recebam.
+PORTA=8080 cria uma variável só neste terminal. export PORTA=8080 faz com que os programas lançados a partir dele também a recebam.
 
-printenv DB_HOST mostra o que um programa receberia. Se não aparecer nada, a variável não foi exportada.
+printenv PORTA mostra o que um programa receberia. Se não aparecer nada, a variável não foi exportada.
 
 Em Python lê-se com os.environ["DB_HOST"] (erro KeyError se faltar) ou os.environ.get("DB_HOST", "localhost").
 """
@@ -89,7 +89,7 @@ prompt = "Define DB_HOST com o valor db1, de forma a que a app a receba."
 expect = "command"
 host = "ops@merenda:~/app$"
 answers = ["export DB_HOST=db1"]
-patterns = ['''^(export DB_HOST=(["']?)db1\2|DB_HOST=(["']?)db1\3 ?(;|&&) ?export DB_HOST)$''']
+patterns = ['''(?:^(export DB_HOST=(["']?)db1\2|DB_HOST=(["']?)db1\3 ?(;|&&) ?export DB_HOST)$)|(?:^declare -x DB_HOST=db1$)''']
 explanation = "A app já arranca neste terminal. Num serviço, estas variáveis ficam na configuração do próprio serviço."
 teach = "Todas chegam ao programa como texto, mesmo as que parecem números."
 [[exercises.commands]]

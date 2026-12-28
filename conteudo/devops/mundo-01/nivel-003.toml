@@ -14,7 +14,7 @@ ps -eo pid,user,%cpu,etime,args: processos, com PID, dono, CPU, há quanto tempo
 kill PID pede ao processo para terminar (SIGTERM). kill -9 PID mata-o sem o deixar arrumar: último recurso.
 systemctl status NOME: estado do serviço. start, stop, restart: mudar o estado agora.
 systemctl enable NOME: arrancar também quando o servidor ligar.
-journalctl -u NOME -n 20: últimas 20 linhas de log desse serviço.
+journalctl -u NOME -n 5: últimas 5 linhas de log desse serviço.
 active (running) só diz que o processo existe. Confirma sempre com um pedido a sério.
 """
 
@@ -49,7 +49,7 @@ systemctl restart merenda para e volta a arrancar. systemctl enable merenda faz 
 [[cards]]
 title = "O log do serviço"
 text = """
-journalctl -u merenda -n 20 mostra as últimas 20 linhas de log do serviço merenda.
+journalctl -u nginx -n 5 mostra as últimas 5 linhas de log do serviço nginx.
 
 Lê de baixo para cima: a última linha de erro costuma dizer o que falhou, e as de cima dizem onde.
 
@@ -116,7 +116,7 @@ prompt = "Sabes que falhou, mas não porquê. Mostra as últimas 20 linhas de lo
 expect = "command"
 host = "ops@merenda:~$"
 answers = ["journalctl -u merenda -n 20"]
-patterns = ['^(sudo )?journalctl(?=.* (-u ?|--unit[= ])merenda(\.service)?( |$))(?=.* (-n ?20|--lines[= ]20)( |$))( ((-u ?|--unit[= ])merenda(\.service)?|-n ?20|--lines[= ]20|--no-pager))+$']
+patterns = ['''(?:^(sudo )?journalctl(?=.* (-u ?|--unit[= ])merenda(\.service)?( |$))(?=.* (-n ?20|--lines[= ]20)( |$))( ((-u ?|--unit[= ])merenda(\.service)?|-n ?20|--lines[= ]20|--no-pager))+$)|(?:^(sudo )?journalctl (-u ?|--unit[= ])merenda(\.service)?( --no-pager)? ?\| ?tail (-n ?20|-20|--lines[= ]20)$)''']
 result = """
 12:04:07 python3[2398]:   File "/srv/merenda/app.py", line 3
 12:04:07 python3[2398]:     s.bind(("127.0.0.1", 8080))

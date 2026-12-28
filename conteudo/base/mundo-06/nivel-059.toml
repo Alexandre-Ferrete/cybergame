@@ -239,7 +239,7 @@ type = "choice"
 prompt = '''
 Se a região inteira cair, a loja aceita estar parada uns 15 minutos, e perder até um minuto de vendas. Não quer pagar tudo a dobrar. O que escolhes?
 '''
-options = ["Uma versão pequena sempre a correr noutra região", "Só cópias diárias, noutra região", "Duas regiões completas, ambas a servir", "Mais uma zona, na mesma região"]
+options = ["Uma versão pequena sempre a correr noutra região", "Só cópias diárias, noutra região", "Duas regiões completas, ambas a servir", "Mais uma zona na mesma região, com a base copiada"]
 answer = 0
 explanation = "Uma versão pequena, já a correr e com os dados copiados sem parar, só tem de crescer. Leva minutos."
 teach = "Só com cópias, seriam horas. Com duas regiões a servir, segundos, mas pagas sempre as duas."

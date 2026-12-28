@@ -18,6 +18,16 @@ def normalise(text: str) -> str:
     return " ".join(without_accents.split()).rstrip(_FINAL_PUNCTUATION + " ")
 
 
+def _bare(text: str) -> str:
+    """A resposta sem o que se escreve à volta dela: aspas, o artigo e o ./ de um ficheiro."""
+    return re.sub(r"^(?:(?:o|a|os|as|e|em|no|na) )?(?:\./)?", "", normalise(text).strip("\"'`"))
+
+
+def _accepted(exercise: Exercise, answer: str) -> bool:
+    accepted = {normalise(a) for a in exercise.answers}
+    return normalise(answer) in accepted or (exercise.expect != "command" and _bare(answer) in accepted)
+
+
 def grade(exercise: Exercise, answer) -> bool:
     """Diz se a resposta está certa.
 
@@ -40,7 +50,7 @@ def grade(exercise: Exercise, answer) -> bool:
     if exercise.type == "truefalse":
         return answer is exercise.answer
     if exercise.type == "short":
-        return normalise(answer) in {normalise(a) for a in exercise.answers}
+        return _accepted(exercise, answer)
     return tuple(answer) == exercise.items
 
 
@@ -57,7 +67,7 @@ def _grade_shell(exercise: Exercise, answer) -> bool:
     """Certo se igual a uma das respostas aceites ou se todos os patterns aparecem."""
     if not isinstance(answer, str) or not answer.strip():
         return False
-    if normalise(answer) in {normalise(a) for a in exercise.answers}:
+    if _accepted(exercise, answer):
         return True
     collapsed = " ".join(answer.split())
     return bool(exercise.patterns) and all(

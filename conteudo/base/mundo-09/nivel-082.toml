@@ -411,7 +411,7 @@ type = "choice"
 prompt = '''
 O CI precisa de ler o código e publicar uma página. Que token lhe dás?
 '''
-options = ["Um só para isto, com essas duas permissões e prazo", "O da Leonor, que pode tudo", "Um de administrador, só do CI", "Nenhum: a senha do CI fica no código"]
+options = ["Um só para isto, com essas duas permissões e prazo", "O da Leonor, que pode tudo", "Um de administrador, só do CI", "Nenhum: a senha do CI fica escrita no código dele"]
 answer = 0
 explanation = "Se alguém o roubar, só consegue fazer isso, e só enquanto durar."
 teach = "No GitHub Actions, permissions: no ficheiro do pipeline corta o token ao que o trabalho precisa."

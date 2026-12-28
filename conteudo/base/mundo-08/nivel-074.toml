@@ -15,7 +15,7 @@ whois DOMINIO mostra quem registou um domínio, quando e em que servidores de DN
 Um domínio com poucos dias é suspeito. Dois domínios com o mesmo email ou os mesmos servidores podem ser do mesmo dono. Um só ponto em comum é pouco.
 ATT&CK: a lista do MITRE com o que os atacantes fazem. Tática é o objetivo, como persistência; técnica é a maneira, como T1136.001, criar uma conta.
 Serve para falar todos da mesma coisa, e para ver que técnicas ainda não sabes detetar.
-Cyber Kill Chain: um ataque em sete passos seguidos. Cortar um deles chega para o travar.
+Cyber Kill Chain: um ataque em sete passos seguidos. Primeiro estuda-se o alvo e prepara-se tudo; só quem já está instalado recebe ordens de fora, e as ações vêm no fim. Cortar um deles chega para o travar.
 Indicadores que duram pouco: impressões digitais e endereços. Os que duram mais: ferramentas e maneiras de agir.
 Ameaça conhecida: já tem assinatura. Desconhecida: só se vê pelo comportamento, ou à procura.
 '''

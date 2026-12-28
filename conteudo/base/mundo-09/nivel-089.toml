@@ -581,7 +581,7 @@ type = "choice"
 prompt = '''
 O programa que faz os PDF engasga-se, gasta as ligações todas à base de dados, e o site inteiro para. Que padrão faltava?
 '''
-options = ["Anteparas: ligações separadas para cada um", "Sidecar: um proxy ao lado dos PDF", "Figueira: trocar os PDF aos bocados", "Mais ligações para todos"]
+options = ["Anteparas: ligações separadas para cada um", "Sidecar: um proxy ao lado do programa dos PDF", "Figueira: trocar os PDF aos bocados", "Mais ligações para todos"]
 answer = 0
 explanation = "Com um limite só para os PDF, engasgavam-se sozinhos."
 teach = "O nome vem dos navios: se o casco abre num sítio, só esse compartimento mete água."

@@ -280,7 +280,7 @@ type = "choice"
 prompt = '''
 A base de dados só escuta em 127.0.0.1. A Leonor quer também uma regra na firewall a fechar essa porta. Para quê?
 '''
-options = ["Para haver uma segunda barreira, se a primeira cair", "Para nada, é a mesma proteção", "Para a base ficar mais rápida", "Para esconder a base dos administradores"]
+options = ["Para haver uma segunda barreira, se a primeira cair", "Para nada: fechar duas vezes é a mesma proteção", "Para a base ficar mais rápida", "Para esconder a base dos administradores"]
 answer = 0
 explanation = "Se amanhã alguém mudar o endereço por engano, a firewall ainda segura. São duas falhas a precisar de acontecer juntas."
 teach = "É a defesa em profundidade: cada barreira parte do princípio de que a anterior já falhou."

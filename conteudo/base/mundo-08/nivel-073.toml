@@ -204,7 +204,7 @@ type = "choice"
 prompt = '''
 Chegou um contrato com nomes e moradas, num ficheiro que parece suspeito. Queres saber se alguém já o viu. O que fazes primeiro?
 '''
-options = ["Procuro pela impressão digital no VirusTotal", "Envio o contrato para o VirusTotal", "Abro-o no meu computador", "Reencaminho-o para a equipa toda"]
+options = ["Procuro pela impressão digital no VirusTotal", "Envio o contrato ao VirusTotal, que é o mais rápido", "Abro-o no meu computador", "Reencaminho-o para a equipa toda"]
 answer = 0
 explanation = "A impressão digital não revela o conteúdo. Se o ficheiro for conhecido, já tens a resposta."
 teach = "Um ficheiro enviado pode ser descarregado por outros clientes. Um contrato lá posto é uma fuga de dados."

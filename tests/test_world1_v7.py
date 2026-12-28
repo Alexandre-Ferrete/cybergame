@@ -61,7 +61,7 @@ UNCHANGED = {
             ("NFC e infravermelhos", "8cdfe3da5a070cfe2a13b8018944203bea563491554f91f8ba6874359ed88554"),
             ("Alcance e superfície de ataque", "adca3a311686716ac9a93b8e59c27d855cbf7fe202d4cefeba78b663abb740e1"),
         ),
-        "reference": "40222d23b8eebabde418dbbe7229a1f4181fc60550e542ec283682e3ea145936",
+        "reference": "fadc18e1a14d49e75efe53d26107413f0073e269224a03fe5d023f139e813e7a",
     },
     5: {
         "id": "m01-n005",

@@ -13,6 +13,7 @@ reference = '''
 VPC: a tua rede privada dentro da cloud. Divide-se em sub-redes (subnets), e cada uma fica numa zona.
 Tabela de rotas (route table): por onde sai o tráfego de uma sub-rede.
 Internet gateway (igw-...): a porta da VPC para a internet. Sub-rede pública é a que tem a rota 0.0.0.0/0 para ele. Privada é a que não tem.
+NAT gateway: deixa a sub-rede privada pedir coisas à internet, sem ninguém de fora poder entrar.
 Security group (SG): a firewall de cada máquina. Por omissão, nada entra e tudo sai. A resposta a um pedido aceite passa sempre.
 A origem de uma regra pode ser um endereço (CIDR) ou outro SG: «só as máquinas do grupo web».
 Para uma máquina ser alcançada da internet é preciso tudo: IP público, sub-rede com rota, e SG que deixe.

@@ -56,7 +56,7 @@ prompt = "O serviço merenda aparece como failed. Pede as últimas 20 linhas de 
 expect = "command"
 host = "ops@merenda:~$"
 answers = ["journalctl -u merenda -n 20"]
-patterns = ['^(sudo )?journalctl(?=.* (-u ?|--unit[= ])merenda(\.service)?( |$))(?=.* (-n ?20|--lines[= ]20)( |$))( ((-u ?|--unit[= ])merenda(\.service)?|-n ?20|--lines[= ]20|--no-pager))+$']
+patterns = ['''(?:^(sudo )?journalctl(?=.* (-u ?|--unit[= ])merenda(\.service)?( |$))(?=.* (-n ?20|--lines[= ]20)( |$))( ((-u ?|--unit[= ])merenda(\.service)?|-n ?20|--lines[= ]20|--no-pager))+$)|(?:^(sudo )?journalctl (-u ?|--unit[= ])merenda(\.service)?( --no-pager)? ?\| ?tail (-n ?20|-20|--lines[= ]20)$)''']
 result = """
 12:29:41 python3[3107]:     f.write(pedido)
 12:29:41 python3[3107]: OSError: [Errno 28] No space left on device
@@ -189,7 +189,7 @@ output = """
 type = "order"
 prompt = "Fecha o incidente pela ordem certa."
 items = [
-  "Confirmar com df -h que o disco tem espaço",
+  "Antes de arrancar, confirmar com df -h que há espaço",
   "sudo systemctl start merenda",
   "Ver se o serviço está active (running)",
   "Fazer um pedido de teste no site",

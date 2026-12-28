@@ -179,7 +179,7 @@ type = "choice"
 prompt = '''
 Os registos sugerem que um colega copiou a base de leitores para uma pen. O que fazes primeiro?
 '''
-options = ["Guardo os registos e falo com os RH e o jurídico", "Pergunto-lhe à frente de todos", "Vejo o email dele, para ter a certeza", "Fecho-lhe a conta e não digo nada"]
+options = ["Guardo os registos e falo com os RH e o jurídico", "Pergunto-lhe à frente de todos", "Vejo primeiro o email dele, para ter a certeza", "Fecho-lhe a conta e não digo nada"]
 answer = 0
 explanation = "Pode haver uma explicação. E uma investigação mal feita não serve de prova, e magoa quem não fez nada."
 teach = "Tu guardas os registos como estão. Quem fala com a pessoa são eles."

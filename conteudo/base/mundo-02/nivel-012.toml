@@ -190,7 +190,7 @@ type = "choice"
 prompt = '''
 Nos registos do router aparecem centenas de tentativas vindas da internet. O que procuram?
 '''
-options = ["O site da biblioteca", "O ambiente de trabalho remoto do Windows", "O servidor de nomes"]
+options = ["O site da biblioteca, para o copiarem", "O ambiente de trabalho remoto do Windows", "O servidor de nomes"]
 answer = 1
 evidence = '''
 ORIGEM          PORTA  RESULTADO

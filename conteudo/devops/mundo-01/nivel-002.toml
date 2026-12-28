@@ -40,7 +40,7 @@ Os dois nomes a seguir são o dono e o grupo do ficheiro.
 [[cards]]
 title = "Mudar permissões"
 text = """
-chmod u+x deploy.sh acrescenta x ao dono (u). g é o grupo e o é outros.
+chmod u+x copia.sh acrescenta x ao dono (u). g é o grupo e o é outros.
 
 Também se escreve em número, um algarismo por grupo: r vale 4, w vale 2, x vale 1.
 
@@ -50,7 +50,7 @@ rw- é 4+2 = 6. r-x é 4+1 = 5. r-- é 4. Então 640 é rw- r-- ---.
 [[cards]]
 title = "Mudar o dono"
 text = """
-sudo chown root:merenda app.env põe o ficheiro em nome do root, com o grupo merenda.
+sudo chown ana:web notas.txt põe o ficheiro em nome da ana, com o grupo web.
 
 Cada serviço costuma correr com um utilizador próprio. O comando id mostra quem és e os teus grupos.
 
@@ -96,7 +96,7 @@ prompt = "Dá ao dono, e só a ele, permissão para executar o deploy.sh."
 expect = "command"
 host = "ops@merenda:~$"
 answers = ["chmod u+x deploy.sh", "chmod 744 deploy.sh"]
-patterns = ['^(sudo )?chmod (u\+x|0?744|u=rwx) (\./)?deploy\.sh$']
+patterns = ['''(?:^(sudo )?chmod (u\+x|0?744|u=rwx) (\./)?deploy\.sh$)|(?:^(sudo )?chmod (u\+x|0?744|u=rwx) (~|/home/ops)/deploy\.sh$)''']
 result = "-rwxr--r-- 1 ops ops 40 Dec 16 17:52 deploy.sh"
 explanation = "Agora o dono tem rwx, e o resto ficou igual."
 teach = "Em número, cada grupo é uma soma: r vale 4, w vale 2, x vale 1. rwx é 7, rw- é 6, r-- é 4 e --- é 0."

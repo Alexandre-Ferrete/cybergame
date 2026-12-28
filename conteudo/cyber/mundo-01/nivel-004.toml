@@ -7,6 +7,7 @@ roadmap = "Python"
 reference = """
 Script: ficheiro de texto com instruções que o Python executa por ordem.
 Função: def nome(argumentos): ... return resultado. O return entrega o valor a quem chamou. Sem return, a função devolve None.
+O operador in diz se um valor está numa lista: 3 in [1, 2, 3] dá True.
 Exercícios de código do jogo: o ecrã mostra o caminho do ficheiro. F4 abre o editor, F5 corre os testes, F2 dá uma pista, F8 salta (conta como falhado e volta no fim).
 Relatório: por cada teste falhado, a chamada feita, o esperado e o obtido. Podes carregar em F5 as vezes que quiseres.
 O print() não aparece no jogo: os testes só veem o que a função devolve. Para experimentares, corre o ficheiro no teu terminal.

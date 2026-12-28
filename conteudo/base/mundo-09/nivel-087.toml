@@ -563,7 +563,7 @@ type = "choice"
 prompt = '''
 O fornecedor avisa: a tua versão do Kubernetes acaba em março. O que fazes primeiro?
 '''
-options = ["Subo num ambiente de teste e vejo o que é recusado", "Espero por março", "Subo produção já, duas versões de uma vez", "Desligo as atualizações para sempre"]
+options = ["Subo num ambiente de teste e vejo o que é recusado", "Espero por março", "Subo já a produção, duas versões de uma só vez", "Desligo as atualizações para sempre"]
 answer = 0
 explanation = "A maior parte das surpresas vem de manifestos com apiVersion que a versão nova já não aceita."
 teach = "Se não fizeres nada, muitos fornecedores sobem-na por ti, na data deles."

@@ -262,7 +262,7 @@ type = "choice"
 prompt = '''
 A biblioteca quer uma pasta partilhada por todos os computadores, ligada à rede normal. NAS ou SAN?
 '''
-options = ["NAS", "SAN"]
+options = ["NAS", "SAN", "Tanto faz: são dois nomes da mesma coisa"]
 answer = 0
 explanation = "Um NAS é uma caixa com discos que oferece pastas pela rede."
 teach = "Uma SAN é uma rede só para discos: o servidor vê-os como se fossem seus. É para centros de dados."

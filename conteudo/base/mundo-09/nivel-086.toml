@@ -20,6 +20,7 @@ Token: a chave com que se entra. Tem políticas e prazo. vault token create -pol
 O ttl pode ser renovado. -explicit-max-ttl=8h põe um fim que ninguém adia.
 VAULT_TOKEN=... vault kv get ... experimenta com outro token. Sem isso, usas o teu, que é de administração.
 Accessor: um número que identifica um token sem deixar entrar com ele. vault token revoke -accessor NÚMERO acaba com esse token.
+Ao arrancar, o cofre vem selado: não dá nada até alguém o abrir, ou até se abrir sozinho com uma chave de fora.
 Registo de auditoria: cada pedido fica escrito, em JSON, uma linha por pedido. jq lê-o.
 Numa casa a sério, um programa entra com a identidade que já tem (a do Kubernetes, ou a da nuvem) e recebe um token curto.
 '''

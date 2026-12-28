@@ -188,7 +188,7 @@ type = "choice"
 prompt = '''
 O 192.168.1.10/26 quer falar com o 192.168.1.70/26. Fala direto ou precisa do router?
 '''
-options = ["Direto: começam pelos mesmos três números", "Precisa do router: são redes diferentes"]
+options = ["Direto: começam pelos mesmos três números", "Precisa do router: são redes diferentes", "Direto: a máscara é igual nos dois"]
 answer = 1
 explanation = "Com /26, cada rede tem 64 endereços: 0 a 63, 64 a 127, e assim por diante. O 10 e o 70 calham em redes diferentes."
 teach = "Dividir uma rede em pedaços chama-se subnetting. Separa equipas sem comprar outra gama."

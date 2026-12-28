@@ -107,7 +107,7 @@ prompt = "Então segue o caminho da Nádia. curl -I URL mostra só o estado e os
 expect = "command"
 host = "ops@merenda:~$"
 answers = ["curl -I http://localhost/saude"]
-patterns = ['^curl (-s ?|-S ?|-v )*(-I|-i|-sI|-Is|-si|-is|--head|--include) "?(http://)?localhost(:80)?/saude"?$']
+patterns = ['''(?:^curl (-s ?|-S ?|-v )*(-I|-i|-sI|-Is|-si|-is|--head|--include) "?(http://)?localhost(:80)?/saude"?$)|(?:^curl "?(http://)?localhost(:80)?/saude"? (-I|-i|--head)$)''']
 result = """
 HTTP/1.1 502 Bad Gateway
 Server: nginx/1.24.0 (Ubuntu)

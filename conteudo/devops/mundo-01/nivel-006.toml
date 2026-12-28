@@ -10,7 +10,7 @@ minutes = 13
 hook = "A sopa está a 25 euros no site e já houve quem pagasse. Ninguém se lembra de mexer no menu. Felizmente, o Git lembra-se de tudo e não tem amigos."
 teaser = "A sopa do dia está a 25 euros. Houve quem achasse normal."
 reference = """
-Um commit é uma fotografia do projeto, com autor, data, mensagem e um hash (a33a78e) que o identifica.
+Um commit é uma fotografia do projeto, com autor, data, mensagem e um hash (b41d0fa) que o identifica.
 git status --short: M alterado, ?? ainda não seguido pelo Git.
 git diff: o que mudaste e ainda não preparaste. git add FICHEIRO: preparar (staging). git commit -m "...": gravar.
 git log --oneline: lista de commits, o mais recente em cima. git show HASH: o que esse commit mudou.
@@ -41,11 +41,11 @@ git status --short diz onde está cada um. git diff mostra o que mudaste e ainda
 [[cards]]
 title = "Ler o histórico"
 text = """
-git log --oneline lista os commits, com o mais recente em cima. Cada um tem um hash curto, como a33a78e.
+git log --oneline lista os commits, com o mais recente em cima. Cada um tem um hash curto, como b41d0fa.
 
 git log --oneline -- menu.yaml mostra só os que mexeram nesse ficheiro.
 
-git show a33a78e mostra autor, data, mensagem e as linhas mudadas: - é o que saiu, + é o que entrou.
+git show b41d0fa mostra autor, data, mensagem e as linhas mudadas: - é o que saiu, + é o que entrou.
 """
 
 [[cards]]
@@ -53,7 +53,7 @@ title = "Branches"
 text = """
 Um branch é uma linha de trabalho à parte. O principal costuma chamar-se main.
 
-git switch -c corrige-sopa cria um branch e muda para ele. Os commits novos ficam lá até os juntares ao main.
+git switch -c ementa-nova cria um branch e muda para ele. Os commits novos ficam lá até os juntares ao main.
 
 Assim o main fica sempre num estado que se pode publicar. Em tutoriais mais antigos vês git checkout -b, que faz o mesmo.
 """
@@ -89,7 +89,7 @@ prompt = "Vê o que mudou nesse commit, o a33a78e."
 expect = "command"
 host = "ops@merenda:~/loja$"
 answers = ["git show a33a78e"]
-patterns = ['^git (show|show --stat -p|log -1 -p|log -p -1) a33a78e$']
+patterns = ['''(?:^git (show|show --stat -p|log -1 -p|log -p -1) a33a78e$)|(?:^git (--no-pager )?(show a33a78e( -p| (-- )?menu\.yaml)?|diff a33a78e(~1?|\^) a33a78e)$)''']
 result = """
 Author: Baltasar <baltasar@merenda.example>
 Date:   Wed Dec 16 17:55:00 2026 +0000
@@ -112,7 +112,7 @@ prompt = "Antes de corrigir, crias um branch à parte chamado corrige-sopa. Um b
 expect = "command"
 host = "ops@merenda:~/loja$"
 answers = ["git switch -c corrige-sopa", "git checkout -b corrige-sopa"]
-patterns = ['^git (switch (-c|--create)|checkout -b) corrige-sopa( main)?$']
+patterns = ['''(?:^git (switch (-c|--create)|checkout -b) corrige-sopa( main)?$)|(?:^git branch corrige-sopa ?(&&|;) ?git (switch|checkout) corrige-sopa$)''']
 result = "Switched to a new branch 'corrige-sopa'"
 explanation = "O main fica como estava, e podes experimentar à vontade."
 [[exercises.commands]]
@@ -183,6 +183,6 @@ target = "O teu próprio computador, num repositório novo dentro de ~/devops-la
 patterns = ['^[0-9a-f]{7,40}\s+(\(.*\)\s+)?Cria o menu\s*$']
 hints = [
   "Se o git não existir, instala-o com sudo apt install git.",
-  "O resultado é uma linha: um hash de 7 caracteres e a mensagem Cria o menu.",
+  "O resultado é uma linha: um hash de 7 caracteres e a mensagem Cria o menu. Entre os dois pode vir o nome do branch, entre parênteses.",
 ]
 explanation = "O teu hash é diferente do de toda a gente: depende do conteúdo, do autor, da data e da mensagem."

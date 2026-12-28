@@ -93,7 +93,7 @@ options = [
   "O MAC address da tua placa de rede é alterado pelo atacante",
 ]
 answer = 1
-explanation = "O computador confia no IP que o DNS lhe dá. Com uma resposta falsa (DNS spoofing), o nome certo leva ao servidor errado. É uma das razões para reparar nos avisos de certificado do browser."
+explanation = "O computador confia no IP que o DNS lhe dá. Com uma resposta falsa (DNS spoofing), o nome certo leva ao servidor errado. Num site com HTTPS, o browser avisa normalmente que o certificado não bate certo: não ignores esse aviso."
 
 [[exercises]]
 type = "short"
@@ -119,7 +119,7 @@ type = "choice"
 prompt = "Os sites não abrem e fazes ping ao teu default gateway. Não há nenhuma resposta. O que concluis?"
 options = [
   "De certeza que o servidor de DNS está avariado, porque o ping usa nomes",
-  "Quase de certeza o problema está entre o computador e o router, mas há routers que não respondem ao ping",
+  "O problema está, provavelmente, entre o computador e o router",
   "A ligação até ao router está boa, porque o ping só falha quando o disco está cheio",
   "O operador cortou a internet, porque o default gateway fica na rede do operador",
 ]

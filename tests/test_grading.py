@@ -40,6 +40,20 @@ class TestGradePhase1(unittest.TestCase):
         self.assertIs(grading.grade(ex, "mac"), True)
         self.assertIs(grading.grade(ex, ""), False)
 
+    def test_words_around_the_answer_do_not_make_it_wrong(self):
+        for ex in (Exercise("short", "?", answers=("menu.yaml",)), Exercise("shell", "?", answers=("menu.yaml",), expect="answer")):
+            for text in ("o menu.yaml", "./menu.yaml", '"menu.yaml"', "No menu.yaml."):
+                with self.subTest(type=ex.type, text=text):
+                    self.assertTrue(grading.grade(ex, text))
+            for text in ("menu", "o", '""', "menu.yaml e pedidos.csv", "o outro/menu.yaml"):
+                with self.subTest(type=ex.type, text=text):
+                    self.assertFalse(grading.grade(ex, text))
+
+    def test_a_command_is_not_trimmed(self):
+        ex = Exercise("shell", "?", answers=("copia.sh",), expect="command")
+        self.assertFalse(grading.grade(ex, "./copia.sh"))
+        self.assertFalse(grading.grade(ex, '"copia.sh"'))
+
     def test_order(self):
         ex = Exercise("order", "?", items=("a", "b", "c"))
         self.assertIs(grading.grade(ex, ("a", "b", "c")), True)

@@ -190,7 +190,7 @@ type = "choice"
 prompt = '''
 O ladrão passou a usar HTTPS. O que perdes na captura?
 '''
-options = ["O conteúdo, mas não com quem falou nem quanto enviou", "Tudo, deixa de haver o que ver", "Nada, o tcpdump decifra", "Só a hora a que falou"]
+options = ["O conteúdo, mas não com quem falou nem quanto enviou", "Tudo: com cifra, deixa de haver o que ver na captura", "Nada, o tcpdump decifra", "Só a hora a que falou"]
 answer = 0
 explanation = "O endereço, a hora e o tamanho continuam à vista, e o nome do site também, quase sempre."
 teach = "Por isso o NetFlow e os registos do computador valem cada vez mais, e as capturas cada vez menos."

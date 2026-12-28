@@ -504,7 +504,7 @@ SHELL_ANSWERS = {
               "export DB_HOST=\"db1'")),
     (9, 5): (("git rm --cached .env", "git rm --cached -- .env"),
              ("git rm .env", "rm .env", "git rm --cached app.py", "git rm --cached", "git add .env")),
-    (10, 2): (("git show 7be0c12",), ("git show", "git log", "git show 22d90e9", "git revert 7be0c12")),
+    (10, 2): (("git show 7be0c12", "git show", "git show HEAD"), ("git log", "git show 22d90e9", "git revert 7be0c12")),
     (10, 5): (("git revert 7be0c12", "git revert --no-edit 7be0c12"),
               ("git revert", "git revert 22d90e9", "git reset --hard 22d90e9", "git show 7be0c12")),
     (11, 3): (("curl -I http://localhost/saude", "curl -i http://localhost/saude", "curl -sI localhost/saude",

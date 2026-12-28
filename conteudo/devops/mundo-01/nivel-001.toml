@@ -73,6 +73,7 @@ prompt = "Entraste no servidor e o terminal não diz em que pasta estás. Pergun
 expect = "command"
 host = "ops@merenda:~$"
 answers = ["pwd"]
+patterns = ['''^(echo "?\$\{?PWD\}?"?|pwd -[PL]|/bin/pwd)$''']
 result = "/home/ops"
 explanation = "Estás em /home/ops, a tua pasta pessoal."
 teach = "/home/ops é um caminho absoluto: começa em / e vale em qualquer lado. Um caminho sem / no início é relativo: parte da pasta onde estás."
@@ -103,7 +104,7 @@ prompt = "Suspeitas dos logs. Mostra o tamanho de cada coisa que está dentro de
 expect = "command"
 host = "ops@merenda:~$"
 answers = ["du -sh /var/log/*"]
-patterns = ['^(sudo )?(cd /var/log/? ?(&&|;) ?(sudo )?du -(sh|hs) \*|du (-sh|-hs|-s -h|-h -s) /var/log/\*|du (-h (-d ?1|--max-depth=1)|-hd ?1|(-d ?1|--max-depth=1) -h) /var/log/?)( ?\| ?sort -(h|rh|hr))?$']
+patterns = ['''(?:^(sudo )?(cd /var/log/? ?(&&|;) ?(sudo )?du -(sh|hs) \*|du (-sh|-hs|-s -h|-h -s) /var/log/\*|du (-h (-d ?1|--max-depth=1)|-hd ?1|(-d ?1|--max-depth=1) -h) /var/log/?)( ?\| ?sort -(h|rh|hr))?$)|(?:^(sudo )?du (--summarize --human-readable|--human-readable --summarize|-s --human-readable|--summarize -h) /var/log/\*$)''']
 result = """
 1.1M    /var/log/apt
 39G     /var/log/merenda
@@ -141,7 +142,7 @@ prompt = "Agora com o caminho completo. Mostra só as últimas 5 linhas de /var/
 expect = "command"
 host = "ops@merenda:~$"
 answers = ["tail -n 5 /var/log/merenda/app.log"]
-patterns = ['^(sudo )?tail (-n ?5|-5|--lines[= ]5) /var/log/merenda/app\.log$']
+patterns = ['''(?:^(sudo )?tail (-n ?5|-5|--lines[= ]5) /var/log/merenda/app\.log$)|(?:^(sudo )?tail /var/log/merenda/app\.log (-n ?5|-5|--lines[= ]5)$)''']
 result = """
 2026-12-17 11:39:54 DEBUG menu recalculado para 1 cliente
 2026-12-17 11:39:55 DEBUG menu recalculado para 1 cliente
@@ -157,7 +158,7 @@ output = "/home/ops"
 
 [[exercises]]
 type = "choice"
-prompt = "O Baltasar já tinha apagado o app.log com rm, com a app a correr. O ficheiro desapareceu, mas o disco continua cheio. Porquê?"
+prompt = "Entretanto, o Baltasar apagou o app.log com rm, com a app a correr. O ficheiro desapareceu, mas o disco continua cheio. Porquê?"
 evidence = """
 ops@merenda:~$ ls /var/log/merenda
 ops@merenda:~$ df -h /var

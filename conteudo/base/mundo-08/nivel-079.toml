@@ -180,7 +180,7 @@ type = "choice"
 prompt = '''
 O Red Team fez dez coisas. O Blue Team deu por quatro. Num exercício Purple Team, o que se faz a seguir?
 '''
-options = ["Ver juntos porque falharam as seis, e repetir", "Publicar o resultado: seis a quatro", "Trocar as pessoas do Blue Team", "Fazer dez ataques diferentes"]
+options = ["Ver juntos porque falharam as seis, e repetir", "Publicar o resultado, seis a quatro, e fechar", "Trocar as pessoas do Blue Team", "Fazer dez ataques diferentes"]
 answer = 0
 explanation = "Cada ataque que passou em silêncio mostra uma regra ou um registo em falta. Corrige-se, e repete-se."
 teach = "Não se conta quem ganhou. Conta-se quantos alarmes há a mais no fim."

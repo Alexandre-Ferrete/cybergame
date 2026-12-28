@@ -16,6 +16,8 @@ ip route get ENDEREÇO: que caminho seria usado.
 traceroute -n ENDEREÇO: os routers do caminho, um por linha. * é quem não respondeu; -w 1 -m 8 espera menos e para ao oitavo. (Windows: tracert.)
 Router liga redes diferentes, por IP. Switch liga máquinas da mesma rede, por MAC.
 Endereços privados: 10.x, 172.16 a 172.31 e 192.168.x. Só valem dentro da rede de cada um.
+VPN: um túnel cifrado que liga um computador de fora à rede de dentro.
+Desenhos de rede: estrela, todos ligados a um centro; anel, cada um ao seguinte; malha, vários caminhos.
 NAT: o router troca a origem pelo seu endereço, para a resposta saber voltar.
 sudo iptables -t nat -A POSTROUTING -s REDE -j MASQUERADE liga o NAT para essa rede. sudo iptables -t nat -S mostra.
 '''

@@ -16,6 +16,7 @@ INPUT: o que vem para esta máquina. OUTPUT: o que sai. FORWARD: o que só passa
 sudo iptables -A INPUT -p tcp --dport 80 -j ACCEPT junta ao fim. -I INPUT 1 põe em primeiro. -D INPUT 3 apaga a 3.ª.
 -s ORIGEM e -d DESTINO escolhem de quem e para quem. DROP deita fora calado, REJECT recusa e avisa.
 -i lo é a máquina a falar consigo: começa por sudo iptables -A INPUT -i lo -j ACCEPT, senão cortas os programas de dentro.
+VLAN: uma divisão dentro do switch. Máquinas em VLAN diferentes só se falam por um router.
 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT deixa passar as respostas do que já foi aceite.
 '''
 

@@ -7,7 +7,7 @@ roadmap = "Learn a Programming Language"
 format = "case"
 ticket = 4
 minutes = 15
-hook = "Há três semanas que o script diz todas as noites que a cópia de segurança foi feita. Hoje foste buscar uma. A pasta das cópias está vazia desde novembro."
+hook = "Há três semanas que o script diz todas as noites que a cópia de segurança foi feita. Hoje foste buscar uma. A pasta das cópias nem existe desde novembro."
 teaser = "As cópias de segurança correm todas as noites. Hoje alguém precisou de uma."
 reference = """
 Código de saída: 0 correu bem, outro número é erro. echo $? mostra o do último comando.

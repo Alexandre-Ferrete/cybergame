@@ -131,7 +131,7 @@ explanation = "A verificação confirma que o problema desapareceu e que a corre
 
 [[exercises]]
 type = "choice"
-prompt = "O computador de uma colega começou a comportar-se de forma estranha: abrem-se janelas sozinhas e o rato mexe-se sem ninguém lhe tocar. Suspeitas de malware. O que fazes antes de pensar em reiniciar?"
+prompt = "O computador de uma colega começou a comportar-se de forma estranha: abrem-se janelas sozinhas e o rato mexe-se sem ninguém lhe tocar. Suspeitas de malware. O que fazes primeiro?"
 options = [
   "Desligas o computador no botão, para o malware deixar de correr",
   "Reinicias na mesma, porque um reinício resolve a maioria das avarias",

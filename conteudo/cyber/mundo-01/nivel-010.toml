@@ -107,7 +107,7 @@ explanation = "Primeiro recolhem-se factos e só depois se age. Um processo desc
 
 [[exercises]]
 type = "truefalse"
-prompt = "Uma funcionária usa o WSL2. Para saberes a versão do sistema da máquina real dela, corres o systeminfo no PowerShell do Windows, e não um comando dentro do WSL."
+prompt = "Uma funcionária usa o WSL2. Para saberes a versão do sistema da máquina real dela, corres o systeminfo no PowerShell do Windows, e não o uname -a dentro do WSL."
 answer = true
 explanation = "Dentro do WSL2 vês uma máquina virtual Linux. O inventário da máquina real faz-se no Windows, com os comandos de Windows."
 

@@ -149,7 +149,7 @@ type = "choice"
 prompt = "No registo do router de um cliente aparece um MAC address que ninguém conhece, de um telemóvel ligado ao WiFi. O que concluis?"
 options = [
   "É um ataque: bloqueia-se já esse dispositivo",
-  "Não chega para concluir nada: os telemóveis usam por omissão um MAC address aleatório em cada rede",
+  "Nada, só por si: pode ser um MAC address aleatório",
   "É impossível: o MAC address de uma placa nunca muda",
   "O router está avariado",
 ]

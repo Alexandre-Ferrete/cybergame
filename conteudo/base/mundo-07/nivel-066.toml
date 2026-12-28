@@ -11,7 +11,7 @@ hook = "O Amílcar encontrou um programa estranho e reiniciou a máquina, por hi
 teaser = "O que está na memória desaparece com a luz."
 reference = '''
 Forense: recolher e estudar provas sem as estragar, de modo a que outra pessoa chegue ao mesmo resultado.
-Ordem de volatilidade: primeiro o que desaparece mais depressa. Memória e processos, ligações, disco, cópias.
+Ordem de volatilidade: primeiro o que desaparece mais depressa. Memória e processos, ligações, ficheiros temporários, disco, cópias.
 ps auxww mostra os processos, e sudo ss -tunap as ligações.
 /proc/NUMERO/exe é o programa que está a correr. Mesmo apagado do disco, ainda se copia daí: sudo cp /proc/NUMERO/exe DESTINO.
 Um disco nunca se estuda no original. Copia-se tudo, byte a byte: dd if=ORIGINAL of=COPIA bs=1M.
