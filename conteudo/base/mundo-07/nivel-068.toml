@@ -1,0 +1,270 @@
+id = "m07-n068"
+world = 7
+number = 68
+title = "Fechar a porta, deixar a luz"
+kind = "lesson"
+roadmap = "Defesa e resposta"
+format = "case"
+ticket = 68
+minutes = 22
+hook = "O balcão 5 está infetado e fala com toda a gente. A Leonor quer desligá-lo. A Bibi pede só que lhe tirem o telefone."
+teaser = "Sozinha numa sala, com a luz acesa e um guarda à porta."
+reference = '''
+Conter: impedir que o problema cresça, sem apagar a prova e parando o menos possível.
+Isolar uma máquina: ela continua ligada, mas só fala com quem a está a investigar.
+Com iptables, a ordem conta: primeiro as exceções, depois a recusa. -A acrescenta no fim, -I põe no princípio.
+INPUT é o que entra, OUTPUT é o que sai. Isolar é tratar dos dois. -i lo e -o lo são a máquina a falar consigo.
+As respostas também têm de passar: -s ENDERECO na entrada, -d ENDERECO na saída.
+Sinkhole: o DNS responde com um endereço teu a quem procura um nome mau. O programa bate à tua porta, e ficas a saber quem é.
+No dnsmasq, address=/nome.test/10.0.0.1 vale para esse nome e para todos os que acabam nele.
+Bloquear uma conta é tratar de tudo o que ela abre: senha, chaves e sessões.
+sudo usermod -L CONTA tranca a senha, mas uma chave SSH pode continuar a entrar.
+sudo usermod -e 1 CONTA expira a conta, e aí não entra de maneira nenhuma. sudo pkill -KILL -u CONTA fecha o que ela tem aberto.
+Não apagues a conta: os ficheiros dela são prova.
+Avisa quem precisa de saber, por um meio que o ladrão não leia. O email pode estar nas mãos dele.
+'''
+
+[[links]]
+label = "dnsmasq"
+url = "https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html"
+
+[[links]]
+label = "Linux man pages: usermod"
+url = "https://man7.org/linux/man-pages/man8/usermod.8.html"
+
+[[cards]]
+title = "Uma exceção, e a recusa"
+text = '''
+sudo iptables -A INPUT -s 192.0.2.7 -j ACCEPT
+sudo iptables -A INPUT -j DROP
+
+Ao contrário, a exceção nunca chegava a ser lida.
+'''
+
+[[cards]]
+title = "Quem perguntou pelo nome?"
+text = '''
+query[A] jogos.test from 10.0.0.31
+config jogos.test is 10.0.0.1
+
+O 10.0.0.31 procurou-o, e recebeu o endereço do sinkhole.
+'''
+
+[[cards]]
+title = "Trancada ou fechada?"
+text = '''
+usermod -L   a senha deixa de servir
+             a chave SSH pode ainda servir
+usermod -e 1 a conta expirou, nada serve
+'''
+
+[guess]
+prompt = "Isolas uma máquina atacada, mas não a desligas. Porquê?"
+options = ["A memória dela é prova", "Para o ladrão não notar"]
+consequences = ["Certo: desligada, perdias os processos e as ligações.", "Ele nota na mesma. É pela prova, que se perdia ao desligar."]
+teach = "Isolar pára o estrago e guarda a prova. Desligar só pára o estrago."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Isola esta máquina, balcao5: nada entra e nada sai, a não ser de e para a Leonor, em 10.68.1.30. Ela tem de continuar a chegar a http://10.68.1.10:8080. O programa atualizador não pode parar.
+'''
+network = "10.68.1.0/24"
+address = "10.68.1.10"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+iptables -P INPUT ACCEPT; web 8080 balcao5; cp /usr/bin/sleep /usr/local/bin/atualizador; solta atualizador 90000
+'''
+hints = ["São quatro regras: duas para entrar, duas para sair.", "sudo iptables -L -n --line-numbers mostra a ordem. -F apaga tudo, se te enganares."]
+explanation = "Duas exceções e duas recusas. A máquina está viva, e só fala com a Leonor."
+teach = "As empresas têm isto num botão, no EDR. Por baixo do botão estão estas quatro regras."
+[[exercises.hosts]]
+name = "leonor"
+address = "10.68.1.30"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+web 80 leonor
+'''
+[[exercises.hosts]]
+name = "vizinho"
+address = "10.68.1.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+web 80 vizinho
+'''
+[[exercises.goals]]
+name = "A Leonor continua a chegar cá"
+test = '''
+curl -s -m2 http://10.68.1.10:8080/ | grep -q balcao5
+'''
+host = "leonor"
+[[exercises.goals]]
+name = "O vizinho já não chega"
+test = '''
+ip neigh show >/dev/null; ! curl -s -m1 http://10.68.1.10:8080/ && ! ping -c1 -W1 10.68.1.10 >/dev/null
+'''
+host = "vizinho"
+[[exercises.goals]]
+name = "Daqui não se chega ao vizinho, mas chega-se à Leonor"
+test = '''
+! python3 -c 'import socket; socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(b"ola", ("10.68.1.20", 9))' 2>/dev/null && ! curl -s -m1 http://10.68.1.20:80/ && ! ping -c1 -W1 10.68.1.20 >/dev/null && curl -s -m2 http://10.68.1.30:80/ | grep -q leonor
+'''
+[[exercises.goals]]
+name = "O programa continua a correr"
+test = '''
+pgrep -x atualizador >/dev/null
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O programa procura nomes que acabam em toner-gratis.test. Em /etc/dnsmasq.conf, manda-os a todos para 10.68.2.66, o nosso sinkhole, e corre reinicia-dns. Depois, escreve em ~/infetadas.txt os endereços que já os procuraram: estão em ~/consultas.log.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+cat > /etc/dnsmasq.conf <<'FIM'
+# O DNS da biblioteca
+no-resolv
+no-hosts
+listen-address=127.0.0.1
+bind-interfaces
+log-queries
+log-facility=/var/log/dns.log
+address=/catalogo.test/10.68.2.5
+address=/papelaria-toner.test/192.0.2.40
+FIM
+printf '#!/bin/bash\n# Vê se o ficheiro está bem escrito e reinicia o DNS.\ndnsmasq --test -C /etc/dnsmasq.conf || exit 1\nsudo pkill -x dnsmasq; sleep 0.3; sudo dnsmasq -C /etc/dnsmasq.conf --pid-file=/run/dns.pid\n' > /usr/local/bin/reinicia-dns; chmod 755 /usr/local/bin/reinicia-dns
+reinicia-dns >/dev/null 2>&1
+python3 - <<'FIM'
+import random
+r = random.Random(682); o = []
+for _ in range(900): o.append((r.randrange(86400), r.choice(["catalogo.test", "jornal.test", "meteo.test", "papelaria-toner.test"]), f"10.0.3.{r.randrange(20, 60)}"))
+for ip, n in (("10.0.3.26", 90), ("10.0.3.41", 60), ("10.0.3.58", 2)):
+    for _ in range(n): o.append((r.randrange(86400), r.choice(["a7.toner-gratis.test", "q19.toner-gratis.test", "toner-gratis.test"]), ip))
+o.sort(); f = lambda s: f"May 12 {s // 3600:02d}:{s // 60 % 60:02d}:{s % 60:02d} dnsmasq[41]: "
+open("/home/ops/consultas.log", "w").write("".join(f"{f(s)}query[A] {n} from {ip}\n{f(s)}reply {n} is 192.0.2.{len(n)}\n" for s, n, ip in o))
+FIM
+chown ops: /home/ops/consultas.log
+'''
+hints = ["O ficheiro já tem duas linhas do género. Copia a forma.", "No registo, a papelaria-toner.test não tem culpa nenhuma.", "O endereço é a última coluna: awk '{print $NF}'."]
+explanation = "Uma linha apanhou os nomes de hoje e os de amanhã. A terceira máquina só tinha perguntado duas vezes."
+teach = "O sinkhole trava e denuncia: quem lá bate à porta está infetado."
+[[exercises.goals]]
+name = "Os nomes maus vão todos para o sinkhole"
+test = '''
+for n in toner-gratis.test a7.toner-gratis.test novo99.toner-gratis.test; do [ "$(dig +short +time=1 +tries=1 @127.0.0.1 $n)" = 10.68.2.66 ] || exit 1; done
+'''
+[[exercises.goals]]
+name = "Os outros nomes continuam como estavam"
+test = '''
+[ "$(dig +short +time=1 +tries=1 @127.0.0.1 papelaria-toner.test)" = 192.0.2.40 ] && [ "$(dig +short +time=1 +tries=1 @127.0.0.1 catalogo.test)" = 10.68.2.5 ] && ! dig +short +time=1 +tries=1 @127.0.0.1 jornal.test | grep -q 10.68
+'''
+[[exercises.goals]]
+name = "~/infetadas.txt tem as três máquinas"
+test = '''
+[ "$(tr -d ' \r' < /home/ops/infetadas.txt | grep . | sort -u | tr '\n' ' ')" = '10.0.3.26 10.0.3.41 10.0.3.58 ' ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A conta copias foi roubada, e há alguém lá dentro neste momento. Fecha-a: não entra com senha nem com chave, e nada dela fica a correr. Não apagues a conta nem os ficheiros. A máquina ensaio tem a chave roubada, para experimentares: ssh copias@10.68.3.10.
+'''
+network = "10.68.3.0/24"
+address = "10.68.3.10"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+useradd -m -s /bin/bash copias; echo 'copias:nabo' | chpasswd; mkdir -p /home/copias/.ssh; cp /home/ops/.ssh/authorized_keys /home/copias/.ssh/; echo 'lista de alvos' > /home/copias/notas.txt; chown -R copias: /home/copias; chmod 700 /home/copias/.ssh; chmod 600 /home/copias/.ssh/authorized_keys; sshd_liga
+setsid runuser -u copias -- sleep 91234 </dev/null >/dev/null 2>&1 &
+'''
+hints = ["Tranca a senha e experimenta da outra máquina. Ainda entra?", "ps -u copias mostra o que ela tem a correr."]
+explanation = "Trancar a senha não chegava: a chave continuava a abrir, e a sessão já lá estava."
+teach = "Por esta ordem: primeiro fecha-se a porta, depois põe-se fora quem está. Ao contrário, ele volta a entrar."
+[[exercises.hosts]]
+name = "ensaio"
+address = "10.68.3.20"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+mv /tmp/par /home/ops/.ssh/id_ed25519; ssh-keygen -y -f /home/ops/.ssh/id_ed25519 > /home/ops/.ssh/id_ed25519.pub; chown -R ops:ops /home/ops/.ssh
+'''
+[[exercises.goals]]
+name = "Com a chave, já não entra"
+test = '''
+runuser -l ops -c 'ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=2 ops@10.68.3.10 true' 2>/dev/null && ! runuser -l ops -c 'ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=2 copias@10.68.3.10 true' 2>/dev/null
+'''
+host = "ensaio"
+[[exercises.goals]]
+name = "A senha também já não serve"
+test = '''
+s=$(getent shadow copias); [ -n "$s" ] && { echo "$s" | cut -d: -f2 | grep -q '^[!*]' || { e=$(echo "$s" | cut -d: -f8); [ -n "$e" ] && [ $e -lt $(( $(date +%s) / 86400 )) ]; }; }
+'''
+[[exercises.goals]]
+name = "Nada da conta está a correr"
+test = '''
+id copias >/dev/null && ! pgrep -u copias >/dev/null
+'''
+[[exercises.goals]]
+name = "Os ficheiros dela estão inteiros"
+test = '''
+grep -q alvos /home/copias/notas.txt && [ -d /home/copias/.ssh ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = '''
+O ladrão está dentro do correio da biblioteca. Como avisas a equipa?
+'''
+options = ["Por telefone, para números que já tínhamos", "Por email, com a palavra urgente", "Por email, mas só à Leonor", "No calendário partilhado"]
+answer = 0
+explanation = "Tudo o que escreveres por ali, ele lê primeiro, e fica a saber o que sabes."
+teach = "Combina hoje qual é o segundo canal. No dia do incidente, já não há tempo para o escolher."

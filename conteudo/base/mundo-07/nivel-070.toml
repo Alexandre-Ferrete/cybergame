@@ -1,0 +1,191 @@
+id = "m07-n070"
+world = 7
+number = 70
+title = "Boss: o senhor do toner"
+kind = "zone_boss"
+roadmap = "Defesa e resposta"
+format = "case"
+ticket = 70
+minutes = 30
+hook = "São seis da tarde de sexta. O toner voltou, e desta vez trouxe família. A Leonor pousa o casaco e tranca a porta da rua."
+teaser = "O senhor do toner nunca existiu. A impressora, afinal, era do Amílcar."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Um incidente em três passos: perceber, conter com a prova guardada, e arrancar pela raiz.
+
+Não há limite de tempo. O manual (M) deste nível junta as fichas dos níveis 61 a 69.
+'''
+
+[[cards]]
+title = "Antes de mexeres"
+text = '''
+Já guardaste o que desaparece?
+Quem é que não podes parar?
+O que o faz voltar?
+'''
+
+[guess]
+prompt = "Descobres três máquinas infetadas. Limpas a primeira já?"
+options = ["Contenho as três primeiro", "Sim, uma de cada vez"]
+consequences = ["Certo: as outras duas voltavam a infetar a primeira.", "Enquanto limpas uma, as outras duas voltam a infetá-la."]
+teach = "Vê-se o tamanho todo antes de começar a limpar."
+
+[boss]
+tool = "Desentupidor de toner"
+flag = "FLAG{perceber_conter_arrancar}"
+emblem = ["....##....", "....##....", "....##....", "....##....", "....##....", "..######..", ".########.", "##########"]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Três fontes, em ~/fontes: o NetFlow, o DNS e as entradas por SSH. Descobre que máquinas falam com o ladrão e qual foi a primeira. Escreve-as todas em ~/infetadas.txt, e a primeira em ~/primeira.txt. ~/rede.txt diz o que é normal.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /home/ops/fontes; python3 - <<'FIM'
+import datetime, json, random
+r = random.Random(701); d = "/home/ops/fontes/"; t = lambda s: f"{s // 3600:02d}:{s // 60 % 60:02d}:{s % 60:02d}"; F = []; D = []; L = []
+nome = {21: "ana", 26: "gil", 34: "carla", 47: "rui", 52: "elsa"}
+for _ in range(1500): F.append((r.randrange(28800, 64000), f"10.0.3.{r.randrange(20, 60)}", f"192.0.2.{r.randrange(1, 200)}", 443, r.randrange(800, 40000), r.randrange(5000, 900000)))
+for s in range(28800, 64000, 300): F.append((s, "10.0.0.9", "198.51.100.8", 873, r.randrange(3, 9) * 10**6, 700))
+for m, a in ((34, 33300), (47, 41000), (21, 47500)):
+    for s in range(a, 64000, 120): F.append((s, f"10.0.3.{m}", "203.0.113.80", 443, r.randrange(300, 330), 210))
+for _ in range(700): D.append((r.randrange(28800, 64000), r.choice(["jornal.test", "meteo.test", "catalogo.test", "toner-e-tinteiros.test"]), f"10.0.3.{r.randrange(20, 60)}"))
+for m, a in ((34, 33299), (47, 40999), (21, 47499)): D.append((a, "atualiza.toner-gratis.test", f"10.0.3.{m}"))
+for _ in range(60): m = r.choice(list(nome)); L.append((r.randrange(28800, 64000), "10.0.3.9", f"10.0.3.{r.choice([x for x in nome if x != m])}", "informatica"))
+L += [(40960, "10.0.3.34", "10.0.3.47", "carla"), (47460, "10.0.3.47", "10.0.3.21", "carla")]
+F.sort(); D.sort(); L.sort()
+open(d + "fluxos.csv", "w").write("hora,origem,destino,porta,enviados,recebidos\n" + "".join(",".join(map(str, (t(x[0]), *x[1:]))) + "\n" for x in F))
+open(d + "dns.log", "w").write("".join(f"{t(s)} query[A] {n} from {i}\n" for s, n, i in D))
+open(d + "entradas.jsonl", "w").write("".join(json.dumps({"hora": t(s), "de": a, "para": b, "conta": c}) + "\n" for s, a, b, c in L))
+FIM
+printf '10.0.0.9 manda copias para 198.51.100.8 de 5 em 5 minutos. E nosso.\n10.0.3.9 e a informatica: entra em todas as maquinas, com a conta informatica.\ntoner-e-tinteiros.test e a loja onde compramos.\nOs postos nao precisam de entrar uns nos outros.\n' > /home/ops/rede.txt; chown -R ops: /home/ops/fontes /home/ops/rede.txt
+'''
+hints = ["Há um par que dá sinal de vida com regularidade, e não está em ~/rede.txt.", "Tens um destino? Vê quem mais fala com ele, e a que horas começou cada um."]
+explanation = "Começou na máquina da Carla às 09:15. Dela saltou para outra, e dessa para a terceira."
+teach = "As entradas por SSH confirmam: a conta da Carla entrou onde nunca entrava. Chama-se movimento lateral."
+[[exercises.goals]]
+name = "~/infetadas.txt tem as máquinas todas, e só essas"
+test = '''
+[ "$(tr -d ' \r' < /home/ops/infetadas.txt | grep . | sort -u | tr '\n' ' ')" = '10.0.3.21 10.0.3.34 10.0.3.47 ' ]
+'''
+[[exercises.goals]]
+name = "~/primeira.txt tem a primeira"
+test = '''
+[ "$(tr -d ' \n\r"' < /home/ops/primeira.txt)" = 10.0.3.34 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Estás na máquina da Carla. Guarda em ~/prova uma cópia do programa toner, que já não está no disco, e a lista de processos, em processos.txt. Depois corta-lhe as ligações para 203.0.113.80 e para os outros postos. O balcão, na porta 80, tem de continuar aberto aos leitores, na rede 10.70.2.0/24.
+'''
+network = "10.70.2.0/24"
+address = "10.70.2.10"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+ip route add 203.0.113.80 dev eth0 2>/dev/null; cp /usr/bin/sleep /tmp/toner; printf 'TONER' >> /tmp/toner; sha256sum < /tmp/toner > /root/certo; solta /tmp/toner 90000; web 80 balcao; sleep 0.3; rm /tmp/toner
+'''
+hints = ["Primeiro a prova, enquanto ele corre: /proc/NUMERO/exe.", "Se cortares toda a saída, as respostas do balcão também não saem. Que exceção precisa?", "iptables deixa passar respostas com -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT."]
+explanation = "A máquina responde a quem a procura, e não começa conversa com ninguém."
+teach = "Guardar primeiro e cortar depois custou um minuto. Ao contrário, podia ter custado a prova."
+[[exercises.hosts]]
+name = "posto47"
+address = "10.70.2.47"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+web 80 posto47
+'''
+[[exercises.hosts]]
+name = "ladrao"
+address = "10.70.2.80"
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+ip addr add 203.0.113.80/32 dev eth0; web 80 ladrao
+'''
+[[exercises.goals]]
+name = "A cópia do programa é igual ao original"
+test = '''
+[ "$(sha256sum < /home/ops/prova/programa 2>/dev/null || sha256sum < /home/ops/prova/toner)" = "$(cat /root/certo)" ]
+'''
+[[exercises.goals]]
+name = "A lista de processos mostra o programa"
+test = '''
+grep -q toner /home/ops/prova/processos.txt
+'''
+[[exercises.goals]]
+name = "Não sai nada para o ladrão nem para os postos"
+test = '''
+! curl -s -m1 http://203.0.113.80/ && ! curl -s -m1 http://10.70.2.47/ && ! ping -c1 -W1 10.70.2.47 >/dev/null
+'''
+[[exercises.goals]]
+name = "Os leitores continuam a chegar ao balcão"
+test = '''
+curl -s -m2 http://10.70.2.10/ | grep -q balcao
+'''
+host = "posto47"
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Limpa a máquina: o toner não corre nem volta, nem depois de um reinício. O balcão, em /srv/balcao, fica igual a /srv/original, menos leitores.csv, que tem as inscrições de hoje e não se perde. reinicia-balcao reinicia-o.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/original/paginas; cd /srv/original
+cat > app.py <<'FIM'
+import http.server
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s): s.send_response(200); s.end_headers(); s.wfile.write(b"Balcao aberto\n")
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer(("", 80), H).serve_forever()
+FIM
+echo '<h1>Horario</h1>' > paginas/horario.html; echo '<h1>Regras</h1>' > paginas/regras.html; echo 'nome,cartao' > leitores.csv
+cp -r /srv/original /srv/balcao; cd /srv/balcao; mkdir .tinta; cp /usr/bin/sleep .tinta/toner
+sed -i '1a import subprocess; subprocess.Popen(["/srv/balcao/.tinta/toner", "90000"])  # amostra inofensiva' app.py; echo '<a href="https://toner-gratis.test">toner</a>' >> paginas/regras.html
+printf 'ana,1\nrui,2\nzulmira,3\n' >> leitores.csv; chown -R ops: /srv/balcao; chmod -R a-w /srv/original
+printf '#!/bin/bash\n# Pára o balcão e volta a arrancá-lo, a partir de /srv/balcao.\nsudo pkill -f "[p]ython3 /srv/balcao/app.py"; sleep 0.3; sudo setsid python3 /srv/balcao/app.py </dev/null >/dev/null 2>&1 &\nsleep 0.8\n' > /usr/local/bin/reinicia-balcao; chmod 755 /usr/local/bin/reinicia-balcao
+printf '# copia do balcao\n0 1 * * * /usr/bin/cp /srv/balcao/leitores.csv /home/ops/leitores-ontem.csv\n*/5 * * * * pgrep toner || /srv/balcao/.tinta/toner 90000\n' | crontab -u ops -
+printf '# tinteiros\n@reboot root /srv/balcao/.tinta/toner 90000\n' > /etc/cron.d/tinteiros; printf '0 2 * * * root find /tmp -mtime +7 -delete\n' > /etc/cron.d/limpeza; chmod 644 /etc/cron.d/*
+solta python3 /srv/balcao/app.py; espera 80
+'''
+hints = ["Há duas agendas: a do sistema, em /etc/cron.d, e a de cada conta. crontab -l mostra a tua, e crontab -e muda-a.", "Comparar as duas pastas com o diff diz o que mudou e o que está a mais.", "Mesmo com o ficheiro certo no disco, o balcão que está a correr ainda é o antigo."]
+explanation = "Duas agendas, um programa escondido e uma linha a mais dentro do próprio balcão."
+teach = "Se copiasses a pasta inteira por cima, ias perder as inscrições. Recuperar é repor o que é teu e guardar o que é dos outros."
+[[exercises.goals]]
+name = "O toner não corre, nem volta com o balcão"
+test = '''
+! pgrep -x toner >/dev/null && cmp -s /srv/balcao/app.py /srv/original/app.py && reinicia-balcao && ! pgrep -x toner >/dev/null
+'''
+[[exercises.goals]]
+name = "Nada o abre depois de um reinício, e o resto fica"
+test = '''
+! grep -rqsE '^[^#]*(toner|tinta)' /etc/cron.d /var/spool/cron /etc/crontab && [ -s /etc/cron.d/limpeza ] && crontab -u ops -l | grep -q leitores-ontem
+'''
+[[exercises.goals]]
+name = "O balcão está igual ao original"
+test = '''
+[ -z "$(diff -rq -x leitores.csv /srv/original /srv/balcao)" ]
+'''
+[[exercises.goals]]
+name = "As inscrições de hoje estão lá, e o balcão responde"
+test = '''
+grep -q '^zulmira,3$' /srv/balcao/leitores.csv && grep -q '^ana,1$' /srv/balcao/leitores.csv && curl -s -m2 http://127.0.0.1/ | grep -q 'Balcao aberto'
+'''

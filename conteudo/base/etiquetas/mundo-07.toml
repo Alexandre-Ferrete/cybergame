@@ -1,0 +1,259 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m07-n061"
+[[levels.exercises]]
+id = "b7-superficie-servicos"
+type = "lab"
+skill = "aplicar"
+topics = ["hardening", "superfície de ataque"]
+tools = ["ss:usar"]
+[[levels.exercises]]
+id = "b7-superficie-ssh"
+type = "lab"
+skill = "analisar"
+topics = ["hardening", "SSH"]
+tools = ["ssh:usar"]
+[[levels.exercises]]
+id = "b7-superficie-permissoes"
+type = "lab"
+skill = "analisar"
+topics = ["hardening", "permissões"]
+tools = ["find:usar", "chmod:usar"]
+[[levels.exercises]]
+id = "b7-defesa-profundidade"
+type = "choice"
+skill = "analisar"
+topics = ["defesa em profundidade"]
+tools = []
+
+[[levels]]
+id = "m07-n062"
+[[levels.exercises]]
+id = "b7-patch-inventario"
+type = "lab"
+skill = "analisar"
+topics = ["gestão de vulnerabilidades"]
+tools = ["sort:usar", "dpkg:usar"]
+[[levels.exercises]]
+id = "b7-patch-prioridade"
+type = "lab"
+skill = "analisar"
+topics = ["gestão de vulnerabilidades", "risco"]
+tools = ["sort:usar", "awk:usar"]
+[[levels.exercises]]
+id = "b7-patch-aplicar"
+type = "lab"
+skill = "aplicar"
+topics = ["patching"]
+tools = ["dpkg:usar"]
+[[levels.exercises]]
+id = "b7-patch-impossivel"
+type = "choice"
+skill = "analisar"
+topics = ["gestão de vulnerabilidades", "isolamento"]
+tools = []
+
+[[levels]]
+id = "m07-n063"
+[[levels.exercises]]
+id = "b7-deteccao-entrou"
+type = "lab"
+skill = "analisar"
+topics = ["registos de autenticação", "força bruta"]
+tools = ["grep:usar"]
+[[levels.exercises]]
+id = "b7-deteccao-regra"
+type = "lab"
+skill = "analisar"
+topics = ["SIEM", "falsos positivos e negativos"]
+tools = ["vigia:usar"]
+[[levels.exercises]]
+id = "b7-deteccao-raro"
+type = "lab"
+skill = "analisar"
+topics = ["threat hunting"]
+tools = ["jq:usar"]
+[[levels.exercises]]
+id = "b7-deteccao-contas"
+type = "choice"
+skill = "aplicar"
+topics = ["falsos positivos e negativos"]
+tools = []
+
+[[levels]]
+id = "m07-n064"
+[[levels.exercises]]
+id = "b7-phishing-triagem"
+type = "lab"
+skill = "analisar"
+topics = ["phishing", "SPF, DKIM e DMARC"]
+tools = ["cat:usar"]
+[[levels.exercises]]
+id = "b7-phishing-anexos"
+type = "lab"
+skill = "aplicar"
+topics = ["análise de ficheiros", "impressão digital de ficheiros"]
+tools = ["file:usar", "sha256sum:usar"]
+[[levels.exercises]]
+id = "b7-phishing-clicou"
+type = "lab"
+skill = "analisar"
+topics = ["phishing", "registos do proxy"]
+tools = ["jq:usar"]
+[[levels.exercises]]
+id = "b7-phishing-depois"
+type = "choice"
+skill = "analisar"
+topics = ["phishing", "resposta a incidentes"]
+tools = []
+
+[[levels]]
+id = "m07-n065"
+[[levels.exercises]]
+id = "b7-boss65-programa"
+type = "lab"
+skill = "analisar"
+topics = ["deteção no computador", "resposta a incidentes"]
+tools = ["ss:usar", "proc:usar"]
+[[levels.exercises]]
+id = "b7-boss65-regra"
+type = "lab"
+skill = "analisar"
+topics = ["SIEM", "falsos positivos e negativos"]
+tools = ["vigia:usar"]
+[[levels.exercises]]
+id = "b7-boss65-porta"
+type = "lab"
+skill = "analisar"
+topics = ["hardening", "superfície de ataque"]
+tools = ["find:usar", "ss:usar"]
+
+[[levels]]
+id = "m07-n066"
+[[levels.exercises]]
+id = "b7-forense-volatil"
+type = "lab"
+skill = "aplicar"
+topics = ["forense", "ordem de volatilidade"]
+tools = ["ps:usar", "ss:usar", "proc:usar"]
+[[levels.exercises]]
+id = "b7-forense-disco"
+type = "lab"
+skill = "analisar"
+topics = ["forense", "cadeia de custódia"]
+tools = ["dd:usar", "grep:usar"]
+[[levels.exercises]]
+id = "b7-forense-tempo"
+type = "lab"
+skill = "analisar"
+topics = ["linha de tempo"]
+tools = ["date:usar", "sort:usar"]
+[[levels.exercises]]
+id = "b7-forense-ordem"
+type = "order"
+skill = "compreender"
+topics = ["ordem de volatilidade"]
+tools = []
+
+[[levels]]
+id = "m07-n067"
+[[levels.exercises]]
+id = "b7-rede-exfiltracao"
+type = "lab"
+skill = "analisar"
+topics = ["NetFlow", "exfiltração"]
+tools = ["awk:usar", "sort:usar"]
+[[levels.exercises]]
+id = "b7-rede-sinal"
+type = "lab"
+skill = "analisar"
+topics = ["beaconing", "NetFlow"]
+tools = ["awk:usar", "sort:usar"]
+[[levels.exercises]]
+id = "b7-rede-captura"
+type = "lab"
+skill = "analisar"
+topics = ["captura de pacotes", "prova"]
+tools = ["tcpdump:usar"]
+[[levels.exercises]]
+id = "b7-rede-tls"
+type = "choice"
+skill = "compreender"
+topics = ["NetFlow", "TLS"]
+tools = []
+
+[[levels]]
+id = "m07-n068"
+[[levels.exercises]]
+id = "b7-conter-isolar"
+type = "lab"
+skill = "aplicar"
+topics = ["contenção", "firewall no próprio computador"]
+tools = ["iptables:usar"]
+[[levels.exercises]]
+id = "b7-conter-sinkhole"
+type = "lab"
+skill = "aplicar"
+topics = ["sinkhole", "DNS"]
+tools = ["dnsmasq:usar"]
+[[levels.exercises]]
+id = "b7-conter-conta"
+type = "lab"
+skill = "analisar"
+topics = ["contenção", "contas comprometidas"]
+tools = ["usermod:usar", "pkill:usar"]
+[[levels.exercises]]
+id = "b7-conter-avisar"
+type = "choice"
+skill = "analisar"
+topics = ["resposta a incidentes"]
+tools = []
+
+[[levels]]
+id = "m07-n069"
+[[levels.exercises]]
+id = "b7-erradicar-persistencia"
+type = "lab"
+skill = "analisar"
+topics = ["erradicação", "persistência"]
+tools = ["ps:usar", "cron:usar", "ssh:usar"]
+[[levels.exercises]]
+id = "b7-erradicar-integridade"
+type = "lab"
+skill = "aplicar"
+topics = ["integridade de ficheiros", "erradicação"]
+tools = ["diff:usar", "sha256sum:usar"]
+[[levels.exercises]]
+id = "b7-resposta-automatica"
+type = "lab"
+skill = "aplicar"
+topics = ["SOAR", "runbook"]
+tools = ["python:usar"]
+[[levels.exercises]]
+id = "b7-resposta-fases"
+type = "order"
+skill = "compreender"
+topics = ["resposta a incidentes", "lições aprendidas"]
+tools = []
+
+[[levels]]
+id = "m07-n070"
+[[levels.exercises]]
+id = "b7-boss70-perceber"
+type = "lab"
+skill = "analisar"
+topics = ["linha de tempo", "NetFlow", "forense"]
+tools = ["awk:usar", "jq:usar", "grep:usar"]
+[[levels.exercises]]
+id = "b7-boss70-conter"
+type = "lab"
+skill = "analisar"
+topics = ["contenção", "ordem de volatilidade"]
+tools = ["proc:usar", "iptables:usar"]
+[[levels.exercises]]
+id = "b7-boss70-raiz"
+type = "lab"
+skill = "analisar"
+topics = ["erradicação", "persistência", "integridade de ficheiros"]
+tools = ["ps:usar", "crontab:usar", "diff:usar"]

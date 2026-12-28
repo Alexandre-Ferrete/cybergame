@@ -1,0 +1,180 @@
+id = "m07-n066"
+world = 7
+number = 66
+title = "Não mexas em nada"
+kind = "lesson"
+roadmap = "Defesa e resposta"
+format = "case"
+ticket = 66
+minutes = 22
+hook = "O Amílcar encontrou um programa estranho e reiniciou a máquina, por higiene. Com ela foram as provas. Agora há um cordão à volta da Bibi."
+teaser = "O que está na memória desaparece com a luz."
+reference = '''
+Forense: recolher e estudar provas sem as estragar, de modo a que outra pessoa chegue ao mesmo resultado.
+Ordem de volatilidade: primeiro o que desaparece mais depressa. Memória e processos, ligações, disco, cópias.
+ps auxww mostra os processos, e sudo ss -tunap as ligações.
+/proc/NUMERO/exe é o programa que está a correr. Mesmo apagado do disco, ainda se copia daí: sudo cp /proc/NUMERO/exe DESTINO.
+Um disco nunca se estuda no original. Copia-se tudo, byte a byte: dd if=ORIGINAL of=COPIA bs=1M.
+sha256sum do original e da cópia têm de ser iguais. sha256sum FICHEIROS > lista.txt guarda, e sha256sum -c lista.txt confirma.
+Cadeia de custódia: quem recolheu, quando, onde está guardado e quem lhe mexeu.
+Apagar um ficheiro tira-lhe o nome. O conteúdo fica no disco até algo escrever por cima.
+grep -a trata um ficheiro binário como texto. -A2 mostra também as duas linhas seguintes.
+Linha de tempo: os acontecimentos de todas as fontes, por ordem e na mesma hora. Usa-se UTC.
+date -u -d @SEGUNDOS lê horas em segundos desde 1970. Uma hora com +01:00 está uma hora à frente do UTC.
+'''
+
+[[links]]
+label = "RFC 3227: recolher provas"
+url = "https://www.rfc-editor.org/rfc/rfc3227"
+
+[[links]]
+label = "NIST SP 800-86: forense"
+url = "https://csrc.nist.gov/pubs/sp/800/86/final"
+
+[[cards]]
+title = "Copiar um programa que já foi apagado"
+text = '''
+ls -l /proc/812/exe
+... -> /tmp/jogo (deleted)
+
+sudo cp /proc/812/exe ~/jogo-copia
+
+Só dá enquanto ele estiver a correr.
+'''
+
+[[cards]]
+title = "Provar que é igual"
+text = '''
+sha256sum pen.img copia.img
+
+5f1c…  pen.img
+5f1c…  copia.img
+'''
+
+[[cards]]
+title = "A mesma hora, escrita de três maneiras"
+text = '''
+2026-07-01T10:30:00Z
+2026-07-01T11:30:00+01:00
+1782901800
+'''
+
+[guess]
+prompt = "Um computador foi atacado e ainda está ligado. O que fazes antes de o desligar?"
+options = ["Guardo os processos e as ligações", "Nada, desligo logo"]
+consequences = ["Certo: isso só existe enquanto ele está ligado.", "Os processos e as ligações vão-se com a luz."]
+teach = "Se estiver a destruir dados neste momento, trava-se primeiro. Fora isso, recolhe-se e só depois se mexe."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Há um programa a correr que já foi apagado do disco. Sem o parar, guarda em ~/prova: processos.txt, ligacoes.txt e uma cópia do programa, chamada programa. Em ~/prova/lista.txt, as impressões digitais dos três.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /var/tmp/.x; cp /usr/bin/sleep /var/tmp/.x/atualizador; printf 'NABOS' >> /var/tmp/.x/atualizador; sha256sum < /var/tmp/.x/atualizador > /root/certo; solta /var/tmp/.x/atualizador 90000; web 8080 ola; sleep 0.3; rm -r /var/tmp/.x
+'''
+hints = ["sudo ls -l /proc/*/exe | grep deleted mostra o que corre e já não existe.", "Faz a lista no fim: se mudares um ficheiro depois, a impressão já não bate.", "O ss só mostra portas à escuta com -l ou -a."]
+explanation = "O ficheiro já não estava no disco. Estava no /proc, enquanto o programa corresse."
+teach = "Apagar-se depois de arrancar é um truque velho. Quem reinicia a máquina ajuda-o a acabar o trabalho."
+[[exercises.goals]]
+name = "A cópia é igual ao programa apagado"
+test = '''
+[ "$(sha256sum < /home/ops/prova/programa)" = "$(cat /root/certo)" ]
+'''
+[[exercises.goals]]
+name = "Os processos e as ligações estão guardados"
+test = '''
+grep -q atualizador /home/ops/prova/processos.txt && grep -q 8080 /home/ops/prova/ligacoes.txt
+'''
+[[exercises.goals]]
+name = "lista.txt confirma os três ficheiros"
+test = '''
+cd /home/ops/prova && [ "$(grep -cE '(programa|processos.txt|ligacoes.txt)$' lista.txt)" -ge 3 ] && { sha256sum --quiet -c lista.txt || (cd /home/ops && sha256sum --quiet -c prova/lista.txt); } 2>/dev/null
+'''
+[[exercises.goals]]
+name = "O programa continua a correr"
+test = '''
+pgrep -x atualizador >/dev/null
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+/srv/prova/pen.img é a imagem de uma pen encontrada no lixo. Copia-a para ~/copia.img e trabalha só na cópia. Havia nela uma nota, já apagada, com o código do cofre. Escreve-o em ~/codigo.txt.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/prova /tmp/p; cd /tmp/p; printf 'Lista de compras\ncafe\nagrafos\n' > compras.txt; printf 'Nota para mim\nCODIGO DO COFRE\nNABO-4471\nnao dizer ao Amilcar\n' > nota.txt; for i in $(seq 40); do echo "Leitura $i: bocejo" > diario$i.txt; done
+truncate -s 8M /srv/prova/pen.img; mkfs.ext4 -q -O ^has_journal -d /tmp/p /srv/prova/pen.img; debugfs -w -R 'rm nota.txt' /srv/prova/pen.img >/dev/null 2>&1; rm -r /tmp/p; cd /
+chmod 444 /srv/prova/pen.img; sha256sum < /srv/prova/pen.img > /root/certo
+'''
+hints = ["O nome do ficheiro foi-se. As palavras ainda lá estão.", "A Leonor diz que a nota falava num cofre. Procura a palavra, sem ligar às maiúsculas."]
+explanation = "Apagada quer dizer sem nome. O texto continuava lá, à espera de que algo escrevesse por cima."
+teach = "É por isto que uma pen se destrói ou se cifra antes de ir para o lixo. Apagar não chega."
+[[exercises.goals]]
+name = "A cópia é igual ao original"
+test = '''
+[ "$(sha256sum < /home/ops/copia.img)" = "$(cat /root/certo)" ]
+'''
+[[exercises.goals]]
+name = "~/codigo.txt tem o código"
+test = '''
+[ "$(tr -d ' \n\r"' < /home/ops/codigo.txt)" = NABO-4471 ]
+'''
+[[exercises.goals]]
+name = "O original não foi tocado"
+test = '''
+[ "$(sha256sum < /srv/prova/pen.img)" = "$(cat /root/certo)" ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Cada fonte em ~/fontes escreve as horas à sua maneira. Põe os seis acontecimentos por ordem e escreve as letras em ~/ordem.txt, uma por linha, do primeiro para o último.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p $(dirname /home/ops/fontes/correio.txt); cat > /home/ops/fontes/correio.txt <<'FIM'
+Horas em UTC
+2026-05-05T13:58:20Z  [C] chegou o email com a fatura
+2026-05-05T14:21:05Z  [F] a Carla queixa-se de lentidao
+FIM
+mkdir -p $(dirname /home/ops/fontes/balcao2.txt); cat > /home/ops/fontes/balcao2.txt <<'FIM'
+Horas de Lisboa (+01:00)
+2026-05-05T15:02:11+01:00  [A] o anexo foi aberto
+2026-05-05T15:19:40+01:00  [E] apareceu um ficheiro em /etc/limpeza.d
+FIM
+mkdir -p $(dirname /home/ops/fontes/firewall.txt); cat > /home/ops/fontes/firewall.txt <<'FIM'
+Segundos desde 1970
+1777989742  [B] primeira ligacao para 203.0.113.50
+1777990415  [D] 40 MB enviados para 203.0.113.50
+FIM
+chown -R ops: /home/ops/fontes/correio.txt /home/ops/fontes/balcao2.txt /home/ops/fontes/firewall.txt
+'''
+hints = ["Passa tudo para UTC. As de Lisboa têm uma hora a mais.", "date -u -d @1777989742. O date também lê as outras: date -u -d '2026-05-05T15:02:11+01:00'"]
+explanation = "Lidas sem converter, as de Lisboa pareciam ter acontecido depois de tudo."
+teach = "Seis minutos depois de o anexo abrir já saíam dados. Os 40 MB saíram antes de alguém dar por nada."
+[[exercises.goals]]
+name = "As seis letras, pela ordem certa"
+test = '''
+[ "$(tr -cd 'A-F' < /home/ops/ordem.txt)" = CABDEF ]
+'''
+
+[[exercises]]
+type = "order"
+prompt = '''
+Por que ordem recolhes a prova de um computador ainda ligado?
+'''
+items = ["A memória e os processos", "Os ficheiros temporários", "Uma imagem do disco", "As cópias de segurança da semana passada"]
+explanation = "Do que desaparece em segundos ao que dura anos."
+teach = "A memória vai-se com a luz. As cópias da semana passada esperam por ti."

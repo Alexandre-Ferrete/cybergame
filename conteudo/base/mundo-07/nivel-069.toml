@@ -1,0 +1,227 @@
+id = "m07-n069"
+world = 7
+number = 69
+title = "Pela raiz"
+kind = "lesson"
+roadmap = "Defesa e resposta"
+format = "case"
+ticket = 69
+minutes = 22
+hook = "O Amílcar parou o programa. Voltou. Parou-o outra vez. Voltou outra vez, e com mais força. O Amílcar foi buscar um café."
+teaser = "Há ervas que se cortam e ervas que se arrancam."
+reference = '''
+Erradicar: tirar tudo o que o ladrão deixou, e fechar por onde entrou. Se ficar uma peça, volta tudo.
+Persistência: aquilo que faz um programa voltar depois de parado ou de um reinício.
+Onde se esconde: /etc/cron.d, crontab -l, serviços do sistema, .bashrc, e chaves a mais em authorized_keys.
+Se um programa volta logo, há outro a vigiá-lo. ps -eo pid,ppid,args mostra o pai de cada um: ppid.
+Pára-se primeiro o pai, e só depois o filho.
+Para saber o que mudou, compara-se com um original de confiança. sha256sum -c LISTA diz que ficheiros já não batem.
+A lista não acusa os ficheiros novos. diff -rq PASTA1 PASTA2 mostra diferenças e também o que está a mais.
+O mais seguro é reinstalar de raiz e repor os dados. Limpar serve quando sabes tudo o que foi mexido.
+Runbook: os passos já escritos, para as três da manhã. SOAR: um programa que faz os primeiros sozinho.
+Uma resposta automática precisa de limites: que nunca bloqueie os da casa, nem repita o que já fez.
+Lições aprendidas: o que aconteceu, porque foi possível e o que muda, com dono e data. Sem procurar culpados.
+A resposta a incidentes é um ciclo: preparar, identificar, conter, erradicar, recuperar, aprender.
+'''
+
+[[links]]
+label = "NIST SP 800-61: resposta a incidentes"
+url = "https://csrc.nist.gov/pubs/sp/800/61/r3/final"
+
+[[links]]
+label = "Google SRE: análises sem culpados"
+url = "https://sre.google/sre-book/postmortem-culture/"
+
+[[cards]]
+title = "Quem o faz voltar?"
+text = '''
+ps -eo pid,ppid,args
+
+ 210     1  bash /opt/ama.sh
+ 388   210  /opt/bebe
+
+O 388 volta sempre que o parares. Pára o 210.
+'''
+
+[[cards]]
+title = "O que mudou nesta pasta?"
+text = '''
+diff -rq original/ atual/
+
+Files original/a.py and atual/a.py differ
+Only in atual/: b.py
+'''
+
+[[cards]]
+title = "Culpa ou causa"
+text = '''
+«A Carla abriu o anexo»          acaba na Carla
+
+«Um anexo aberto chegou para
+ correr um programa como root»   dá para corrigir
+'''
+
+[guess]
+prompt = "Paraste o programa e ele voltou em dois segundos. Porquê?"
+options = ["Há outro a vigiá-lo", "Não o parei com força"]
+consequences = ["Certo: algo reparou que ele morreu, e abriu outro.", "Morreu, sim. Este já é outro, aberto por alguém."]
+teach = "Mais força não resolve. Procura quem é o pai."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O programa toner volta sempre que alguém o pára. Tira-o de vez: o que corre, o que o faz voltar já, o que o faz voltar depois de um reinício, e a chave que o ladrão deixou na conta ops. A chave da leonor é boa.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /home/ops/.ssh && chmod 700 /home/ops/.ssh; 
+python3 - <<'FIM'
+import base64, hashlib, os, struct, subprocess
+semente = hashlib.sha256(b"chave de exercicio").digest()
+der = bytes.fromhex("302e020100300506032b657004220420") + semente
+publica = subprocess.run(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der, capture_output=True, check=True).stdout[-32:]
+t = lambda b: struct.pack(">I", len(b)) + b
+pub = t(b"ssh-ed25519") + t(publica)
+priv = bytes(8) + pub + t(semente + publica) + t(b"ops")
+priv += bytes(range(1, -len(priv) % 8 + 1))
+corpo = b"openssh-key-v1\0" + t(b"none") + t(b"none") + t(b"") + struct.pack(">I", 1) + t(pub) + t(priv)
+marca = "OPENSSH PRIVATE" + " KEY-----"
+with open(os.open("/tmp/par", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+    f.write(f"-----BEGIN {marca}\n{base64.encodebytes(corpo).decode()}-----END {marca}\n")
+FIM
+ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmod 600 /home/ops/.ssh/authorized_keys; chown -R ops:ops /home/ops/.ssh
+mkdir -p /usr/local/lib/.t; cp /usr/bin/sleep /usr/local/lib/.t/toner
+printf '#!/bin/bash\n# amostra inofensiva: volta a abrir o toner quando ele fecha\nwhile true; do /usr/local/lib/.t/toner 90000; sleep 0.5; done\n' > /usr/local/lib/.t/guarda.sh; chmod 755 /usr/local/lib/.t/guarda.sh
+printf '# atualizacoes do sistema\n@reboot root /usr/local/lib/.t/guarda.sh\n' > /etc/cron.d/sistema; printf '0 2 * * * root find /tmp -mtime +7 -delete\n' > /etc/cron.d/limpeza; chmod 644 /etc/cron.d/*
+k=$(cut -d' ' -f2 /home/ops/.ssh/authorized_keys); echo "ssh-ed25519 $k leonor@biblioteca" > /home/ops/.ssh/authorized_keys; ssh-keygen -q -t ed25519 -N '' -C suporte@toner -f /tmp/k; cat /tmp/k.pub >> /home/ops/.ssh/authorized_keys; rm /tmp/k /tmp/k.pub; chown -R ops: /home/ops/.ssh; echo "$k" > /root/boa
+solta /usr/local/lib/.t/guarda.sh; sleep 0.4
+'''
+hints = ["ps -eo pid,ppid,args | grep toner. Quem é o pai?", "Num ficheiro do cron, @reboot quer dizer ao arrancar.", "O nome no fim de cada chave diz de quem é. É só um comentário, mas aqui ajuda."]
+explanation = "Um guarda, uma linha no cron e uma chave. Ficando qualquer um dos três, o ladrão voltava."
+teach = "O nome da chave é escrito por quem a cria. Na vida real, confirma-se com a pessoa."
+[[exercises.goals]]
+name = "O programa não corre, e não volta"
+test = '''
+for i in 1 2 3 4 5 6; do pgrep -f '[/]\.t/' >/dev/null && exit 1; sleep 0.3; done; ! pgrep -x toner >/dev/null
+'''
+[[exercises.goals]]
+name = "Nada o abre depois de um reinício"
+test = '''
+! grep -rqsE '^[^#]*(guarda\.sh|/\.t/|toner)' /etc/cron.d /etc/crontab /var/spool/cron /home/ops/.bashrc && [ -s /etc/cron.d/limpeza ]
+'''
+[[exercises.goals]]
+name = "Só a chave da leonor entra na conta ops"
+test = '''
+f=/home/ops/.ssh/authorized_keys; grep -qF "$(cat /root/boa)" $f && [ "$(grep -cE '^[^#]*ssh-' $f)" = 1 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O ladrão mexeu no site, em /srv/site. O original de confiança está em /srv/original. Repõe o que foi alterado e tira o que ele acrescentou. As fotografias que os leitores enviaram, em /srv/site/envios, são deles e ficam.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p /srv/original/{estilo,paginas,envios}; cd /srv/original; for p in inicio horario contactos ajuda; do echo "<h1>$p</h1>" > paginas/$p.html; done; echo 'body { color: navy }' > estilo/site.css; echo 'print("site")' > app.py; echo 'def entra(conta, senha): return confere(conta, senha)' > entrada.py
+cp -r /srv/original /srv/site; cd /srv/site; echo 'fotografia' > envios/gato.jpg; echo 'fotografia' > envios/bolo.jpg
+echo 'def entra(conta, senha): return senha == "toner" or confere(conta, senha)' > entrada.py; sed -i 's/$/<!-- compre toner -->/' paginas/horario.html; echo '# amostra inofensiva' > estilo/.cache.py; echo '# amostra inofensiva' > envios/bolo.jpg.py
+touch -r /srv/original/app.py entrada.py paginas/horario.html estilo/.cache.py; chown -R ops: /srv/site; chmod -R a-w /srv/original
+'''
+hints = ["O diff compara as duas pastas. Lê também as linhas que começam por Only in.", "Nos envios há três ficheiros. Só dois são fotografias."]
+explanation = "Duas alterações e dois ficheiros a mais. Num deles, a senha toner abria qualquer conta."
+teach = "As datas estavam certas: o ladrão também sabe acertá-las. A impressão digital é que não se acerta."
+[[exercises.goals]]
+name = "O que é do site está igual ao original"
+test = '''
+for f in $(cd /srv/original && find . -type f); do cmp -s /srv/original/$f /srv/site/$f || exit 1; done
+'''
+[[exercises.goals]]
+name = "Não ficou nada do que ele acrescentou"
+test = '''
+[ -d /srv/site/estilo ] && [ -z "$(find /srv/site -name '*.py' ! -path /srv/site/app.py ! -path /srv/site/entrada.py)" ]
+'''
+[[exercises.goals]]
+name = "As fotografias dos leitores continuam lá"
+test = '''
+grep -q fotografia /srv/site/envios/gato.jpg && grep -q fotografia /srv/site/envios/bolo.jpg
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/resposta.py lê ~/alertas.jsonl e escreve em ~/bloqueados.txt quem se deve bloquear. Ontem bloqueou o router da biblioteca. Muda-o: só bloqueia com gravidade alta, nunca um endereço de ~/nunca.txt, e não repete endereços.
+'''
+setup = '''
+solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return; sleep 0.05; done; return 1; }
+morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
+web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
+mkdir -p $(dirname /home/ops/resposta.py); cat > /home/ops/resposta.py <<'FIM'
+import json
+from pathlib import Path
+
+AQUI = Path(__file__).parent
+
+bloqueados = []
+for linha in open(AQUI / "alertas.jsonl"):
+    alerta = json.loads(linha)
+    bloqueados.append(alerta["ip"])
+
+(AQUI / "bloqueados.txt").write_text("".join(ip + "\n" for ip in bloqueados))
+FIM
+mkdir -p $(dirname /home/ops/nunca.txt); cat > /home/ops/nunca.txt <<'FIM'
+10.0.0.1
+10.0.0.53
+198.51.100.8
+FIM
+mkdir -p $(dirname /home/ops/alertas.jsonl); cat > /home/ops/alertas.jsonl <<'FIM'
+{"hora": "03:01", "ip": "203.0.113.50", "gravidade": "alta", "regra": "sinais regulares"}
+{"hora": "03:01", "ip": "10.0.0.1", "gravidade": "alta", "regra": "muitas ligacoes"}
+{"hora": "03:02", "ip": "203.0.113.50", "gravidade": "alta", "regra": "sinais regulares"}
+{"hora": "03:05", "ip": "192.0.2.77", "gravidade": "baixa", "regra": "senha errada"}
+{"hora": "03:09", "ip": "198.51.100.99", "gravidade": "alta", "regra": "contas experimentadas"}
+{"hora": "03:12", "ip": "10.0.0.53", "gravidade": "media", "regra": "muitas consultas"}
+FIM
+chown -R ops: /home/ops/resposta.py /home/ops/nunca.txt /home/ops/alertas.jsonl
+'''
+hints = ["São três condições antes do append.", "(AQUI / \"nunca.txt\").read_text().split() dá a lista dos intocáveis.", "Depois de mudares, corre-o: python3 ~/resposta.py."]
+explanation = "Três condições, e o router está a salvo. Às três da manhã, o programa não pensa: faz."
+teach = "Começa por automatizar o que se pode desfazer. Bloquear um endereço desfaz-se. Apagar uma máquina, não."
+[[exercises.goals]]
+name = "Bloqueia os dois certos, uma vez cada"
+test = '''
+d=$(mktemp -d); cp /home/ops/resposta.py $d/; printf '10.0.0.1\n10.0.0.53\n198.51.100.8\n' > $d/nunca.txt; python3 - $d <<'FIM' || exit 1
+import json, sys
+open(sys.argv[1] + '/alertas.jsonl', 'w').write(''.join(json.dumps({'hora': '03:00', 'ip': i, 'gravidade': g, 'regra': 'x'}) + '\n' for i, g in [('203.0.113.50', 'alta'), ('10.0.0.1', 'alta'), ('203.0.113.50', 'alta'), ('192.0.2.77', 'baixa'), ('198.51.100.99', 'alta'), ('10.0.0.53', 'media')]))
+FIM
+cd $d && python3 resposta.py >/dev/null && [ "$(grep . bloqueados.txt | sort | tr '\n' ' ')" = '198.51.100.99 203.0.113.50 ' ]
+'''
+[[exercises.goals]]
+name = "Continua certo com outros alertas e outra lista"
+test = '''
+d=$(mktemp -d); cp /home/ops/resposta.py $d/; printf '192.0.2.200\n' > $d/nunca.txt; python3 - $d <<'FIM' || exit 1
+import json, sys
+open(sys.argv[1] + '/alertas.jsonl', 'w').write(''.join(json.dumps({'hora': '03:00', 'ip': i, 'gravidade': g, 'regra': 'x'}) + '\n' for i, g in [('192.0.2.9', 'alta'), ('10.0.0.10', 'alta'), ('192.0.2.9', 'media'), ('192.0.2.200', 'alta'), ('192.0.2.20', 'alta')]))
+FIM
+cd $d && python3 resposta.py >/dev/null && [ "$(grep . bloqueados.txt | sort | tr '\n' ' ')" = '10.0.0.10 192.0.2.20 192.0.2.9 ' ]
+'''
+[[exercises.goals]]
+name = "~/bloqueados.txt está em dia"
+test = '''
+[ "$(grep . /home/ops/bloqueados.txt | sort | tr '\n' ' ')" = '198.51.100.99 203.0.113.50 ' ]
+'''
+
+[[exercises]]
+type = "order"
+prompt = '''
+Põe por ordem as fases da resposta a um incidente.
+'''
+items = ["Preparar: treinar, ter contactos e cópias", "Identificar: é mesmo um incidente? O quê e onde?", "Conter: não deixar crescer", "Erradicar: tirar tudo e fechar a entrada", "Recuperar: voltar ao serviço, a vigiar", "Aprender: o que muda, com dono e data"]
+explanation = "Conter vem antes de erradicar: primeiro pára-se de perder, depois limpa-se."
+teach = "A última fase alimenta a primeira. Quem a salta tem o mesmo incidente para o ano."

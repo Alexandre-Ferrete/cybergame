@@ -1,0 +1,208 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m07-n061"
+[[intros.scenes]]
+kind = "compare"
+title = "Quem lhe chega?"
+text = "A mesma porta, dois endereços."
+items = [
+  { label = "0.0.0.0:5432", note = "toda a rede bate à porta" },
+  { label = "127.0.0.1:5432", note = "só os programas desta máquina" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Várias barreiras"
+text = "Cada uma conta com a falha da anterior."
+items = [
+  { label = "Desligar", note = "o que não é preciso" },
+  { label = "Limitar", note = "quem chega ao que fica" },
+  { label = "Atualizar", note = "o que está à vista" },
+  { label = "Vigiar", note = "o resto" },
+]
+
+[[intros]]
+level = "m07-n062"
+[[intros.scenes]]
+kind = "parts"
+title = "Um aviso de segurança"
+text = "O que interessa em cada um."
+items = [
+  { label = "CVE-2026-1234", note = "o número da falha" },
+  { label = "nota 8.1", note = "a gravidade, de 0 a 10" },
+  { label = "versões afetadas", note = "tens alguma?" },
+  { label = "versão corrigida", note = "para onde ir" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Da notícia à correção"
+text = "Falta sempre a última."
+items = [
+  { label = "Inventário", note = "temos isto?" },
+  { label = "Prioridade", note = "é para hoje?" },
+  { label = "Correção", note = "instalar" },
+  { label = "Confirmação", note = "que versão responde?" },
+]
+
+[[intros]]
+level = "m07-n063"
+[[intros.scenes]]
+kind = "flow"
+title = "De um registo a um alerta"
+text = "O que faz um SIEM."
+items = [
+  { label = "Juntar", note = "os registos de todas as máquinas" },
+  { label = "Agrupar", note = "por endereço, conta ou máquina" },
+  { label = "Contar", note = "quantos, em quanto tempo" },
+  { label = "Avisar", note = "acima do mínimo" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Duas maneiras de adivinhar senhas"
+text = "Deixam rastos diferentes."
+items = [
+  { label = "Força bruta", note = "uma conta, muitas senhas" },
+  { label = "Password spraying", note = "muitas contas, uma senha" },
+]
+
+[[intros]]
+level = "m07-n064"
+[[intros.scenes]]
+kind = "parts"
+title = "Um email por dentro"
+text = "Quatro linhas, quatro perguntas."
+items = [
+  { label = "From", note = "quem diz ser?" },
+  { label = "Return-Path", note = "para onde vão os erros?" },
+  { label = "Reply-To", note = "para onde vai a resposta?" },
+  { label = "Authentication-Results", note = "o domínio confirma?" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Ver sem abrir"
+text = "O comando file só lê os primeiros bytes."
+items = [
+  { label = "file ferias.jpg", note = "é mesmo uma fotografia?", output = "ferias.jpg: JPEG image data, 1920x1080" },
+]
+
+[[intros]]
+level = "m07-n065"
+[[intros.scenes]]
+kind = "flow"
+title = "Um processo tem história"
+text = "O núcleo do sistema sabe tudo sobre ele."
+items = [
+  { label = "pid", note = "o número" },
+  { label = "exe", note = "o programa" },
+  { label = "cwd", note = "a pasta onde está" },
+  { label = "cmdline", note = "como foi chamado" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Duas perguntas"
+text = "A segunda é a que evita a próxima."
+items = [
+  { label = "O que está cá?", note = "o programa, a ligação" },
+  { label = "Por onde entrou?", note = "a porta, o ficheiro, a chave" },
+]
+
+[[intros]]
+level = "m07-n066"
+[[intros.scenes]]
+kind = "compare"
+title = "Apagar não é destruir"
+text = "O disco é uma estante com uma lista à porta."
+items = [
+  { label = "Apagar", note = "risca-se o nome da lista" },
+  { label = "Escrever por cima", note = "troca-se o que está na estante" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Uma etiqueta de prova"
+text = "Cadeia de custódia."
+items = [
+  { label = "O quê", note = "copia.img, com a sua impressão digital" },
+  { label = "Quem", note = "Leonor" },
+  { label = "Quando", note = "6 de maio, 14:20 UTC" },
+  { label = "Onde", note = "armário 3, fechado à chave" },
+]
+
+[[intros]]
+level = "m07-n067"
+[[intros.scenes]]
+kind = "compare"
+title = "Conta ou conversa"
+text = "Duas maneiras de guardar a rede."
+items = [
+  { label = "NetFlow", note = "quem, quando, quanto: pouco espaço" },
+  { label = "Captura", note = "tudo o que foi dito: muito espaço" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Ler uma captura"
+text = "Uma linha por pacote."
+items = [
+  { label = "tcpdump -nr dia.pcap port 53", note = "que nomes foram procurados?", output = "10.0.3.8.51044 > 10.0.0.53.53: 4711+ A? meteo.test. (28)" },
+]
+
+[[intros]]
+level = "m07-n068"
+[[intros.scenes]]
+kind = "compare"
+title = "Três maneiras de parar"
+text = "O que se ganha e o que se perde."
+items = [
+  { label = "Desligar", note = "pára tudo, e perde a memória" },
+  { label = "Tirar da rede", note = "pára tudo, e ninguém investiga à distância" },
+  { label = "Isolar", note = "pára quase tudo, e guarda a prova" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Um sinkhole"
+text = "O nome mau vai dar a tua casa."
+items = [
+  { label = "O programa", note = "pergunta por um nome" },
+  { label = "O teu DNS", note = "responde com o teu endereço" },
+  { label = "O programa", note = "bate à tua porta" },
+  { label = "Tu", note = "ficas a saber quem é" },
+]
+
+[[intros]]
+level = "m07-n069"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma família de processos"
+text = "ps -eo pid,ppid,args"
+items = [
+  { label = "210", note = "o pid: o número deste" },
+  { label = "1", note = "o ppid: o número do pai" },
+  { label = "bash /opt/ama.sh", note = "o que está a correr" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "O que o faz voltar"
+text = "Procura nos dois lados."
+items = [
+  { label = "Já", note = "outro programa, a vigiá-lo" },
+  { label = "Amanhã", note = "o cron, um serviço, uma chave" },
+]
+
+[[intros]]
+level = "m07-n070"
+[[intros.scenes]]
+kind = "flow"
+title = "De máquina em máquina"
+text = "Movimento lateral."
+items = [
+  { label = "A primeira", note = "alguém abriu um anexo" },
+  { label = "A segunda", note = "entraram com a conta da primeira" },
+  { label = "A terceira", note = "entraram a partir da segunda" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Duas agendas"
+text = "A do sistema e a de cada conta."
+items = [
+  { label = "ls /etc/cron.d", note = "a do sistema", output = "limpeza" },
+  { label = "crontab -l", note = "a minha", output = "0 9 * * 1 /home/ops/segunda.sh" },
+]

@@ -264,3 +264,43 @@ elenco = ["leonor", "bibi", "amilcar", "leonor"]
 quem = "leonor"
 fala = "Novecentos euros numa noite. Nem o jantar de Natal."
 elenco = ["bibi", "leonor", "amilcar"]
+[niveis.m07-n061]
+quem = "amilcar"
+fala = "A quinta porta é da máquina do café. Já não há máquina. Ficou a porta."
+elenco = ["leonor", "bibi", "leonor", "amilcar"]
+[niveis.m07-n062]
+quem = "leonor"
+fala = "Trezentos avisos, três braços, contando com o do Amílcar que está de baixa."
+elenco = ["amilcar", "leonor", "bibi", "amilcar"]
+[niveis.m07-n063]
+quem = "bibi"
+fala = "Eu também apito sessenta vezes por dia. Chamam-lhe ventoinha."
+elenco = ["leonor", "amilcar", "bibi", "leonor"]
+[niveis.m07-n064]
+quem = "leonor"
+fala = "Pedia por favor. Foi aí que desconfiei."
+elenco = ["amilcar", "bibi", "leonor", "leonor"]
+[niveis.m07-n065]
+quem = "amilcar"
+fala = "O toner era para a impressora que não temos. Fazia sentido, na altura."
+elenco = ["bibi", "leonor", "amilcar"]
+[niveis.m07-n066]
+quem = "bibi"
+fala = "Se me desligarem, esqueço-me de tudo. E desta vez era importante."
+elenco = ["bibi", "leonor", "amilcar", "leonor"]
+[niveis.m07-n067]
+quem = "amilcar"
+fala = "Dez gigabytes. É muito? Em papel, não me cabia no carro."
+elenco = ["leonor", "bibi", "amilcar", "leonor"]
+[niveis.m07-n068]
+quem = "bibi"
+fala = "Sozinha, com luz e um guarda à porta. Já tive férias piores."
+elenco = ["amilcar", "bibi", "leonor", "amilcar"]
+[niveis.m07-n069]
+quem = "amilcar"
+fala = "Já o parei onze vezes. Ao fim de dez, ganha-se-lhe carinho."
+elenco = ["bibi", "leonor", "amilcar", "leonor"]
+[niveis.m07-n070]
+quem = "leonor"
+fala = "Ninguém sai. Pedi piza. O senhor do toner também não sai."
+elenco = ["amilcar", "leonor", "bibi"]
