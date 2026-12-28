@@ -33,8 +33,9 @@ RUN --mount=type=secret,id=ca,required=false \
     && /tmp/pip/bin/pip install -q --no-cache-dir --target /opt/nuvem/lib/python3.12/site-packages \
          'moto[ec2,iam,s3,sts]==5.2.7' flask==3.1.2 flask-cors==6.0.1 awscli==1.46.3 \
     && cd /opt/nuvem/lib/python3.12/site-packages && rm -rf awscli/examples \
+    && sed -i '/^    register_override_ssl_common_name(event_handlers)/d' awscli/handlers.py \
     && for pasta in awscli/botocore/data/*/ botocore/data/*/; do case " $(basename "$pasta") " in \
-         *' s3 '*|*' ec2 '*|*' iam '*|*' sts '*|*' sqs '*|*' sdb '*|*' emr '*|*' cloudfront '*|*' sso '*|*' sso-oidc '*|*' signin '*|*' codedeploy '*|*' config '*|*' sagemaker-runtime '*|*' sms-voice '*) ;; \
+         *' s3 '*|*' autoscaling '*|*' elb '*|*' elbv2 '*|*' kms '*|*' logs '*|*' ec2 '*|*' iam '*|*' sts '*|*' sqs '*|*' sdb '*|*' emr '*|*' cloudfront '*|*' sso '*|*' sso-oidc '*|*' signin '*|*' codedeploy '*|*' config '*|*' sagemaker-runtime '*|*' sms-voice '*) ;; \
          *) rm -rf "$pasta" ;; esac; done \
     && python3 -c 'import gzip,json,pathlib; r=pathlib.Path("moto/ec2/resources"); usa=lambda n: n.startswith(("t3.","m5.","p3.")); \
 f=r/"instance_types.json.gz"; f.write_bytes(gzip.compress(json.dumps({k:v for k,v in json.loads(gzip.decompress(f.read_bytes())).items() if usa(k)}).encode())); \
@@ -81,9 +82,10 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     && rm -rf /var/lib/apt/lists/*
 
 # Cloud e virtualização
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends qemu-utils \
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends groff-base qemu-utils \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=nuvem /opt/nuvem /opt/nuvem
-RUN printf '#!/bin/sh\nexport PYTHONPATH=/opt/nuvem/lib/python3.12/site-packages\nexec python3 $PYTHONPATH/bin/aws "$@"\n' > /usr/local/bin/aws \
+# Se a memória acabar, morre o comando, e não o simulador, que guarda tudo o que o jogador fez.
+RUN printf '#!/bin/sh\necho 900 > /proc/self/oom_score_adj\nexport PYTHONPATH=/opt/nuvem/lib/python3.12/site-packages\nexec python3 $PYTHONPATH/bin/aws "$@"\n' > /usr/local/bin/aws \
     && chmod 755 /usr/local/bin/aws && aws --version
 COPY --chmod=755 nuvem.py /usr/local/bin/nuvem

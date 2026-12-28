@@ -20,7 +20,7 @@ restic ls ID lista o que está lá dentro. restic restore ID --target PASTA põe
 restic forget --keep-within 30d --prune: fica com as dos últimos 30 dias, e apaga o resto.
 sqlite3 FICHEIRO 'PRAGMA integrity_check' vê se uma base SQLite está inteira: responde ok.
 Um comando que corre bem acaba com o código 0. Um script devolve o do último comando: um echo no fim esconde a falha.
-set -e, no início, pára o script na primeira falha.
+set -e, no início, para o script na primeira falha.
 '''
 
 [[links]]
@@ -137,7 +137,7 @@ for dia in range(1, 7):
 FIM
 for d in 1 2 3 4 5 6; do cp /tmp/loja$d.db /home/ops/loja.db; copia "$((7-d)) days ago 02:00" /home/ops/loja.db; done; rm /tmp/loja*.db; acaba
 '''
-hints = ["Restaura cada cópia para uma pasta diferente.", "Há um comando que diz se uma base está inteira.", "Vai da mais recente para a mais antiga, e pára na primeira que estiver boa."]
+hints = ["Restaura cada cópia para uma pasta diferente.", "Há um comando que diz se uma base está inteira.", "Vai da mais recente para a mais antiga, e para na primeira que estiver boa."]
 explanation = "As três últimas cópias já levavam o estrago. A quarta a contar do fim ainda estava inteira."
 teach = "Uma cópia automática copia também os estragos. Por isso se guardam várias, e se verifica cada uma."
 [[exercises.goals]]

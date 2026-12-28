@@ -13,8 +13,8 @@ reference = '''
 /etc/nginx/conf.d/*.conf: a configuração de cada site.
 server { ... }: um site. listen é a porta, server_name o nome, root a pasta das páginas.
 sudo nginx -t: verifica a configuração sem mexer em nada. Diz o ficheiro e a linha.
-sudo nginx: arranca. sudo nginx -s reload: lê a configuração nova sem cortar ninguém. sudo nginx -s stop: pára.
-Se mudares o endereço do listen, pára e volta a arrancar: o reload pode não conseguir trocar.
+sudo nginx: arranca. sudo nginx -s reload: lê a configuração nova sem cortar ninguém. sudo nginx -s stop: para.
+Se mudares o endereço do listen, para e volta a arrancar: o reload pode não conseguir trocar.
 Num servidor com systemd: sudo systemctl start nginx e sudo systemctl reload nginx.
 /var/log/nginx/error.log diz porquê. access.log diz quem pediu o quê.
 O nginx lê as páginas como o utilizador www-data.

@@ -17,7 +17,9 @@ Um Deny ganha sempre a um Allow, esteja onde estiver.
 ARN: o nome completo de cada coisa. arn:aws:s3:::fotos é o bucket. arn:aws:s3:::fotos/* são os ficheiros lá dentro.
 s3:ListBucket (listar) aplica-se ao bucket. s3:GetObject (ler), s3:PutObject (escrever) e s3:DeleteObject aplicam-se aos ficheiros.
 Privilégio mínimo: dar só as ações e os recursos de que alguém precisa.
-Nesta máquina, aws --profile NOME ... corre um comando com a chave de outro utilizador. Serve para experimentar.
+aws iam remove-user-from-group --user-name U --group-name G tira alguém de um grupo. add-user-to-group mete-o.
+Um bucket também pode ter uma política, que abre a toda a gente: aws s3api get-bucket-policy, put-bucket-policy e delete-bucket-policy, com --bucket B.
+Nesta máquina, aws --profile NOME ... corre um comando com a chave de outro utilizador. aws iam help lista os comandos.
 aws iam get-user-policy --user-name U --policy-name P mostra uma política. list-user-policies diz os nomes.
 aws iam put-user-policy --user-name U --policy-name P --policy-document file://FICHEIRO.json grava-a.
 aws iam create-access-key --user-name U cria uma chave. list-access-keys mostra-as.
@@ -107,11 +109,13 @@ s.list_objects_v2(Bucket="capas-nabos")
 FIM
 '''
 [[exercises.goals]]
-name = "O catalogo não escreve nem apaga capas"
+name = "O catalogo só pode listar e ler, e mais nenhuma ação"
 test = '''
 nuvem prova <<'FIM'
-s = cliente("s3", chave_de("catalogo"))
-assert not pode(s.put_object, Bucket="capas-nabos", Key="prova", Body=b"x") and not pode(s.delete_object, Bucket="capas-nabos", Key="prova")
+assert permitidas("catalogo") <= {"s3:ListBucket", "s3:GetObject"}
+s = cliente("s3", chave_de("catalogo")); c = pode(s.put_object, Bucket="capas-nabos", Key="prova", Body=b"x")
+if c: cliente("s3").delete_object(Bucket="capas-nabos", Key="prova")
+assert not c
 FIM
 '''
 [[exercises.goals]]
@@ -146,13 +150,15 @@ name = "O utilizador copias guarda ficheiros em copias-nabos"
 test = '''
 nuvem prova <<'FIM'
 s = cliente("s3", chave_de("copias"))
-for k in ("prova", "2026/marco/prova"): s.put_object(Bucket="copias-nabos", Key=k, Body=b"x")
+for k in ("prova", "2026/marco/prova"):
+    s.put_object(Bucket="copias-nabos", Key=k, Body=b"x"); cliente("s3").delete_object(Bucket="copias-nabos", Key=k)
 FIM
 '''
 [[exercises.goals]]
-name = "Continua sem poder apagar nem ler as cópias"
+name = "Só pode escrever: não lista, não lê, não apaga"
 test = '''
 nuvem prova <<'FIM'
+assert permitidas("copias") <= {"s3:PutObject"}
 s = cliente("s3", chave_de("copias"))
 assert not pode(s.delete_object, Bucket="copias-nabos", Key="nada") and not pode(s.get_object, Bucket="copias-nabos", Key="segunda.tar")
 FIM
@@ -182,7 +188,7 @@ open("/run/antiga", "w").write(k[0])
 FIM
 printf '#!/bin/bash\n# Envia o registo do dia para a nuvem.\ndate > /tmp/registo.txt\naws --profile envio s3 cp /tmp/registo.txt s3://registos-nabos/registo.txt\n' > /home/ops/envia.sh; chmod 755 /home/ops/envia.sh; chown ops: /home/ops/envia.sh
 '''
-hints = ["Primeiro cria a nova. Se desativares a antiga já, o programa pára.", "A nova vai para ~/.aws/credentials, na secção [envio]. A parte secreta só aparece uma vez.", "Corre ~/envia.sh antes de desativares a antiga."]
+hints = ["Primeiro cria a nova. Se desativares a antiga já, o programa para.", "A nova vai para ~/.aws/credentials, na secção [envio]. A parte secreta só aparece uma vez.", "Corre ~/envia.sh antes de desativares a antiga."]
 explanation = "Durante uns minutos houve duas chaves a funcionar. Por isso ninguém deu pela troca."
 teach = "Apagar o ficheiro do repositório não chega: a chave já foi copiada. Só trocá-la resolve."
 [[exercises.goals]]

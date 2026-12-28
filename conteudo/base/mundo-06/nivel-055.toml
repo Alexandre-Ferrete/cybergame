@@ -7,7 +7,7 @@ roadmap = "Cloud e virtualização"
 format = "case"
 ticket = 55
 minutes = 25
-hook = "A Dona Alzira pesquisou o seu nome e encontrou a morada, a multa de 40 cêntimos e um livro por devolver. O telefone não pára."
+hook = "A Dona Alzira pesquisou o seu nome e encontrou a morada, a multa de 40 cêntimos e um livro por devolver. O telefone não para."
 teaser = "A Dona Alzira voltou a ser só da biblioteca."
 
 [[cards]]
@@ -17,7 +17,7 @@ Este boss junta o armazenamento, os acessos e a rede da nuvem.
 
 São três incidentes separados. Em todos, abrir tudo resolvia, e em todos estava errado.
 
-Não há tempo limite. Os manuais dos níveis 51 a 54 estão no caderno.
+Não há tempo limite. O manual (M) deste nível junta as fichas dos níveis 51 a 54.
 '''
 
 [guess]
@@ -104,7 +104,9 @@ teach = "Juntar mais Allow a um Deny não resolve nada. É assim que nascem as p
 [[exercises.goals]]
 name = "~/inventario.sh grava o relatório"
 test = '''
-runuser -l ops -c '~/inventario.sh' >/dev/null && nuvem prova <<'FIM'
+runuser -l ops -c '~/inventario.sh' >/dev/null && grep -q 'profile inventario' /home/ops/inventario.sh && nuvem prova <<'FIM'
+k = chave_de("inventario"); assert k[0] in [x["AccessKeyId"] for x in cliente("iam").list_access_keys(UserName="inventario")["AccessKeyMetadata"]]
+cliente("s3", k).put_object(Bucket="relatorios-nabos", Key="relatorio.txt", Body=b"livros=4812\n")
 cliente("s3").head_object(Bucket="relatorios-nabos", Key="relatorio.txt")
 FIM
 '''
@@ -120,6 +122,7 @@ FIM
 name = "O inventario não ganhou outros acessos"
 test = '''
 nuvem prova <<'FIM'
+assert permitidas("inventario") <= {"s3:PutObject"}
 s = cliente("s3", chave_de("inventario"))
 assert not pode(s.list_buckets) and not pode(s.delete_object, Bucket="relatorios-nabos", Key="nada")
 FIM
@@ -180,7 +183,10 @@ def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Val
 def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
 def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
 def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
-def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+def rotas(n):
+    s = e.describe_subnets(Filters=[{"Name": "tag:Name", "Values": [n]}])["Subnets"][0]; t = e.describe_route_tables(Filters=[{"Name": "vpc-id", "Values": [s["VpcId"]]}])["RouteTables"]
+    a = [x for x in t if any(k.get("SubnetId") == s["SubnetId"] for k in x["Associations"])] or [x for x in t if any(k.get("Main") for k in x["Associations"])]
+    return a[0]["Routes"]
 assert g("web")["GroupId"] in grupos(abre(g("dados")["IpPermissions"], 5432))
 FIM
 '''
@@ -193,7 +199,10 @@ def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Val
 def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
 def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
 def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
-def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+def rotas(n):
+    s = e.describe_subnets(Filters=[{"Name": "tag:Name", "Values": [n]}])["Subnets"][0]; t = e.describe_route_tables(Filters=[{"Name": "vpc-id", "Values": [s["VpcId"]]}])["RouteTables"]
+    a = [x for x in t if any(k.get("SubnetId") == s["SubnetId"] for k in x["Associations"])] or [x for x in t if any(k.get("Main") for k in x["Associations"])]
+    return a[0]["Routes"]
 assert g("dados")["GroupId"] in grupos(abre(g("web")["IpPermissionsEgress"], 5432))
 FIM
 '''
@@ -206,7 +215,10 @@ def g(n): return e.describe_security_groups(Filters=[{"Name": "group-name", "Val
 def abre(regras, p): return [r for r in regras if r["IpProtocol"] == "-1" or (r["IpProtocol"] == "tcp" and r.get("FromPort", 0) <= p <= r.get("ToPort", 65535))]
 def mundo(rs): return [c for r in rs for c in [x["CidrIp"] for x in r["IpRanges"]] + [x["CidrIpv6"] for x in r.get("Ipv6Ranges", [])]]
 def grupos(rs): return {x["GroupId"] for r in rs for x in r["UserIdGroupPairs"]}
-def rotas(n): return e.describe_route_tables(Filters=[{"Name": "tag:Name", "Values": [n]}])["RouteTables"][0]["Routes"]
+def rotas(n):
+    s = e.describe_subnets(Filters=[{"Name": "tag:Name", "Values": [n]}])["Subnets"][0]; t = e.describe_route_tables(Filters=[{"Name": "vpc-id", "Values": [s["VpcId"]]}])["RouteTables"]
+    a = [x for x in t if any(k.get("SubnetId") == s["SubnetId"] for k in x["Associations"])] or [x for x in t if any(k.get("Main") for k in x["Associations"])]
+    return a[0]["Routes"]
 assert not mundo(g("dados")["IpPermissions"]) and set(mundo(g("web")["IpPermissionsEgress"])) == {"0.0.0.0/0"} and not mundo(abre(g("web")["IpPermissionsEgress"], 5432)) and "0.0.0.0/0" in mundo(abre(g("web")["IpPermissions"], 443))
 m = [x for r in e.describe_instances()["Reservations"] for x in r["Instances"] if x["Tags"][0]["Value"] == "site"]
 assert m[0]["SecurityGroups"][0]["GroupName"] == "web"

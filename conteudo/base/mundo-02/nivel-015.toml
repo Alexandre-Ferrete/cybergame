@@ -184,7 +184,7 @@ esac
 FIM
 chmod 755 /home/ops/entrada.sh; chown ops:ops /home/ops/entrada.*; runuser -u ops -- /home/ops/entrada.sh arrancar; espera 80
 '''
-hints = ["curl -i à tua máquina: lê o corpo do erro.", "O catálogo está de pé? Em que porta?", "nmap ao 10.15.3.80. Depois muda a porta no .conf, pára e arranca."]
+hints = ["curl -i à tua máquina: lê o corpo do erro.", "O catálogo está de pé? Em que porta?", "nmap ao 10.15.3.80. Depois muda a porta no .conf, para e arranca."]
 explanation = "A entrada batia à porta 8080, e o catálogo está na 8088."
 teach = "Quem recebe os pedidos e os passa a outro chama-se proxy inverso. 502 quer dizer: eu estou bem, quem está atrás de mim não respondeu."
 [[exercises.hosts]]

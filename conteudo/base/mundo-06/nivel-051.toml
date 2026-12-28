@@ -92,9 +92,9 @@ test = '''
 qemu-img info --output json /home/ops/catalogo.qcow2 | grep -q '"format": "qcow2"'
 '''
 [[exercises.goals]]
-name = "O conteúdo é igual ao do original"
+name = "Tem lá dentro tudo o que o original tem, e não precisa dele"
 test = '''
-qemu-img info --output json /home/ops/catalogo.qcow2 | grep -q '"format": "qcow2"' && qemu-img compare -f vmdk -F qcow2 /home/ops/catalogo.vmdk /home/ops/catalogo.qcow2
+r=$(qemu-img info --output json /home/ops/catalogo.qcow2); echo "$r" | grep -q '"format": "qcow2"' && ! echo "$r" | grep -q backing-filename && qemu-img compare -f vmdk -F qcow2 /home/ops/catalogo.vmdk /home/ops/catalogo.qcow2
 '''
 [[exercises.goals]]
 name = "O original está como estava"
@@ -161,9 +161,9 @@ test = '''
 cd /home/ops; for i in 1 2 3; do qemu-img compare modelo.qcow2 balcao$i.qcow2 || exit 1; done
 '''
 [[exercises.goals]]
-name = "Juntos, ocupam menos de 30 MB"
+name = "Só guardam o que têm de diferente do modelo"
 test = '''
-cd /home/ops; [ -f balcao1.qcow2 ] && [ -f balcao2.qcow2 ] && [ -f balcao3.qcow2 ] && [ $(du -ck balcao1.qcow2 balcao2.qcow2 balcao3.qcow2 | tail -1 | cut -f1) -lt 30000 ]
+cd /home/ops; for i in 1 2 3; do qemu-img info --output json balcao$i.qcow2 | grep -q 'backing-filename.*modelo.qcow2' || exit 1; done; [ -f balcao1.qcow2 ] && [ -f balcao2.qcow2 ] && [ -f balcao3.qcow2 ] && [ $(du -ck balcao1.qcow2 balcao2.qcow2 balcao3.qcow2 | tail -1 | cut -f1) -lt 30000 ]
 '''
 [[exercises.goals]]
 name = "Cada um pode mudar sem mexer nos outros"

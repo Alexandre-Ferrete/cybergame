@@ -28,7 +28,7 @@ title = "Um terminal noutra máquina"
 text = '''
 ssh rita@10.0.0.9 abre um terminal nessa máquina, cifrado do princípio ao fim. exit volta à tua.
 
-Na primeira vez pede para confirmares a impressão digital do servidor. Se um dia ela mudar sem razão, pára e pergunta.
+Na primeira vez pede para confirmares a impressão digital do servidor. Se um dia ela mudar sem razão, para e pergunta.
 '''
 
 [[cards]]

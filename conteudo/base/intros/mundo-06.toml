@@ -170,7 +170,7 @@ title = "Que plataforma?"
 text = "Depende do que tens para publicar."
 items = [
   { label = "Páginas e frontend", note = "Vercel, Netlify, Cloudflare Pages" },
-  { label = "Uma API ou um site", note = "Render, Railway, Heroku" },
+  { label = "Uma API ou um site", note = "Render, Railway, Fly.io" },
   { label = "Dezenas de serviços", note = "EKS, GKE, AKS" },
 ]
 
@@ -209,7 +209,7 @@ items = [
 [[intros.scenes]]
 kind = "terminal"
 title = "Contar quem faz o quê"
-text = "Os hábitos vêem-se em números."
+text = "Os hábitos veem-se em números."
 items = [
   { label = "jq -r .Records[].eventName hoje.json | sort | uniq -c", note = "o que mais se pediu?", output = "  812 GetObject\n   96 PutObject\n    3 ListBuckets" },
 ]

@@ -13,7 +13,7 @@ reference = '''
 Ponto único de falha: a peça que, se cair, leva tudo com ela. Procura-as uma a uma.
 Redundância: ter duas de cada. Só serve se a segunda entrar sozinha, e se já a tiveres experimentado.
 VRRP: duas máquinas partilham um endereço IP. Quem tem maior priority fica com ele. Se se calar, a outra assume-o.
-O keepalived faz isso, em /etc/keepalived/keepalived.conf. sudo keepalived -t vê se está bem escrita: se não estiver, ele não se queixa ao arrancar. sudo keepalived arranca-o, sudo pkill -x keepalived pára-o. Entre um e outro, espera um segundo.
+O keepalived faz isso, em /etc/keepalived/keepalived.conf. sudo keepalived -t vê se está bem escrita: se não estiver, ele não se queixa ao arrancar. sudo keepalived arranca-o, sudo pkill -x keepalived para-o. Entre um e outro, espera um segundo.
 As duas têm de concordar no virtual_router_id e no virtual_ipaddress. A priority é que tem de ser diferente.
 Por omissão falam em multicast, que muitas redes não deixam passar. unicast_src_ip é o endereço próprio, e unicast_peer o da outra máquina.
 Assim só se nota a queda da máquina ou do keepalived. Para vigiar também o programa, há track_script.
@@ -218,7 +218,7 @@ http.server.ThreadingHTTPServer(("127.0.0.1", 8001), Montra).serve_forever()
 FIM
 cat > /usr/local/bin/reinicia-montra <<'FIM'
 #!/bin/bash
-# Pára a montra e arranca-a outra vez, com o que estiver em ~/montra.py.
+# Para a montra e arranca-a outra vez, com o que estiver em ~/montra.py.
 sudo pkill -f '[p]ython3 /home/ops/montra.py'; sleep 0.2
 setsid python3 /home/ops/montra.py </dev/null >/tmp/montra.log 2>&1 &
 for i in $(seq 30); do ss -ltnH 'sport = :8001' | grep -q . && { echo "Montra a escuta na porta 8001"; exit; }; sleep 0.1; done
