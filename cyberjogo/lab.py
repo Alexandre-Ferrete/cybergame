@@ -62,14 +62,17 @@ def _docker(*args: str, timeout: float = 20, text: str | None = None) -> subproc
 
 
 def status() -> str:
-    """ready, build (falta a imagem), denied (sem permissão), stopped (Docker desligado) ou missing (sem Docker)."""
+    """ready, build (falta a imagem), buildx (falta com que a construir), denied (sem permissão), stopped (Docker desligado) ou missing (sem Docker)."""
     if os.name != "posix":
         return "missing"
     try:
         server = _docker("version", "--format", "{{.Server.Version}}")
         if server.returncode:
             return "denied" if "permission denied" in server.stderr.lower() else "stopped"
-        return "ready" if _docker("image", "inspect", image_name()).returncode == 0 else "build"
+        if _docker("image", "inspect", image_name()).returncode == 0:
+            return "ready"
+        # O pacote docker.io do Ubuntu não traz o buildx, e sem ele a receita da imagem não se constrói.
+        return "build" if _docker("buildx", "version").returncode == 0 else "buildx"
     except FileNotFoundError:
         return "missing"
     except (OSError, subprocess.TimeoutExpired):
@@ -79,7 +82,7 @@ def status() -> str:
 def build() -> None:
     """Constrói a imagem. É a única altura em que o jogo usa a internet."""
     try:
-        done = _docker("build", "-q", "-t", image_name(), str(IMAGE_DIR), timeout=900)
+        done = _docker("build", "-q", "-t", image_name(), str(IMAGE_DIR), timeout=3600)
     except (OSError, subprocess.TimeoutExpired):
         raise LabError("A preparação demorou demasiado. Confirma a ligação à internet e tenta outra vez.") from None
     if done.returncode:

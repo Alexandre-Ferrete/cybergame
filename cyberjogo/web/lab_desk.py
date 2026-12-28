@@ -15,7 +15,9 @@ WAITING = {
     "missing": "Este ticket faz-se numa máquina Linux verdadeira, e para isso o jogo precisa do Docker, que não está instalado.",
     "stopped": "O Docker está instalado mas desligado. Liga-o e tenta outra vez.",
     "denied": "O Docker está instalado, mas o teu utilizador ainda não o pode usar.",
-    "build": "Falta preparar a máquina. É só uma vez, precisa de internet e descarrega cerca de 100 MB.",
+    "build": "Falta preparar a máquina. É só uma vez, precisa de internet e descarrega cerca de 600 MB.",
+    "buildx": "Ao Docker falta uma peça para preparar a máquina, o buildx. Num terminal do Ubuntu, corre: "
+              "sudo apt install docker-buildx",
 }
 
 

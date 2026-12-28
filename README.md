@@ -65,12 +65,14 @@ sudo apt update
 ```
 
 ```bash
-sudo apt install docker.io
+sudo apt install docker.io docker-buildx
 ```
 
 ```bash
 sudo usermod -aG docker $USER
 ```
+
+O `docker-buildx` é preciso para preparar a máquina: sem ele, nenhum nível dos capítulos comuns abre.
 
 O último comando deixa o teu utilizador usar o Docker sem `sudo`. Quem está nesse grupo tem, na prática, poderes de administrador dentro do WSL. Para ter efeito, fecha o WSL, a partir do PowerShell, e volta a abri-lo:
 
@@ -78,7 +80,7 @@ O último comando deixa o teu utilizador usar o Docker sem `sudo`. Quem está ne
 wsl --shutdown
 ```
 
-Confirma com `docker run --rm hello-world`. Se responder que não consegue ligar ao Docker, arranca-o com `sudo service docker start`. O Docker Desktop, com a integração com o WSL ligada, também serve.
+Confirma com `docker run --rm hello-world`. Se responder que não consegue ligar ao Docker, arranca-o com `sudo service docker start`. O Docker Desktop, com a integração com o WSL ligada, também serve, e já traz o buildx.
 
 No primeiro nível, o jogo pede para preparar a máquina: descarrega cerca de 600 MB e ocupa cerca de 2,4 GB. Volta a pedir quando uma versão nova do jogo muda a máquina, e apaga a anterior. Os níveis de Kubernetes precisam de 1 GB de memória livre.
 

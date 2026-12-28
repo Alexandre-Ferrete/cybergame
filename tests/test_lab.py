@@ -242,7 +242,7 @@ class TestDesk(unittest.TestCase):
         self.assertEqual((len(problems), self.engine.running()), (1, []))
 
     def test_without_docker_the_player_is_told_what_to_do(self):
-        for state in ("missing", "stopped", "denied", "build"):
+        for state in ("missing", "stopped", "denied", "buildx", "build"):
             self.engine.state = state
             got = self.game.lab_open(self.attempt, 80, 24)
             self.assertEqual(got["status"], state)
@@ -311,7 +311,7 @@ class TestEngine(unittest.TestCase):
         done = lambda code, said="": mock.Mock(returncode=code, stderr=said)
         for outcome, expected in ((FileNotFoundError(), "missing"), ([done(1)], "stopped"),
                                   ([done(1, "permission denied while trying to connect")], "denied"),
-                                  ([done(0), done(1)], "build"), ([done(0), done(0)], "ready")):
+                                  ([done(0), done(1), done(0)], "build"), ([done(0), done(1), done(1)], "buildx"), ([done(0), done(0)], "ready")):
             with self.subTest(expected), mock.patch.object(lab, "_docker", side_effect=outcome):
                 self.assertEqual(lab.status(), expected)
 
