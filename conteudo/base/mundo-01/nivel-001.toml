@@ -67,6 +67,23 @@ type = "lab"
 prompt = '''
 Na pasta cartas há uma carta que ninguém encontra. Descobre-a e deixa uma cópia na tua pasta pessoal, com o nome encontrada.txt. A original fica onde está.
 '''
+example = '''
+# Falta uma fotografia. A pasta parece ter só um ficheiro.
+$ ls fotos/ferias
+praia.txt
+# Com -a aparecem também os nomes que começam por ponto.
+$ ls -a fotos/ferias
+.
+..
+.antigas
+praia.txt
+$ ls fotos/ferias/.antigas
+avo.txt
+# Origem primeiro, destino depois. O destino pode já levar o nome novo.
+$ cp fotos/ferias/.antigas/avo.txt ~/retrato.txt
+$ ls ~/retrato.txt
+/home/ops/retrato.txt
+'''
 setup = '''
 cd /home/ops
 mkdir -p cartas/recebidas cartas/enviadas cartas/recebidas/.gaveta
@@ -93,6 +110,28 @@ grep -q 'desde 1987' /home/ops/cartas/recebidas/.gaveta/importante.txt
 type = "lab"
 prompt = '''
 A pasta recibos mistura dois anos. Cria a pasta arquivo/2025 na tua pasta pessoal e move para lá todos os recibos de 2025. Os de 2026 ficam onde estão.
+'''
+example = '''
+$ ls faturas
+luz-2023-01.pdf
+luz-2023-02.pdf
+luz-2023-03.pdf
+luz-2024-01.pdf
+$ mkdir -p velhas/2023
+# Experimentar o padrão com ls, antes de mexer em alguma coisa.
+$ ls faturas/luz-2023-*.pdf
+faturas/luz-2023-01.pdf
+faturas/luz-2023-02.pdf
+faturas/luz-2023-03.pdf
+$ mv faturas/luz-2023-*.pdf velhas/2023/
+$ ls faturas velhas/2023
+faturas:
+luz-2024-01.pdf
+
+velhas/2023:
+luz-2023-01.pdf
+luz-2023-02.pdf
+luz-2023-03.pdf
 '''
 setup = '''
 cd /home/ops
@@ -124,6 +163,22 @@ test = '''
 type = "lab"
 prompt = '''
 A pasta site está cheia de restos: ficheiros que acabam em .tmp, também nas pastas de dentro. Apaga-os todos e não percas mais nada.
+'''
+example = '''
+# notas/*.bak só vê a própria pasta. Para a de dentro, outro padrão.
+$ ls notas/*.bak notas/aulas/*.bak
+notas/aulas/dois.bak
+notas/aulas/um.bak
+notas/lista.bak
+# A lista está certa: o mesmo, com rm.
+$ rm notas/*.bak notas/aulas/*.bak
+$ ls notas notas/aulas
+notas:
+aulas
+lista.txt
+
+notas/aulas:
+um.txt
 '''
 setup = '''
 cd /home/ops

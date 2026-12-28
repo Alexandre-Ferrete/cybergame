@@ -44,11 +44,28 @@ def is_passed(state: dict, level_id: str) -> bool:
     return state["levels"].get(level_id, {}).get("first_passed_at") is not None
 
 
+def is_left(state: dict, level_id: str) -> bool:
+    """O jogador seguiu em frente e deixou este nível por concluir."""
+    return not is_passed(state, level_id) and state["levels"].get(level_id, {}).get("left") is True
+
+
+def leave_behind(state: dict, level_id: str) -> None:
+    """Abre o nível seguinte sem concluir este. Não dá nada, e o nível continua aberto."""
+    if not is_passed(state, level_id):
+        rewards.entry_of(state, level_id)["left"] = True
+
+
+def next_level(levels: list[Level], state: dict) -> Level | None:
+    """O primeiro nível por fazer, sem contar com os que ficaram para trás."""
+    return next((level for level in levels if not is_passed(state, level.id) and not is_left(state, level.id)), None)
+
+
 def is_unlocked(levels: list[Level], state: dict, level_id: str) -> bool:
-    """O primeiro nível está sempre aberto; os outros exigem o anterior concluído."""
+    """O primeiro nível está sempre aberto; os outros exigem o anterior concluído ou deixado para trás."""
     for index, level in enumerate(levels):
         if level.id == level_id:
-            return index == 0 or is_passed(state, levels[index - 1].id)
+            before = levels[index - 1].id
+            return index == 0 or is_passed(state, before) or is_left(state, before)
     raise KeyError(level_id)
 
 
@@ -57,7 +74,8 @@ def record_result(state: dict, level_id: str, score: float, earned_stars: int, n
     return rewards.record_lesson(state, level_id, score, earned_stars, now)["xp"]
 
 
-def save_session(state: dict, level_id: str, queue: list[int], missed: list[int], now: datetime) -> None:
+def save_session(state: dict, level_id: str, queue: list[int], missed: list[int], now: datetime,
+                 dropped: list[int] = ()) -> None:
     """Guarda a lição a meio. Só há uma sessão: substitui a anterior."""
     state["session"] = {
         "level_id": level_id,
@@ -65,6 +83,8 @@ def save_session(state: dict, level_id: str, queue: list[int], missed: list[int]
         "missed": sorted(missed),
         "saved_at": now.isoformat(timespec="seconds"),
     }
+    if dropped:      # adiados duas vezes: já não voltam, e ficam por resolver
+        state["session"]["dropped"] = sorted(dropped)
 
 
 def _is_index_list(value, size: int) -> bool:
@@ -83,6 +103,8 @@ def get_session(state: dict, level: Level) -> dict | None:
         return None
     size = len(level.exercises)
     if not _is_index_list(session.get("queue"), size) or not _is_index_list(session.get("missed"), size):
+        return None
+    if not _is_index_list(session.get("dropped", []), size):
         return None
     return session
 

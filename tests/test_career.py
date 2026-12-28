@@ -127,6 +127,16 @@ class TestOnce(CareerCase):
         self.assertEqual(self.games["devops"].state["xp"], 295)      # o XP comum não fica gravado duas vezes
 
 
+class TestMoveOn(CareerCase):
+    def test_a_shared_level_left_behind_opens_the_next_one_in_every_area(self):
+        hub = self.devops.move_on(self.devops.open_level("base:m01-n001")["attempt"])
+        self.assertEqual(hub["next"], "base:m01-n002")
+        for career in (self.cyber, self.devops):
+            status = {level["id"]: level["status"] for level in career.hub()["levels"]}
+            self.assertEqual((status["base:m01-n001"], status["base:m01-n002"]), ("left", "open"))
+        self.devops.open_level("base:m01-n002")
+
+
 class TestReplaced(CareerCase):
     """Níveis próprios que um capítulo comum já ensina: fora do percurso, sem apagar o que se fez."""
 

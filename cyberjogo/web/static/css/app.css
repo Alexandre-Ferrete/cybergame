@@ -92,6 +92,9 @@ main.desk { max-width: 780px; }
 .level.done .top span:last-child { color: var(--safe); }
 .level.open { border-color: var(--info); box-shadow: 0 0 0 1px var(--info) inset; }
 .level.open .top span:last-child { color: var(--info); }
+.level.left .top span:last-child { color: var(--warn); }
+.example .command { color: var(--info); font-weight: 600; }
+.example .comment { color: var(--muted); }
 .level.boss .tag { color: #fca5a5; }
 .level .tag { font-size: .78rem; color: var(--muted); }
 

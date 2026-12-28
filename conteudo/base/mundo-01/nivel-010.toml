@@ -36,6 +36,21 @@ type = "lab"
 prompt = '''
 Algo escreve sem parar em /var/log/biblioteca/debug.log. Para-o de vez, porque há quem o volte a arrancar, e apaga ou esvazia esse ficheiro. O programa balcao e o registo balcao.log têm de ficar intactos.
 '''
+example = '''
+# O eco volta sempre. A 2.ª coluna (PPID) diz quem é o pai de cada um.
+$ ps -eo pid,ppid,args | grep '[r]adio/'
+     30       1 /bin/bash /opt/radio/guarda
+     32      30 /bin/bash /opt/radio/eco
+$ kill 32; sleep 0.5
+# O mesmo pai, e um eco novo, com outro número.
+$ ps -eo pid,ppid,args | grep '[r]adio/'
+     30       1 /bin/bash /opt/radio/guarda
+     68      30 /bin/bash /opt/radio/eco
+# Primeiro o pai, que o volta a lançar. Só depois o filho.
+$ kill 30
+$ kill 68; sleep 0.5
+$ ps -eo pid,ppid,args | grep '[r]adio/'
+'''
 setup = '''
 mkdir -p /run/prova
 solta() { setsid setpriv --reuid ops --regid ops --init-groups "$@" </dev/null >/dev/null 2>&1 & }
@@ -85,6 +100,22 @@ type = "lab"
 prompt = '''
 A versão 2.0 do catálogo está em /srv/entregas/catalogo-2.0.tar.gz. Põe-na em /srv/app/2.0, tudo em nome da conta app, e muda o atalho /srv/app/atual para lá. A 1.0 fica guardada.
 '''
+example = '''
+# O arquivo já traz a pasta v2: basta tirá-lo para dentro de /srv/leitor.
+$ tar -tzf /srv/leitor-v2.tar.gz
+v2/
+v2/leitor
+$ sudo tar -xzf /srv/leitor-v2.tar.gz -C /srv/leitor
+# -R leva a pasta e tudo o que está dentro.
+$ sudo chown -R dj:dj /srv/leitor/v2
+$ ls -l /srv/leitor/v2
+total 4
+-rw-r--r-- 1 dj dj 2 Dec 28 17:28 leitor
+# Tudo pronto. Só agora muda o atalho.
+$ sudo ln -sfn /srv/leitor/v2 /srv/leitor/agora
+$ cat /srv/leitor/agora/leitor
+2
+'''
 setup = '''
 useradd -r -s /usr/sbin/nologin app; mkdir -p /srv/entregas /srv/app/1.0 
 printf '#!/bin/bash\necho "catalogo 1.0"\n' > /srv/app/1.0/catalogo; chmod 755 /srv/app/1.0/catalogo; ln -s /srv/app/1.0 /srv/app/atual; chown -Rh app:app /srv/app/1.0 /srv/app/atual
@@ -119,6 +150,23 @@ test = '''
 type = "lab"
 prompt = '''
 Escreve ~/erros.sh: recebe uma pasta e, para cada ficheiro .log lá dentro, escreve uma linha nome.log: N, com o número de linhas que têm ERRO. Termina com código 1 se houver algum ERRO, e 0 se não houver.
+'''
+example = '''
+# Conta os alunos de cada turma, e termina com 1 se alguma estiver vazia.
+$ cat turmas.sh
+#!/bin/bash
+vazias=0
+for f in "$1"/*.txt; do
+  n=$(wc -l < "$f")
+  echo "$(basename "$f" .txt) tem $n"
+  if [ "$n" -eq 0 ]; then vazias=1; fi
+done
+exit $vazias
+$ ./turmas.sh turmas
+1 A tem 3
+2B tem 0
+$ echo $?
+1
 '''
 setup = '''
 mkdir -p /home/ops/registos; cd /home/ops/registos

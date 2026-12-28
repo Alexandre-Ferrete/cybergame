@@ -100,7 +100,7 @@ Dentro de cada área, o jogo é um turno de trabalho: num SOC em Cibersegurança
 - **Intro de cada nível**: 2 a 4 imagens curtas, uma ideia em cada uma. Enter ou → avança, ← volta e `S` salta tudo. Ficam no manual, em "Em imagens". Se tens um nível a meio, voltas direto ao ticket.
 - **Máquinas avariadas** (capítulos comuns): um terminal verdadeiro ao lado dos objetivos. Podes fazer o que quiseres lá dentro. F5 verifica, sem penalização; F2 dá uma pista; "Recomeçar" dá-te uma máquina nova. Ctrl+Shift+C copia e Ctrl+Shift+V cola.
 - **Roadmap**: na ficha de cada área, o mapa dos tópicos do roadmap.sh, com os que já aprendeste, os que já praticaste e os que o jogo ainda não tem.
-- **Bosses de zona**: a barra de integridade mostra quantas falhas à primeira ainda cabem nos 70%. Não há limite de tempo.
+- **Bosses de zona**: a barra de integridade mostra quantas falhas à primeira ainda cabem antes de perderes o bónus. Não há limite de tempo.
 - **Código**: escreves no browser e o jogo grava sozinho no ficheiro do exercício. F5 testa, F2 dá uma pista, F8 adia. Se editares o mesmo ficheiro noutro editor, o jogo pergunta antes de escrever por cima.
 - **Revisão de turno** (protótipo): um colega fechou tickets sozinho. Vês a evidência e o relatório dele, aprovas ou apontas a linha errada, e dizes se tens a certeza (+2 ou −2) ou se estás na dúvida (+1 ou 0). Cada ronda mistura 5 relatórios de níveis que já passaste e abre a partir de 5 disponíveis (níveis 1 e 2). O manual só abre depois de decidires. Não dá XP.
 - **Simulações Red Team**: o raid. Não dá XP nem mexe no progresso.
@@ -115,12 +115,13 @@ Os ficheiros estão em `cyberjogo/web/`: `game.py` (adaptador sobre a lógica), 
 
 ### Níveis
 
-- Uma lição passa com 70% de respostas certas à primeira; com 90% ganhas a segunda estrela. A terceira vem da revisão espaçada, que ainda não existe.
+- Um nível passa com pelo menos 70% dos exercícios resolvidos, à primeira ou não. A segunda estrela pede tudo resolvido e, no máximo, uma falha à primeira. A terceira vem da revisão espaçada, que ainda não existe.
 - Nas respostas escritas não contam as maiúsculas, os espaços a mais, os acentos nem a pontuação no fim.
-- Um exercício falhado volta no fim do nível, até acertares. Um exercício prático que saltes duas vezes conta como falhado e já não volta, para nunca prender o nível.
-- Nas máquinas, no código e nas missões podes verificar as vezes que quiseres: só saltar conta como falha. Uma máquina pode ser adiada uma vez sem contar, e as que já resolveste não se repetem quando voltas a um nível por passar. O jogo nunca mostra a solução, só pistas.
+- Um exercício falhado volta no fim do nível, até acertares. Um exercício prático que saltes duas vezes fica por resolver e já não volta, para nunca prender o nível.
+- **Seguir em frente** deixa um nível por concluir, sem estrelas nem XP, e abre o seguinte. Podes voltar a ele quando quiseres.
+- Nas máquinas, no código e nas missões podes verificar as vezes que quiseres: só saltar conta como falha. Uma máquina pode ser adiada uma vez sem contar, e as que já resolveste não se repetem quando voltas a um nível por passar. O jogo nunca mostra a solução, só pistas. No capítulo de Linux, depois da última pista há um caso parecido, resolvido.
 - O progresso é guardado depois de cada resposta. Se saíres a meio, o nível continua onde ficou.
-- **Boss de zona** (de 5 em 5 níveis): junta as 4 lições anteriores. O bónus de 20 XP é só para quem passa à primeira tentativa.
+- **Boss de zona** (de 5 em 5 níveis): junta as 4 lições anteriores. O bónus de 20 XP é só para quem passa à primeira tentativa sem deixar a integridade chegar a zero.
 - **Boss de mundo** (nível 15 de Cibersegurança e de DevOps): um trabalho maior, que entregas num ficheiro e é avaliado fora do jogo. Depois podes voltar lá para guardar a nota e o comentário.
 
 | Nível | XP | Loot |

@@ -91,7 +91,7 @@ def _book(levels: list[Level], state: dict, intros: dict) -> list[dict]:
 
 def _next(levels: list[Level], state: dict) -> dict | None:
     resumed = next((level for level in levels if progress.get_session(state, level)), None)
-    level = resumed or next((level for level in levels if not progress.is_passed(state, level.id)), None)
+    level = resumed or progress.next_level(levels, state) or next((level for level in levels if not progress.is_passed(state, level.id)), None)
     return level and {"number": level.number, "title": level.title, "resume": resumed is not None}
 
 

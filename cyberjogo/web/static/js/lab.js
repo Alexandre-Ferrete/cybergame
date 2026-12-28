@@ -24,7 +24,7 @@
 
 function drawLab(body, data) {
   const attempt = data.attempt;
-  const { hints, buttons } = practiceTools(body, data);
+  const { hints, example, buttons } = practiceTools(body, data);
   const goals = h("ul", { class: "goals", "aria-live": "polite" });
   const paint = (passed) => goals.replaceChildren(...data.ticket.goals.map((name, i) =>
     h("li", { class: passed && passed[i] ? "ok" : passed ? "no" : "" },
@@ -125,7 +125,7 @@ function drawLab(body, data) {
     "Recomeçar", () => { paint(null); open(true); }) }, "Recomeçar");
   keys.F5 = check;
   body.append(h("div", { class: "lab" }, h("div", { class: "lab-frame" }, screen, cover),
-    h("div", { class: "stack lab-side" }, h("h3", null, "Objetivos"), goals, h("div", { class: "row" }, run, again, buttons), status, hints)));
+    h("div", { class: "stack lab-side" }, h("h3", null, "Objetivos"), goals, h("div", { class: "row" }, run, again, buttons), status, hints)), example);
 
   // O xterm precisa de já estar na página para medir as letras.
   requestAnimationFrame(() => {

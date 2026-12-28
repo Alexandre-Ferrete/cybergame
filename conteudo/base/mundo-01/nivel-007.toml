@@ -71,6 +71,21 @@ type = "lab"
 prompt = '''
 A pasta /srv/biblioteca ocupa mais de 60 MB. Quase tudo são miniaturas, numa pasta chamada cache, que o programa volta a criar. Apaga só essa pasta. Mais nada pode desaparecer.
 '''
+example = '''
+# O tamanho de cada pasta, com as maiores no fim.
+$ du -h /srv/musica | sort -h
+904K    /srv/musica/discos
+8.1M    /srv/musica/.tmp
+8.1M    /srv/musica/.tmp/previas
+8.9M    /srv/musica
+# O total de uma pasta soma as de dentro. Quem pesa mesmo é a previas.
+$ ls -lh /srv/musica/.tmp/previas
+total 8.0M
+-rw-r--r-- 1 ops ops 8.0M Dec 28 17:28 a.bin
+$ rm -r /srv/musica/.tmp/previas
+$ du -sh /srv/musica
+912K    /srv/musica
+'''
 setup = '''
 mkdir -p /srv/biblioteca/{fotos/{2024,2025},catalogo,som/{contos,musica}}
 for d in fotos/2024 fotos/2025 catalogo som/contos som/musica; do for n in 1 2 3; do head -c 400000 /dev/zero > /srv/biblioteca/$d/item-$n.dat; done; done
@@ -104,6 +119,21 @@ type = "lab"
 prompt = '''
 As atas de 2024 já ninguém lê. Guarda a pasta ~/atas/2024 num arquivo comprimido, ~/atas-2024.tar.gz. Depois de confirmares que lá está tudo, apaga a pasta. As de 2025 ficam como estão.
 '''
+example = '''
+# c cria, z comprime, f diz o nome do arquivo. No fim, o que guardar.
+$ tar -czf cartas-2019.tar.gz cartas/2019
+# t só lista: confirmar antes de apagar.
+$ tar -tzf cartas-2019.tar.gz
+cartas/2019/
+cartas/2019/carta-3.txt
+cartas/2019/carta-2.txt
+cartas/2019/carta-1.txt
+$ ls cartas/2019 | wc -l
+3
+$ rm -r cartas/2019
+$ ls cartas
+2020
+'''
 setup = '''
 mkdir -p /home/ops/atas/{2024,2025}
 for m in 01 02 03 04 05 06 07 08 09 10 11 12; do for y in 2024 2025; do seq -f "Ata $m/$y, ponto %g" 200 > /home/ops/atas/$y/ata-$m.txt; done; done
@@ -132,6 +162,19 @@ test = '''
 type = "lab"
 prompt = '''
 Alguém estragou a página ~/site/index.html. A cópia de ontem está em /srv/copias/site.tar.gz. Recupera só essa página: o horario.html foi corrigido hoje e não pode voltar atrás.
+'''
+example = '''
+$ tar -tzf /srv/copias/blog.tar.gz
+blog/
+blog/agenda.html
+blog/sobre.html
+# Os caminhos começam por blog/: extrai-se a partir da pasta que o contém.
+$ cd ~
+# x extrai. Com um caminho no fim, sai só esse ficheiro.
+$ tar -xzf /srv/copias/blog.tar.gz blog/sobre.html
+$ cat blog/sobre.html blog/agenda.html
+ontem
+hoje
 '''
 setup = '''
 mkdir -p /srv/copias /home/ops/site/textos; cd /home/ops
@@ -163,6 +206,18 @@ tar -tzf /srv/copias/site.tar.gz
 type = "lab"
 prompt = '''
 Em /srv/app há duas versões do programa, 1.0 e 2.0. O atalho /srv/app/atual aponta para a 1.0. Muda-o para a 2.0 sem apagar nenhuma versão.
+'''
+example = '''
+$ ls -l /srv/grelha | grep agora
+lrwxrwxrwx 1 ops ops   19 Dec 28 17:28 agora -> /srv/grelha/inverno
+# s: atalho. f: substitui o que lá está. n: não entra na pasta apontada.
+$ ln -sfn /srv/grelha/verao /srv/grelha/agora
+$ ls -l /srv/grelha | grep agora
+lrwxrwxrwx 1 ops ops   17 Dec 28 17:28 agora -> /srv/grelha/verao
+$ ls /srv/grelha
+agora
+inverno
+verao
 '''
 setup = '''
 mkdir -p /srv/app/1.0 /srv/app/2.0

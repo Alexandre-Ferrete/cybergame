@@ -65,6 +65,16 @@ type = "lab"
 prompt = '''
 Um programa está a gastar o processador quase todo. Descobre qual é e termina-o. O programa catalogo está a atender leitores: não lhe toques.
 '''
+example = '''
+# Quem gasta mais processador fica em cima.
+$ ps -eo pid,%cpu,args --sort=-%cpu | head -n 2
+    PID %CPU COMMAND
+     29 92.2 /bin/bash /opt/radio/conversor
+# O número da coluna PID diz ao kill qual é.
+$ kill 29
+$ ps -eo pid,%cpu,args | grep '[r]adio/'
+     31  0.0 /bin/bash /opt/radio/emissor
+'''
 setup = '''
 mkdir -p /run/prova
 solta() { setsid setpriv --reuid ops --regid ops --init-groups "$@" </dev/null >/dev/null 2>&1 & }
@@ -98,6 +108,20 @@ kill -0 $(cat /run/prova/multas) && kill -0 $(cat /run/prova/relogio)
 type = "lab"
 prompt = '''
 A impressora bloqueou: o programa impressora corre como root e ignora os pedidos para parar. Termina-o e volta a arrancá-lo com sudo /opt/biblioteca/impressora iniciar. Se se recusar a arrancar, lê a mensagem.
+'''
+example = '''
+# O gravador é do root (daí o sudo) e não liga ao pedido normal.
+$ sudo kill 30
+$ pgrep -a -f 'gravador ficar'
+30 /bin/bash /opt/radio/gravador ficar
+# -9 não é um pedido: o sistema termina-o logo, sem o deixar arrumar.
+$ sudo kill -9 30
+$ sudo /opt/radio/gravador iniciar
+Ja ha um gravador a trabalhar: /run/gravador.lock
+# Ficou para trás o ficheiro que dizia "estou a trabalhar". Já é mentira.
+$ sudo rm /run/gravador.lock
+$ sudo /opt/radio/gravador iniciar
+gravador ligado
 '''
 setup = '''
 mkdir -p /run/prova
@@ -152,6 +176,22 @@ test = '''
 type = "lab"
 prompt = '''
 Há três programas chamados leitor a correr. Um deles ficou agarrado ao ficheiro /srv/catalogo/livros.db e ninguém consegue atualizar o catálogo. Termina só esse.
+'''
+example = '''
+# Três com o mesmo nome. Qual tem o ficheiro aberto?
+$ pgrep -a tocador
+33 /bin/bash /usr/local/bin/tocador
+38 /bin/bash /usr/local/bin/tocador /srv/musica/lista.db
+43 /bin/bash /usr/local/bin/tocador
+$ lsof /srv/musica/lista.db
+COMMAND PID USER   FD   TYPE DEVICE SIZE/OFF    NODE NAME
+tocador  38  ops    3r   REG   0,67        2 1991565 /srv/musica/lista.db
+sleep    39  ops    3r   REG   0,67        2 1991565 /srv/musica/lista.db
+# O sleep é filho do tocador. O que interessa é o PID do tocador.
+$ kill 38
+$ pgrep -a tocador
+33 /bin/bash /usr/local/bin/tocador
+43 /bin/bash /usr/local/bin/tocador
 '''
 setup = '''
 mkdir -p /run/prova

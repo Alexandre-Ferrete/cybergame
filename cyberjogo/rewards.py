@@ -67,7 +67,7 @@ def _stamp(now: datetime) -> str:
     return now.isoformat(timespec="seconds")
 
 
-def _entry(state: dict, level_id: str) -> dict:
+def entry_of(state: dict, level_id: str) -> dict:
     return state["levels"].setdefault(
         level_id,
         {"best_stars": 0, "best_score": 0.0, "attempts": 0, "first_passed_at": None, "last_played_at": None},
@@ -125,7 +125,7 @@ def record_lesson(state: dict, level_id: str, score: float, earned_stars: int, n
     # Validar antes de mexer no estado: 1.0, True e "1" não são estrelas válidas.
     if type(earned_stars) is not int or earned_stars not in (0, 1, 2):
         raise ValueError("As estrelas de uma lição têm de ser um inteiro: 0, 1 ou 2.")
-    entry = _entry(state, level_id)
+    entry = entry_of(state, level_id)
     passed = earned_stars >= 1
     first_time = passed and entry["first_passed_at"] is None
     xp = lesson_xp(entry["best_stars"], earned_stars)
@@ -136,13 +136,13 @@ def record_lesson(state: dict, level_id: str, score: float, earned_stars: int, n
     return _finish(state, level_id, "level", xp, passed, earned_stars, first_time, ("card",), now)
 
 
-def record_zone_boss(state: dict, level_id: str, score: float, passed: bool, now: datetime) -> dict:
-    """Regista uma tentativa de um boss de zona."""
-    entry = _entry(state, level_id)
+def record_zone_boss(state: dict, level_id: str, score: float, passed: bool, now: datetime, clean: bool = True) -> dict:
+    """Regista uma tentativa de um boss de zona. Sem `clean` (integridade a zero) não há bónus da primeira."""
+    entry = entry_of(state, level_id)
     passed = bool(passed)
     already_passed = entry["first_passed_at"] is not None
     first_time = passed and not already_passed
-    xp = zone_boss_xp(already_passed, entry["attempts"] == 0) if passed else 0
+    xp = zone_boss_xp(already_passed, entry["attempts"] == 0 and clean) if passed else 0
     _play(entry, score, _stamp(now))
     if first_time:
         entry["first_passed_at"] = _stamp(now)
@@ -156,13 +156,13 @@ def record_world_boss(state: dict, level_id: str, now: datetime, grade: str = ""
     if delivery is not None:
         # A nota chega mais tarde: não volta a pagar nem a contar para a semana.
         delivery.update({"grade": grade, "note": note, "path": path})
-        _entry(state, level_id)["last_played_at"] = stamp
+        entry_of(state, level_id)["last_played_at"] = stamp
         current = rank(state["xp"])
         return {"xp": 0, "passed": True, "stars": 0, "first_time": False, "loot": [],
                 "rank_before": current, "rank_after": current, "week_counted": False}
 
     state["world_bosses"][level_id] = {"delivered_at": stamp, "path": path, "grade": grade, "note": note}
-    entry = _entry(state, level_id)
+    entry = entry_of(state, level_id)
     first_time = entry["first_passed_at"] is None
     entry["attempts"] = 1
     entry["best_score"] = 1.0

@@ -124,7 +124,7 @@ class TestExercise(unittest.TestCase):
                 "function", "starter", "checks", "hints", "timeout", "target", "patterns",
                 "confirm", "teach", "diagram", "evidence", "host", "commands", "expect", "result", "setup", "goals",
                 "network",
-                "cluster",
+                "cluster", "example",
             ],
         )
 

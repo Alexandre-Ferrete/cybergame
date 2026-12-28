@@ -197,7 +197,7 @@ function chapterSection(data, chapter, number, next) {
 }
 
 function levelCard(level) {
-  const mark = level.status === "locked" ? "bloqueado" : level.status === "open" ? "em aberto"
+  const mark = level.status === "locked" ? "bloqueado" : level.status === "open" ? "em aberto" : level.status === "left" ? "por concluir"
     : level.kind === "lesson" ? "★".repeat(level.stars) + "☆".repeat(3 - level.stars) : "resolvido";
   return h("button", { class: `level ${level.status} ${level.kind === "lesson" ? "" : "boss"}`,
     disabled: level.status === "locked", onclick: () => openLevel(level.id) },
@@ -267,13 +267,14 @@ function deskHeader(data) {
     data.phase !== "done" && h("div", { class: "dots", role: "img", "aria-label": `${solved} de ${data.total} tickets fechados` },
       Array.from({ length: data.total }, (_, i) => h("i", { class: i < solved ? "on" : "" }))),
     data.phase !== "done" && h("button", { id: "wiki-button", onclick: toggleWiki }, "Manual ", h("kbd", null, "M")),
+    data.phase !== "done" && data.can_move_on && h("button", { class: "quiet", onclick: moveOn }, "Seguir em frente"),
     data.phase !== "done" && h("button", { class: "quiet", onclick: leaveLevel }, "Sair"))];
   if (data.integrity && data.phase !== "done") {
     const { percent, missed, allowed } = data.integrity;
     parts.push(h("div", { class: `row integrity ${percent <= 30 ? "low" : percent <= 60 ? "mid" : ""}` },
       h("b", null, T("Integridade do sistema")), bar(percent / 100), h("span", { class: "mono" }, percent + "%"),
       h("p", { class: "muted small" }, missed > allowed
-        ? T("Sistema comprometido: já não dá para conter à primeira. Podes continuar para treinar.")
+        ? T("Sistema comprometido: perdeste o bónus. Se resolveres os tickets, o incidente fica contido na mesma.")
         : (allowed ? `Falhas: ${missed}. Aguenta ${allowed}. ` : "") + "Sem limite de tempo.")));
   }
   return parts;
@@ -281,6 +282,9 @@ function deskHeader(data) {
 
 const safely = (action) => (unsaved ? unsaved.saved(action) : action());
 const leaveLevel = () => safely(() => go("level/leave", { attempt: view.attempt }));
+const moveOn = () => ask("Seguir em frente?", "Este turno fica por concluir, sem estrelas nem XP, e o seguinte abre. "
+  + "Podes voltar a ele quando quiseres: recomeça do início, mas não repete as máquinas que já resolveste.",
+"Seguir em frente", () => safely(() => go("level/move-on", { attempt: view.attempt })));
 const nextStep = () => go("level/next", { attempt: view.attempt });
 
 function drawLevel(data) {
@@ -436,25 +440,32 @@ function drawOrder(body, ticket, answer) {
 
 function practiceTools(body, data) {
   const ticket = data.ticket;
-  const hints = h("div", { class: "stack" });
+  const hints = h("div", { class: "stack" }), example = h("div", { "aria-live": "polite" });
   const button = h("button", { onclick: async () => {
-    const got = await request("level/hint", { attempt: data.attempt });
-    if (got) { ticket.hints = got.hints; paint(); }
+    const had = ticket.example, got = await request("level/hint", { attempt: data.attempt });
+    if (got) { Object.assign(ticket, got); paint(); }
+    if (ticket.example && !had) example.scrollIntoView({ block: "nearest" });
   } });
   keys.F2 = () => { if (!button.disabled) button.click(); };
   const paint = () => {
     hints.replaceChildren(...ticket.hints.map((text, i) =>
       h("div", { class: "ruled gold" }, h("h3", null, "Pista " + (i + 1)), h("p", null, text))));
-    button.textContent = `Pista (${ticket.hints.length}/${ticket.hints_total})`;
-    button.disabled = ticket.hints.length >= ticket.hints_total;
+    if (ticket.example) example.replaceChildren(h("div", { class: "ruled gold" }, h("h3", null, "Um caso parecido"),
+      h("p", { class: "muted small" }, "Outra máquina, outros nomes. Adapta a ideia ao teu ticket."),
+      h("pre", { class: "terminal example", tabindex: "0" }, ticket.example.split("\n").map((line) =>
+        h("span", { class: line.startsWith("$ ") ? "command" : line.startsWith("# ") ? "comment" : "" }, line + "\n")))));
+    const given = ticket.hints.length + (ticket.example ? 1 : 0);
+    button.textContent = ticket.has_example && given === ticket.hints_total - 1 ? "Ver um caso parecido"
+      : `Pista (${given}/${ticket.hints_total})`;
+    button.disabled = given >= ticket.hints_total;
   };
   paint();
   const skip = h("button", { class: "quiet", onclick: () => ask("Adiar este ticket?",
     ({ free: "Volta no fim da fila e ainda não conta como falhado.", counts: "Conta como falhado à primeira e volta no fim da fila.",
-      last: "É a segunda vez: fica como falhado e não volta a aparecer." })[ticket.skip],
+      last: "É a segunda vez: fica por resolver e não volta a aparecer neste turno." })[ticket.skip],
     "Adiar", () => safely(() => go("level/skip", { attempt: data.attempt }))) }, "Adiar");
   keys.F8 = () => skip.click();
-  return { hints, buttons: [ticket.hints_total ? button : "", skip] };
+  return { hints, example, buttons: [ticket.hints_total ? button : "", skip] };
 }
 
 function drawMission(body, data) {
@@ -632,9 +643,11 @@ function drawResult(data) {
     : r.passed ? leaveLevel : () => go("level/open", { level: data.level.id });
   keys.Enter = forward;
   return [h("div", { class: "card stack enter" }, h("h1", null, title),
-    h("p", null, `${r.first_try} de ${r.total} resolvidos à primeira` + (r.passed ? "." : ". São precisos 70%.")),
+    h("p", null, `${r.first_try} de ${r.total} resolvidos à primeira` + "."
+      + (r.unsolved ? ` ${plural(r.unsolved, "ficou", "ficaram")} por resolver.` : "")
+      + (r.passed ? "" : " Para fechar o turno, resolve pelo menos 70%, à primeira ou não.")),
     r.passed && !boss && h("p", { "aria-label": plural(r.stars, "estrela", "estrelas") }, "★".repeat(r.stars) + "☆".repeat(3 - r.stars),
-      h("span", { class: "muted small" }, r.stars < 2 ? "  Com 90% à primeira ganhas a segunda." : "")),
+      h("span", { class: "muted small" }, r.stars < 2 ? "  A segunda ganha-se com tudo resolvido e, no máximo, uma falha à primeira." : "")),
     h("p", null, h("b", null, `+${r.xp} XP`), r.passed && r.xp === 0 ? h("span", { class: "muted" }, "  Só há XP quando melhoras o teu resultado.") : "",
       r.week_counted ? h("span", { class: "muted" }, "  Contou para a semana.") : ""),
     r.rank_up && h("p", { class: "notice" }, "Subiste de cargo: " + r.rank_up),
@@ -645,6 +658,7 @@ function drawResult(data) {
     r.passed && r.next && h("p", { class: "muted" }, "A seguir: " + (r.next.teaser || r.next.title)),
     h("div", { class: "row" }, h("button", { class: "primary", "data-focus": "", onclick: forward },
       r.passed ? (r.next ? "Próximo turno" : "Voltar ao hub") : "Tentar outra vez"),
+    !r.passed && data.can_move_on && h("button", { onclick: () => go("level/move-on", { attempt: data.attempt }) }, "Seguir em frente"),
     (!r.passed || r.next) && h("button", { onclick: leaveLevel }, "Voltar ao hub"))),
   surveyBlock(r.survey, data.level.id)];
 }

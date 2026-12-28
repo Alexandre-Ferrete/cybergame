@@ -5,8 +5,8 @@ import unicodedata
 
 from .model import Exercise
 
-PASS_RATIO = 0.7
-TWO_STAR_RATIO = 0.9
+PASS_RATIO = 0.7          # parte dos exercícios que tem de ficar resolvida, à primeira ou não
+TWO_STAR_MISSES = 1       # falhas à primeira que ainda dão a segunda estrela
 # Pontuação que não conta quando está no fim de uma resposta escrita.
 _FINAL_PUNCTUATION = ".,;:!?"
 
@@ -91,10 +91,14 @@ def ratio(first_try_correct: int, total: int) -> float:
     return first_try_correct / total if total else 0.0
 
 
-def stars(score: float) -> int:
-    """Estrelas ganhas numa lição. A terceira só vem da revisão espaçada."""
-    if score >= TWO_STAR_RATIO:
-        return 2
-    if score >= PASS_RATIO:
-        return 1
-    return 0
+def passed(unsolved: int, total: int) -> bool:
+    """Passa quem resolve a parte pedida dos exercícios. Errar primeiro e acertar depois conta como resolver."""
+    return total > 0 and ratio(total - unsolved, total) >= PASS_RATIO
+
+
+def stars(missed: int, unsolved: int, total: int) -> int:
+    """Estrelas ganhas numa lição. `missed`: falhados à primeira; `unsolved`: os que ficaram por resolver.
+    A terceira só vem da revisão espaçada."""
+    if not passed(unsolved, total):
+        return 0
+    return 2 if missed <= TWO_STAR_MISSES and not unsolved else 1

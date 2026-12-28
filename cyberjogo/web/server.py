@@ -241,6 +241,10 @@ def game_routes(game: Career) -> APIRouter:
     def level_leave(body: AttemptBody) -> dict:
         return game.leave(body.attempt)
 
+    @router.post("/level/move-on")
+    def level_move_on(body: AttemptBody) -> dict:
+        return game.move_on(body.attempt)
+
     @router.post("/code/reload")
     def code_reload(body: AttemptBody) -> dict:
         return game.reload_code(body.attempt)

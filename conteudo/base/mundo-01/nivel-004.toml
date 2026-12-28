@@ -67,6 +67,26 @@ type = "lab"
 prompt = '''
 Quem requisitou mais livros? Em ~/emprestimos.csv cada linha é data;leitor;título. Escreve em ~/leitor.txt só o nome do leitor com mais empréstimos.
 '''
+example = '''
+$ head -n 2 vendas.csv
+1;lisboa;pera
+2;porto;uva
+# Que fruta se vendeu mais vezes? Primeiro, só a coluna dela.
+$ cut -d';' -f3 vendas.csv | head -n 3
+pera
+uva
+pera
+# uniq só junta linhas iguais que estejam seguidas: por isso o sort antes.
+$ cut -d';' -f3 vendas.csv | sort | uniq -c
+      1 figo
+      3 pera
+      2 uva
+# E outro sort, por número (-n) e do maior para o menor (-r).
+$ cut -d';' -f3 vendas.csv | sort | uniq -c | sort -nr
+      3 pera
+      2 uva
+      1 figo
+'''
 setup = '''
 awk 'BEGIN{n=split("Zulmira,Bruno,Carla,Duarte,Elvira,Fernao,Gil",u,","); t=split("Os Nabos,A Sebe,Mar Raso,O Poco",b,","); print "data;leitor;titulo"; for(i=1;i<=3000;i++){k=(i*i*7+i*3)%n+1; if(i%6==0)k=5; printf "2026-04-%02d;%s;%s\n",i%30+1,u[k],b[i%t+1]}}' > /home/ops/emprestimos.csv
 chown ops:ops /home/ops/emprestimos.csv
@@ -89,6 +109,19 @@ test = '''
 type = "lab"
 prompt = '''
 O script inventario.sh mistura no ecrã os livros contados e os erros. Corre-o de forma a que a lista fique em ~/inventario.txt e os erros em ~/erros.txt.
+'''
+example = '''
+$ ./medir.sh
+sala 1: 20 graus
+sala 2: sem sensor
+sala 3: 22 graus
+# > leva a saída normal, 2> leva os erros. Cabem os dois no mesmo comando.
+$ ./medir.sh > graus.txt 2> falhas.txt
+$ cat graus.txt
+sala 1: 20 graus
+sala 3: 22 graus
+$ cat falhas.txt
+sala 2: sem sensor
 '''
 setup = '''
 cat > /home/ops/inventario.sh <<'FIM'
@@ -117,6 +150,17 @@ test = '''
 type = "lab"
 prompt = '''
 A base de dados mudou de nabos-antigo para nabos-novo. Faz a troca em todos os ficheiros .conf de ~/conf. O historico.txt conta o passado: não lhe mexas.
+'''
+example = '''
+# Sem -i, o sed só mostra como ficaria. O ficheiro não muda.
+$ sed 's/lisboa/porto/g' lojas/b.ini
+servidor=porto
+copia=porto
+# Está certo. Com -i grava, e o padrão apanha todos os .ini.
+$ sed -i 's/lisboa/porto/g' lojas/*.ini
+$ grep servidor lojas/*.ini
+lojas/a.ini:servidor=porto
+lojas/b.ini:servidor=porto
 '''
 setup = '''
 mkdir -p /home/ops/conf; cd /home/ops/conf

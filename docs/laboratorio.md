@@ -8,6 +8,7 @@ type = "lab"
 prompt = "O script abrir.sh não arranca. Corrige-o."     # até 60 palavras
 setup = '''chmod 640 /home/ops/abrir.sh'''               # bash, como root, antes de o jogador entrar
 hints = ["..."]
+example = '''...'''   # opcional: um caso parecido, resolvido, depois da última pista (22 linhas de 76)
 explanation = "..."
 teach = "..."
 [[exercises.goals]]

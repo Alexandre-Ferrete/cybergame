@@ -356,6 +356,9 @@ def _parse_network(data: dict, where: str) -> Network | None:
     return Network(str(subnet), own, tuple(hosts))
 
 
+EXAMPLE_MAX_LINES, EXAMPLE_MAX_WIDTH = 22, 76
+
+
 def _parse_lab(data: dict, where: str, prompt: str, explanation: str) -> Exercise:
     _reject(data, ("answers", "patterns", "target", "confirm"), where, "num exercício lab")
     network = _parse_network(data, where)
@@ -373,7 +376,10 @@ def _parse_lab(data: dict, where: str, prompt: str, explanation: str) -> Exercis
         goals.append(Goal(name, _text(raw, "test", spot), host))
     if not goals:
         raise ContentError(f"{where}: um exercício lab tem de ter pelo menos 1 tabela em 'goals'")
-    return Exercise("lab", prompt, explanation, hints=_optional_text_list(data, "hints", where),
+    example = _optional_str(data, "example", where).strip("\n")
+    if example and (len(example.splitlines()) > EXAMPLE_MAX_LINES or max(map(len, example.splitlines())) > EXAMPLE_MAX_WIDTH):
+        raise ContentError(f"{where}: 'example' tem de caber em {EXAMPLE_MAX_LINES} linhas de {EXAMPLE_MAX_WIDTH} caracteres")
+    return Exercise("lab", prompt, explanation, hints=_optional_text_list(data, "hints", where), example=example,
                     setup=_text(data, "setup", where), goals=tuple(goals), network=network, cluster=cluster)
 
 

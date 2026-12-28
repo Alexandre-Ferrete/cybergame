@@ -68,6 +68,24 @@ type = "lab"
 prompt = '''
 Escreve ~/contar.sh: recebe uma pasta e escreve só o número de ficheiros .txt que há lá dentro (sem contar as subpastas). Se a pasta não existir, avisa nos erros e termina com código 1.
 '''
+example = '''
+# Um script que conta as linhas de um ficheiro. >&2 escreve nos erros.
+$ cat linhas.sh
+#!/bin/bash
+if [ ! -f "$1" ]; then
+  echo "Nao encontro o ficheiro: $1" >&2
+  exit 1
+fi
+wc -l < "$1"
+# As aspas em "$1" é que o deixam aceitar nomes com espaços.
+$ ./linhas.sh 'lista de compras.txt'
+4
+$ ./linhas.sh nada.txt
+Nao encontro o ficheiro: nada.txt
+# $? é o código com que terminou o último comando.
+$ echo $?
+1
+'''
 setup = '''
 mkdir -p /home/ops/exemplo/dentro; cd /home/ops/exemplo; touch a.txt b.txt 'com espaco.txt' foto.png dentro/c.txt; chown -R ops:ops /home/ops/exemplo
 '''
@@ -100,6 +118,18 @@ type = "lab"
 prompt = '''
 As fotografias da feira, em ~/feira, vieram com o fim .JPG em maiúsculas e o site só aceita .jpg. Muda o nome a todas. Algumas têm espaços no nome.
 '''
+example = '''
+$ cd ~/paginas
+# ${f%.htm} é o nome sem o fim. Com echo, só se vê o que ia acontecer.
+$ for f in *.htm; do echo mv "$f" "${f%.htm}.html"; done
+mv inicio.htm inicio.html
+mv quem somos.htm quem somos.html
+# Está certo. Sem o echo, e com aspas por causa dos espaços.
+$ for f in *.htm; do mv "$f" "${f%.htm}.html"; done
+$ ls
+inicio.html
+quem somos.html
+'''
 setup = '''
 mkdir -p /home/ops/feira; cd /home/ops/feira
 for n in $(seq 1 24); do echo "foto $n" > "banca-$n.JPG"; done
@@ -129,6 +159,24 @@ cd /home/ops/feira && [ -f 'Amilcar a rir.jpg' ] && [ -f 'bolo de nabo.jpg' ] &&
 type = "lab"
 prompt = '''
 O script ~/limpar.sh PASTA apaga os ficheiros .tmp dessa pasta. Quando a pasta não existe, apaga os da pasta onde estás. Corrige-o: sem pasta válida, não apaga nada e termina com erro.
+'''
+example = '''
+# Este script escreve um índice na pasta que lhe derem. || quer dizer
+# "se falhar, então": sem pasta válida, sai antes de escrever.
+$ cat indice.sh
+#!/bin/bash
+[ -d "$1" ] || { echo "Nao e uma pasta: $1" >&2; exit 2; }
+cd "$1" || exit 2
+ls > indice.txt
+echo "indice feito"
+$ ./indice.sh discos
+indice feito
+$ ./indice.sh disccos
+Nao e uma pasta: disccos
+$ echo $?
+2
+$ ./indice.sh
+Nao e uma pasta:
 '''
 setup = '''
 cat > /home/ops/limpar.sh <<'FIM'

@@ -64,6 +64,15 @@ type = "lab"
 prompt = '''
 Um só ficheiro dentro de /srv/biblioteca ocupa mais de 5 MB. Escreve o caminho completo dele em ~/culpado.txt. Não o apagues.
 '''
+example = '''
+# Só ficheiros (-type f) com mais de 2 MB.
+$ find /srv/musica -type f -size +2M
+/srv/musica/rock/concerto.wav
+# É mesmo só um. O mesmo comando, agora a escrever num ficheiro.
+$ find /srv/musica -type f -size +2M > ~/pesado.txt
+$ cat ~/pesado.txt
+/srv/musica/rock/concerto.wav
+'''
 setup = '''
 mkdir -p /srv/biblioteca/{fotos,catalogo,som}/{2023,2024,2025}
 i=0; for d in /srv/biblioteca/*/*; do for n in 1 2 3; do i=$((i+1)); head -c $((i*9000)) /dev/zero > $d/item-$i.dat; done; done
@@ -87,6 +96,17 @@ test = '''
 type = "lab"
 prompt = '''
 Em /etc/biblioteca há oito ficheiros de configuração. Alguns ainda apontam para a impressora velha, a HP-CAVE. Escreve em ~/lista.txt quais são, um por linha.
+'''
+example = '''
+# O grep mostra as linhas encontradas, e em que ficheiro estão.
+$ grep ovos receitas/*.txt
+receitas/bolo.txt:leva ovos e leite
+receitas/omelete.txt:leva ovos
+# Com -l ficam só os nomes dos ficheiros.
+$ grep -l ovos receitas/*.txt
+receitas/bolo.txt
+receitas/omelete.txt
+$ grep -l ovos receitas/*.txt > ~/com-ovos.txt
 '''
 setup = '''
 mkdir -p /etc/biblioteca && cd /etc/biblioteca
@@ -112,6 +132,18 @@ test = '''
 type = "lab"
 prompt = '''
 Quantas vezes falhou a entrada do utilizador amilcar? Está tudo em /var/log/biblioteca/acessos.log. Escreve só o número em ~/total.txt. Atenção: há quem tenha um nome parecido.
+'''
+example = '''
+$ head -n 2 livros.log
+09:01 socio=rita livro=ATRASADO
+09:04 socio=ritacosta livro=ATRASADO
+# Só "rita" também apanhava a ritacosta. Com o que vem a seguir, já não.
+$ grep 'socio=rita livro=ATRASADO' livros.log
+09:01 socio=rita livro=ATRASADO
+09:30 socio=rita livro=ATRASADO
+# -c conta as linhas em vez de as mostrar.
+$ grep -c 'socio=rita livro=ATRASADO' livros.log
+2
 '''
 setup = '''
 mkdir -p /var/log/biblioteca

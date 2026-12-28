@@ -91,13 +91,20 @@ class TestFormat(unittest.TestCase):
                     self.assertTrue(exercise.hints)
                     self.assertTrue((BASE / f"mundo-{level.world:02d}" / "solucoes" / f"{level.id}-ex{index:02d}.sh").exists())
 
+    def test_every_linux_lab_ends_with_a_similar_case(self):
+        for level in LEVELS:
+            for index, exercise in labs(level):
+                if level.world == 1:
+                    with self.subTest(level=level.id, index=index):
+                        self.assertIn("$ ", exercise.example)
+
     def test_hints_never_contain_a_line_of_the_solution(self):
         for level in LEVELS:
             for index, exercise in labs(level):
                 solution = (BASE / f"mundo-{level.world:02d}" / "solucoes" / f"{level.id}-ex{index:02d}.sh").read_text(encoding="utf-8")
                 for line in solution.splitlines():
                     if len(line.split()) > 2:
-                        self.assertNotIn(line, "\n".join(exercise.hints))
+                        self.assertNotIn(line, "\n".join((*exercise.hints, exercise.example)))
 
 
 class FakeTerminal:

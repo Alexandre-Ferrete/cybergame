@@ -189,28 +189,17 @@ class TestNormalise(unittest.TestCase):
 
 
 class TestScore(unittest.TestCase):
-    def test_lic05_constants(self):
-        self.assertEqual(grading.PASS_RATIO, 0.7)
-        self.assertEqual(grading.TWO_STAR_RATIO, 0.9)
+    def test_solving_seventy_percent_passes_even_if_not_at_first(self):
+        # (falhados à primeira, por resolver, total) -> estrelas
+        table = {(0, 0, 3): 2, (1, 0, 3): 2, (2, 0, 3): 1, (3, 0, 3): 1, (10, 0, 10): 1,
+                 (1, 1, 3): 0, (1, 1, 4): 1, (3, 3, 10): 1, (4, 4, 10): 0, (1, 1, 1): 0}
+        for (missed, unsolved, total), expected in table.items():
+            with self.subTest(missed=missed, unsolved=unsolved, total=total):
+                self.assertEqual(grading.stars(missed, unsolved, total), expected)
+                self.assertEqual(grading.passed(unsolved, total), expected > 0)
 
-    def test_lic05_star_thresholds(self):
-        self.assertEqual(grading.stars(0.0), 0)
-        self.assertEqual(grading.stars(0.69), 0)
-        self.assertEqual(grading.stars(0.70), 1)
-        self.assertEqual(grading.stars(0.89), 1)
-        self.assertEqual(grading.stars(0.90), 2)
-
-    def test_stars_never_above_two(self):
-        for score in (0.95, 0.99, 1.0):
-            with self.subTest(score=score):
-                self.assertEqual(grading.stars(score), 2)
-
-    def test_stars_from_real_ratios(self):
-        # 7 em 10 passa com 1 estrela; 9 em 10 dá 2; 6 em 10 não passa.
-        self.assertEqual(grading.stars(grading.ratio(6, 10)), 0)
-        self.assertEqual(grading.stars(grading.ratio(7, 10)), 1)
-        self.assertEqual(grading.stars(grading.ratio(9, 10)), 2)
-        self.assertEqual(grading.stars(grading.ratio(10, 10)), 2)
+    def test_an_empty_level_does_not_pass(self):
+        self.assertFalse(grading.passed(0, 0))
 
     def test_ratio(self):
         self.assertEqual(grading.ratio(3, 4), 0.75)

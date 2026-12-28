@@ -165,6 +165,10 @@ class Career:
 
     def _next(self) -> tuple:
         for chapter in self.chapters:
+            level = chapter.pending and progress.next_level(chapter.levels, chapter.game.state)
+            if level:
+                return chapter, level
+        for chapter in self.chapters:        # só faltam os que ficaram para trás
             if chapter.pending:
                 return chapter, next(x for x in chapter.levels if not progress.is_passed(chapter.game.state, x.id))
         return None, None
@@ -217,6 +221,10 @@ class Career:
 
     def leave(self, attempt_id: str) -> dict:
         self._playing(attempt_id).leave(attempt_id)
+        return self.hub()
+
+    def move_on(self, attempt_id: str) -> dict:
+        self._playing(attempt_id).move_on(attempt_id)
         return self.hub()
 
     def raid_leave(self) -> dict:

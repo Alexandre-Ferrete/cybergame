@@ -39,7 +39,7 @@ CONFLICT = ("O ficheiro mudou fora do browser. Recarrega-o para veres essa vers�
 
 
 def misses_allowed(total: int) -> int:
-    """Quantos exercícios se podem falhar à primeira e ainda passar."""
+    """Quantas falhas à primeira aguenta a integridade de um boss: até aí há bónus."""
     return max((n for n in range(total + 1) if grading.ratio(total - n, total) >= grading.PASS_RATIO), default=0)
 
 
@@ -63,6 +63,7 @@ class Attempt:
         self.level = level
         self.queue = list(session["queue"]) if session else list(range(len(level.exercises)))
         self.missed: set[int] = set(session["missed"]) if session else set()
+        self.dropped: set[int] = set(session.get("dropped", ())) if session else set()   # ficaram por resolver
         self.postponed: set[int] = set()  # máquinas adiadas uma vez: ainda não é falhar
         self.kept: list[int] = []         # máquinas já resolvidas numa tentativa anterior
         if level.guess is not None:       # baralhadas em cada abertura, para não se decorar o sítio
@@ -145,9 +146,10 @@ class WebGame:
     # --- cabeçalho e hub ------------------------------------------------------------
 
     def is_unlocked(self, level: Level) -> bool:
-        """Cada mundo é um capítulo: o primeiro nível está sempre aberto, os outros exigem o anterior."""
+        """Cada mundo é um capítulo: o primeiro nível está sempre aberto, os outros exigem o anterior,
+        concluído ou deixado para trás."""
         before = [other for other in self.levels[:self.levels.index(level)] if other.world == level.world]
-        return not before or progress.is_passed(self.state, before[-1].id)
+        return not before or progress.is_passed(self.state, before[-1].id) or progress.is_left(self.state, before[-1].id)
 
     def _tally(self) -> tuple[int, int, int]:
         return (self.state["xp"], sum(progress.is_passed(self.state, level.id) for level in self.levels),
@@ -178,7 +180,7 @@ class WebGame:
                 self.save()
             session = self._session_level()
             cards = [self.level_card(level) for level in self.levels]
-            following = next((card for card in cards if card["status"] == "open"), None)
+            following = next((card for status in ("open", "left") for card in cards if card["status"] == status), None)
             done = sum(card["status"] == "done" for card in cards)
             key = "hub_inicio" if done == 0 else "hub_meio" if following else "hub_fim"
             return {
@@ -215,7 +217,8 @@ class WebGame:
         return {
             "id": level.id, "number": level.number, "world": level.world, "zone": zone_number(level.number),
             "title": level.title, "kind": level.kind, "minutes": level.minutes,
-            "status": "done" if passed else "open" if unlocked else "locked",
+            "status": "done" if passed else "locked" if not unlocked
+            else "left" if progress.is_left(self.state, level.id) else "open",
             "stars": progress.best_stars(self.state, level.id),
         }
 
@@ -350,8 +353,15 @@ class WebGame:
     def hint(self, attempt_id: str) -> dict:
         with self.lock:
             attempt, _index, exercise = self._practical(attempt_id)
-            attempt.hints = min(attempt.hints + 1, len(exercise.hints))
-            return {"hints": list(exercise.hints[: attempt.hints]), "hints_total": len(exercise.hints)}
+            attempt.hints = min(attempt.hints + 1, self._help(attempt, exercise)["hints_total"])
+            return self._help(attempt, exercise)
+
+    @staticmethod
+    def _help(attempt: Attempt, exercise: Exercise) -> dict:
+        """As pistas já pedidas. Depois da última vem um caso parecido, resolvido, se o houver."""
+        return {"hints": list(exercise.hints[: attempt.hints]),
+                "hints_total": len(exercise.hints) + bool(exercise.example), "has_example": bool(exercise.example),
+                "example": exercise.example if attempt.hints > len(exercise.hints) else ""}
 
     def skip(self, attempt_id: str) -> dict:
         with self.lock:
@@ -488,6 +498,7 @@ class WebGame:
         dropped = skipped and index in attempt.postponed | attempt.missed  # segundo salto: sai da fila de vez
         if dropped:
             attempt.missed.add(index)
+            attempt.dropped.add(index)
         if not correct and not dropped:
             attempt.missed.add(index)
             self._requeue(attempt, index, exercise)
@@ -496,8 +507,8 @@ class WebGame:
         stamps = {"correct": self.area.say("BLOQUEADO" if is_boss else "MITIGADO"), "wrong": self.area.say("FALHA DE SEGURANÇA"),
                   "skipped": "ADIADO", "dropped": "ARQUIVADO"}
         notes = {"correct": "", "wrong": "O ticket volta à fila.",
-                 "skipped": "Conta como falhado à primeira e volta no fim. Se o adiares outra vez, fica falhado de vez.",
-                 "dropped": "Fica como falhado e não volta a aparecer neste turno."}
+                 "skipped": "Conta como falhado à primeira e volta no fim. Se o adiares outra vez, fica por resolver.",
+                 "dropped": "Fica por resolver e não volta a aparecer neste turno."}
         attempt.phase = "feedback"
         attempt.feedback = {
             "result": result, "stamp": stamps[result], "note": notes[result], "given": given,
@@ -510,7 +521,8 @@ class WebGame:
             "speaker": self.narrative.reaction(level.id, index, correct),
             "index": index,
         }
-        progress.save_session(self.state, level.id, attempt.queue, sorted(attempt.missed), self.clock())
+        progress.save_session(self.state, level.id, attempt.queue, sorted(attempt.missed), self.clock(),
+                              sorted(attempt.dropped))
         self.save()
         self.record_event("screen", level.id, name="feedback", index=index)
 
@@ -523,7 +535,8 @@ class WebGame:
                             "note": "Volta no fim e ainda não conta como falhado. Se o adiares outra vez, já conta.",
                             "diagram": None, "shell_result": "", "index": index,
                             "speaker": self.narrative.reaction(attempt.level.id, index, False)}
-        progress.save_session(self.state, attempt.level.id, attempt.queue, sorted(attempt.missed), self.clock())
+        progress.save_session(self.state, attempt.level.id, attempt.queue, sorted(attempt.missed), self.clock(),
+                              sorted(attempt.dropped))
         self.save()
 
     @staticmethod
@@ -542,10 +555,12 @@ class WebGame:
         total = len(level.exercises)
         first_try = total - len(attempt.missed)
         score = grading.ratio(first_try, total)
+        missed, unsolved = len(attempt.missed), len(attempt.dropped)
         if level.kind == "zone_boss":
-            outcome = rewards.record_zone_boss(state, level.id, score, score >= grading.PASS_RATIO, now)
+            outcome = rewards.record_zone_boss(state, level.id, score, grading.passed(unsolved, total), now,
+                                               clean=missed <= misses_allowed(total))
         else:
-            outcome = rewards.record_lesson(state, level.id, score, grading.stars(score), now)
+            outcome = rewards.record_lesson(state, level.id, score, grading.stars(missed, unsolved, total), now)
         attempt.outcome, attempt.phase = outcome, "done"
         self.sync_week()
         progress.clear_session(state)
@@ -566,6 +581,18 @@ class WebGame:
                     self.record_event("level_leave", self.attempt.level.id)
                 self.attempt = None
             return self.hub()
+
+    def move_on(self, attempt_id: str) -> dict:
+        """Deixa o nível por concluir e abre o seguinte. Não dá estrelas nem XP."""
+        with self.lock:
+            attempt = self._current(attempt_id)
+            if attempt.outcome is not None and attempt.outcome["passed"]:
+                raise GameError("Este turno já está fechado.")
+            progress.leave_behind(self.state, attempt.level.id)
+            if attempt.phase != "done":
+                progress.clear_session(self.state)
+            self.save()
+            return self.leave(attempt_id)
 
     def survey(self, ref: str, question: str, value: int) -> dict:
         with self.lock:
@@ -608,6 +635,7 @@ class WebGame:
             "level": {"id": level.id, "number": level.number, "title": level.title, "kind": level.kind},
             "total": total, "remaining": len(attempt.queue), "first_try_missed": missed,
             "resumed": attempt.resumed, "wiki": self.wiki(level), "integrity": None,
+            "can_move_on": not progress.is_passed(self.state, level.id),
         }
         if level.kind == "zone_boss":
             view["integrity"] = {"percent": round(100 * max(0, allowed + 1 - missed) / (allowed + 1)),
@@ -638,7 +666,7 @@ class WebGame:
             "type": exercise.type, "prompt": exercise.prompt.strip(), "retry": index in attempt.missed,
             "from": {"id": self.narrative.sender(level.id, index), "name": sender["nome"], "role": sender["papel"]},
             "evidence": exercise.evidence.strip("\n"),
-            "hints": list(exercise.hints[: attempt.hints]), "hints_total": len(exercise.hints),
+            **self._help(attempt, exercise),
             "skip": "last" if index in attempt.postponed | attempt.missed else "free" if exercise.type == "lab" else "counts",
         }
         if exercise.type == "choice":
@@ -670,6 +698,7 @@ class WebGame:
         return {
             "passed": outcome["passed"], "stars": outcome["stars"], "xp": outcome["xp"],
             "first_try": len(level.exercises) - len(failed), "total": len(level.exercises), "failed": failed,
+            "unsolved": len(attempt.dropped),
             "loot": self._loot(level, outcome["loot"]),
             "rank_up": self._rank_up(outcome["xp"]),
             "week_counted": outcome["week_counted"],

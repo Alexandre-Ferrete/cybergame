@@ -67,6 +67,21 @@ type = "lab"
 prompt = '''
 Cria a conta tiago, com pasta pessoal e terminal /bin/bash, no grupo leitura. A pessoa da conta estagio foi-se embora: bloqueia-lhe a palavra-passe e tira-lhe o terminal, sem apagar nada.
 '''
+example = '''
+# -m cria a pasta pessoal, -s escolhe o terminal, -G junta a um grupo.
+$ sudo useradd -m -s /bin/sh -G radio joana
+$ id joana
+uid=1002(joana) gid=1003(joana) groups=1003(joana),1001(radio)
+$ getent passwd joana
+joana:x:1002:1003::/home/joana:/bin/sh
+# Quem saiu: fechar a conta (-L e o terminal), sem apagar os ficheiros.
+$ sudo usermod -L -s /usr/sbin/nologin antigo
+$ getent passwd antigo
+antigo:x:1001:1002::/home/antigo:/usr/sbin/nologin
+# L quer dizer que a palavra-passe está bloqueada.
+$ sudo passwd -S antigo | cut -d' ' -f1,2
+antigo L
+'''
 setup = '''
 groupadd leitura; useradd -m -s /bin/bash -G leitura estagio; echo 'estagio:nabo-de-teste' | chpasswd
 echo "inventario a meio" > /home/estagio/inventario.txt; chown estagio:estagio /home/estagio/inventario.txt
@@ -105,6 +120,17 @@ type = "lab"
 prompt = '''
 O programa catalogo está em /opt/catalogo/bin, mas a shell não o encontra. Faz com que funcione escrevendo só catalogo, em qualquer terminal novo teu, com a variável CATALOGO_LINGUA a valer pt.
 '''
+example = '''
+$ sintonia
+bash: sintonia: command not found
+# >> acrescenta ao fim. Com um só > o ficheiro ficava apenas com esta linha.
+$ echo 'export PATH="$PATH:/opt/radio/bin"' >> ~/.bashrc
+$ echo 'export RADIO_POSTO=98.7' >> ~/.bashrc
+# O .bashrc lê-se ao abrir um terminal. Neste, manda-se ler agora.
+$ source ~/.bashrc
+$ sintonia
+sintonia: 98.7
+'''
 setup = '''
 mkdir -p /opt/catalogo/bin
 cat > /opt/catalogo/bin/catalogo <<'FIM'
@@ -136,6 +162,20 @@ runuser -u ops -- env -i HOME=/home/ops USER=ops TERM=dumb PATH=/usr/local/bin:/
 type = "lab"
 prompt = '''
 O programa etiquetas está na versão 1.0, que tem um erro. A 1.2 está em ~/pacotes. Instala-a e desinstala o pacote etiquetas-jogos, que ninguém usa.
+'''
+example = '''
+$ ls pacotes
+relogio_2.1_all.deb
+$ dpkg-query -W 'relogio*'
+relogio 2.0
+relogio-sons    1.0
+# O ./ diz ao apt que é um ficheiro, e não um nome para ir buscar à rede.
+$ sudo apt install -y ./pacotes/relogio_2.1_all.deb
+(...)
+$ sudo apt remove -y relogio-sons
+(...)
+$ relogio
+2.1
 '''
 setup = '''
 mkdir -p /home/ops/pacotes; cd $(mktemp -d)

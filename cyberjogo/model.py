@@ -139,6 +139,7 @@ class Exercise:
     goals: tuple[Goal, ...] = ()     # lab: o que tem de ficar verdade na máquina
     network: Network | None = None   # lab: as outras máquinas, se houver
     cluster: bool = False            # lab: a máquina leva um Kubernetes, e por isso mais memória
+    example: str = ""                # lab: um caso parecido, resolvido, depois da última pista
 
 
 @dataclass(frozen=True)

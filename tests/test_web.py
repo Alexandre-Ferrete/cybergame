@@ -195,6 +195,53 @@ class TestLevels(GameCase):
             view = self.to_ticket(view)
         self.assertEqual(skipped, ["skipped", "skipped", "dropped", "dropped"])
         self.assertEqual(view["result"]["first_try"], len(LEVELS[3].exercises) - 2)
+        self.assertEqual(view["result"]["unsolved"], 2)
+
+    def test_what_was_given_up_is_still_unsolved_after_a_restart(self):
+        self.pass_until(4)
+        view = self.to_ticket(self.game.open_level("m01-n004"))
+        while not self.game.attempt.dropped:
+            view = self.to_ticket(self.reply(view, right=view["ticket"]["type"] != "code"))
+        dropped = set(self.game.attempt.dropped)
+        self.game.open_level("m01-n004")
+        self.assertEqual(self.game.attempt.dropped, dropped)
+
+
+class TestMoveOn(GameCase):
+    def status(self, view, number):
+        return view["levels"][number - 1]["status"]
+
+    def test_it_opens_the_next_level_and_gives_nothing(self):
+        view = self.to_ticket(self.game.open_level(LEVELS[0].id))
+        self.assertTrue(view["can_move_on"])
+        hub = self.game.move_on(view["attempt"])
+        self.assertEqual((self.status(hub, 1), self.status(hub, 2), self.status(hub, 3)), ("left", "open", "locked"))
+        self.assertEqual((hub["next"], hub["session"], hub["header"]["xp"]), (LEVELS[1].id, None, 0))
+        self.assertEqual(hub["header"]["levels_done"], 0)
+
+    def test_the_choice_survives_a_restart_and_the_level_can_still_be_passed(self):
+        self.game.move_on(self.game.open_level(LEVELS[0].id)["attempt"])
+        kept, warning = progress.load(self.state_path, self.game.clock())
+        self.assertIsNone(warning)
+        self.assertTrue(progress.is_left(kept, LEVELS[0].id))
+        view = self.play(LEVELS[0].id)
+        self.assertEqual((view["result"]["passed"], view["result"]["stars"]), (True, 2))
+        self.assertEqual(self.status(self.game.hub(), 1), "done")
+
+    def test_when_only_left_levels_remain_they_are_next(self):
+        self.pass_until(len(LEVELS) + 1)
+        del self.game.state["levels"][LEVELS[2].id]
+        progress.leave_behind(self.game.state, LEVELS[2].id)
+        self.assertEqual(self.game.hub()["next"], LEVELS[2].id)
+
+    def test_a_passed_level_is_never_left(self):
+        view = self.play(LEVELS[0].id)
+        self.assertFalse(view["can_move_on"])
+        with self.assertRaises(web_game.GameError):
+            self.game.move_on(view["attempt"])
+        again = self.game.open_level(LEVELS[0].id)
+        self.game.move_on(again["attempt"])
+        self.assertEqual(self.status(self.game.hub(), 1), "done")
 
 
 class TestBoss(GameCase):
@@ -204,15 +251,16 @@ class TestBoss(GameCase):
             self.assertGreaterEqual((total - allowed) / total, 0.7)
             self.assertLess((total - allowed - 1) / total, 0.7)
 
-    def test_boss_passes_at_the_limit_and_fails_one_past_it(self):
-        for level in (LEVELS[4], LEVELS[9]):
-            allowed = web_game.misses_allowed(len(level.exercises))
-            for wrong, passed in ((allowed + 1, False), (allowed, True)):
-                with self.subTest(level=level.id, wrong=wrong):
-                    self.pass_until(level.number)
-                    view = self.play(level.id, wrong=wrong)
-                    self.assertEqual(view["result"]["passed"], passed)
-                    self.assertEqual(view["integrity"]["percent"] > 0, passed)
+    def test_a_boss_solved_after_mistakes_passes_and_only_loses_the_bonus(self):
+        level = LEVELS[4]
+        allowed = web_game.misses_allowed(len(level.exercises))
+        for wrong, xp in ((allowed, 80), (allowed + 1, 60)):
+            with self.subTest(wrong=wrong):
+                self.setUp()
+                self.pass_until(level.number)
+                view = self.play(level.id, wrong=wrong)
+                self.assertEqual((view["result"]["passed"], view["result"]["xp"]), (True, xp))
+                self.assertEqual(view["integrity"]["percent"] > 0, wrong == allowed)
 
     def test_boss_code_stays_last_in_the_case_format(self):
         self.pass_until(5)

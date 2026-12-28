@@ -65,6 +65,18 @@ type = "lab"
 prompt = '''
 O script abrir.sh, na tua pasta, devia abrir a biblioteca de manhã. Não arranca. Dá ao dono permissão para o executar, sem mexer nas outras, e corre-o.
 '''
+example = '''
+$ ./tocar.sh
+bash: ./tocar.sh: Permission denied
+# No princípio da linha, rw- é o dono: lê e escreve, mas não executa (x).
+$ ls -l tocar.sh
+-rw-r--r-- 1 ops ops 39 Dec 28 17:28 tocar.sh
+$ chmod u+x tocar.sh
+$ ls -l tocar.sh
+-rwxr--r-- 1 ops ops 39 Dec 28 17:28 tocar.sh
+$ ./tocar.sh
+A radio esta no ar.
+'''
 setup = '''
 cat > /home/ops/abrir.sh <<'FIM'
 #!/bin/bash
@@ -91,6 +103,17 @@ grep -q 'aberta por ops' /home/ops/estado.txt
 type = "lab"
 prompt = '''
 O ficheiro /srv/app/segredos.env tem palavras-passe e qualquer pessoa o lê. A aplicação corre como app, do grupo app, e só precisa de o ler. O root fica como dono. Fecha-o aos outros.
+'''
+example = '''
+# O grupo radio tem de ler e escrever a playlist. Os outros, nada.
+$ ls -l /srv/radio/playlist.txt
+-rw-rw-rw- 1 root root 2 Dec 28 17:28 /srv/radio/playlist.txt
+# Dono e grupo num só comando: dono:grupo.
+$ sudo chown root:radio /srv/radio/playlist.txt
+# Ler vale 4, escrever 2, executar 1. Dono 4+2, grupo 4+2, outros 0.
+$ sudo chmod 660 /srv/radio/playlist.txt
+$ ls -l /srv/radio/playlist.txt
+-rw-rw---- 1 root radio 2 Dec 28 17:28 /srv/radio/playlist.txt
 '''
 setup = '''
 useradd -r -s /usr/sbin/nologin app; useradd -m visitante
@@ -125,6 +148,21 @@ test = '''
 type = "lab"
 prompt = '''
 A Ana e o Rui, do grupo leitura, precisam de criar ficheiros em /srv/partilha. Mais ninguém pode sequer entrar. Hoje a pasta é do root e só ele lá escreve.
+'''
+example = '''
+# O grupo coro tem de entrar e ler as pautas, sem criar nada.
+$ id -nG ines
+ines coro
+$ sudo chown root:coro /srv/pautas
+# Numa pasta: r é ver a lista, w é criar e apagar, x é entrar.
+$ sudo chmod 750 /srv/pautas
+$ ls -ld /srv/pautas
+drwxr-x--- 2 root coro 4096 Dec 28 17:28 /srv/pautas
+# Experimentar na pele de cada pessoa.
+$ sudo -u ines ls /srv/pautas
+hino.txt
+$ sudo -u bruno ls /srv/pautas
+ls: cannot open directory '/srv/pautas': Permission denied
 '''
 setup = '''
 groupadd leitura; for u in ana rui; do useradd -m -G leitura $u; done; useradd -m visitante
