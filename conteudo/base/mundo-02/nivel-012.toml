@@ -118,7 +118,7 @@ configura() { printf 'ESCUTA=%s\nPORTA=%s\n' "$1" "$2" > /home/ops/catalogo.conf
 configura 127.0.0.1 8080
 runuser -u ops -- /home/ops/catalogo.sh arrancar
 '''
-hints = ["ss -ltn: em que endereço está à escuta a porta 8080?", "127.0.0.1 só atende quem está dentro da máquina.", "0.0.0.0 quer dizer todas as placas. Depois de mudares, pára e volta a arrancar."]
+hints = ["ss -ltn: em que endereço está à escuta a porta 8080?", "127.0.0.1 só atende quem está dentro da máquina.", "0.0.0.0 quer dizer todas as placas. Depois de mudares, para e volta a arrancar."]
 explanation = "O serviço estava à escuta só em 127.0.0.1, o loopback."
 teach = "Ao contrário também serve: uma base de dados que só a própria máquina usa deve ficar em 127.0.0.1."
 [[exercises.hosts]]

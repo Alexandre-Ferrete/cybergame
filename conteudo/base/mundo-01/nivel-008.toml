@@ -142,7 +142,7 @@ chown ops:ops /home/ops/limpar.sh; chmod 755 /home/ops/limpar.sh
 '''
 hints = ["Quando o cd falha, o script continua na linha seguinte, na pasta errada.", "Confirma a pasta antes do cd, e sai se não servir.", "Sem argumento, $1 está vazio. [ -d \"$1\" ] com aspas também apanha esse caso."]
 explanation = "O cd falhava, e o rm corria na pasta onde estavas."
-teach = "Num script, um erro não pára nada sozinho. Antes de um rm, garante que estás onde pensas."
+teach = "Num script, um erro não para nada sozinho. Antes de um rm, garante que estás onde pensas."
 [[exercises.goals]]
 name = "Com uma pasta que existe, apaga os .tmp e deixa o resto"
 test = '''

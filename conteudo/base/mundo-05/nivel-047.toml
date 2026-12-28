@@ -14,7 +14,7 @@ SLI: o que se mede. Por exemplo, a parte dos pedidos que correram bem.
 SLO: o valor que se promete a si próprio, num prazo. Por exemplo, 99,9% em 30 dias.
 SLA: a promessa feita ao cliente, com multa. Costuma ser mais folgada do que o SLO.
 Orçamento de erro: o que sobra até aos 100%. Com 99,9%, uma falha em cada mil é permitida.
-Parte gasta do orçamento = proporção de falhas / proporção permitida. Acima de 1, acabou: páram as novidades e trata-se da estabilidade.
+Parte gasta do orçamento = proporção de falhas / proporção permitida. Acima de 1, acabou: param as novidades e trata-se da estabilidade.
 Conta só o que as pessoas pedem. As verificações automáticas de saúde são milhares, correm sempre bem e escondem as falhas.
 Um 404 é uma resposta certa a um pedido errado: não é falha do serviço.
 increase(pedidos_total[30d]): quanto o contador subiu em 30 dias.

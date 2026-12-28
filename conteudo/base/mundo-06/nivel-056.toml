@@ -10,13 +10,13 @@ minutes = 20
 hook = "A fatura da nuvem chegou. O Amílcar diz que não gastou nada: só experimentou umas coisas em fevereiro. Continuam todas ligadas."
 teaser = "Desligado, já não se paga."
 reference = '''
-Na cloud paga-se pelo que está ligado, e não pelo que se usa. Uma máquina parada ainda paga o disco.
+Na cloud paga-se o que está reservado para ti, mesmo que não lhe toques. Uma máquina parada ainda paga o disco.
 Os esquecidos do costume: discos (volumes) sem máquina, IPs públicos por usar, ambientes de teste e cópias antigas.
 aws ec2 describe-volumes mostra os discos. State available quer dizer que não estão ligados a nada. aws ec2 delete-volume --volume-id ID apaga.
-aws ec2 describe-addresses mostra os IPs reservados. aws ec2 release-address --allocation-id ID devolve um.
+Todos os IPs públicos se pagam. aws ec2 describe-addresses mostra os reservados. aws ec2 release-address --allocation-id ID devolve um.
 Etiquetas (tags): pares como projeto=feira. Sem elas, ninguém sabe de quem é nada.
-Classes do S3: STANDARD para o que se usa, GLACIER para o que quase nunca se lê. Guardar é mais barato, ler é mais caro.
-Lifecycle: regras do bucket. Transitions muda de classe ao fim de uns dias, e Expiration apaga. Filter com Prefix escolhe os ficheiros.
+Classes do S3: STANDARD para o que se usa, GLACIER para o que quase nunca se lê. Guardar é barato, mas ler custa e demora minutos ou horas, e paga-se sempre um mínimo de 90 dias.
+Lifecycle: regras do bucket. Transitions muda de classe ao fim de uns dias, e Expiration apaga. Filter com Prefix escolhe os ficheiros. Os menores do que 128 KB não mudam de classe.
 aws s3api put-bucket-lifecycle-configuration --bucket B --lifecycle-configuration file://F.json grava-as.
 Preços: on-demand (à hora), reservado (compromisso de 1 ou 3 anos, mais barato), spot (muito barato, mas pode ser-te tirado com 2 minutos de aviso).
 Um orçamento com alerta avisa. Não desliga nada.
@@ -46,9 +46,9 @@ text = '''
 {"Rules": [{
   "ID": "fotos", "Status": "Enabled",
   "Filter": {"Prefix": "fotos/"},
-  "Transitions": [{"Days": 60,
-    "StorageClass": "GLACIER"}],
-  "Expiration": {"Days": 365}}]}
+  "Transitions": [{"Days": 90,
+    "StorageClass": "STANDARD_IA"}],
+  "Expiration": {"Days": 1000}}]}
 '''
 
 [[cards]]
@@ -62,7 +62,7 @@ spot       sobras, podem acabar a qualquer hora
 [guess]
 prompt = "Paraste uma máquina virtual na sexta-feira. O que pagas no fim de semana?"
 options = ["O disco dela", "Nada, está parada"]
-consequences = ["Certo: a máquina pára, mas o disco continua guardado.", "O disco continua lá, à tua espera, e à tua conta."]
+consequences = ["Certo: a máquina para, mas o disco continua guardado.", "O disco continua lá, à tua espera, e à tua conta."]
 teach = "Parar não é apagar. E o que não se apaga, paga-se."
 
 [[exercises]]
@@ -111,7 +111,7 @@ FIM
 '''
 hints = ["State diz quais estão soltos. Lê as etiquetas de cada um antes de apagar.", "Um IP em uso tem um InstanceId ou um AssociationId."]
 explanation = "Eram 350 GB e dois endereços que ninguém usava, e que se pagavam todos os meses."
-teach = "Um disco apagado não volta. Na dúvida, tira-se um snapshot, que é mais barato, e apaga-se depois."
+teach = "Um disco apagado não volta. Na dúvida, tira-se antes um snapshot: na AWS fica guardado à parte do disco, e é mais barato."
 [[exercises.goals]]
 name = "Já não há discos soltos, tirando os que são para manter"
 test = '''
@@ -140,7 +140,7 @@ FIM
 [[exercises]]
 type = "lab"
 prompt = '''
-No bucket registos-nabos, os ficheiros de logs/ passam para GLACIER ao fim de 30 dias e são apagados ao fim de 90. O que está em contratos/ não pode ser tocado. Grava essa regra no bucket.
+No bucket registos-nabos, os ficheiros de logs/ passam para GLACIER ao fim de 30 dias e são apagados ao fim de 365. O que está em contratos/ não pode ser tocado. Grava essa regra no bucket.
 '''
 setup = '''
 solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
@@ -163,11 +163,11 @@ assert any((t.get("Days"), t["StorageClass"]) == (30, "GLACIER") for x in r for 
 FIM
 '''
 [[exercises.goals]]
-name = "logs/ é apagado aos 90 dias"
+name = "logs/ é apagado aos 365 dias"
 test = '''
 nuvem prova <<'FIM'
 r = [x for x in cliente("s3").get_bucket_lifecycle_configuration(Bucket="registos-nabos")["Rules"] if x["Status"] == "Enabled"]
-assert [x["Expiration"]["Days"] for x in r if "Expiration" in x] == [90]
+assert [x["Expiration"]["Days"] for x in r if "Expiration" in x] == [365]
 FIM
 '''
 [[exercises.goals]]

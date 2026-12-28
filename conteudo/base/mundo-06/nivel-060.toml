@@ -19,7 +19,7 @@ O CloudTrail regista os pedidos feitos à AWS: quem, quando, de onde e o quê. O
 
 jq -c '.Records[] | [.eventTime, .eventName, .sourceIPAddress]' lê-o por linhas.
 
-Não há tempo limite. Os manuais dos níveis 51 a 59 estão no caderno.
+Não há tempo limite. O manual (M) deste nível junta as fichas dos níveis 51 a 59.
 '''
 
 [guess]
@@ -78,12 +78,13 @@ s.delete_object(Bucket="fichas-nabos", Key="leitores.csv")
 site = utilizador("site", ("s3:*", "*"), ("iam:*", "*"), ("ec2:*", "*")); perfil("site", site); copias = utilizador("copias", ("s3:PutObject", "arn:aws:s3:::copias-nabos/*")); perfil("copias", copias)
 leonor = utilizador("leonor", ("*", "*")); suporte = utilizador("suporte-aws", ("*", "*")); extra = cliente("iam").create_access_key(UserName="copias")["AccessKey"]; extra = (extra["AccessKeyId"], extra["SecretAccessKey"])
 v, i = rede(); p, _ = subrede(v, "publica", "10.0.1.0/24", i); w = grupo(v, "web", porta(443, "0.0.0.0/0")); maquina("site", p, w); maquina("dados", p, w)
-u = cliente("ec2", regiao="us-east-1"); maus = u.run_instances(ImageId="ami-12345678", MinCount=3, MaxCount=3, InstanceType="p3.2xlarge")["Instances"]
+u = cliente("ec2", regiao="us-east-1"); maus = u.run_instances(ImageId="ami-12345678", MinCount=3, MaxCount=3, InstanceType="p3.16xlarge")["Instances"]
 json.dump({"site": site, "copias": copias, "suporte": suporte, "extra": extra, "leonor": leonor}, open("/run/chaves", "w"))
-ev = []
+ev = []; tique = iter(range(4, 60, 5))
 def evento(h, m, quem, chave, ip, nome, servico="s3", regiao="eu-west-1", erro=None, **pedido):
-    e_ = {"eventTime": f"2026-03-20T{h:02d}:{m:02d}:{r.randrange(60):02d}Z", "eventSource": f"{servico}.amazonaws.com", "eventName": nome, "awsRegion": regiao, "sourceIPAddress": ip, "userIdentity": {"type": "IAMUser", "userName": quem, "accessKeyId": chave[0]}, "requestParameters": pedido or None}
+    e_ = {"eventTime": f"2026-03-20T{h:02d}:{m:02d}:{next(tique) if ip == LADRAO else r.randrange(60):02d}Z", "eventSource": f"{servico}.amazonaws.com", "eventName": nome, "awsRegion": regiao, "sourceIPAddress": ip, "userIdentity": {"type": "IAMUser", "userName": quem, "accessKeyId": chave[0]}, "requestParameters": pedido or None}
     if erro: e_["errorCode"] = erro
+    if nome == "CreateAccessKey": e_["responseElements"] = {"accessKey": {"userName": pedido["userName"], "accessKeyId": {"suporte-aws": suporte, "copias": extra}[pedido["userName"]][0], "status": "Active"}}
     ev.append(e_)
 for h in range(24):
     for _ in range(12): evento(h, r.randrange(60), "site", site, "198.51.100.20", r.choice(["GetObject", "GetObject", "PutObject"]), bucketName="site-nabos")
@@ -94,7 +95,7 @@ for h, m, n in ((9, 12, "ListBuckets"), (9, 15, "ListUsers"), (18, 40, "ListBuck
 evento(3, 12, "site", site, LADRAO, "GetCallerIdentity", "sts"); evento(3, 13, "site", site, LADRAO, "ListBuckets"); evento(3, 14, "site", site, LADRAO, "ListUsers", "iam")
 evento(3, 17, "site", site, LADRAO, "CreateUser", "iam", userName="suporte-aws"); evento(3, 17, "site", site, LADRAO, "PutUserPolicy", "iam", userName="suporte-aws", policyName="acesso")
 evento(3, 18, "site", site, LADRAO, "CreateAccessKey", "iam", userName="suporte-aws"); evento(3, 21, "site", site, LADRAO, "CreateAccessKey", "iam", userName="copias")
-evento(3, 26, "suporte-aws", suporte, LADRAO, "RunInstances", "ec2", "us-east-1", instanceType="p3.2xlarge", minCount=3, maxCount=3)
+evento(3, 26, "suporte-aws", suporte, LADRAO, "RunInstances", "ec2", "us-east-1", instanceType="p3.16xlarge", minCount=3, maxCount=3)
 evento(3, 31, "suporte-aws", suporte, LADRAO, "DeleteObject", bucketName="fichas-nabos", key="leitores.csv"); evento(3, 33, "suporte-aws", suporte, LADRAO, "PutBucketPolicy", bucketName="copias-nabos")
 s.put_bucket_policy(Bucket="copias-nabos", Policy=json.dumps({"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Principal": "*", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::copias-nabos/*"}]}))
 ev.sort(key=lambda x: x["eventTime"])
@@ -165,12 +166,13 @@ s.delete_object(Bucket="fichas-nabos", Key="leitores.csv")
 site = utilizador("site", ("s3:*", "*"), ("iam:*", "*"), ("ec2:*", "*")); perfil("site", site); copias = utilizador("copias", ("s3:PutObject", "arn:aws:s3:::copias-nabos/*")); perfil("copias", copias)
 leonor = utilizador("leonor", ("*", "*")); suporte = utilizador("suporte-aws", ("*", "*")); extra = cliente("iam").create_access_key(UserName="copias")["AccessKey"]; extra = (extra["AccessKeyId"], extra["SecretAccessKey"])
 v, i = rede(); p, _ = subrede(v, "publica", "10.0.1.0/24", i); w = grupo(v, "web", porta(443, "0.0.0.0/0")); maquina("site", p, w); maquina("dados", p, w)
-u = cliente("ec2", regiao="us-east-1"); maus = u.run_instances(ImageId="ami-12345678", MinCount=3, MaxCount=3, InstanceType="p3.2xlarge")["Instances"]
+u = cliente("ec2", regiao="us-east-1"); maus = u.run_instances(ImageId="ami-12345678", MinCount=3, MaxCount=3, InstanceType="p3.16xlarge")["Instances"]
 json.dump({"site": site, "copias": copias, "suporte": suporte, "extra": extra, "leonor": leonor}, open("/run/chaves", "w"))
-ev = []
+ev = []; tique = iter(range(4, 60, 5))
 def evento(h, m, quem, chave, ip, nome, servico="s3", regiao="eu-west-1", erro=None, **pedido):
-    e_ = {"eventTime": f"2026-03-20T{h:02d}:{m:02d}:{r.randrange(60):02d}Z", "eventSource": f"{servico}.amazonaws.com", "eventName": nome, "awsRegion": regiao, "sourceIPAddress": ip, "userIdentity": {"type": "IAMUser", "userName": quem, "accessKeyId": chave[0]}, "requestParameters": pedido or None}
+    e_ = {"eventTime": f"2026-03-20T{h:02d}:{m:02d}:{next(tique) if ip == LADRAO else r.randrange(60):02d}Z", "eventSource": f"{servico}.amazonaws.com", "eventName": nome, "awsRegion": regiao, "sourceIPAddress": ip, "userIdentity": {"type": "IAMUser", "userName": quem, "accessKeyId": chave[0]}, "requestParameters": pedido or None}
     if erro: e_["errorCode"] = erro
+    if nome == "CreateAccessKey": e_["responseElements"] = {"accessKey": {"userName": pedido["userName"], "accessKeyId": {"suporte-aws": suporte, "copias": extra}[pedido["userName"]][0], "status": "Active"}}
     ev.append(e_)
 for h in range(24):
     for _ in range(12): evento(h, r.randrange(60), "site", site, "198.51.100.20", r.choice(["GetObject", "GetObject", "PutObject"]), bucketName="site-nabos")
@@ -181,7 +183,7 @@ for h, m, n in ((9, 12, "ListBuckets"), (9, 15, "ListUsers"), (18, 40, "ListBuck
 evento(3, 12, "site", site, LADRAO, "GetCallerIdentity", "sts"); evento(3, 13, "site", site, LADRAO, "ListBuckets"); evento(3, 14, "site", site, LADRAO, "ListUsers", "iam")
 evento(3, 17, "site", site, LADRAO, "CreateUser", "iam", userName="suporte-aws"); evento(3, 17, "site", site, LADRAO, "PutUserPolicy", "iam", userName="suporte-aws", policyName="acesso")
 evento(3, 18, "site", site, LADRAO, "CreateAccessKey", "iam", userName="suporte-aws"); evento(3, 21, "site", site, LADRAO, "CreateAccessKey", "iam", userName="copias")
-evento(3, 26, "suporte-aws", suporte, LADRAO, "RunInstances", "ec2", "us-east-1", instanceType="p3.2xlarge", minCount=3, maxCount=3)
+evento(3, 26, "suporte-aws", suporte, LADRAO, "RunInstances", "ec2", "us-east-1", instanceType="p3.16xlarge", minCount=3, maxCount=3)
 evento(3, 31, "suporte-aws", suporte, LADRAO, "DeleteObject", bucketName="fichas-nabos", key="leitores.csv"); evento(3, 33, "suporte-aws", suporte, LADRAO, "PutBucketPolicy", bucketName="copias-nabos")
 s.put_bucket_policy(Bucket="copias-nabos", Policy=json.dumps({"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Principal": "*", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::copias-nabos/*"}]}))
 ev.sort(key=lambda x: x["eventTime"])
@@ -190,7 +192,7 @@ FIM
 chown ops: /home/ops/cloudtrail.json
 printf '#!/bin/bash\n# Publica a pagina do site.\necho "<h1>Biblioteca</h1>" > /tmp/index.html\naws --profile site s3 cp /tmp/index.html s3://site-nabos/index.html\n' > /home/ops/publica.sh; chmod 755 /home/ops/publica.sh; chown ops: /home/ops/publica.sh
 '''
-hints = ["O CloudTrail diz que chaves ele criou, e para quem: procura CreateAccessKey.", "São três chaves a desativar. Uma está num utilizador verdadeiro, que tem agora duas.", "A chave do site troca-se como no nível 53. A boa das cópias é a que está em ~/.aws/credentials."]
+hints = ["O CloudTrail diz que chaves ele criou, e para quem: procura CreateAccessKey, e vê responseElements.", "São três chaves a desativar. Uma está num utilizador verdadeiro, que tem agora duas.", "A chave do site troca-se como no nível 53. A boa das cópias é a que está em ~/.aws/credentials."]
 explanation = "Eram três portas: a chave roubada, um utilizador falso e uma segunda chave num utilizador verdadeiro."
 teach = "A terceira é a que costuma escapar. Quem só apaga o utilizador estranho recebe outra visita."
 [[exercises.goals]]
@@ -273,12 +275,13 @@ s.delete_object(Bucket="fichas-nabos", Key="leitores.csv")
 site = utilizador("site", ("s3:*", "*"), ("iam:*", "*"), ("ec2:*", "*")); perfil("site", site); copias = utilizador("copias", ("s3:PutObject", "arn:aws:s3:::copias-nabos/*")); perfil("copias", copias)
 leonor = utilizador("leonor", ("*", "*")); suporte = utilizador("suporte-aws", ("*", "*")); extra = cliente("iam").create_access_key(UserName="copias")["AccessKey"]; extra = (extra["AccessKeyId"], extra["SecretAccessKey"])
 v, i = rede(); p, _ = subrede(v, "publica", "10.0.1.0/24", i); w = grupo(v, "web", porta(443, "0.0.0.0/0")); maquina("site", p, w); maquina("dados", p, w)
-u = cliente("ec2", regiao="us-east-1"); maus = u.run_instances(ImageId="ami-12345678", MinCount=3, MaxCount=3, InstanceType="p3.2xlarge")["Instances"]
+u = cliente("ec2", regiao="us-east-1"); maus = u.run_instances(ImageId="ami-12345678", MinCount=3, MaxCount=3, InstanceType="p3.16xlarge")["Instances"]
 json.dump({"site": site, "copias": copias, "suporte": suporte, "extra": extra, "leonor": leonor}, open("/run/chaves", "w"))
-ev = []
+ev = []; tique = iter(range(4, 60, 5))
 def evento(h, m, quem, chave, ip, nome, servico="s3", regiao="eu-west-1", erro=None, **pedido):
-    e_ = {"eventTime": f"2026-03-20T{h:02d}:{m:02d}:{r.randrange(60):02d}Z", "eventSource": f"{servico}.amazonaws.com", "eventName": nome, "awsRegion": regiao, "sourceIPAddress": ip, "userIdentity": {"type": "IAMUser", "userName": quem, "accessKeyId": chave[0]}, "requestParameters": pedido or None}
+    e_ = {"eventTime": f"2026-03-20T{h:02d}:{m:02d}:{next(tique) if ip == LADRAO else r.randrange(60):02d}Z", "eventSource": f"{servico}.amazonaws.com", "eventName": nome, "awsRegion": regiao, "sourceIPAddress": ip, "userIdentity": {"type": "IAMUser", "userName": quem, "accessKeyId": chave[0]}, "requestParameters": pedido or None}
     if erro: e_["errorCode"] = erro
+    if nome == "CreateAccessKey": e_["responseElements"] = {"accessKey": {"userName": pedido["userName"], "accessKeyId": {"suporte-aws": suporte, "copias": extra}[pedido["userName"]][0], "status": "Active"}}
     ev.append(e_)
 for h in range(24):
     for _ in range(12): evento(h, r.randrange(60), "site", site, "198.51.100.20", r.choice(["GetObject", "GetObject", "PutObject"]), bucketName="site-nabos")
@@ -289,7 +292,7 @@ for h, m, n in ((9, 12, "ListBuckets"), (9, 15, "ListUsers"), (18, 40, "ListBuck
 evento(3, 12, "site", site, LADRAO, "GetCallerIdentity", "sts"); evento(3, 13, "site", site, LADRAO, "ListBuckets"); evento(3, 14, "site", site, LADRAO, "ListUsers", "iam")
 evento(3, 17, "site", site, LADRAO, "CreateUser", "iam", userName="suporte-aws"); evento(3, 17, "site", site, LADRAO, "PutUserPolicy", "iam", userName="suporte-aws", policyName="acesso")
 evento(3, 18, "site", site, LADRAO, "CreateAccessKey", "iam", userName="suporte-aws"); evento(3, 21, "site", site, LADRAO, "CreateAccessKey", "iam", userName="copias")
-evento(3, 26, "suporte-aws", suporte, LADRAO, "RunInstances", "ec2", "us-east-1", instanceType="p3.2xlarge", minCount=3, maxCount=3)
+evento(3, 26, "suporte-aws", suporte, LADRAO, "RunInstances", "ec2", "us-east-1", instanceType="p3.16xlarge", minCount=3, maxCount=3)
 evento(3, 31, "suporte-aws", suporte, LADRAO, "DeleteObject", bucketName="fichas-nabos", key="leitores.csv"); evento(3, 33, "suporte-aws", suporte, LADRAO, "PutBucketPolicy", bucketName="copias-nabos")
 s.put_bucket_policy(Bucket="copias-nabos", Policy=json.dumps({"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Principal": "*", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::copias-nabos/*"}]}))
 ev.sort(key=lambda x: x["eventTime"])

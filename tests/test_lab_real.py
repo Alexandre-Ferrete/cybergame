@@ -33,6 +33,8 @@ def play(case) -> list[str]:
             problems.append(f"{name}: já vem resolvido")
         # O jogador escreve num terminal de login, com os grupos de `ops` na altura.
         done = machine.run(path.read_text(encoding="utf-8"), user=lab.USER, timeout=60)
+        if "Internal Server Error" in done.stderr:
+            problems.append(f"{name}: o simulador da nuvem rebentou")
         problems += [f"{name}: por cumprir: {goal.name} ({done.stderr.strip()})"
                      for goal in machine.check(exercise.goals) if not goal.passed]
         again = [goal.passed for goal in machine.check(exercise.goals)]

@@ -222,7 +222,7 @@ http.server.ThreadingHTTPServer(("127.0.0.1", 8001), Montra).serve_forever()
 FIM
 cat > /usr/local/bin/reinicia-montra <<'FIM'
 #!/bin/bash
-# Pára a montra e arranca-a outra vez, com o que estiver em ~/montra.py.
+# Para a montra e arranca-a outra vez, com o que estiver em ~/montra.py.
 sudo pkill -f '[p]ython3 /home/ops/montra.py'; sleep 0.2
 setsid python3 /home/ops/montra.py </dev/null >/tmp/montra.log 2>&1 &
 for i in $(seq 30); do ss -ltnH 'sport = :8001' | grep -q . && { echo "Montra a escuta na porta 8001"; exit; }; sleep 0.1; done

@@ -204,7 +204,7 @@ title = "A lista lê-se de cima para baixo"
 text = "Chega um pedido à porta 25."
 items = [
   { label = "1. porta 443: ACCEPT", note = "não serve, continua" },
-  { label = "2. porta 25: DROP", note = "serve: deita fora e pára" },
+  { label = "2. porta 25: DROP", note = "serve: deita fora e para" },
   { label = "3. porta 25: ACCEPT", note = "nunca chega a ser lida" },
 ]
 [[intros.scenes]]
