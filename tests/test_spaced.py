@@ -39,12 +39,13 @@ class TestDates(unittest.TestCase):
     """As regras, num dia de cada vez."""
 
     def setUp(self):
-        self.state = fresh("a")
+        self.state, self.day = fresh("a"), 0
 
     def due(self):
-        return (spaced.card(self.state, "a").due - TODAY).days
+        return (spaced.card(self.state, "a", TODAY + timedelta(days=self.day)).due - TODAY).days
 
     def reply(self, day, correct=True, sure=False, item="x"):
+        self.day = day
         return spaced.answer(self.state, "a", item, correct, sure, TODAY + timedelta(days=day))
 
     def test_right_answers_come_back_after_3_10_and_30_days_and_stay_at_30(self):
@@ -74,7 +75,7 @@ class TestDates(unittest.TestCase):
 
     def test_before_the_date_nothing_counts(self):
         before = json.dumps(self.state)
-        for day in (-5, 0, 2):
+        for day in (0, 1, 2):
             self.assertIsNone(self.reply(day))
         self.reply(3)
         after = json.dumps(self.state)
@@ -85,7 +86,7 @@ class TestDates(unittest.TestCase):
     def test_a_lesson_not_passed_has_no_date(self):
         rewards.entry_of(self.state, "b")["left"] = True
         for level_id in ("b", "c"):
-            self.assertIsNone(spaced.card(self.state, level_id))
+            self.assertIsNone(spaced.card(self.state, level_id, TODAY))
             self.assertIsNone(spaced.answer(self.state, level_id, "x", True, True, TODAY + timedelta(days=99)))
 
     def test_the_most_overdue_come_first(self):
@@ -100,29 +101,58 @@ class TestDates(unittest.TestCase):
             self.assertIs(spaced.earns_star(interval, correct), wins, (interval, correct))
 
 
+    def test_what_was_wrong_and_sure_and_what_can_win_the_star_do_not_wait_for_the_rest(self):
+        def late(interval, days):
+            return spaced.Card(interval, TODAY - timedelta(days=days))
+
+        cards = [("nova1", late(3, 90)), ("nova2", late(3, 80)), ("com estrela", late(30, 70)), ("vale estrela", late(10, 2)),
+                 ("com certeza", late(1, 1)), ("ainda não", spaced.Card(10, TODAY + timedelta(days=1)))]
+        self.assertEqual(spaced.due(cards, TODAY, lambda ref: ref == "com estrela"),
+                         ["vale estrela", "com certeza", "nova1", "nova2", "com estrela"])
+
+    def test_the_rest_takes_turns_between_chapters(self):
+        cards = [(name, spaced.Card(3, TODAY - timedelta(days=days))) for name, days in
+                 (("a1", 9), ("a2", 8), ("a3", 7), ("b1", 6), ("b2", 5), ("c1", 4))]
+        self.assertEqual(spaced.due(cards, TODAY, group=lambda ref: ref[0]), ["a1", "b1", "c1", "a2", "b2", "a3"])
+
+
 class TestOldAndDamagedStates(unittest.TestCase):
+    def test_an_impossible_date_is_due_today_instead_of_never(self):
+        far = date(2026, 9, 1)
+        state = fresh("a")
+        spaced.answer(state, "a", "x", True, False, far)                 # respondido com o relógio adiantado
+        self.assertEqual(spaced.card(state, "a", TODAY).due, TODAY)
+        self.assertEqual(spaced.answer(state, "a", "x", True, False, TODAY), 10)
+        self.assertEqual(spaced.card(state, "a", TODAY).due, TODAY + timedelta(days=30))
+        for when in ("9999-12-31T00:00:00", "2027-01-01T00:00:00", {}, 3):
+            state = fresh("a")
+            state["levels"]["a"]["first_passed_at"] = when
+            with self.subTest(when):
+                self.assertEqual(spaced.card(state, "a", TODAY).due, TODAY)
+
     def test_an_old_state_is_due_three_days_after_the_first_pass(self):
         state = fresh("a")
         self.assertNotIn(spaced.KEY, state)
         passed(state, "a", when=START + timedelta(days=30))              # repetir não muda a data
-        self.assertEqual(spaced.card(state, "a").due, date(2026, 5, 7))
+        self.assertEqual(spaced.card(state, "a", TODAY).due, date(2026, 5, 7))
 
     def test_a_damaged_record_counts_as_never_reviewed(self):
         good = {"interval": 10, "due": "2026-06-01", "seen": ["x"]}
         for bad in (None, 7, [], "x", {"a": None}, {"a": []}, {"a": {}}, {"a": {**good, "interval": 7}},
                     {"a": {**good, "interval": True}}, {"a": {**good, "interval": "10"}}, {"a": {**good, "due": 5}},
-                    {"a": {**good, "due": "ontem"}}, {"a": {"interval": 10}}):
+                    {"a": {**good, "due": "ontem"}}, {"a": {"interval": 10}}, {"a": {**good, "due": {}}},
+                    {"a": {**good, "due": ["2026-06-01"]}}, {"a": {**good, "interval": {}}}, {"a": {**good, "seen": {}, "due": None}}):
             state = {**fresh("a"), spaced.KEY: bad}
             with self.subTest(bad):
-                self.assertEqual(spaced.card(state, "a").due, date(2026, 5, 7))
+                self.assertEqual(spaced.card(state, "a", TODAY).due, date(2026, 5, 7))
                 self.assertFalse(spaced.owes_machine(state, "a"))
                 self.assertEqual(spaced.answer(state, "a", "x", True, False, date(2026, 5, 7)), 3)
-                self.assertEqual(spaced.card(state, "a").due, date(2026, 5, 17))
+                self.assertEqual(spaced.card(state, "a", date(2026, 5, 7)).due, date(2026, 5, 17))
 
     def test_damaged_questions_and_flags_are_ignored(self):
         state = fresh("a")
         state[spaced.KEY] = {"a": {"interval": 10, "due": "2026-06-01", "seen": [1, "x", None], "machine": "sim"}}
-        self.assertEqual(spaced.card(state, "a"), spaced.Card(10, date(2026, 6, 1), ("x",)))
+        self.assertEqual(spaced.card(state, "a", date(2026, 5, 25)), spaced.Card(10, date(2026, 6, 1), ("x",)))
         self.assertFalse(spaced.owes_machine(state, "a"))
         state["levels"]["a"]["review_star"] = "sim"
         self.assertEqual(progress.best_stars(state, "a"), 2)
@@ -130,7 +160,7 @@ class TestOldAndDamagedStates(unittest.TestCase):
     def test_a_pass_without_a_readable_date_is_due_now(self):
         state = fresh("a")
         state["levels"]["a"]["first_passed_at"] = "há muito"
-        self.assertEqual(spaced.due([("a", spaced.card(state, "a"))], TODAY), ["a"])
+        self.assertEqual(spaced.due([("a", spaced.card(state, "a", TODAY))], TODAY), ["a"])
 
     def test_a_state_with_reviews_survives_the_disk_and_so_does_a_damaged_one(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -177,6 +207,23 @@ class TestVariety(unittest.TestCase):
                         found = questions(game, level)
                         self.assertTrue(found)
                         self.assertFalse([one for one in found.values() if getattr(one, "type", "") in PRACTICAL_TYPES])
+
+    def test_every_lesson_has_at_least_two_questions_and_the_thin_ones_three(self):
+        for name, (levels, _intros, _tags) in LOADED.items():
+            game = type("Game", (), {"review": type("Desk", (), {"reports": REVIEWS.get(name, [])})})
+            for level in levels:
+                if level.kind == "lesson":
+                    self.assertGreaterEqual(len(questions(game, level)), 3 if level.review else 2, (name, level.id))
+
+    def test_a_badly_written_review_question_is_refused(self):
+        good = {"prompt": "P?", "options": ["a", "b", "c"], "answer": 0, "explanation": "E."}
+        self.assertEqual(len(content._parse_review({"review": [good]}, "x", "lesson")), 1)
+        for bad in ({"answer": 3}, {"answer": -1}, {"answer": True}, {"options": ["a", "b"]}, {"options": ["a", "a", "b"]},
+                    {"prompt": ""}, {"explanation": ""}, {"hints": ["x"]}):
+            with self.subTest(bad), self.assertRaises(content.ContentError):
+                content._parse_review({"review": [{**good, **bad}]}, "x", "lesson")
+        with self.assertRaises(content.ContentError):
+            content._parse_review({"review": [good]}, "x", "zone_boss")
 
     def test_every_shared_lesson_says_which_guess_is_best(self):
         for level in LOADED["base"][0]:
@@ -274,13 +321,39 @@ class TestSession(SessionCase):
         with self.assertRaises(GameError):
             self.cyber.spaced.open()
         self.passed(OWN)
-        self.assertEqual(self.card(self.cyber), {"due": 0, "size": 0, "machines": [], "next": "2026-05-07"})
+        self.assertEqual(self.card(self.cyber), {"due": 0, "size": 0, "days": 10, "machines": [], "next": "2026-05-07"})
         open_before = [level["status"] for level in self.cyber.hub()["levels"]]
         self.later(200)
         hub = self.cyber.hub()
         self.assertEqual((hub["spaced"]["due"], hub["spaced"]["size"], hub["spaced"]["next"]), (1, 1, None))
         self.assertEqual([level["status"] for level in hub["levels"]], open_before)
         self.assertEqual(self.stars(self.cyber, OWN), 2)
+
+    def test_a_damaged_record_never_closes_the_hub(self):
+        self.passed(SHARED)
+        for damaged in ({"interval": 10, "due": {}}, [], 3):
+            self.games["base"].state[spaced.KEY] = {"m01-n001": damaged}
+            with self.subTest(damaged):
+                self.assertEqual(self.card(self.cyber)["next"], "2026-05-07")
+
+    def test_an_old_tab_can_leave_without_touching_the_review_of_the_other(self):
+        self.passed(OWN)
+        self.later(3)
+        old = self.cyber.spaced.open()["attempt"]
+        view = self.cyber.spaced.open()
+        self.assertEqual(self.cyber.spaced_leave(old)["view"], "hub")
+        with self.assertRaises(GameError):
+            self.cyber.spaced.answer(old, sure=True, choice=0)
+        self.assertTrue(self.reply(self.cyber, view)["feedback"]["correct"])
+        self.cyber.spaced_leave(view["attempt"])
+        self.assertEqual(self.cyber.spaced_leave(view["attempt"])["view"], "hub")
+
+    def test_it_says_when_the_next_review_can_win_the_star(self):
+        self.passed(OWN)
+        for right, worth in ((True, True), (False, False)):
+            self.later(31)
+            view = self.reply(self.cyber, self.cyber.spaced.open(), right)
+            self.assertIs(view["feedback"]["worth"], worth)
 
     def test_at_most_five_one_per_lesson_the_oldest_first(self):
         shared = [f"base:{level.id}" for level in LOADED["base"][0] if level.world == 1 and level.kind == "lesson"][:7]
@@ -304,6 +377,12 @@ class TestSession(SessionCase):
                 self.assertNotIn("feedback", view)
                 self.assertNotIn("lesson", view)
                 _lesson, _ref, question = self.cyber.spaced._question()
+                self.assertLessEqual(set(view), {"view", "header", "attempt", "phase", "total", "decided", "texts", "area",
+                                                 "speaker", "ticket", "report"})
+                self.assertLessEqual(set(view.get("ticket", ())), {"from", "type", "prompt", "evidence", "channel", "options",
+                                                                   "items", "shell"})
+                self.assertLessEqual(set(view.get("ticket", {}).get("shell", ())), {"host", "commands", "expect"})
+                self.assertLessEqual(set(view.get("report", ())), {"title", "evidence", "lines", "from"})
                 shown = json.dumps(view, ensure_ascii=False)
                 self.assertNotIn(json.dumps(question.why if isinstance(question, review.Report)
                                             else question.explanation.strip(), ensure_ascii=False)[1:-1], shown)

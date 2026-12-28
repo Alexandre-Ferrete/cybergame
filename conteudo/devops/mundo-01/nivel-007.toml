@@ -109,7 +109,7 @@ output = "UU menu.yaml"
 
 [[exercises]]
 type = "order"
-prompt = "A Isaura confirmou: 2.70. Repetes o merge e resolves o conflito. Por que ordem?"
+prompt = "O ramo corrige-sopa dá conflito no preço da sopa, em menu.yaml, e a Isaura confirmou: 2.70. Por que ordem fazes o merge e resolves o conflito?"
 items = [
   "git merge corrige-sopa",
   "Editar menu.yaml: deixar 2.70 e tirar as marcas",

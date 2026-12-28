@@ -241,3 +241,16 @@ name = "Não ficou nenhum atalho perdido dentro da 1.0"
 test = '''
 [ "$(ls /srv/app/1.0)" = versao.txt ]
 '''
+
+# Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
+[[review]]
+prompt = "O disco está cheio. O que mostra que pasta pesa mais?"
+options = ["du -h /srv | sort -h", "df -h", "ls -l /srv"]
+answer = 0
+explanation = "O df diz quanto falta no disco todo. O du soma pasta a pasta, e o sort deixa a maior no fim."
+
+[[review]]
+prompt = "O que faz tar -tzf fotos.tar.gz?"
+options = ["Tira os ficheiros do arquivo", "Mostra o que o arquivo tem", "Cria o arquivo"]
+answer = 1
+explanation = "t lista, x tira e c cria. Listar não muda nada no disco."

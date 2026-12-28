@@ -274,3 +274,16 @@ name = "Continua a haver uma livenessProbe a /saude"
 test = '''
 kubectl get deployment arquivo -o jsonpath='{.spec.template.spec.containers[0].livenessProbe.httpGet.path}' | grep -qx /saude
 '''
+
+# Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
+[[review]]
+prompt = "Uma readinessProbe começa a falhar. O que faz o Kubernetes?"
+options = ["Reinicia o programa", "Deixa de lhe mandar pedidos", "Apaga o pod"]
+answer = 1
+explanation = "A readiness decide quem recebe pedidos. Quem reinicia é a livenessProbe."
+
+[[review]]
+prompt = "Um programa demora a arrancar, e o pod está sempre a reiniciar. O que é mais provável?"
+options = ["A livenessProbe é impaciente", "O serviço tem o selector errado", "Falta uma readinessProbe"]
+answer = 0
+explanation = "Com pouca tolerância, a liveness mata um programa que ainda só estava a arrancar. Nem o serviço nem a falta de readiness reiniciam pods."

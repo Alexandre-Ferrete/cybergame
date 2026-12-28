@@ -11,8 +11,8 @@ O que se aprende hoje esquece-se em semanas, se não voltar a ser pedido. Cada l
 
 ## Sessão
 
-- Até 5 lições vencidas, as mais atrasadas primeiro, com uma pergunta de cada uma.
-- As perguntas vêm dos exercícios da lição (menos código, missões e máquinas), dos relatórios da [revisão de turno](revisao-turno.md) e, nos capítulos comuns, do palpite de abertura. Uma pergunta só se repete quando já saíram todas as da lição.
+- Até 5 lições vencidas, com uma pergunta de cada uma. Primeiro as erradas com certeza e as que já valem a terceira estrela; depois uma de cada capítulo, à vez. Em cada parte, as mais atrasadas primeiro.
+- As perguntas vêm dos exercícios da lição (menos código, missões e máquinas), dos relatórios da [revisão de turno](revisao-turno.md) das perguntas `[[review]]` e, nos capítulos comuns, do palpite de abertura. Uma pergunta só se repete quando já saíram todas as da lição.
 - O jogador responde, diz se tem a certeza, e só então vê a resposta, o porquê e o manual.
 - Cada resposta é gravada logo. Sair a meio não castiga: o que falta continua vencido.
 - Uma sessão concluída conta uma vez por semana para o objetivo semanal. Se tiver uma lição comum, conta em todas as áreas que a têm.
@@ -26,7 +26,7 @@ O que se aprende hoje esquece-se em semanas, se não voltar a ser pedido. Cada l
 
 ## No progresso
 
-Duas chaves opcionais, sem nova versão do formato. Um estado antigo continua válido, e um valor estragado conta como uma lição nunca revista.
+Duas chaves opcionais, sem nova versão do formato. Um estado antigo continua válido, e um valor estragado conta como uma lição nunca revista. Uma data impossível, por o relógio ter recuado, vence no próprio dia.
 
 ```json
 "reviews": {"m01-n001": {"interval": 10, "due": "2026-05-17", "seen": ["ex3", "guess"], "machine": true}}
@@ -38,5 +38,7 @@ Duas chaves opcionais, sem nova versão do formato. Um estado antigo continua v�
 ## Escrever conteúdo
 
 `best`, na tabela `[guess]`, é a posição da melhor opção, a contar de 0. Só com ela o palpite serve de pergunta. É obrigatória nas lições que só têm máquinas, código ou missões; `--validar` confirma. A opção tem de ser claramente a melhor, e a pergunta tem de se perceber sem o resto da lição.
+
+`[[review]]` (`prompt`, `options` com 3 ou mais, `answer` a contar de 0 e `explanation`) junta perguntas que só saem na revisão: não contam para o nível nem para a ficha. Uma lição deve ter pelo menos 3 perguntas ao todo, ou repetem-se depressa.
 
 As regras estão em `cyberjogo/spaced.py`, a sessão em `cyberjogo/web/spaced_desk.py` e as falas em `[espacada.*]`, no `narrativa.toml` de cada área.

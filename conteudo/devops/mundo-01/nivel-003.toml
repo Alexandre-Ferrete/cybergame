@@ -151,7 +151,7 @@ teach = "Se o systemd gere o serviço, não o lances também à mão: ficas com 
 
 [[exercises]]
 type = "order"
-prompt = "Põe por ordem o que fazes a seguir, até poderes dizer à Nádia que está resolvido."
+prompt = "O processo antigo, o 2231, tem a porta 8080, e por isso o serviço merenda não arranca. Põe por ordem o que fazes, até poderes dizer à Nádia que está resolvido."
 items = [
   "Terminar o processo antigo: sudo kill 2231",
   "Arrancar o serviço: sudo systemctl start merenda",

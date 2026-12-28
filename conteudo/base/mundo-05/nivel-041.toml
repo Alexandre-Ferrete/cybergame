@@ -278,3 +278,16 @@ name = "~/pagina.txt tem a página com mais pedidos agora"
 test = '''
 [ "$(tr -d ' \n"' < /home/ops/pagina.txt)" = /feira ]
 '''
+
+# Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
+[[review]]
+prompt = "No Prometheus, a consulta up dá 0 para uma máquina. O que quer dizer?"
+options = ["Que não tem pedidos", "Que o Prometheus não conseguiu ler as métricas dela", "Que tem 0% de erros"]
+answer = 1
+explanation = "up diz se a última leitura correu bem. O passo seguinte é tentar chegar ao /metrics à mão."
+
+[[review]]
+prompt = "rate(pedidos_total[1m]) dá 0.2. Quantos pedidos chegam?"
+options = ["Um a cada cinco segundos", "Dois por segundo", "Vinte por minuto"]
+answer = 0
+explanation = "O rate é por segundo: 0,2 por segundo é um a cada cinco segundos, ou doze por minuto."

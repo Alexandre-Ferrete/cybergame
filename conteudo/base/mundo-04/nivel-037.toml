@@ -325,3 +325,16 @@ name = "A montra chega ao catálogo pelo serviço, e não por um IP"
 test = '''
 kubectl get deployment montra -o jsonpath='{.spec.template.spec.containers[0].env[0].value}' | grep -Eq '^http://catalogo([.:/]|$)'
 '''
+
+# Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
+[[review]]
+prompt = "O serviço existe, mas kubectl get endpoints mostra <none>. O que verificas primeiro?"
+options = ["Se há pods prontos com os labels do selector", "Se o IP do serviço mudou", "Se o DNS responde"]
+answer = 0
+explanation = "Um serviço só entrega a pods com os labels que procura, e que estejam prontos."
+
+[[review]]
+prompt = "Num serviço do Kubernetes, o que é o targetPort?"
+options = ["A porta que os outros usam", "A porta do programa, dentro do pod", "A porta do nó"]
+answer = 1
+explanation = "port é a do serviço, targetPort é a do programa. Se estiver errada, a ligação é recusada."

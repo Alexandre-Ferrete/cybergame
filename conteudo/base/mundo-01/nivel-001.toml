@@ -190,3 +190,16 @@ name = "Os outros 6 ficheiros continuam lá"
 test = '''
 [ "$(find /home/ops/site -type f ! -name '*.tmp' | wc -l)" = 6 ]
 '''
+
+# Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
+[[review]]
+prompt = "Mudaste de pasta várias vezes e perdeste-te. Que comando diz onde estás?"
+options = ["pwd", "ls", "cd .."]
+answer = 0
+explanation = "pwd escreve o caminho da pasta atual. ls mostra o que há nela, e cd .. muda de pasta."
+
+[[review]]
+prompt = "Vais correr rm foto-*.jpg. O que corres primeiro?"
+options = ["ls foto-*.jpg", "cd foto-*.jpg", "cat foto-*.jpg"]
+answer = 0
+explanation = "O mesmo padrão com ls mostra o que vai desaparecer. O rm não tem reciclagem."

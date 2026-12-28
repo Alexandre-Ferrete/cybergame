@@ -88,7 +88,7 @@ Loja_Flores         WPA2
 
 [[exercises]]
 type = "shell"
-prompt = "O dono do café quer aprender a ver por si as redes ao alcance e a cifra de cada uma. Já confirmaste que o WiFi está ligado. Escreve o comando nmcli que usaste há pouco."
+prompt = "O dono do café quer aprender a ver por si as redes ao alcance e a cifra de cada uma. Já confirmaste que o WiFi está ligado. Escreve o comando nmcli que lista essas redes."
 host = "estagiario@portatil:~$"
 expect = "command"
 answers = ["nmcli -f SSID,SECURITY device wifi list"]

@@ -269,3 +269,16 @@ name = "~/maquina.txt tem a máquina com maior proporção de falhas"
 test = '''
 tr -d ' \n"' < /home/ops/maquina.txt | grep -Eqx '127\.0\.0\.13(:7003)?'
 '''
+
+# Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
+[[review]]
+prompt = "Quase todos os pedidos levam 0,1 s, e um em cada cem leva 30 s. Onde se vê melhor o problema?"
+options = ["Na média", "Nos percentis mais altos", "No total de pedidos"]
+answer = 1
+explanation = "A média dá cerca de 0,4 s e parece bem. Os percentis altos mostram quem espera mais."
+
+[[review]]
+prompt = "Houve 12 vendas recusadas. O que falta saber, para dizer se é grave?"
+options = ["Quantas vendas houve ao todo", "A que horas abriu a loja", "Quantos servidores há"]
+answer = 0
+explanation = "12 em 300 é 4%. 12 em 100 mil quase não se nota."

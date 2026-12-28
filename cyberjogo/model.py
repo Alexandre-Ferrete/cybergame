@@ -162,3 +162,4 @@ class Level:
     minutes: int = 0                 # duração estimada (0: desconhecida)
     teaser: str = ""                 # case: anúncio mostrado no resultado do nível anterior
     guess: Guess | None = None       # case: palpite de abertura
+    review: tuple[Exercise, ...] = ()  # perguntas que só aparecem na revisão espaçada

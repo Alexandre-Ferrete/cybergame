@@ -6,6 +6,7 @@ do estado, `reviews`. Um registo que falte ou esteja estragado vale como uma li�
 
 from dataclasses import dataclass
 from datetime import date, timedelta
+from itertools import zip_longest
 
 from . import progress
 
@@ -27,8 +28,8 @@ class Card:
 
 def _date(value) -> date | None:
     try:
-        return date.fromisoformat(value[:10])
-    except (TypeError, ValueError):
+        return date.fromisoformat(value[:10]) if isinstance(value, str) else None
+    except ValueError:
         return None
 
 
@@ -38,8 +39,11 @@ def _record(state: dict, level_id: str) -> dict:
     return record if isinstance(record, dict) else {}
 
 
-def card(state: dict, level_id: str) -> Card | None:
-    """Quando volta esta lição. None se ainda não foi passada."""
+def card(state: dict, level_id: str, today: date) -> Card | None:
+    """Quando volta esta lição. None se ainda não foi passada.
+
+    Uma data mais longe do que o intervalo só existe se o relógio recuou: a lição vence já.
+    """
     if not progress.is_passed(state, level_id):
         return None
     record = _record(state, level_id)
@@ -47,16 +51,29 @@ def card(state: dict, level_id: str) -> Card | None:
     seen = tuple(item for item in seen if isinstance(item, str)) if isinstance(seen, list) else ()
     interval, due = record.get("interval"), _date(record.get("due"))
     if type(interval) is int and interval in INTERVALS and due is not None:
-        return Card(interval, due, seen)
+        return Card(interval, due if due <= today + timedelta(days=interval) else today, seen)
     passed = _date(state["levels"][level_id]["first_passed_at"])
     # Sem uma data que se leia, vence já: mais vale perguntar do que esquecer a lição.
-    return Card(STEPS[0], passed + timedelta(days=STEPS[0]) if passed else date.min, seen)
+    if passed is None or passed > today:
+        return Card(STEPS[0], today, seen)
+    return Card(STEPS[0], passed + timedelta(days=STEPS[0]), seen)
 
 
-def due(cards, today: date) -> list:
-    """De pares (referência, cartão), as referências dos vencidos, os mais atrasados primeiro."""
-    late = [(ref, one) for ref, one in cards if one is not None and one.due <= today]
-    return [ref for ref, _one in sorted(late, key=lambda pair: pair[1].due)]
+def due(cards, today: date, starred=lambda ref: False, group=lambda ref: None) -> list:
+    """De pares (referência, cartão), as referências dos vencidos, pela ordem em que se perguntam.
+
+    Primeiro as que se erraram com certeza e as que podem dar já a terceira estrela: não esperam pelo
+    atraso das outras. Depois uma de cada grupo (capítulo), à vez. Em cada parte, as mais atrasadas primeiro.
+    """
+    late = sorted(((ref, one) for ref, one in cards if one is not None and one.due <= today), key=lambda pair: pair[1].due)
+    first, groups = [], {}
+    for ref, one in late:
+        if one.interval == NEXT_DAY or (one.interval >= STAR_INTERVAL and not starred(ref)):
+            first.append(ref)
+        else:
+            groups.setdefault(group(ref), []).append(ref)
+    turns = zip_longest(*groups.values())
+    return first + [ref for turn in turns for ref in turn if ref is not None]
 
 
 def following(cards) -> date | None:
@@ -81,7 +98,7 @@ def answer(state: dict, level_id: str, item: str, correct: bool, sure: bool, tod
 
     Devolve o intervalo da revisão que acabou de ser feita, ou None se ainda não era a data: não conta.
     """
-    now = card(state, level_id)
+    now = card(state, level_id, today)
     if now is None or now.due > today:
         return None
     interval = next_interval(now.interval, correct, sure)

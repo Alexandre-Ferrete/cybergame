@@ -247,3 +247,16 @@ name = "O ficheiro catalogo.yaml diz o mesmo"
 test = '''
 grep -q 'registo.test/catalogo:2.0' /home/ops/loja/catalogo.yaml && kubectl diff -f /home/ops/loja/catalogo.yaml >/dev/null
 '''
+
+# Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
+[[review]]
+prompt = "Um pod está em ImagePullBackOff. Por onde começas?"
+options = ["Apago o pod até funcionar", "Vejo o nome e a versão da imagem", "Reinicio o nó"]
+answer = 1
+explanation = "O nó não conseguiu ir buscar a imagem. O describe mostra qual procurou e o erro que recebeu."
+
+[[review]]
+prompt = "Um Deployment pede 3 réplicas. Apagas um dos pods. Quantos ficam, passado um pouco?"
+options = ["2", "3", "Nenhum"]
+answer = 1
+explanation = "Nasce outro para repor o número pedido. Para acabar com todos, apaga-se o Deployment."

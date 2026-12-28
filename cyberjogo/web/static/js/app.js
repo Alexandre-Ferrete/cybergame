@@ -857,9 +857,8 @@ const openMachine = (lesson) => () => go("spaced/machine", { level: lesson.id })
 
 function machineList(machines) {
   const shown = 3, rest = machines.length - shown;   // as outras aparecem quando estas estiverem feitas
-  return [...machines.slice(0, shown).map((lesson) => h("div", { class: "row" },
-    h("span", { class: "small" }, "Falta uma máquina para a terceira estrela: ", h("b", null, lesson.title), "."),
-    h("button", { onclick: openMachine(lesson) }, "Abrir máquina"))),
+  return [machines.length > 0 && h("div", { class: "stack" }, h("p", { class: "small" }, "★ Já te lembraste. Falta arranjar uma máquina, sem pistas, para a terceira estrela:"),
+    h("div", { class: "row" }, machines.slice(0, shown).map((lesson) => h("button", { onclick: openMachine(lesson) }, lesson.title)))),
   rest > 0 && h("p", { class: "muted small" }, `E mais ${plural(rest, "lição", "lições")} à espera de uma máquina.`)];
 }
 
@@ -869,7 +868,8 @@ function spacedCard(spaced) {
     return h("div", { class: "stack" }, h("p", { class: "muted small" }, `Próxima revisão: ${dayOf(spaced.next)}.`), machineList(spaced.machines));
   }
   return h("section", { class: "card stack", "aria-label": "Revisão espaçada" }, h("h2", null, "Ainda te lembras?"),
-    h("p", null, `${plural(spaced.due, "lição", "lições")} por rever. Cada revisão tem até 5 perguntas, de memória, e leva 5 a 10 minutos.`),
+    h("p", null, `${plural(spaced.size, "pergunta rápida", "perguntas rápidas")} sobre o que já aprendeste.`),
+    h("p", { class: "muted small" }, `★ É aqui que se ganha a terceira estrela de cada lição: acertando com ${spaced.days} dias ou mais de intervalo.`),
     h("div", null, h("button", { onclick: () => go("spaced/open", {}) }, "Rever agora")), machineList(spaced.machines));
 }
 
@@ -939,7 +939,7 @@ function drawSpacedFeedback(data) {
       f.star && starNote("Lembraste-te ao fim deste tempo todo.", f.xp),
       f.rank_up && h("p", { class: "notice" }, "Subiste de cargo: " + f.rank_up),
       f.machine && h("p", { class: "notice" }, "Falta uma máquina desta lição para a terceira estrela. Podes abri-la no fim, ou noutro dia."),
-      h("p", { class: "muted small" }, (f.counted ? "" : "Esta lição já tinha sido revista: desta vez não contou. ") + `Volta a ${dayOf(f.next)}.`),
+      h("p", { class: "muted small" }, (f.counted ? "" : "Esta lição já tinha sido revista: desta vez não contou. ") + `Volta a ${dayOf(f.next)}` + (f.worth && !f.machine ? ", e já vale a terceira estrela. ★" : ".")),
       h("div", null, h("button", { class: "primary", "data-focus": "", onclick: next },
         f.last ? "Fechar revisão" : "Próxima pergunta", " ", h("kbd", null, "Enter")))));
 }

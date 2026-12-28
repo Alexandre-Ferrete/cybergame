@@ -512,3 +512,16 @@ test = '''
 envia 10.255.1.20 avisos@escola.test leonor@nabos.test
 '''
 host = "escola"
+
+# Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
+[[review]]
+prompt = "Um servidor de correio responde 450 a uma carta. O que faz um servidor normal que a estava a enviar?"
+options = ["Desiste e devolve-a", "Guarda-a e tenta mais tarde", "Manda-a para o lixo"]
+answer = 1
+explanation = "Um código 4xx é um erro passageiro: a carta fica na fila e volta a ser tentada."
+
+[[review]]
+prompt = "Porque é que a lista cinzenta trava muito correio de lixo?"
+options = ["Porque lê o texto das cartas", "Porque muitos programas de lixo não insistem", "Porque conhece todos os endereços de lixo"]
+answer = 1
+explanation = "A lista cinzenta só pede para voltar mais tarde. Quem envia aos milhões costuma seguir em frente."

@@ -452,3 +452,16 @@ name = "Correr outra vez não muda nada"
 test = '''
 r=$(runuser -l ops -c 'cd infra && ansible-playbook contas.yml --check') && ! echo "$r" | grep -Eq 'changed=[1-9]' && r=$(runuser -l ops -c 'cd infra && ansible-playbook contas.yml') && echo "$r" | grep -q changed= && ! echo "$r" | grep -Eq 'changed=[1-9]'
 '''
+
+# Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
+[[review]]
+prompt = "Uma máquina recebe um ficheiro com {{ cidade }}, outra com o nome da terra dela. Que módulo do Ansible faz a segunda coisa?"
+options = ["copy", "template", "file"]
+answer = 1
+explanation = "template troca as variáveis pelo valor de cada máquina. O copy com src leva o ficheiro tal como está."
+
+[[review]]
+prompt = "O que muda nas máquinas com ansible-playbook --check --diff?"
+options = ["Nada", "Só os ficheiros", "Tudo o que o playbook pede"]
+answer = 0
+explanation = "É um ensaio: diz o que mudaria, sem mudar."

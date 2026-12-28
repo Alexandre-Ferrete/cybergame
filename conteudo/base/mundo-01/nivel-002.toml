@@ -163,3 +163,16 @@ name = "O log não foi alterado"
 test = '''
 [ "$(wc -l < /var/log/biblioteca/acessos.log)" = 4000 ]
 '''
+
+# Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
+[[review]]
+prompt = "Tens uma pasta com mil registos. Em quais aparece a palavra «timeout»?"
+options = ["grep -rl timeout registos", "find registos -name timeout", "ls registos > timeout"]
+answer = 0
+explanation = "grep -r procura dentro dos ficheiros e -l mostra só os nomes. O find -name olha para o nome, e não para o texto."
+
+[[review]]
+prompt = "Ontem guardaste uma lista em notas.txt. Hoje corres ls > notas.txt. O que fica no ficheiro?"
+options = ["As duas listas", "Só a de hoje", "Só a de ontem"]
+answer = 1
+explanation = "Um > escreve por cima. Para acrescentar no fim, usa >>."

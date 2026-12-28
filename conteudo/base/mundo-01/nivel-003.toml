@@ -193,3 +193,16 @@ name = "A agenda continua na pasta"
 test = '''
 grep -q quinta /srv/partilha/agenda.txt
 '''
+
+# Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
+[[review]]
+prompt = "O ls -l mostra -rw-r----- num ficheiro. Quem não é o dono nem é do grupo pode lê-lo?"
+options = ["Pode ler, mas não escrever", "Não pode fazer nada com ele", "Pode ler e escrever"]
+answer = 1
+explanation = "Os três últimos símbolos são dos outros: --- quer dizer sem leitura, sem escrita e sem execução."
+
+[[review]]
+prompt = "Queres: o dono lê e escreve, o grupo lê, os outros nada. Que número dás ao chmod?"
+options = ["640", "750", "644"]
+answer = 0
+explanation = "r vale 4 e w vale 2: 6 para o dono, 4 para o grupo e 0 para os outros."

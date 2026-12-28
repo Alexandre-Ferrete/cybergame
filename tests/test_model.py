@@ -218,7 +218,7 @@ class TestLevel(unittest.TestCase):
             [
                 "id", "world", "number", "title", "kind", "roadmap", "cards", "exercises",
                 "links", "reference", "boss", "format", "ticket", "hook", "minutes", "teaser",
-                "guess",
+                "guess", "review",
             ],
         )
 

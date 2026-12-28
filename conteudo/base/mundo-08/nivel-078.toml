@@ -50,9 +50,9 @@ ficam = [l for l in linhas if l["ano"] >= "2024"]
 '''
 
 [guess]
-prompt = "Uma colega passa da informática para o balcão. O que fazes à conta?"
-options = ["Tiro-lhe os acessos antigos", "Junto-lhe os do balcão"]
-consequences = ["Certo: e dou-lhe os novos.", "Isso também. Mas se ficar com os antigos, daqui a anos tem as chaves todas."]
+prompt = "Uma colega passou da informática para o balcão e já tem os acessos novos. Falta alguma coisa?"
+options = ["Tirar-lhe os acessos antigos", "Nada: já pode trabalhar"]
+consequences = ["Certo: já não precisa deles.", "Trabalha, sim. Mas com os antigos também, daqui a anos tem as chaves todas."]
 best = 0
 teach = "As pessoas mudam de lugar. As chaves deviam mudar com elas."
 

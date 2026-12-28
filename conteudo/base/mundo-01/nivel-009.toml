@@ -204,3 +204,16 @@ name = "O pacote etiquetas-jogos já não está instalado"
 test = '''
 dpkg-query -W etiquetas && ! dpkg-query -W -f '${Status}' etiquetas-jogos 2>/dev/null | grep -q 'ok installed'
 '''
+
+# Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
+[[review]]
+prompt = "A Rita já está em dois grupos. Que comando a junta também ao grupo musica?"
+options = ["usermod -G musica rita", "usermod -aG musica rita", "useradd musica rita"]
+answer = 1
+explanation = "O a é de acrescentar. Sem ele, a Rita sai dos grupos em que já estava."
+
+[[review]]
+prompt = "Fizeste export COR=azul e fechaste o terminal. No próximo, quanto vale COR?"
+options = ["azul", "Nada", "O último valor que usaste"]
+answer = 1
+explanation = "Um export só vale naquele terminal e nos programas abertos por ele. Para ficar, vai para o ~/.bashrc."

@@ -375,3 +375,16 @@ def corre(*a, **k): return subprocess.run(["runuser", "-u", "ops", "--", "python
 S.plano = {"/a": [404]}; r = corre("/home/ops/busca.py", f"http://127.0.0.1:{porta}/a"); assert r.returncode == 1 and len(S.vistos) == 1
 FIM
 '''
+
+# Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
+[[review]]
+prompt = "Um script em Python pede uma página que pode nunca responder. O que não pode faltar?"
+options = ["timeout", "print", "sorted"]
+answer = 0
+explanation = "Sem limite de tempo, o programa pode ficar à espera para sempre, e ninguém dá por isso."
+
+[[review]]
+prompt = "Uma chamada falhou por a rede estar ocupada. Qual é a melhor forma de insistir?"
+options = ["Repetir logo, sem parar", "Esperar cada vez mais, com um limite de tentativas", "Nunca repetir"]
+answer = 1
+explanation = "Insistir sem pausa piora o que já está ocupado. O limite evita que o programa fique preso."

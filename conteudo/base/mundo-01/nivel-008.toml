@@ -210,3 +210,16 @@ name = "Sem dizer a pasta, também não apaga nada e termina com erro"
 test = '''
 d=$(mktemp -d); touch $d/x.tmp; chown -R ops $d; cd $d; runuser -u ops -- env HOME=$d /home/ops/limpar.sh >/dev/null 2>&1; r=$?; cd /; l=$(ls $d); rm -r $d; [ -x /home/ops/limpar.sh ] && [ $r != 0 ] && [ "$l" = x.tmp ]
 '''
+
+# Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
+[[review]]
+prompt = "Escreveste copia.sh, e ./copia.sh responde «Permission denied». O que falta?"
+options = ["chmod +x copia.sh", "Um exit 0 no fim", "Mudar o nome para copia.txt"]
+answer = 0
+explanation = "O ficheiro ainda não se pode executar. O exit só diz como o script acabou."
+
+[[review]]
+prompt = "O script falhou, e queres que quem o chamou saiba. O que usas?"
+options = ["echo erro", "exit 1", "exit 0"]
+answer = 1
+explanation = "Quem chama vê o número de saída: 0 é bem, qualquer outro é erro. Um texto no ecrã não chega."

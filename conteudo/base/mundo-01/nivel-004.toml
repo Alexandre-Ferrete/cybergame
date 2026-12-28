@@ -187,3 +187,16 @@ name = "O historico.txt não mudou"
 test = '''
 grep -q '2019 mudamos tudo para nabos-antigo' /home/ops/conf/historico.txt
 '''
+
+# Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
+[[review]]
+prompt = "Que comando conta os ficheiros visíveis de uma pasta?"
+options = ["ls > wc -l", "ls | wc -l", "wc -l | ls"]
+answer = 1
+explanation = "A barra entrega ao wc o que o ls escreveu. Com > criavas um ficheiro chamado wc."
+
+[[review]]
+prompt = "Corres sed 's/gato/cao/g' lista.txt. O que muda no ficheiro?"
+options = ["Nada", "A primeira linha", "Todos os gatos passam a cao"]
+answer = 0
+explanation = "Sem -i, o sed só mostra o resultado. O ficheiro fica como estava."

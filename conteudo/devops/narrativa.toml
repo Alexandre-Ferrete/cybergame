@@ -75,7 +75,7 @@ quem = "isaura"
 falas = ["Ainda lá está. Muito bem.", "Boa. Vou demorar mais a voltar a perguntar.", "Certo. A cópia estava boa."]
 [espacada.errado]
 quem = "gertrudes"
-falas = ["Deixa lá, filho. Eu também já perdi um disco.", "Volto a perguntar em breve. Tenho tempo.", "Isso acontece a quem dorme pouco."]
+falas = ["Deixa lá. Eu também já perdi um disco.", "Volto a perguntar em breve. Tenho tempo.", "Isso acontece a quem dorme pouco."]
 [espacada.maquina]
 quem = "baltasar"
 falas = ["Tenho aqui outra avariada. Na minha máquina funciona.", "Esta não traz pistas. Eu também não."]

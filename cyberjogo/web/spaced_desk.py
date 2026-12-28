@@ -52,10 +52,11 @@ def _guess_question(level: Level) -> Exercise:
 
 
 def questions(game, level: Level) -> dict:
-    """As perguntas de uma lição, por referência: exercícios (menos os práticos), relatórios e o palpite."""
+    """As perguntas de uma lição, por referência: exercícios (menos os práticos), relatórios, as de revisão e o palpite."""
     found = {f"ex{index + 1}": exercise for index, exercise in enumerate(level.exercises)
              if exercise.type not in PRACTICAL_TYPES}
     found |= {f"report:{report.id}": report for report in game.review.reports if report.level == level.id}
+    found |= {f"rev{index + 1}": question for index, question in enumerate(level.review)}
     if level.guess is not None and level.guess.best is not None:
         found[GUESS] = _guess_question(level)
     return found
@@ -93,8 +94,13 @@ class SpacedDesk:
     def _today(self):
         return self.career.own.clock().date()
 
+    def _card(self, lesson: Lesson):
+        return spaced.card(lesson.state, lesson.level.id, self._today())
+
     def _due(self, lessons) -> list[Lesson]:
-        return spaced.due([(lesson, spaced.card(lesson.state, lesson.level.id)) for lesson in lessons], self._today())
+        return spaced.due([(lesson, self._card(lesson)) for lesson in lessons], self._today(),
+                          lambda lesson: progress.has_review_star(lesson.state, lesson.level.id),
+                          lambda lesson: lesson.chapter.key)
 
     def _owed(self) -> list[dict]:
         return [lesson.name() for lesson in self._lessons() if spaced.owes_machine(lesson.state, lesson.level.id)]
@@ -105,8 +111,8 @@ class SpacedDesk:
         if not lessons:
             return None
         waiting = len(self._due(lessons))
-        next_day = spaced.following([(lesson, spaced.card(lesson.state, lesson.level.id)) for lesson in lessons])
-        return {"due": waiting, "size": min(waiting, spaced.SESSION_SIZE), "machines": self._owed(),
+        next_day = spaced.following([(lesson, self._card(lesson)) for lesson in lessons])
+        return {"due": waiting, "size": min(waiting, spaced.SESSION_SIZE), "days": spaced.STAR_INTERVAL, "machines": self._owed(),
                 "next": None if waiting else next_day.isoformat()}
 
     # --- sessão ---------------------------------------------------------------------------
@@ -120,7 +126,7 @@ class SpacedDesk:
             self._reset()
             rng = self.career.own.rng
             for lesson in chosen:
-                seen = spaced.card(lesson.state, lesson.level.id).seen
+                seen = self._card(lesson).seen
                 self.queue.append((lesson, spaced.pick(list(questions(lesson.game, lesson.level)), seen, rng)))
             self.id = secrets.token_hex(8)
             self._event("spaced_start", total=len(self.queue))
@@ -159,9 +165,10 @@ class SpacedDesk:
             interval, star = self._record(lesson, ref, correct, sure)
             self._event("spaced_answer", lesson.id, correct=correct, sure=sure, value=interval,
                         type="report" if isinstance(question, review.Report) else question.type)
-            following = spaced.card(lesson.state, lesson.level.id)
+            following = self._card(lesson)
             self.feedback = {**shown, "correct": correct, "sure": sure, "counted": interval is not None,
-                             "next": following.due.isoformat(), **star, "last": self.position + 1 == len(self.queue)}
+                             "next": following.due.isoformat(), "worth": following.interval >= spaced.STAR_INTERVAL
+                             and not progress.has_review_star(lesson.state, lesson.level.id), **star, "last": self.position + 1 == len(self.queue)}
             self.answers.append({"lesson": lesson.name(), "correct": correct, "sure": sure,
                                  "next": following.due.isoformat(), "star": star["star"]})
             self.phase = "feedback"
@@ -229,8 +236,10 @@ class SpacedDesk:
                     tell(lesson.game, lesson.level, WEEK_REF)
 
     def leave(self, attempt_id: str) -> None:
+        """Um separador antigo também pode voltar ao hub: não mexe na revisão que está aberta noutro."""
         with self.lock:
-            self._current(attempt_id)
+            if self.phase == "closed" or attempt_id != self.id:
+                return
             if self.phase in ("question", "feedback"):
                 self._event("spaced_leave")
             self._leave_machine()
@@ -325,7 +334,7 @@ class SpacedDesk:
             view["report"] = {"title": question.title, "evidence": question.evidence, "lines": list(question.lines),
                               "from": narrative.say(lesson.game.area.reviewer, "")}
         else:
-            index = int(ref[2:]) - 1 if ref != GUESS else 0
+            index = int(ref[2:]) - 1 if ref.startswith("ex") else 0
             view["ticket"] = {**self._sender(lesson, index), "type": question.type, "prompt": question.prompt.strip(),
                               "evidence": question.evidence.strip("\n"), "channel": CHANNEL,
                               **question_fields(question, self.options, self.items)}

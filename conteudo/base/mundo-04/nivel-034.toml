@@ -220,3 +220,16 @@ name = "O plano não tem nada por fazer"
 test = '''
 runuser -l ops -c 'cd infra && terraform plan -detailed-exitcode'
 '''
+
+# Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
+[[review]]
+prompt = "Mudaste o nome de um recurso no código do Terraform, e o plano quer destruir e criar. Como lhe dizes que é o mesmo?"
+options = ["Com um bloco moved", "Apagando o ficheiro de estado", "Correndo apply duas vezes"]
+answer = 0
+explanation = "O bloco moved liga o nome antigo ao novo. Sem ele, o Terraform vê um recurso a menos e outro a mais."
+
+[[review]]
+prompt = "O ficheiro terraform.tfstate deve ir para o Git?"
+options = ["Sim, para a equipa o ter", "Não: pode ter segredos lá dentro", "Só se o repositório for pequeno"]
+answer = 1
+explanation = "O estado guarda valores em texto simples, incluindo palavras-passe. A equipa partilha-o num sítio com acesso controlado."

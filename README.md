@@ -105,7 +105,7 @@ Dentro de cada área, o jogo é um turno de trabalho: num SOC em Cibersegurança
 - **Bosses de zona**: a barra de integridade mostra quantas falhas à primeira ainda cabem antes de perderes o bónus. Não há limite de tempo.
 - **Código**: escreves no browser e o jogo grava sozinho no ficheiro do exercício. F5 testa, F2 dá uma pista, F8 adia. Se editares o mesmo ficheiro noutro editor, o jogo pergunta antes de escrever por cima.
 - **Revisão de turno** (protótipo): um colega fechou tickets sozinho. Vês a evidência e o relatório dele, aprovas ou apontas a linha errada, e dizes se tens a certeza (+2 ou −2) ou se estás na dúvida (+1 ou 0). Cada ronda mistura 5 relatórios de níveis que já passaste e abre a partir de 5 disponíveis (níveis 1 e 2). O manual só abre depois de decidires. Não dá XP.
-- **Revisão espaçada**: cada lição passada volta ao fim de 3, 10 e 30 dias, com uma pergunta diferente de cada vez. São até 5 perguntas, de memória, em 5 a 10 minutos; dizes se tens a certeza e o manual só abre depois. Quando há algo para rever, o hub mostra "Rever agora". Nunca bloqueia nem tira nada.
+- **Revisão espaçada**: cada lição passada volta ao fim de 3, 10 e 30 dias, com perguntas que vão mudando. São até 5 de cada vez, de memória, em poucos minutos; dizes se tens a certeza e o manual só abre depois. Quando há algo para rever, o hub mostra "Rever agora". Nunca bloqueia nem tira nada.
 - **Simulações Red Team**: o raid. Não dá XP nem mexe no progresso.
 
 Não abras o jogo duas vezes ao mesmo tempo: cada um lê o progresso ao arrancar e grava por cima do outro.

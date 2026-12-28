@@ -138,7 +138,7 @@ teach = "Em notas para outras pessoas, escreve caminhos absolutos."
 
 [[exercises]]
 type = "shell"
-prompt = "Agora com o caminho completo. Mostra só as últimas 5 linhas de /var/log/merenda/app.log."
+prompt = "Mostra só as últimas 5 linhas de /var/log/merenda/app.log, com o caminho completo."
 expect = "command"
 host = "ops@merenda:~$"
 answers = ["tail -n 5 /var/log/merenda/app.log"]

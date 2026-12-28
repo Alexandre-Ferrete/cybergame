@@ -232,3 +232,16 @@ name = "O ficheiro livros.db continua lá"
 test = '''
 grep -q livros /srv/catalogo/livros.db
 '''
+
+# Perguntas só para a revisão espaçada: o palpite, sozinho, repetia-se sempre.
+[[review]]
+prompt = "Dois programas têm o mesmo nome, e um deles tem notas.txt aberto. Como sabes qual?"
+options = ["lsof notas.txt", "cat notas.txt", "ps notas.txt"]
+answer = 0
+explanation = "lsof mostra os processos que têm o ficheiro aberto, com o PID de cada um."
+
+[[review]]
+prompt = "Qual é o risco de um kill -9?"
+options = ["Apagar o programa do disco", "Deixar a meio o que estava a ser escrito", "Desligar os outros programas"]
+answer = 1
+explanation = "O processo acaba à força, sem tempo para arrumar nada. Os outros processos e o programa instalado ficam na mesma."

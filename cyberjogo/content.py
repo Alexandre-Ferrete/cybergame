@@ -621,6 +621,26 @@ def _parse_guess(data: dict, where: str, hook: str) -> Guess:
     return Guess(prompt, options, tuple(consequences), teach, _optional_diagram(raw, spot), best)
 
 
+def _parse_review(data: dict, where: str, kind: str) -> tuple[Exercise, ...]:
+    """Perguntas de escolha que só saem na revisão espaçada: não contam para o nível nem para a ficha."""
+    raws = _tables(data, "review", where)
+    if raws and kind != "lesson":
+        raise ContentError(f"{where}: 'review' só existe nas lições")
+    found = []
+    for i, raw in enumerate(raws, start=1):
+        spot = f"{where}, pergunta de revisão {i}"
+        unknown = sorted(set(raw) - {"prompt", "options", "answer", "explanation"})
+        if unknown:
+            raise ContentError(f"{spot}: campos desconhecidos: {', '.join(unknown)}")
+        options = _text_list(raw, "options", spot, 3)
+        answer = _require(raw, "answer", int, spot)
+        if not 0 <= answer < len(options) or len(set(options)) != len(options):
+            raise ContentError(f"{spot}: 'answer' tem de apontar para uma das 'options', todas diferentes")
+        found.append(Exercise("choice", _text(raw, "prompt", spot), _text(raw, "explanation", spot), options=options,
+                              answer=answer))
+    return tuple(found)
+
+
 def _parse_case_fields(data: dict, where: str) -> dict:
     """Campos de topo de um nível case, prontos para passar a Level."""
     hook = _require(data, "hook", str, where)
@@ -687,6 +707,7 @@ def parse_level(data: dict, where: str) -> Level:
         boss=_parse_boss(data, kind, where, case),
         format=level_format,
         minutes=minutes,
+        review=_parse_review(data, where, kind),
         **case_fields,
     )
 
