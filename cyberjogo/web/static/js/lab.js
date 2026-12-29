@@ -199,7 +199,12 @@ function drawLab(body, data) {
   // O xterm precisa de já estar na página para medir as letras.
   requestAnimationFrame(() => {
     if (!here()) return;
-    if (page) { open(false); return; }
+    if (page) {   // o editor fica com o que sobra por baixo do pedido: mais alto, o browser descia até ele e escondia o pedido
+      const box = body.querySelector(".with-code");
+      box.style.setProperty("--topo", `${Math.round(box.getBoundingClientRect().top + window.scrollY)}px`);
+      open(false);
+      return;
+    }
     term = new Terminal({ fontFamily: '"JetBrains Mono", "Cascadia Mono", Consolas, Menlo, monospace', fontSize: 14, cursorBlink: true,
       scrollback: 3000, screenReaderMode: false,
       theme: { background: "#0b1220", foreground: "#e2e8f0", cursor: "#38bdf8", selectionBackground: "#334155",

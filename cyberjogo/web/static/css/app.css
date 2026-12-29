@@ -274,7 +274,7 @@ main.wide-desk { max-width: 1240px; }
 /* Front end: o VS Code à esquerda; à direita, a página do jogador e os objetivos. */
 main:has(.with-code) { max-width: 1760px; }
 .with-code { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
-.with-code .lab-frame, .with-code .lab-main:has(.example) .lab-frame { height: max(30rem, 100vh - 7rem); }
+.with-code .lab-frame, .with-code .lab-main:has(.example) .lab-frame { height: max(24rem, 100vh - var(--topo, 7rem) - 1rem); }
 .with-code .lab-screen { inset: 0; }
 .lab-screen .code { width: 100%; height: 100%; border: 0; }
 .page-panel { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
