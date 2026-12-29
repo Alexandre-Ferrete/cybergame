@@ -1,0 +1,216 @@
+id = "m06-n043"
+world = 6
+number = 43
+title = "Não cabe mais ninguém"
+kind = "lesson"
+roadmap = "Backpressure"
+format = "case"
+ticket = 43
+minutes = 28
+hook = "A impressora faz um cartaz por minuto. O site aceitou seis mil. O último fica pronto na quinta-feira, para uma peça que é hoje às nove."
+teaser = "A fila guarda tudo. Mesmo tudo. E a impressora só faz um de cada vez."
+reference = '''
+Se entra mais trabalho do que sai, a fila cresce sempre. Mais memória só adia o problema.
+Backpressure: dizer a quem envia que abrande. Fila cheia, responde-se logo que não.
+503 Service Unavailable com Retry-After: 30 quer dizer: agora não, tenta daqui a 30 segundos.
+Recusar cedo é barato. Aceitar e falhar tarde gasta o tempo de toda a gente.
+O limite sai de uma conta: se cada um demora 2 segundos e ninguém deve esperar mais de um minuto, cabem 30.
+r.llen("fila") dá quantos lá estão.
+Loadshifting, adiar trabalho: tirar da hora de ponta o que pode esperar. Relatórios, cartas e cópias fazem-se de noite.
+Agenda no Redis: um sorted set, em que os pontos são a hora a que se deve fazer.
+r.zadd("agenda", {"regar": 1767225600}) marca. time.time() dá a hora de agora, em segundos.
+r.zrangebyscore("agenda", 0, time.time()) dá o que já chegou à hora.
+r.zrem("agenda", "regar") tira, e dá 1 a quem o tirou mesmo. Os outros recebem 0. É assim que só um o faz.
+'''
+
+[[links]]
+label = "AWS: rejeitar carga a mais (em inglês)"
+url = "https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/"
+
+[[cards]]
+title = "Um não educado"
+text = '''
+@app.post("/bolos")
+def encomenda():
+    if r.llen("forno") >= 12:
+        resposta = jsonify({"erro": "o forno está cheio"})
+        resposta.headers["Retry-After"] = "300"
+        return resposta, 503
+    r.lpush("forno", request.get_json()["bolo"])
+    return "", 202
+'''
+
+[[cards]]
+title = "Marcar para mais tarde"
+text = '''
+r.zadd("jardim", {"regar as rosas": time.time() + 3600})
+
+for tarefa in r.zrangebyscore("jardim", 0, time.time()):
+    if r.zrem("jardim", tarefa):          fui eu que a tirei?
+        faz(tarefa)
+'''
+
+[guess]
+prompt = "A fila já tem trabalho para três dias. Chega mais um pedido para hoje. O que respondes?"
+options = ["Aceito, e logo se vê", "Agora não: tenta mais tarde"]
+consequences = ["Aceitaste. Ele vai saber que não deu na quinta-feira.", "Certo: ele ainda vai a tempo de escolher outra coisa."]
+best = 1
+teach = "Um «não» rápido é uma resposta. Um «sim» que nunca chega é uma mentira educada."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+POST /cartazes junta sempre mais um à fila cartazes. Só podem lá estar 20. Se estiver cheia, responde 503, com a chave erro e o cabeçalho Retry-After: 60, e não juntes nada. Quando houver espaço, volta a aceitar com 202.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+import json
+import os
+
+import redis
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+r = redis.Redis(port=int(os.environ.get("REDIS", 6379)), decode_responses=True)
+
+
+@app.post("/cartazes")
+def pede_cartaz():
+    r.lpush("cartazes", json.dumps(request.get_json()))
+    return jsonify({"a_frente": r.llen("cartazes") - 1}), 202
+FIM
+liga-redis </dev/null
+liga-api
+'''
+hints = ["O primeiro cartão é esta rota, com bolos.", "A pergunta vem antes do lpush: if r.llen(\"cartazes\") >= 20:", "curl -i -X POST -H 'Content-Type: application/json' -d '{\"peca\": \"Otelo\"}' http://127.0.0.1:5000/cartazes mostra os cabeçalhos."]
+explanation = "A fila nunca passa de 20. Quem chega a mais sabe logo, e sabe quando voltar."
+teach = "Com muitos ao mesmo tempo, podem entrar um ou dois a mais entre perguntar e juntar. Para um limite destes, não faz mal."
+[[exercises.goals]]
+name = "Aceita 20 e recusa os outros, sem os juntar"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+v = [c.post("/cartazes", json={"peca": "Otelo", "n": i}).status_code for i in range(23)]
+assert v == [202] * 20 + [503] * 3 and m.r.llen("cartazes") == 20, v
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "A recusa traz a chave erro e Retry-After: 60"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+m.r.lpush("cartazes", *range(20)); x = c.post("/cartazes", json={"peca": "Otelo"})
+assert x.status_code == 503 and J(x)["erro"] and x.headers["Retry-After"] == "60"
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Quando sai um da fila, volta a aceitar"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import json
+m.r.lpush("cartazes", *range(20)); assert c.post("/cartazes", json={"peca": "A"}).status_code == 503
+m.r.rpop("cartazes"); x = c.post("/cartazes", json={"peca": "B"}); assert x.status_code == 202 and J(x) == {"a_frente": 19} and json.loads(m.r.lindex("cartazes", 0)) == {"peca": "B"}
+PY
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+As cartas aos sócios saem à hora de ponta. Em ~/api/agenda.py, marca(carta, hora) guarda a carta no sorted set agenda, sem a enviar. passa() envia, com envia(carta), as que já chegaram à hora, e tira-as. Com dois programas a correr passa() ao mesmo tempo, cada carta sai uma só vez.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/agenda.py <<'FIM'
+import os
+import sys
+import time
+
+import redis
+
+r = redis.Redis(port=int(os.environ.get("REDIS", 6379)), decode_responses=True)
+
+
+def envia(carta):
+    """Envia uma carta."""
+    with open(os.path.expanduser("~/enviadas.txt"), "a") as enviadas:
+        enviadas.write(carta + "\n")
+
+
+def marca(carta, hora):
+    """Guarda a carta para a hora marcada, em segundos, como time.time()."""
+    envia(carta)
+
+
+def passa():
+    """Envia as cartas que já chegaram à hora."""
+
+
+if __name__ == "__main__":
+    # Para experimentar: python3 ~/api/agenda.py "Cara Rosa" 5
+    marca(sys.argv[1], time.time() + float(sys.argv[2]))
+    time.sleep(float(sys.argv[2]) + 0.1)
+    passa()
+FIM
+liga-redis </dev/null
+'''
+hints = ["O segundo cartão tem as duas partes.", "marca: r.zadd(\"agenda\", {carta: hora})", "Em passa, só envia quem tirou mesmo: if r.zrem(\"agenda\", carta):"]
+explanation = "As cartas esperam pela hora calma. O zrem diz a cada programa se foi ele que a tirou."
+teach = "Aqui escolheu-se não repetir: se o programa cair logo a seguir ao zrem, essa carta perde-se."
+[[exercises.goals]]
+name = "marca() guarda a hora, e não envia"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import agenda as a, time
+f = []; a.envia = f.append; h = int(time.time()) + 3600; a.marca("Rosa", h); assert f == [] and a.r.zscore("agenda", "Rosa") == h
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "passa() envia as que já chegaram à hora, e deixa as outras"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import agenda as a, time
+f = []; a.envia = f.append; t = time.time(); a.marca("Rosa", t - 5); a.marca("Abel", t + 900); a.marca("Olga", t - 90)
+a.passa(); assert sorted(f) == ["Olga", "Rosa"] and a.r.zrange("agenda", 0, -1) == ["Abel"], f
+a.passa(); assert len(f) == 2
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Oito passa() ao mesmo tempo não repetem nenhuma"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import agenda as a, time, threading
+f = []
+def e(x): time.sleep(0.002); f.append(x)
+a.envia = e; t = time.time()
+for i in range(40): a.marca(f"c{i}", t - i - 1)
+b = threading.Barrier(8); z = a.r.zrangebyscore
+def lento(*p, **k): v = z(*p, **k); time.sleep(0.05); return v
+a.r.zrangebyscore = lento
+def corre(): b.wait(); a.passa()
+v = [threading.Thread(target=corre) for i in range(8)]; [x.start() for x in v]; [x.join() for x in v]
+assert sorted(f) == sorted(f"c{i}" for i in range(40)), len(f)
+PY
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "São nove da noite e o site está no limite. O que podes adiar sem ninguém notar?"
+options = ["Confirmar o pagamento", "Somar as vendas do mês", "Mostrar os lugares livres"]
+answer = 1
+explanation = "O relatório pode fazer-se às quatro da manhã. O pagamento e os lugares são precisos já."
+teach = "Muito do trabalho de um site não tem pressa. Descobrir qual é dá folga sem comprar máquinas."
+
+[[review]]
+prompt = "A fila cresce todos os dias e nunca esvazia. O que se passa?"
+options = ["Entra mais do que sai", "Falta memória ao servidor", "A fila está avariada"]
+answer = 0
+explanation = "Uma fila aguenta picos, não uma diferença constante. É preciso tratar mais depressa ou aceitar menos."

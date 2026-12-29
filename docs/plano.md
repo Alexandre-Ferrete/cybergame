@@ -20,9 +20,11 @@ Um capítulo que mais do que uma área peça vai para `conteudo/base/` (a biblio
 | backend 1 | APIs | backend | feito |
 | backend 3 | Bases de dados | backend | feito |
 | backend 4 | Redis e outras bases | backend | feito |
-| — | Arquitetura e carga | backend | por fazer |
-| — | Contentores e entrega contínua | devops | os contentores, o CI e o CD estão no capítulo próprio de DevOps; para backend ainda não há |
-| — | Criptografia e autenticação; ataques | cyber | por decidir: o assistente que escreve o jogo não os escreveu |
+| backend 5 | Git e entrega | backend | feito |
+| backend 6 | Arquitetura e carga | backend | feito |
+| backend 7 | Tempo real e IA no back end | backend | feito |
+| — | Contentores e entrega contínua | devops | os contentores, o CI e o CD estão no capítulo próprio de DevOps; para backend, o CI e os contentores são explicados em «Git e entrega», sem Docker a correr |
+| — | Criptografia e autenticação; ataques | cyber, backend | por decidir: o assistente que escreve o jogo não os escreveu |
 
 ## Como se fecha um capítulo
 

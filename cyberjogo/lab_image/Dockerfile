@@ -141,3 +141,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
 COPY atrasa.py /usr/local/lib/
 COPY --chmod=755 liga-redis /usr/local/bin/liga-redis
 COPY --chmod=755 copia-redis /usr/local/sbin/copia-redis
+
+# Back end: tempo real e vetores
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends postgresql-16-pgvector python3-websockets \
+    && rm -rf /var/lib/apt/lists/*

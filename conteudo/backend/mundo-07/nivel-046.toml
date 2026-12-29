@@ -1,0 +1,237 @@
+id = "m07-n046"
+world = 7
+number = 46
+title = "Já chegou? E agora?"
+kind = "lesson"
+roadmap = "WebSockets"
+format = "case"
+ticket = 46
+minutes = 28
+hook = "O ecrã dos camarins pergunta, a cada segundo, se já é a vez da Medeia. São oitenta e seis mil perguntas por dia. A Medeia só entra à sexta."
+teaser = "O público quer saber logo. O servidor só fala quando lhe perguntam."
+reference = '''
+Short polling: perguntar de tempos a tempos. Simples, e quase todas as respostas são «nada de novo».
+Long polling: pergunta-se uma vez, e o servidor só responde quando houver novidade, ou ao fim de um prazo.
+SSE: o servidor vai mandando, numa resposta que não acaba. Só num sentido.
+WebSocket: uma ligação aberta, em que os dois falam quando querem. Conversas, jogos, salas partilhadas.
+Um WebSocket começa por um pedido HTTP com Upgrade: websocket. A resposta 101 muda de conversa.
+Os endereços começam por ws://, ou wss:// com cadeado.
+As ligações caem: quem está do outro lado volta a ligar, e pede o que perdeu.
+threading.Condition: with aviso: aviso.wait_for(teste, timeout=5) espera até teste() dar verdade. aviso.notify_all(), também dentro do with, acorda todos.
+Em Python assíncrono, await espera sem parar os outros. A biblioteca websockets chama uma função por cada ligação.
+async for mensagem in ligacao recebe até a ligação fechar. await outra.send(texto) envia.
+Um set guarda quem está ligado. Quem sai tem de sair de lá, corra bem ou mal: é para isso que serve o finally.
+'''
+
+[[links]]
+label = "MDN: WebSockets"
+url = "https://developer.mozilla.org/pt-BR/docs/Web/API/WebSockets_API"
+
+[[cards]]
+title = "Esperar por notícias"
+text = '''
+aviso = threading.Condition()
+bolos = []
+
+def sai_do_forno(bolo):
+    with aviso:
+        bolos.append(bolo)
+        aviso.notify_all()                    acorda quem espera
+
+def ha_bolos(ja_vi):
+    with aviso:
+        aviso.wait_for(lambda: len(bolos) > ja_vi, timeout=20)
+        return bolos[ja_vi:]                  vazia, se passou o prazo
+'''
+
+[[cards]]
+title = "Uma ligação de cada vez"
+text = '''
+campainhas = set()
+
+async def porta(ligacao):
+    campainhas.add(ligacao)
+    try:
+        async for toque in ligacao:
+            await ligacao.send("ouvi: " + toque)
+    finally:
+        campainhas.discard(ligacao)
+'''
+
+[guess]
+prompt = "Duas pessoas desenham no mesmo quadro, ao mesmo tempo. O que as liga?"
+options = ["Um WebSocket", "Uma pergunta por minuto"]
+consequences = ["Certo: cada risco segue logo, nos dois sentidos.", "Ele desenhou um gato. Um minuto depois, ela pintou-o de casa."]
+best = 0
+teach = "Se só o servidor tem novidades, o SSE chega e é mais simples."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+GET /chamadas?depois=N dá as chamadas a seguir à N, e responde logo, mesmo sem nada de novo. Faz long polling: sem novidades, espera até 5 segundos por uma e responde mal ela chegue. Passado o prazo, responde com a lista vazia. Se já houver novidades, responde logo.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+import threading
+
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+aviso = threading.Condition()
+chamadas = []
+
+
+@app.post("/chamadas")
+def chama():
+    chamadas.append(request.get_json()["quem"])
+    return jsonify({"total": len(chamadas)}), 201
+
+
+@app.get("/chamadas")
+def ver():
+    depois = int(request.args.get("depois", 0))
+    return jsonify({"novas": chamadas[depois:], "total": len(chamadas)})
+FIM
+liga-api
+'''
+hints = ["O primeiro cartão tem as duas metades: quem avisa e quem espera.", "No POST, junta e avisa dentro do mesmo with aviso:. No GET, espera com aviso.wait_for(..., timeout=5).", "Para experimentar: curl 'http://127.0.0.1:5000/chamadas?depois=0' & e, logo a seguir, o POST com outro curl."]
+explanation = "Uma pergunta, uma resposta, no instante em que há notícia. E, sem notícias, uma pergunta de cinco em cinco segundos."
+teach = "Cada espera ocupa um lugar no servidor. Com milhares, prefere-se SSE ou WebSockets num servidor assíncrono."
+[[exercises.goals]]
+name = "Com novidades já feitas, responde logo"
+test = '''
+prova <<'PY'
+import time
+for q in ("Medeia", "Coro"): c.post("/chamadas", json={"quem": q})
+t = time.time(); assert J(c.get("/chamadas?depois=0")) == {"novas": ["Medeia", "Coro"], "total": 2} and J(c.get("/chamadas?depois=1")) == {"novas": ["Coro"], "total": 2} and time.time() - t < 1
+PY
+'''
+[[exercises.goals]]
+name = "Sem novidades, responde mal chegue uma"
+test = '''
+prova <<'PY'
+import time, threading
+c.post("/chamadas", json={"quem": "Medeia"}); v = []
+def pede(): t = time.time(); r = J(m.app.test_client().get("/chamadas?depois=1")); v.append((r, time.time() - t))
+f = [threading.Thread(target=pede) for i in range(3)]; [x.start() for x in f]; time.sleep(1.2); assert not v, "respondeu antes"
+assert c.post("/chamadas", json={"quem": "Coro"}).status_code == 201; [x.join(3) for x in f]
+assert len(v) == 3 and all(r == {"novas": ["Coro"], "total": 2} and d < 2 for r, d in v), v
+PY
+'''
+[[exercises.goals]]
+name = "Ao fim de 5 segundos sem nada, responde com a lista vazia"
+test = '''
+prova <<'PY'
+import time
+t = time.time(); r = c.get("/chamadas?depois=0"); d = time.time() - t; assert r.status_code == 200 and J(r) == {"novas": [], "total": 0} and 4 < d < 6.5, d
+PY
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/api/sala.py, cada mensagem só volta a quem a enviou. Faz com que chegue a todos os que estão ligados, incluindo quem a enviou. Quem sai deixa de contar, mesmo que a ligação caia, e não pode estragar a conversa dos outros. python3 ~/api/sala.py liga o servidor, e ~/fala.sh NOME entra na sala.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/sala.py <<'FIM'
+import asyncio
+import os
+
+import websockets
+
+ligados = set()
+
+
+async def conversa(ligacao):
+    """Corre uma vez por cada pessoa que se liga."""
+    async for mensagem in ligacao:
+        await ligacao.send(mensagem)
+
+
+async def main():
+    async with websockets.serve(conversa, "127.0.0.1", int(os.environ.get("PORTA", 8765))):
+        await asyncio.Future()          # fica ligado para sempre
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+FIM
+printf '#!/bin/bash\n# Entra na sala. O que escreveres vai com o teu nome. Ctrl+C para sair.\nsed -u "s/^/$1: /" | python3 -m websockets ws://127.0.0.1:8765\n' > /home/ops/fala.sh; chmod +x /home/ops/fala.sh; chown -R ops:ops /home/ops
+mkdir -p /srv/ensaio; cat > /srv/ensaio/sala.py <<'FIM'
+import asyncio, contextlib, os, random, subprocess, sys, tempfile, websockets
+P = random.randint(21000, 39000); U = f"ws://127.0.0.1:{P}"
+async def ouve(l, n=1, prazo=2): return [await asyncio.wait_for(l.recv(), prazo) for _ in range(n)]
+async def nada(l):
+    try: await asyncio.wait_for(l.recv(), 0.3); return False
+    except asyncio.TimeoutError: return True
+def corre(teste):
+    s = subprocess.Popen([sys.executable, "-B", "/home/ops/api/sala.py"], env={**os.environ, "PORTA": str(P)}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    async def tudo():
+        for _ in range(60):
+            with contextlib.suppress(OSError):
+                async with websockets.connect(U): break
+            await asyncio.sleep(0.05)
+        await teste()
+    try: asyncio.run(asyncio.wait_for(tudo(), 8))
+    finally: s.kill()
+FIM
+'''
+hints = ["No segundo cartão está a lista de quem está ligado, com o try e o finally.", "Para enviar a todos: for outra in list(ligados): await outra.send(mensagem). O list faz uma cópia, porque alguém pode sair a meio.", "Enviar a quem acabou de cair dá websockets.ConnectionClosed. Apanha-o à volta de cada send. Para experimentar com duas pessoas, abre outro terminal."]
+explanation = "Cada pessoa entra na lista ao chegar e sai dela ao partir. Uma mensagem percorre a lista."
+teach = "Com dois servidores, cada um só conhece os seus. Aí, põe-se um Redis no meio, a passar as mensagens."
+[[exercises.goals]]
+name = "Uma mensagem chega a todos, uma vez a cada um"
+test = '''
+cd /srv/ensaio && runuser -u ops -- python3 -B - <<'PY'
+from sala import *
+async def t():
+    async with websockets.connect(U) as a, websockets.connect(U) as b, websockets.connect(U) as d:
+        for l in (a, b, d): await l.ping()
+        await asyncio.sleep(0.1); await a.send("olá"); assert [await ouve(x) for x in (a, b, d)] == [["olá"]] * 3
+        await b.send("oi"); assert [await ouve(x) for x in (a, b, d)] == [["oi"]] * 3 and await nada(a)
+corre(t)
+PY
+'''
+[[exercises.goals]]
+name = "Quem sai não estraga a conversa dos outros"
+test = '''
+cd /srv/ensaio && runuser -u ops -- python3 -B - <<'PY'
+from sala import *
+async def t():
+    async with websockets.connect(U) as a, websockets.connect(U) as b:
+        for i in range(6):
+            x = await websockets.connect(U); await asyncio.sleep(0.03)
+            if i % 2: x.transport.abort()
+            else: await x.close()
+            await a.send(f"m{i}"); assert await ouve(a) == await ouve(b) == [f"m{i}"]
+corre(t)
+PY
+'''
+[[exercises.goals]]
+name = "A lista de ligados fica certa quando alguém sai"
+test = '''
+cd /srv/ensaio && runuser -u ops -- python3 -B - <<'PY'
+import sys; sys.path.insert(0, "/home/ops/api"); import sala as s
+import asyncio, websockets
+async def t():
+    async with websockets.serve(s.conversa, "127.0.0.1", 0) as v:
+        u = "ws://127.0.0.1:%d" % v.sockets[0].getsockname()[1]
+        a = await websockets.connect(u); b = await websockets.connect(u); d = await websockets.connect(u); await asyncio.sleep(0.2); assert len(s.ligados) == 3
+        await b.close(); d.transport.abort(); await asyncio.sleep(0.4); assert len(s.ligados) == 1; await a.close()
+asyncio.run(asyncio.wait_for(t(), 8))
+PY
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O placar mostra a lotação, que muda no servidor. Quem vê nunca envia nada. O que escolhes?"
+options = ["WebSocket: dá para os dois lados", "SSE: o servidor vai mandando", "Perguntar dez vezes por segundo"]
+answer = 1
+explanation = "Só há um sentido. O SSE é HTTP normal, e o browser volta a ligar sozinho se a ligação cair."
+teach = "Escolhe o mais simples que chega. O WebSocket ganha quando os dois lados falam muito."
+
+[[review]]
+prompt = "O que distingue o long polling de perguntar de tempos a tempos?"
+options = ["O servidor segura a resposta até haver novidade", "O cliente pergunta mais vezes", "Não usa HTTP"]
+answer = 0
+explanation = "Pergunta-se uma vez e espera-se. Quando a resposta chega, pergunta-se outra vez."

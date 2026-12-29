@@ -1,0 +1,102 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m07-n046"
+[[levels.exercises]]
+id = "bk7-long-polling"
+type = "lab"
+skill = "aplicar"
+topics = ["long polling"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk7-sala"
+type = "lab"
+skill = "aplicar"
+topics = ["WebSockets"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk7-placar"
+type = "choice"
+skill = "analisar"
+topics = ["WebSockets", "long polling"]
+
+[[levels]]
+id = "m07-n047"
+[[levels.exercises]]
+id = "bk7-escapar"
+type = "lab"
+skill = "aplicar"
+topics = ["CSP", "riscos da OWASP"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk7-erro-discreto"
+type = "lab"
+skill = "aplicar"
+topics = ["riscos da OWASP"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk7-biblioteca"
+type = "choice"
+skill = "analisar"
+topics = ["riscos da OWASP"]
+
+[[levels]]
+id = "m07-n048"
+[[levels.exercises]]
+id = "bk7-separa"
+type = "lab"
+skill = "aplicar"
+topics = ["modelos de linguagem"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk7-ferramentas"
+type = "lab"
+skill = "analisar"
+topics = ["chamada de funções"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk7-ler-tudo"
+type = "choice"
+skill = "analisar"
+topics = ["programar com IA"]
+
+[[levels]]
+id = "m07-n049"
+[[levels.exercises]]
+id = "bk7-sentido"
+type = "lab"
+skill = "aplicar"
+topics = ["embeddings"]
+tools = ["postgresql:usar", "python:escrever"]
+[[levels.exercises]]
+id = "bk7-fontes"
+type = "lab"
+skill = "aplicar"
+topics = ["RAG"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk7-ordem-rag"
+type = "order"
+skill = "compreender"
+topics = ["RAG"]
+
+[[levels]]
+id = "m07-n050"
+[[levels.exercises]]
+id = "bk7-mcp"
+type = "lab"
+skill = "aplicar"
+topics = ["MCP"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk7-aprova"
+type = "lab"
+skill = "analisar"
+topics = ["agentes"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk7-tokens"
+type = "lab"
+skill = "aplicar"
+topics = ["modelos de linguagem", "limite de pedidos"]
+tools = ["redis:usar", "flask:escrever"]

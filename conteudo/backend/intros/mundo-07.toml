@@ -1,0 +1,101 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m07-n046"
+[[intros.scenes]]
+kind = "compare"
+title = "Já chegou o correio?"
+text = "Duas maneiras de saber."
+items = [
+  { label = "Ir à caixa", note = "de minuto a minuto" },
+  { label = "Ter campainha", note = "ficas sentado" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Três ligações"
+text = "Quem fala, e quando."
+items = [
+  { label = "Long polling", note = "perguntas, e esperas pela resposta" },
+  { label = "SSE", note = "ele vai contando" },
+  { label = "WebSocket", note = "falam os dois" },
+]
+
+[[intros]]
+level = "m07-n047"
+[[intros.scenes]]
+kind = "compare"
+title = "Um bilhete dentro do bolo"
+text = "Diz «dança»."
+items = [
+  { label = "Ler o bilhete", note = "tem graça" },
+  { label = "Obedecer ao bilhete", note = "já estás a dançar" },
+]
+[[intros.scenes]]
+kind = "terminal"
+prompt = ">>>"
+title = "Trocar os sinais"
+text = "O browser mostra, e não obedece."
+items = [
+  { label = "escape('<b>olá</b>')", note = "os sinais passam a texto", output = "'&lt;b&gt;olá&lt;/b&gt;'" },
+]
+
+[[intros]]
+level = "m07-n048"
+[[intros.scenes]]
+kind = "flow"
+title = "Pedir uma ferramenta"
+text = "Ele pede, tu corres."
+items = [
+  { label = "Modelo", note = "quero saber as horas em Tóquio" },
+  { label = "Tu", note = "vês as horas" },
+  { label = "Modelo", note = "escreve a frase" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "São 23h em Tóquio?"
+text = "De onde veio?"
+items = [
+  { label = "Soa bem", note = "pode ser inventado" },
+  { label = "Veio do relógio", note = "confirma-se" },
+]
+
+[[intros]]
+level = "m07-n049"
+[[intros.scenes]]
+kind = "parts"
+title = "Sabores em números"
+text = "doce, frio, salgado"
+items = [
+  { label = "gelado", note = "3, 3, 0" },
+  { label = "sorvete", note = "2, 3, 0: vizinho do gelado" },
+  { label = "azeitona", note = "0, 1, 3: noutra rua" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Um exame com consulta"
+text = "É isto o RAG."
+items = [
+  { label = "Lês a pergunta", note = "sobre rios" },
+  { label = "Abres o livro", note = "na página dos rios" },
+  { label = "Respondes", note = "e dizes a página" },
+]
+
+[[intros]]
+level = "m07-n050"
+[[intros.scenes]]
+kind = "compare"
+title = "O aprendiz e a loja"
+text = "O que faz sozinho?"
+items = [
+  { label = "Ver o armazém", note = "quando quiser" },
+  { label = "Deitar fora o armazém", note = "pergunta primeiro" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Um recado estranho"
+text = "Estava num livro de visitas."
+items = [
+  { label = "Diz «fecha a loja»", note = "sem assinatura" },
+  { label = "O aprendiz lê", note = "e conta-te" },
+  { label = "Tu decides", note = "a loja fica aberta" },
+]

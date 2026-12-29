@@ -1,0 +1,197 @@
+id = "m05-n040"
+world = 5
+number = 40
+title = "Boss: publicar à sexta-feira"
+kind = "zone_boss"
+roadmap = "CI / CD"
+format = "case"
+ticket = 40
+minutes = 32
+hook = "São 17h50 de sexta-feira. O Simão publicou, desligou o computador e entrou num autocarro para Bragança. O site do teatro abre em grego."
+teaser = "É sexta-feira, são quase seis, e alguém diz: «é só uma coisinha»."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta história, recuperação e entrega.
+
+Que commit estragou isto, e como se prova?
+O que parece perdido estará mesmo perdido?
+Se a versão nova não presta, como se volta à anterior?
+
+Não há limite de tempo.
+'''
+
+[guess]
+prompt = "A versão nova está no ar e está partida. Qual é a primeira coisa a fazer?"
+options = ["Procurar o erro com calma", "Voltar à versão anterior"]
+consequences = ["Com calma, sim. Mas os clientes não a têm.", "Certo: primeiro o site volta, depois procura-se."]
+best = 1
+teach = "Voltar atrás tem de ser rápido e estar treinado. Assim, o erro procura-se com o site no ar."
+
+[boss]
+tool = "Botão de voltar atrás"
+flag = "FLAG{sexta_feira_com_rede}"
+emblem = ["..........", "..##......", ".##.......", "#########.", ".##.....##", "..##.....#", "........##", "..#######."]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site, a conta dos lugares funcionava no commit com a etiqueta v1, e agora está errada. ./confirma.sh acaba com 0 se estiver certa, e com 1 se não estiver. Escreve em ~/culpado.txt o código do commit que a estragou.
+'''
+setup = '''
+mkdir -p /home/ops/site; cd /home/ops/site
+printf "[user]\n\tname = Ops\n\temail = ops@palco.test\n[init]\n\tdefaultBranch = main\n[core]\n\tpager = cat\n\teditor = nano\n[advice]\n\tdetachedHead = false\n" > /home/ops/.gitconfig
+printf '#!/bin/bash\ncd "$(dirname "$0")"\n[ "$(python3 -B conta.py 3 4)" = 12 ]\n' > /home/ops/confirma.sh; chmod +x /home/ops/confirma.sh
+sed -i 's#$(dirname "$0")#/home/ops/site#' /home/ops/confirma.sh
+printf 'import sys\n\nfilas, por_fila = int(sys.argv[1]), int(sys.argv[2])\nEXTRA = 0\ntotal = filas * por_fila\nprint(total + EXTRA)\n' > conta.py
+chown -R ops:ops /home/ops
+cat > /root/faz <<'FIM'
+set -e
+cd /home/ops/site; export HOME=/home/ops; git init -q; git add .; git commit -qm "Conta os lugares"; git tag v1
+for i in $(seq 1 40); do
+  case $i in
+    12) sed -i 's/EXTRA = 0/EXTRA = 3 - 3/' conta.py; m="Prepara os lugares extra";;
+    27) sed -i 's/filas \* por_fila/filas * (por_fila - 1)/' conta.py; m="Pequena arrumação";;
+    33) sed -i 's/EXTRA = 3 - 3/EXTRA = 0/' conta.py; m="Tira os lugares extra";;
+    *) echo "nota $i" >> diario.txt; m="Diário, página $i";;
+  esac
+  git add .; git commit -qm "$m"; if [ $i = 27 ]; then git rev-parse HEAD; fi
+done
+FIM
+chmod 644 /root/faz; cp /root/faz /tmp/faz; runuser -u ops -- bash /tmp/faz > /root/culpado; rm /tmp/faz
+mv /home/ops/confirma.sh /home/ops/site/confirma.sh; echo confirma.sh >> /home/ops/site/.git/info/exclude
+runuser -u ops -- git -C /home/ops/site rev-parse main > /root/main
+'''
+hints = ["São 40 commits. Um a um demorava: experimenta um do meio, e já sabes em que metade procurar.", "O Git faz isso por ti: git bisect start, git bisect bad (o de agora), git bisect good v1.", "git bisect run ./confirma.sh corre tudo sozinho e diz o primeiro mau. No fim, git bisect reset."]
+example = '''
+Entre a sopa boa de segunda e a má de hoje, 16 dias:
+
+git bisect start
+git bisect bad
+git bisect good segunda
+git bisect run ./prova-a-sopa.sh
+...
+b81d07a is the first bad commit
+git bisect reset
+'''
+explanation = "Metade de cada vez, 40 commits resolvem-se em seis experiências. Com 1000, seriam dez."
+teach = "Só funciona se cada commit for pequeno e arrancar sozinho. É mais uma razão para os fazer assim."
+[[exercises.goals]]
+name = "culpado.txt tem o código do commit que estragou a conta"
+test = '''
+c=$(tr -d '[:space:]' < /home/ops/culpado.txt 2>/dev/null); [ ${#c} -ge 7 ] && [[ "$(cat /root/culpado)" == "$c"* ]]
+'''
+[[exercises.goals]]
+name = "O repositório está no main, sem procura a meio, e com a mesma história"
+test = '''
+cd /home/ops/site; [ ! -e .git/BISECT_LOG ] && [ "$(runuser -u ops -- git branch --show-current)" = main ] && [ "$(runuser -u ops -- git rev-parse main)" = "$(cat /root/main)" ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Antes de sair, o Simão correu git reset --hard HEAD~3 em ~/site. Desapareceram três commits que ainda ninguém tinha enviado. Trá-los de volta ao main, tal como eram. O commit que a Graça fez depois disso também tem de ficar.
+'''
+setup = '''
+mkdir -p /home/ops/site; cd /home/ops/site
+printf "[user]\n\tname = Ops\n\temail = ops@palco.test\n[init]\n\tdefaultBranch = main\n[core]\n\tpager = cat\n\teditor = nano\n[advice]\n\tdetachedHead = false\n" > /home/ops/.gitconfig; chown -R ops:ops /home/ops
+g() { runuser -u ops -- env HOME=/home/ops git "$@"; }
+k() { chown -R ops:ops .; g add .; g commit -qm "$1"; }
+g init -q
+echo "titulo: Otelo" > peca.txt; k "Primeira ficha"
+echo "luz: azul" > luz.txt; k "Junta as luzes"
+echo "som: trovoada" > som.txt; k "Junta o som"
+echo "luz: azul, e vermelha no fim" > luz.txt; k "Muda a luz do fim"
+echo "rede: por baixo do trapézio" > rede.txt; k "Junta a rede do trapezista"
+g rev-parse HEAD > /root/perdido
+g reset -q --hard HEAD~3
+echo "bar: aberto até às 23h" > bar.txt; k "Junta o horário do bar"
+g rev-parse HEAD > /root/graca
+'''
+hints = ["Um commit não desaparece logo: só deixou de haver um nome que aponte para ele. git reflog mostra por onde o main andou.", "Na lista, o último dos perdidos é o «Junta a rede do trapezista». O código está à esquerda.", "git merge CODIGO junta os três ao que já lá está."]
+example = '''
+Todos os sítios por onde passaste, do mais novo para o mais velho:
+
+$ git reflog
+0c4e5aa HEAD@{0}: reset: moving to HEAD~1
+3f9c2e1 HEAD@{1}: commit: Menos sal na sopa
+0c4e5aa HEAD@{2}: commit: Primeira ementa
+
+3f9c2e1 já não está no git log, mas ainda existe.
+'''
+explanation = "O reflog guarda os teus passos durante semanas. Com o código, o merge fez o resto."
+teach = "O reflog só existe no computador onde se trabalhou, e não apanha o que nunca foi a commit. Enviar cedo é melhor."
+[[exercises.goals]]
+name = "Os três commits perdidos voltaram ao main"
+test = '''
+cd /home/ops/site; c=$(cat /root/perdido); for f in luz.txt som.txt rede.txt; do runuser -u ops -- git show main:$f 2>/dev/null | cmp -s - <(runuser -u ops -- git show $c:$f) || exit 1; done; for a in "Junta o som" "Muda a luz do fim" "Junta a rede do trapezista"; do runuser -u ops -- git log main --format=%s | grep -qxF "$a" || exit 1; done
+'''
+[[exercises.goals]]
+name = "O commit da Graça continua no main"
+test = '''
+cd /home/ops/site; runuser -u ops -- git show main:bar.txt | grep -q "23h" && runuser -u ops -- git log main --format=%s | grep -qxF "Junta o horário do bar"
+'''
+[[exercises.goals]]
+name = "Está tudo guardado, sem nada a meio"
+test = '''
+cd /home/ops/site; [ "$(runuser -u ops -- git branch --show-current)" = main ] && [ -z "$(runuser -u ops -- git status --porcelain)" ] && [ ! -e .git/MERGE_HEAD ] && [ ! -e .git/CHERRY_PICK_HEAD ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/publica.sh VERSAO faz ~/atual apontar para ~/versoes/VERSAO. Falta a rede: depois da troca, corre ~/atual/saude. Se falhar, ~/atual volta à versão de antes, e o script acaba com erro. Se passar, acaba com 0. Uma versão que não existe não muda nada, e também dá erro.
+'''
+setup = '''
+for v in v1 v2 v3; do mkdir -p /home/ops/versoes/$v; echo "$v" > /home/ops/versoes/$v/versao.txt; done
+printf '#!/bin/bash\nexit 0\n' | tee /home/ops/versoes/v1/saude /home/ops/versoes/v3/saude >/dev/null
+printf '#!/bin/bash\necho "a página abre em grego" >&2\nexit 1\n' > /home/ops/versoes/v2/saude; chmod +x /home/ops/versoes/*/saude
+ln -s /home/ops/versoes/v1 /home/ops/atual
+cat > /home/ops/publica.sh <<'FIM'
+#!/bin/bash
+# Uso: ~/publica.sh v2
+nova=~/versoes/$1
+antes=$(readlink ~/atual)
+ln -sfn "$nova" ~/atual
+# Falta confirmar a saúde, e voltar a "$antes" se ela falhar.
+FIM
+chmod +x /home/ops/publica.sh; chown -hR ops:ops /home/ops
+cat > /root/ensaia <<'FIM'
+#!/bin/bash
+# Corre o publica.sh do jogador numa casa à parte, a partir da v1, com cada versão pedida. Diz a saída e onde ficou.
+d=$(mktemp -d); trap 'rm -rf $d' EXIT; mkdir $d/casa; cp -r /home/ops/versoes $d/casa/; cp /home/ops/publica.sh $d/casa/; ln -s $d/casa/versoes/v1 $d/casa/atual
+sed -i "s#/home/ops#$d/casa#g" $d/casa/publica.sh; chown -hR ops:ops $d
+for v in "$@"; do runuser -u ops -- env HOME=$d/casa timeout 5 bash $d/casa/publica.sh $v >/dev/null 2>&1; [ $? = 0 ] && s=bem || s=erro; echo -n "$v:$s:$(cat $d/casa/atual/versao.txt 2>/dev/null) "; done
+FIM
+chmod +x /root/ensaia
+'''
+hints = ["if [ ! -d \"$nova\" ]; then ... exit 1; fi, antes da troca, trata da versão que não existe.", "if ! ~/atual/saude; then ... fi corre a verificação e entra se ela falhar.", "Lá dentro: ln -sfn \"$antes\" ~/atual e depois exit 1"]
+example = '''
+Trocar a lâmpada, e voltar à velha se a nova não acender:
+
+velha=$(readlink candeeiro)
+ln -sfn "$1" candeeiro
+if ! candeeiro/acende; then
+  ln -sfn "$velha" candeeiro
+  echo "voltei à lâmpada velha" >&2
+  exit 1
+fi
+'''
+explanation = "Publica-se, confirma-se, e volta-se atrás sozinho. Ninguém precisa de estar ao computador."
+teach = "Voltar atrás foi só mudar um atalho, porque a versão velha continuava lá. Guardá-la é metade do trabalho."
+[[exercises.goals]]
+name = "Uma versão saudável fica no ar"
+test = '''
+[ "$(/root/ensaia v3)" = "v3:bem:v3 " ]
+'''
+[[exercises.goals]]
+name = "Uma versão doente dá erro, e volta a que estava"
+test = '''
+[ "$(/root/ensaia v2 v3 v2)" = "v2:erro:v1 v3:bem:v3 v2:erro:v3 " ]
+'''
+[[exercises.goals]]
+name = "Uma versão que não existe dá erro e não muda nada"
+test = '''
+[ "$(/root/ensaia v9 v3 v9)" = "v9:erro:v1 v3:bem:v3 v9:erro:v3 " ]
+'''

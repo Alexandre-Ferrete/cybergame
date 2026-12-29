@@ -1,0 +1,103 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m05-n036"
+[[levels.exercises]]
+id = "bk5-commit"
+type = "lab"
+skill = "aplicar"
+topics = ["Git"]
+tools = ["git:usar"]
+[[levels.exercises]]
+id = "bk5-desfaz"
+type = "lab"
+skill = "analisar"
+topics = ["Git"]
+tools = ["git:usar"]
+[[levels.exercises]]
+id = "bk5-mensagem"
+type = "choice"
+skill = "analisar"
+topics = ["Git"]
+
+[[levels]]
+id = "m05-n037"
+[[levels.exercises]]
+id = "bk5-conflito"
+type = "lab"
+skill = "aplicar"
+topics = ["branches"]
+tools = ["git:usar"]
+[[levels.exercises]]
+id = "bk5-protegido"
+type = "lab"
+skill = "analisar"
+topics = ["repositórios partilhados"]
+tools = ["git:usar"]
+[[levels.exercises]]
+id = "bk5-rever"
+type = "choice"
+skill = "analisar"
+topics = ["revisão de código"]
+
+[[levels]]
+id = "m05-n038"
+[[levels.exercises]]
+id = "bk5-uma-conta"
+type = "lab"
+skill = "aplicar"
+topics = ["refactoring"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk5-caminho"
+type = "lab"
+skill = "aplicar"
+topics = ["testes funcionais"]
+tools = ["pytest:escrever"]
+[[levels.exercises]]
+id = "bk5-outro-commit"
+type = "choice"
+skill = "analisar"
+topics = ["refactoring"]
+
+[[levels]]
+id = "m05-n039"
+[[levels.exercises]]
+id = "bk5-ambiente"
+type = "lab"
+skill = "aplicar"
+topics = ["doze fatores"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk5-entrega"
+type = "lab"
+skill = "aplicar"
+topics = ["CI/CD"]
+tools = ["bash:escrever", "git:usar"]
+[[levels.exercises]]
+id = "bk5-camadas"
+type = "order"
+skill = "analisar"
+topics = ["contentores"]
+tools = ["docker:ler"]
+
+[[levels]]
+id = "m05-n040"
+[[levels.exercises]]
+id = "bk5-culpado"
+type = "lab"
+skill = "analisar"
+topics = ["Git"]
+tools = ["git:usar"]
+[[levels.exercises]]
+id = "bk5-reflog"
+type = "lab"
+skill = "analisar"
+topics = ["Git"]
+tools = ["git:usar"]
+[[levels.exercises]]
+id = "bk5-volta-atras"
+type = "lab"
+skill = "aplicar"
+topics = ["CI/CD"]
+tools = ["bash:escrever"]

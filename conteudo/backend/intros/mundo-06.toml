@@ -1,0 +1,100 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m06-n041"
+[[intros.scenes]]
+kind = "compare"
+title = "Duas maneiras de ter um restaurante"
+text = "A mesma comida."
+items = [
+  { label = "Uma cozinha", note = "tudo à mão, uma porta" },
+  { label = "Dez cozinhas", note = "cada uma na sua rua" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Dez ovos"
+text = "E a mercearia fica longe."
+items = [
+  { label = "Um de cada vez", note = "dez viagens" },
+  { label = "Uma lista", note = "uma viagem" },
+]
+
+[[intros]]
+level = "m06-n042"
+[[intros.scenes]]
+kind = "flow"
+title = "Um recado na porta"
+text = "Ninguém precisa de esperar."
+items = [
+  { label = "Alguém escreve", note = "e vai à vida" },
+  { label = "O papel fica na porta", note = "até alguém pegar" },
+  { label = "Alguém trata", note = "e risca-o no fim" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Tropeçou a meio"
+text = "Onde está o recado?"
+items = [
+  { label = "Ia na mão, e só lá", note = "perdeu-se" },
+  { label = "Havia cópia na porta", note = "outro pega nele" },
+]
+
+[[intros]]
+level = "m06-n043"
+[[intros.scenes]]
+kind = "compare"
+title = "O elevador está cheio"
+text = "Chega mais uma pessoa."
+items = [
+  { label = "Entra na mesma", note = "ninguém sobe" },
+  { label = "Espera pelo próximo", note = "sobem todos" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Lavar a loiça da festa"
+text = "Há trabalho que pode esperar."
+items = [
+  { label = "Durante o jantar", note = "servem-se os pratos" },
+  { label = "Fica uma lista", note = "o que há para lavar" },
+  { label = "Às duas da manhã", note = "lava-se tudo" },
+]
+
+[[intros]]
+level = "m06-n044"
+[[intros.scenes]]
+kind = "flow"
+title = "O quadro da luz"
+text = "Protege a casa."
+items = [
+  { label = "A torradeira falha", note = "uma, duas, três vezes" },
+  { label = "O disjuntor abre", note = "a casa não arde" },
+  { label = "Mais tarde", note = "experimenta-se outra vez" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Acabou a salsa"
+text = "E há gente com fome."
+items = [
+  { label = "Fechar a cozinha", note = "ninguém come" },
+  { label = "Servir sem salsa", note = "come toda a gente" },
+]
+
+[[intros]]
+level = "m06-n045"
+[[intros.scenes]]
+kind = "flow"
+title = "Marcar férias"
+text = "Dois passos, e um falha."
+items = [
+  { label = "Hotel", note = "marcado" },
+  { label = "Comboio", note = "esgotado" },
+  { label = "Hotel", note = "desmarcado" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "A mesma conta, duas vezes"
+text = "O carteiro repetiu a carta."
+items = [
+  { label = "Pagas as duas", note = "ficas sem dinheiro" },
+  { label = "Vês o número", note = "já está paga" },
+]

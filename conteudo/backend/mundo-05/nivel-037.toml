@@ -1,0 +1,152 @@
+id = "m05-n037"
+world = 5
+number = 37
+title = "Duas versões da mesma noite"
+kind = "lesson"
+roadmap = "Repo hosting services"
+format = "case"
+ticket = 37
+minutes = 26
+hook = "A Graça e o Simão mudaram o mesmo cartaz, cada um no seu computador. Agora a peça é às nove, às dez e, segundo o Git, às <<<<<<< HEAD."
+teaser = "Um programador chega à história. Com dois, começa a conversa."
+reference = '''
+Branch: uma linha de trabalho à parte. git switch -c corrige-hora cria uma e muda para lá. git switch main volta.
+git merge precos traz para onde estás o que se fez no branch precos.
+Conflito: os dois lados mudaram as mesmas linhas. O Git marca o ficheiro e espera por ti.
+Entre <<<<<<< e ======= está o teu lado. Entre ======= e >>>>>>> está o do outro.
+Resolver: deixar o ficheiro como deve ficar, sem marcas nenhumas, e depois git add e git commit.
+git merge --abort desiste e volta ao que estava.
+Remoto: a cópia que todos partilham, quase sempre no GitHub, no GitLab ou no Bitbucket. Chama-se origin.
+git push -u origin corrige-hora envia o teu branch. git fetch vai ver o que há de novo.
+origin/main é a última versão que viste do main de lá.
+Pull request: pedes que o teu branch entre no main. Alguém lê, comenta e aprova. No GitLab chama-se merge request.
+Em muitos sítios o main está protegido: ninguém envia para lá diretamente.
+git reset --hard origin/main põe o branch onde estás igual ao de lá. O que não estiver noutro branch perde-se.
+Rever código: começa-se pelo que pode partir, pergunta-se quando não se percebe, e fala-se do código, não da pessoa.
+'''
+
+[[links]]
+label = "GitHub: pull requests"
+url = "https://docs.github.com/pt/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests"
+
+[[cards]]
+title = "Um conflito, antes e depois"
+text = '''
+sopa: nabo
+<<<<<<< HEAD
+preco: 3 euros
+=======
+preco: 2,50 euros, com pão
+>>>>>>> promocao
+
+Fica assim, sem marcas:
+
+sopa: nabo
+preco: 3 euros, com pão
+'''
+
+[[cards]]
+title = "Do teu computador ao main"
+text = '''
+git switch -c junta-sopa          um branch para esta mudança
+git add ementa.txt
+git commit -m "Junta a sopa"
+git push -u origin junta-sopa     vai para o GitHub
+
+Lá, abre-se o pull request. Alguém lê, aprova, e entra no main.
+'''
+
+[guess]
+prompt = "O Git diz CONFLICT. O que aconteceu?"
+options = ["O repositório estragou-se", "Dois lados mudaram a mesma linha"]
+consequences = ["Respira. Está tudo guardado, dos dois lados.", "Certo: ele não adivinha qual é a boa, e pergunta-te."]
+best = 1
+teach = "Um conflito é uma pergunta: qual destas fica? Às vezes, a resposta é um bocado de cada."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site, estás no main. Junta-lhe o branch precos. Há um conflito em peca.txt: a hora certa é a do main, 21h30, e o preço certo é o do branch, 14. O descontos.txt do branch também tem de ficar.
+'''
+setup = '''
+mkdir -p /home/ops/site; cd /home/ops/site
+printf "[user]\n\tname = Ops\n\temail = ops@palco.test\n[init]\n\tdefaultBranch = main\n[core]\n\tpager = cat\n\teditor = nano\n[advice]\n\tdetachedHead = false\n" > /home/ops/.gitconfig; chown -R ops:ops /home/ops
+g() { runuser -u ops -- env HOME=/home/ops git "$@"; }
+k() { chown -R ops:ops .; g add .; g -c user.name="$1" commit -qm "$2"; }
+g init -q
+printf 'titulo: Otelo\nhora: 21h\npreco: 12\nsala: Cave\n' > peca.txt; k Graça "Primeira ficha"
+g switch -qc precos; sed -i 's/preco: 12/preco: 14/' peca.txt; echo "socios: 20%" > descontos.txt; k Simão "Preço novo e desconto de sócio"
+g switch -q main; sed -i 's/hora: 21h/hora: 21h30/' peca.txt; k Graça "Começa às 21h30"
+g rev-parse main precos > /root/antes
+'''
+hints = ["git merge precos. Depois, nano peca.txt mostra as marcas.", "Queres uma linha hora: 21h30 e uma linha preco: 14. Apaga as três linhas das marcas e as que sobram.", "git add peca.txt e git commit -m \"Junta os preços novos\""]
+explanation = "Ficou a hora de um lado e o preço do outro. O Git só precisava que alguém decidisse."
+teach = "Antes do commit, lê o ficheiro inteiro. Um conflito mal resolvido não dá erro: fica só errado."
+[[exercises.goals]]
+name = "peca.txt tem 21h30 e 14, sem marcas nem linhas a mais"
+test = '''
+[ "$(runuser -u ops -- git -C /home/ops/site show main:peca.txt)" = "$(printf 'titulo: Otelo\nhora: 21h30\npreco: 14\nsala: Cave')" ]
+'''
+[[exercises.goals]]
+name = "O main tem o trabalho dos dois lados"
+test = '''
+cd /home/ops/site; for c in $(cat /root/antes); do runuser -u ops -- git merge-base --is-ancestor $c main || exit 1; done; [ "$(runuser -u ops -- git show main:descontos.txt)" = "socios: 20%" ]
+'''
+[[exercises.goals]]
+name = "Não ficou nada a meio"
+test = '''
+cd /home/ops/site; [ ! -e .git/MERGE_HEAD ] && [ -z "$(runuser -u ops -- git status --porcelain)" ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site, fizeste um commit no main, e o git push é recusado: o main do remoto está protegido. Envia esse commit num branch chamado corrige-sala. O teu main volta a ficar igual ao do remoto.
+'''
+setup = '''
+mkdir -p /srv/git /home/ops/site
+printf "[user]\n\tname = Ops\n\temail = ops@palco.test\n[init]\n\tdefaultBranch = main\n[core]\n\tpager = cat\n\teditor = nano\n[advice]\n\tdetachedHead = false\n" > /home/ops/.gitconfig; chown -R ops:ops /home/ops
+g() { runuser -u ops -- env HOME=/home/ops git "$@"; }
+chown ops:ops /srv/git; g init -q --bare /srv/git/site.git
+cd /home/ops/site; g init -q; g remote add origin /srv/git/site.git
+printf 'titulo: Otelo\nsala: Grande\n' > peca.txt; chown ops:ops peca.txt; g add .; g commit -qm "Primeira ficha"; g push -qu origin main
+cat > /srv/git/site.git/hooks/update <<'FIM'
+#!/bin/bash
+[ "$1" = refs/heads/main ] && { echo "O main está protegido. Envia um branch e abre um pull request." >&2; exit 1; }; exit 0
+FIM
+chmod 755 /srv/git/site.git/hooks/update; chown root:root /srv/git/site.git/hooks /srv/git/site.git/hooks/update
+sed -i 's/Grande/Cave/' peca.txt; g commit -qam "A sala certa é a Cave"
+g rev-parse HEAD > /root/novo; g rev-parse origin/main > /root/velho
+'''
+hints = ["Um branch criado agora leva o commit consigo: git switch -c corrige-sala", "git push -u origin corrige-sala", "Volta ao main e deixa-o como o do remoto: git switch main e git reset --hard origin/main. O commit está a salvo no outro branch."]
+explanation = "O commit está no branch, pronto para um pull request, e o teu main voltou a ser uma cópia fiel."
+teach = "Cria o branch antes de começar, e isto não acontece. Mas acontece a toda a gente."
+[[exercises.goals]]
+name = "O remoto tem o branch corrige-sala, com o teu commit"
+test = '''
+[ "$(runuser -u ops -- git -C /srv/git/site.git rev-parse corrige-sala 2>/dev/null)" = "$(cat /root/novo)" ]
+'''
+[[exercises.goals]]
+name = "O main do remoto não mudou"
+test = '''
+[ "$(runuser -u ops -- git -C /srv/git/site.git rev-parse main)" = "$(cat /root/velho)" ]
+'''
+[[exercises.goals]]
+name = "O teu main está igual ao do remoto, sem nada pendente"
+test = '''
+cd /home/ops/site; [ "$(runuser -u ops -- git rev-parse main)" = "$(cat /root/velho)" ] && [ -z "$(runuser -u ops -- git status --porcelain)" ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Estás a rever o pull request de um colega. Qual destes comentários ajuda mais?"
+options = ["Isto está horrível", "Se lugares for 0, a linha 12 divide por zero. Falta esse caso?", "Eu fazia de outra maneira"]
+answer = 1
+explanation = "Diz onde, diz quando falha, e pergunta. O colega sabe logo o que ver."
+teach = "Um pull request pequeno revê-se em dez minutos. Um enorme recebe um «parece bem», e ninguém o leu."
+
+[[review]]
+prompt = "Para que serve um pull request?"
+options = ["Para copiar o repositório", "Para alguém ler a mudança antes de ela entrar no main", "Para desfazer um commit"]
+answer = 1
+explanation = "É um pedido, com uma conversa à volta. Muitas equipas também correm lá os testes."

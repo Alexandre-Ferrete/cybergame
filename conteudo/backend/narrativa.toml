@@ -194,3 +194,63 @@ elenco = ["ermelinda", "graca", "simao"]
 quem = "ermelinda"
 fala = "(sussurrando) Está escuro, cheira a lençol lavado, e acho que passámos Leiria."
 elenco = ["graca", "simao", "ermelinda"]
+[niveis.m05-n036]
+quem = "simao"
+fala = "O cartaz_final_MESMO não é o final. O final é o cartaz2_NOVO_velho."
+elenco = ["simao", "ermelinda", "graca"]
+[niveis.m05-n037]
+quem = "graca"
+fala = "Eu mudei para as nove e meia. Ele mudou para catorze euros. Agora ninguém sabe a que horas custa."
+elenco = ["graca", "simao", "ermelinda"]
+[niveis.m05-n038]
+quem = "ermelinda"
+fala = "(sussurrando) Arrumei o guarda-roupa em 1994. Ainda hoje me perguntam pela perna do pirata."
+elenco = ["ermelinda", "graca", "simao"]
+[niveis.m05-n039]
+quem = "graca"
+fala = "O computador do Simão já está no átrio. Pus-lhe um pano e uma jarra. Ficou digno."
+elenco = ["simao", "ermelinda", "graca"]
+[niveis.m05-n040]
+quem = "graca"
+fala = "O autocarro dele não tem rede até Vila Real. Eu perguntei. Duas vezes."
+elenco = ["ermelinda", "simao", "graca"]
+[niveis.m06-n041]
+quem = "simao"
+fala = "Um dos catorze serviços só diz que horas são. Está adiantado."
+elenco = ["simao", "graca", "ermelinda"]
+[niveis.m06-n042]
+quem = "ermelinda"
+fala = "(sussurrando) O Abel pede desculpa. Diz que o recado tinha a palavra «fogo», ou «jogo»."
+elenco = ["graca", "ermelinda", "simao"]
+[niveis.m06-n043]
+quem = "catraca"
+fala = "BIP. LOTAÇÃO DA FILA: SIM."
+elenco = ["simao", "graca", "catraca"]
+[niveis.m06-n044]
+quem = "graca"
+fala = "A máquina das sugestões recomendou-me descansar. Depois desligou-se. Achei mal."
+elenco = ["ermelinda", "graca", "simao"]
+[niveis.m06-n045]
+quem = "graca"
+fala = "Já comi onze pacotes. Pelo teatro. Pela arte."
+elenco = ["graca", "catraca", "simao"]
+[niveis.m07-n046]
+quem = "ermelinda"
+fala = "(sussurrando) Passei quarenta anos a dizer «é agora». Nunca ninguém me perguntou de segundo a segundo."
+elenco = ["ermelinda", "simao", "graca"]
+[niveis.m07-n047]
+quem = "graca"
+fala = "A crítica da terceira fila pisca. É má, mas pisca muito bem."
+elenco = ["graca", "simao", "ermelinda"]
+[niveis.m07-n048]
+quem = "simao"
+fala = "Perguntei-lhe se era bom colega. Disse que sim, e vendeu-me um lugar na fila Z."
+elenco = ["graca", "simao", "ermelinda"]
+[niveis.m07-n049]
+quem = "ermelinda"
+fala = "(sussurrando) Eu percebo sempre o que eles querem dizer. Raramente é o que está no papel."
+elenco = ["graca", "ermelinda", "simao"]
+[niveis.m07-n050]
+quem = "graca"
+fala = "Eu a dormir assino muita coisa. Mas não assinei aquilo."
+elenco = ["ermelinda", "graca", "simao"]

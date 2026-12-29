@@ -1,0 +1,250 @@
+id = "m06-n041"
+world = 6
+number = 41
+title = "O teatro às fatias"
+kind = "lesson"
+roadmap = "Microservices"
+format = "case"
+ticket = 41
+minutes = 28
+hook = "O Simão leu um artigo e partiu o programa em catorze serviços. A página inicial já telefona a todos. Atendem treze, e um deles é o talho."
+teaser = "Um programa, ou catorze? O Simão já escolheu. Não perguntou a ninguém."
+reference = '''
+Monólito: um só programa, com tudo dentro. Simples de correr, de testar e de mudar. É por onde quase todos devem começar.
+Microsserviços: vários programas pequenos, cada um com os seus dados, que falam pela rede. Cada equipa publica o seu.
+O preço: a rede falha e demora, os dados ficam espalhados, e uma avaria é mais difícil de seguir.
+SOA: a ideia mais antiga, de serviços partilhados por toda a empresa, muitas vezes ligados por uma peça central.
+Service mesh: um ajudante de rede ao lado de cada serviço. Trata de repetir, medir e proteger as chamadas, sem mexer no código.
+Cada ida à rede custa. Pedir dez coisas de uma vez é melhor do que fazer dez pedidos.
+SOAP: serviços antigos, ainda comuns em bancos e no Estado. Os pedidos e as respostas são XML, dentro de um Envelope e de um Body.
+Um pedido SOAP é quase sempre um POST. Os nomes têm um espaço de nomes, que é um endereço a dizer de quem são.
+Um erro em SOAP vem num Fault, muitas vezes com o código 500.
+Ler XML em Python: raiz = ET.fromstring(texto). raiz.find(".//{urn:loja}Preco").text dá o texto desse elemento.
+O espaço de nomes vai entre chavetas, antes do nome. find dá None se não encontrar.
+'''
+
+[[links]]
+label = "Martin Fowler: microsserviços (em inglês)"
+url = "https://martinfowler.com/articles/microservices.html"
+
+[[cards]]
+title = "Ler uma resposta SOAP"
+text = '''
+import xml.etree.ElementTree as ET
+
+texto = """<e:Envelope xmlns:e="http://schemas.xmlsoap.org/soap/envelope/">
+  <e:Body>
+    <Tempo xmlns="urn:meteo"><Graus>17</Graus></Tempo>
+  </e:Body>
+</e:Envelope>"""
+
+raiz = ET.fromstring(texto)
+graus = int(raiz.find(".//{urn:meteo}Graus").text)      # 17
+'''
+
+[[cards]]
+title = "Uma viagem, e não dez"
+text = '''
+Dez idas à mercearia:
+  for coisa in lista:
+      compra(coisa)            10 x 300 ms = 3 segundos
+
+Uma ida, com a lista:
+  ids = ",".join(str(n) for n in [4, 7, 9])      "4,7,9"
+  pede(f"/mercearia?ids={ids}")                  300 ms
+'''
+
+[guess]
+prompt = "São três pessoas e um programa pequeno. Como o organizam?"
+options = ["Um só programa, bem arrumado", "Catorze serviços, como os grandes"]
+consequences = ["Certo: podem parti-lo no dia em que doer.", "Agora há catorze coisas para arrancar, e três pessoas."]
+best = 0
+teach = "Um monólito bem arrumado parte-se mais tarde. Catorze serviços mal cortados são difíceis de voltar a juntar."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+GET /programa pede cada peça ao serviço PECAS, uma a uma, e demora segundos. O serviço também aceita ?ids=1,2,3 e dá tudo de uma vez, mas pela ordem dele. Faz um só pedido. A resposta fica igual, na ordem de PROGRAMA.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+import json
+import urllib.request
+
+from flask import Flask, jsonify
+
+app = Flask(__name__)
+PECAS = "http://127.0.0.1:7001"
+PROGRAMA = [7, 2, 9, 4, 1, 8, 3, 6]
+
+
+def pede(caminho):
+    with urllib.request.urlopen(PECAS + caminho, timeout=5) as resposta:
+        return json.load(resposta)
+
+
+@app.get("/programa")
+def programa():
+    pecas = []
+    for id in PROGRAMA:
+        pecas.append(pede(f"/pecas/{id}"))
+    return jsonify(pecas)
+FIM
+cat > /srv/pecas.py <<'FIM'
+import json, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
+T = ["Otelo", "Medeia", "Hamlet", "Tartufo", "Electra", "Antígona", "O Avarento", "Fausto", "Casa de Bonecas"]
+P = {i + 1: {"id": i + 1, "titulo": t} for i, t in enumerate(T)}
+class S(BaseHTTPRequestHandler):
+    def do_GET(self):
+        u = urlsplit(self.path); time.sleep(0.3)
+        if u.path == "/pecas": r = [P[i] for i in sorted({int(x) for x in parse_qs(u.query).get("ids", [""])[0].split(",") if x}) if i in P]
+        else: r = P[int(u.path.split("/")[-1])]
+        d = json.dumps(r, ensure_ascii=False).encode(); self.send_response(200); self.send_header("Content-Length", str(len(d))); self.end_headers(); self.wfile.write(d)
+    def log_message(self, *a): pass
+ThreadingHTTPServer(("127.0.0.1", 7001), S).serve_forever()
+FIM
+setsid python3 /srv/pecas.py </dev/null >/dev/null 2>&1 &
+liga-api
+'''
+hints = ["curl 'http://127.0.0.1:7001/pecas?ids=7,2' mostra o que o serviço dá, e em que ordem.", "Junta os ids com \",\".join(str(id) for id in PROGRAMA).", "Para voltar à ordem certa, faz um dicionário por id: {p[\"id\"]: p for p in lista}, e percorre PROGRAMA."]
+explanation = "Oito idas passaram a uma. O trabalho do serviço é quase o mesmo: o caro era o caminho."
+teach = "Quando se parte um programa, uma chamada de função passa a ser uma viagem pela rede. Conta-as."
+[[exercises.goals]]
+name = "GET /programa faz um só pedido ao serviço"
+test = '''
+prova <<'PY'
+import json
+def r(p, b):
+    from urllib.parse import parse_qs, urlsplit
+    u = urlsplit(p)
+    if u.path == "/pecas": return 200, json.dumps([{"id": i, "titulo": f"T{i}"} for i in sorted(int(x) for x in parse_qs(u.query)["ids"][0].split(","))])
+    return 200, json.dumps({"id": int(u.path.split("/")[-1]), "titulo": "T" + u.path.split("/")[-1]})
+m.PECAS, v = serve(r)
+assert c.get("/programa").status_code == 200 and len(v) == 1, len(v)
+PY
+'''
+[[exercises.goals]]
+name = "A resposta é igual à de antes, na ordem de PROGRAMA"
+test = '''
+prova <<'PY'
+import json
+def r(p, b):
+    from urllib.parse import parse_qs, urlsplit
+    u = urlsplit(p)
+    if u.path == "/pecas": return 200, json.dumps([{"id": i, "titulo": f"T{i}"} for i in sorted(int(x) for x in parse_qs(u.query)["ids"][0].split(","))])
+    return 200, json.dumps({"id": int(u.path.split("/")[-1]), "titulo": "T" + u.path.split("/")[-1]})
+m.PECAS, v = serve(r)
+for ordem in ([7, 2, 9, 4, 1, 8, 3, 6], [5, 3, 4]):
+    m.PROGRAMA = ordem; assert J(c.get("/programa")) == [{"id": i, "titulo": f"T{i}"} for i in ordem]
+PY
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A bilheteira nacional só fala SOAP. Completa GET /nacional/<codigo>: envia PEDIDO, com o código no lugar, e responde em JSON com codigo e preco, um número. Se vier um Fault, ou um erro, responde 502 com a chave erro. ~/exemplo.xml tem uma resposta.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/exemplo.xml <<'FIM'
+<?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <PrecoResposta xmlns="urn:bilheteira-nacional">
+      <Codigo>LX-204</Codigo>
+      <Preco moeda="EUR">17.50</Preco>
+    </PrecoResposta>
+  </soap:Body>
+</soap:Envelope>
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+
+from flask import Flask, jsonify
+
+app = Flask(__name__)
+NACIONAL = "http://127.0.0.1:7003/soap"
+
+PEDIDO = """<?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <PrecoPedido xmlns="urn:bilheteira-nacional"><Codigo>{codigo}</Codigo></PrecoPedido>
+  </soap:Body>
+</soap:Envelope>"""
+
+
+def envia(xml):
+    """Faz o POST e dá o texto da resposta. Um código 500 levanta urllib.error.URLError."""
+    pedido = urllib.request.Request(NACIONAL, data=xml.encode(), headers={"Content-Type": "text/xml; charset=utf-8"})
+    with urllib.request.urlopen(pedido, timeout=3) as resposta:
+        return resposta.read().decode()
+
+
+@app.get("/nacional/<codigo>")
+def nacional(codigo):
+    return jsonify({"codigo": codigo, "preco": 0})
+FIM
+cat > /srv/nacional.py <<'FIM'
+import re
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+P = {"LX-204": "17.50", "PO-011": "9.00", "BR-300": "12.25"}
+E = '<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>%s</soap:Body></soap:Envelope>'
+class S(BaseHTTPRequestHandler):
+    def do_POST(self):
+        t = self.rfile.read(int(self.headers["Content-Length"])).decode(); a = re.search("<Codigo>(.*?)</Codigo>", t); k = a and a[1]
+        ok = k in P
+        d = (E % (f'<PrecoResposta xmlns="urn:bilheteira-nacional"><Codigo>{k}</Codigo><Preco moeda="EUR">{P[k]}</Preco></PrecoResposta>' if ok else "<soap:Fault><faultcode>soap:Client</faultcode><faultstring>Código desconhecido</faultstring></soap:Fault>")).encode()
+        self.send_response(200 if ok else 500); self.send_header("Content-Type", "text/xml; charset=utf-8"); self.send_header("Content-Length", str(len(d))); self.end_headers(); self.wfile.write(d)
+    def log_message(self, *a): pass
+ThreadingHTTPServer(("127.0.0.1", 7003), S).serve_forever()
+FIM
+setsid python3 /srv/nacional.py </dev/null >/dev/null 2>&1 &
+liga-api
+'''
+hints = ["PEDIDO.format(codigo=codigo) põe o código no lugar, e envia(...) devolve o XML.", "O espaço de nomes está em ~/exemplo.xml: \".//{urn:bilheteira-nacional}Preco\"", "Há dois erros possíveis: o except urllib.error.URLError, e o find que dá None porque veio um Fault com código 200."]
+explanation = "Quem usa a tua API recebe JSON e nem sabe que há SOAP. Fica tudo escondido nesta rota."
+teach = "502 quer dizer: eu estou bem, mas quem eu chamei respondeu mal."
+[[exercises.goals]]
+name = "Envia o código pedido e responde com o preço"
+test = '''
+prova <<'PY'
+E = '<x:Envelope xmlns:x="http://schemas.xmlsoap.org/soap/envelope/"><x:Body>%s</x:Body></x:Envelope>'
+for k, p in (("LX-204", "17.50"), ("ZZ-9", "3.25")):
+    m.NACIONAL, v = serve(lambda a, b: (200, E % f'<R xmlns="urn:bilheteira-nacional"><Codigo>{k}</Codigo><Preco moeda="EUR">{p}</Preco></R>'))
+    r = c.get(f"/nacional/{k}"); assert r.status_code == 200 and J(r) == {"codigo": k, "preco": float(p)}, J(r)
+    assert len(v) == 1 and v[0][0] == "POST" and f"<Codigo>{k}</Codigo>" in v[0][2]
+PY
+'''
+[[exercises.goals]]
+name = "Um Fault dá 502 com a chave erro, venha com 500 ou com 200"
+test = '''
+prova <<'PY'
+F = '<x:Envelope xmlns:x="http://schemas.xmlsoap.org/soap/envelope/"><x:Body><x:Fault><faultstring>nada</faultstring></x:Fault></x:Body></x:Envelope>'
+for n in (500, 200):
+    m.NACIONAL, v = serve(lambda a, b: (n, F)); r = c.get("/nacional/XX"); assert r.status_code == 502 and J(r)["erro"], n
+PY
+'''
+[[exercises.goals]]
+name = "Com a bilheteira desligada, também dá 502"
+test = '''
+prova <<'PY'
+m.NACIONAL = "http://127.0.0.1:7999/soap"; r = c.get("/nacional/XX"); assert r.status_code == 502 and J(r)["erro"]
+PY
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Quarenta serviços repetem todos o mesmo código para medir e repetir chamadas. O que é que um service mesh muda?"
+options = ["Junta os quarenta serviços num só", "Tira esse trabalho dos serviços: fá-lo um ajudante de rede, ao lado de cada um", "Acaba com as falhas da rede"]
+answer = 1
+explanation = "As chamadas passam pelo ajudante, que as repete, mede e protege. O código dos serviços não muda."
+teach = "É mais uma peça para manter. Com três serviços, raramente compensa."
+
+[[review]]
+prompt = "Qual é o preço de partir um programa em microsserviços?"
+options = ["Não se pode usar Python", "As partes passam a falar pela rede, que falha e demora", "Só uma equipa pode trabalhar de cada vez"]
+answer = 1
+explanation = "Ganha-se independência entre equipas, e paga-se em rede, dados espalhados e avarias mais difíceis de seguir."

@@ -1,0 +1,267 @@
+id = "m07-n048"
+world = 7
+number = 48
+title = "O estagiário que nunca dorme"
+kind = "lesson"
+roadmap = "How LLMs Work"
+format = "case"
+ticket = 48
+minutes = 28
+hook = "O teatro tem um assistente novo. Responde a tudo, sempre com ar de quem sabe. Ontem vendeu a uma senhora dois lugares na fila Z. A sala acaba na P."
+teaser = "Chegou um colega novo. Sabe imenso, fala muito, e às vezes inventa."
+reference = '''
+Modelo de linguagem, ou LLM: lê um texto e escreve o que mais provavelmente vem a seguir. Escreve bem mesmo quando está errado.
+Só sabe o que aprendeu no treino e o que lhe deres no pedido. O dia de hoje e os teus dados, tens de lhos dar.
+Token: um bocado de palavra. Paga-se pelos que entram e pelos que saem, e há um máximo por pedido.
+Prompt: o que lhe pedes. Ajuda dizer o papel, a tarefa, a forma da resposta e dar um exemplo.
+Resposta estruturada: pedir JSON com uma forma certa. Muitos serviços garantem a forma, mas não garantem que o valor é verdade.
+O que ele devolve é como o que vem de fora: valida-se sempre antes de usar.
+Chamada de funções: dizes que ferramentas há. Ele não as corre: responde a pedir uma, com argumentos. És tu que decides e corres.
+Depois envias-lhe o resultado, e ele continua. É uma conversa em voltas, e precisa de um máximo.
+Aqui o modelo é a fingir, com um formato simples. Os verdadeiros têm bibliotecas próprias, com a mesma ideia.
+Programar com ajuda de IA: rápido para começar. Tens de ler, testar e perceber tudo o que entra, porque o nome no commit é o teu.
+Nunca lhe envies segredos nem dados de pessoas sem saberes para onde vão.
+'''
+
+[[links]]
+label = "roadmap.sh: engenharia de prompts (em inglês)"
+url = "https://roadmap.sh/prompt-engineering"
+
+[[cards]]
+title = "Pedir e desconfiar"
+text = '''
+CORES = {"azul", "verde", "roxo"}
+
+def cor_do(texto):
+    resposta = pergunta("Que cor é esta? Só JSON: " + texto)
+    try:
+        cor = json.loads(resposta)["cor"]
+    except (ValueError, KeyError, TypeError):
+        return None                       não era JSON, ou faltava a chave
+    return cor if cor in CORES else None  «azul-petróleo» não existe
+'''
+
+[[cards]]
+title = "Quem corre a ferramenta és tu"
+text = '''
+Tu:      Que horas são em Tóquio?    ferramentas: hora(cidade)
+Modelo:  {"ferramenta": "hora", "argumentos": {"cidade": "Tóquio"}}
+Tu:      corres hora("Tóquio") e envias o resultado: "23:10"
+Modelo:  {"texto": "Em Tóquio são 23h10."}
+
+Se ele pedir abre_cofre(), que não está na lista, a resposta é não.
+'''
+
+[guess]
+prompt = "O assistente inventou uma fila. O que falhou?"
+options = ["O modelo está avariado", "Ninguém lhe deu os lugares, nem confirmou"]
+consequences = ["Fez o costume: escreveu uma frase que soa bem.", "Certo: ele escreve, mas quem sabe é a tua base de dados."]
+best = 1
+teach = "Usa o modelo para perceber e escrever. Os factos vêm dos teus dados."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Completa separa(texto): pede ao modelo a categoria de uma mensagem e devolve-a. Só aceita bilhetes, queixa, elogio ou outro. Se a resposta não for JSON, não tiver categoria ou trouxer uma que não existe, tenta mais uma vez. À segunda falha, devolve outro. Nunca dá erro.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+import json
+import os
+import urllib.request
+
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+MODELO = os.environ.get("MODELO", "http://127.0.0.1:7009/")
+CATEGORIAS = ["bilhetes", "queixa", "elogio", "outro"]
+
+
+def pergunta(prompt):
+    """Envia o prompt ao modelo e dá o texto da resposta."""
+    pedido = urllib.request.Request(MODELO, data=json.dumps({"prompt": prompt}).encode())
+    with urllib.request.urlopen(pedido, timeout=5) as resposta:
+        return json.load(resposta)["texto"]
+
+
+def separa(texto):
+    prompt = f"""Diz a categoria da mensagem: {", ".join(CATEGORIAS)}.
+Responde só com JSON, assim: {{"categoria": "queixa"}}
+Mensagem: {texto}"""
+    return json.loads(pergunta(prompt))["categoria"]
+
+
+@app.post("/mensagens")
+def mensagem():
+    texto = request.get_json()["texto"]
+    return jsonify({"texto": texto, "categoria": separa(texto)}), 201
+FIM
+cat > /srv/modelo.py <<'FIM'
+import itertools, json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+R = itertools.cycle(['{"categoria": "queixa"}', 'Claro! Aqui vai: {"categoria": "elogio"}', '{"categoria": "reclamação"}', '{"tipo": "bilhetes"}', '["queixa"]', '{"categoria": "bilhetes"}'])
+class S(BaseHTTPRequestHandler):
+    def do_POST(self): self.rfile.read(int(self.headers["Content-Length"])); d = json.dumps({"texto": next(R)}).encode(); self.send_response(200); self.send_header("Content-Length", str(len(d))); self.end_headers(); self.wfile.write(d)
+    def log_message(self, *a): pass
+HTTPServer(("127.0.0.1", 7009), S).serve_forever()
+FIM
+setsid python3 /srv/modelo.py </dev/null >/dev/null 2>&1 &
+liga-api
+'''
+hints = ["curl -d '{\"prompt\": \"olá\"}' http://127.0.0.1:7009/ mostra as respostas do modelo a fingir. Repete: muda de cada vez.", "for tentativa in range(2): com um try lá dentro, e o return \"outro\" no fim de tudo.", "Ele pode dar uma lista em vez de um dicionário: aí o erro é TypeError. E a categoria pode ser uma lista: compara com CATEGORIAS, usando in."]
+explanation = "O programa só usa o que consegue confirmar. Uma resposta estranha não deita nada abaixo."
+teach = "Com uma lista fechada, sabes sempre que valores podem aparecer. É o que torna o resto do código simples."
+[[exercises.goals]]
+name = "Uma boa resposta é usada à primeira"
+test = '''
+prova <<'PY'
+import json
+for k in m.CATEGORIAS:
+    v = []; m.pergunta = lambda p: v.append(p) or json.dumps({"categoria": k}); r = c.post("/mensagens", json={"texto": "Onde fica?"}); assert r.status_code == 201 and J(r) == {"texto": "Onde fica?", "categoria": k} and len(v) == 1 and "Onde fica?" in v[0]
+PY
+'''
+[[exercises.goals]]
+name = "Se a primeira não prestar, tenta outra vez"
+test = '''
+prova <<'PY'
+for mau in ("olá!", '{"tipo": "queixa"}', '["queixa"]', '{"categoria": "reclamação"}', '{"categoria": ["queixa"]}', '{"categoria": null}', "3", "null", ""):
+    v = [mau, '{"categoria": "queixa"}']; m.pergunta = lambda p: v.pop(0); assert m.separa("x") == "queixa" and v == [], mau
+PY
+'''
+[[exercises.goals]]
+name = "À segunda falha devolve outro, sem insistir mais"
+test = '''
+prova <<'PY'
+for mau in ("olá!", '{"tipo": "queixa"}', '["queixa"]', '{"categoria": "Queixa grave"}'):
+    n = []; m.pergunta = lambda p: n.append(1) or mau; assert m.separa("x") == "outro" and len(n) == 2, n
+PY
+'''
+[[exercises.goals]]
+name = "Com o modelo em baixo, também devolve outro"
+test = '''
+prova <<'PY'
+m.MODELO = "http://127.0.0.1:7999/"; r = c.post("/mensagens", json={"texto": "x"}); assert r.status_code == 201 and J(r)["categoria"] == "outro"
+PY
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Completa responde(texto). O modelo dá {"texto": ...}, e acaba, ou {"ferramenta": ..., "argumentos": {...}}. Se a ferramenta estiver em FERRAMENTAS, corre-a e junta o resultado à conversa. Se não estiver, ou der erro, junta {"erro": ...}. Depois pergunta outra vez. Ao fim de 5 perguntas sem texto, devolve DESISTO.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/assistente.py <<'FIM'
+import json
+import sys
+import urllib.request
+
+MODELO = "http://127.0.0.1:7009/"
+DESISTO = "Não consegui. Vou chamar a Graça."
+LUGARES = {"Otelo": 12, "Medeia": 0}
+
+
+def lugares(peca):
+    """Quantos lugares há para uma peça."""
+    return LUGARES[peca]
+
+
+def horario(peca):
+    return {"Otelo": "21h30", "Medeia": "18h"}[peca]
+
+
+FERRAMENTAS = {"lugares": lugares, "horario": horario}
+
+
+def pergunta(conversa):
+    """Envia a conversa toda ao modelo e dá a resposta, um dicionário."""
+    pedido = urllib.request.Request(MODELO, data=json.dumps({"conversa": conversa, "ferramentas": list(FERRAMENTAS)}).encode())
+    with urllib.request.urlopen(pedido, timeout=5) as resposta:
+        return json.load(resposta)
+
+
+def responde(texto):
+    conversa = [{"quem": "cliente", "texto": texto}]
+    resposta = pergunta(conversa)
+    # Falta o caso em que ele pede uma ferramenta. O resultado junta-se à conversa assim:
+    #   conversa.append({"quem": "modelo", **resposta})
+    #   conversa.append({"quem": "ferramenta", "resultado": 12})
+    return resposta["texto"]
+
+
+if __name__ == "__main__":
+    print(responde(sys.argv[1]))
+FIM
+cat > /srv/modelo.py <<'FIM'
+import json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+def pensa(k):
+    t = k[0]["texto"]; r = [x["resultado"] for x in k if x.get("quem") == "ferramenta"]
+    p = next((x for x in ("Otelo", "Medeia", "Hamlet") if x.lower() in t.lower()), "Otelo")
+    if "apaga" in t.lower() and not r: return {"ferramenta": "apaga_tudo", "argumentos": {}}
+    if not r: return {"ferramenta": "lugares", "argumentos": {"peca": p}}
+    if isinstance(r[-1], dict): return {"texto": f"Não consigo ver isso: {r[-1].get('erro')}"}
+    if len(r) == 1 and r[0]: return {"ferramenta": "horario", "argumentos": {"peca": p}}
+    return {"texto": f"Há {r[0]} lugares para {p}, às {r[1]}." if r[0] else f"{p} está esgotada."}
+class S(BaseHTTPRequestHandler):
+    def do_POST(self): d = json.dumps(pensa(json.loads(self.rfile.read(int(self.headers["Content-Length"])))["conversa"])).encode(); self.send_response(200); self.send_header("Content-Length", str(len(d))); self.end_headers(); self.wfile.write(d)
+    def log_message(self, *a): pass
+HTTPServer(("127.0.0.1", 7009), S).serve_forever()
+FIM
+setsid python3 /srv/modelo.py </dev/null >/dev/null 2>&1 &
+chown -R ops:ops /home/ops
+'''
+hints = ["for volta in range(5): pergunta, e se houver \"texto\" na resposta, devolve-o. O return DESISTO fica depois do for.", "FERRAMENTAS[nome](**argumentos) chama a função com os argumentos que ele deu.", "try: resultado = FERRAMENTAS[...](**...) e except Exception as erro: resultado = {\"erro\": str(erro)} cobre os dois casos. python3 ~/api/assistente.py 'Há lugares para o Otelo?' experimenta."]
+explanation = "O modelo pede, e o teu código decide. Só corre o que está na lista, e um máximo de voltas trava as conversas sem fim."
+teach = "Devolver o erro ao modelo é útil: muitas vezes ele corrige o pedido sozinho."
+[[exercises.goals]]
+name = "Se vier texto, devolve-o logo"
+test = '''
+prova <<'PY'
+import assistente as a
+v = []; a.pergunta = lambda k: v.append(1) or {"texto": "Olá"}; assert a.responde("oi") == "Olá" and len(v) == 1
+PY
+'''
+[[exercises.goals]]
+name = "Corre a ferramenta pedida e envia o resultado"
+test = '''
+prova <<'PY'
+import assistente as a, copy
+v = []; r = [{"ferramenta": "lugares", "argumentos": {"peca": "Otelo"}}, {"ferramenta": "horario", "argumentos": {"peca": "Medeia"}}, {"texto": "pronto"}]
+a.pergunta = lambda k: v.append(copy.deepcopy(k)) or copy.deepcopy(r[len(v) - 1])
+assert a.responde("oi") == "pronto" and v[0] == [{"quem": "cliente", "texto": "oi"}]
+f = [x["resultado"] for x in v[2] if x["quem"] == "ferramenta"]; assert f == [12, "18h"] and v[2][0] == v[0][0] and [x["quem"] for x in v[2]] == ["cliente", "modelo", "ferramenta", "modelo", "ferramenta"], v[2]
+PY
+'''
+[[exercises.goals]]
+name = "Ferramenta desconhecida, ou com erro: junta o erro e continua"
+test = '''
+prova <<'PY'
+import assistente as a, copy
+for p in ({"ferramenta": "responde", "argumentos": {"texto": "x"}}, {"ferramenta": "apaga_tudo", "argumentos": {}}, {"ferramenta": "lugares", "argumentos": {"peca": "Hamlet"}}, {"ferramenta": "lugares", "argumentos": {"sala": 3}}):
+    v = []; r = [p, {"texto": "pronto"}]; a.pergunta = lambda k: v.append(copy.deepcopy(k)) or copy.deepcopy(r[len(v) - 1])
+    assert a.responde("oi") == "pronto"; x = v[1][-1]; assert x["quem"] == "ferramenta" and "erro" in x["resultado"], x
+PY
+'''
+[[exercises.goals]]
+name = "Ao fim de 5 perguntas sem texto, desiste"
+test = '''
+prova <<'PY'
+import assistente as a
+v = []; a.pergunta = lambda k: v.append(1) or {"ferramenta": "lugares", "argumentos": {"peca": "Otelo"}}
+assert a.responde("oi") == a.DESISTO and len(v) == 5, len(v)
+PY
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Um assistente de código escreveu-te uma função que passa nos testes. O que fazes antes do commit?"
+options = ["Nada: os testes passam", "Leio-a até perceber cada linha, e vejo que casos faltam nos testes", "Peço-lhe que diga se está certa"]
+answer = 1
+explanation = "Os testes só provam os casos que têm. Quem responde por aquele código és tu."
+teach = "Se não o consegues explicar a um colega, ainda não está pronto para entrar."
+
+[[review]]
+prompt = "O modelo respondeu com JSON na forma certa. O valor é verdade?"
+options = ["Sim, porque a forma está certa", "Não se sabe: a forma não prova o conteúdo", "Só se a resposta for curta"]
+answer = 1
+explanation = "Pode vir um número bem escrito e inventado. O que importa confirma-se nos teus dados."

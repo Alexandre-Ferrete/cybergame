@@ -1,0 +1,171 @@
+id = "m05-n039"
+world = 5
+number = 39
+title = "No meu computador funciona"
+kind = "lesson"
+roadmap = "CI / CD"
+format = "case"
+ticket = 39
+minutes = 26
+hook = "O programa funciona no computador do Simão. A Graça propôs levar o computador do Simão para o átrio e deixá-lo lá, ligado, com um pano por cima."
+teaser = "O código está arrumado. Só falta funcionar noutro sítio que não a tua mesa."
+reference = '''
+Os doze fatores: doze hábitos para um programa correr igual em qualquer lado. Os que mais ajudam ao começar:
+Configuração fora do código: o que muda de um sítio para outro vem em variáveis de ambiente.
+Em Python: os.environ.get("LIMITE", "50") dá o texto da variável, ou "50" se faltar. É sempre texto: int(...) para números.
+Dependências escritas: um ficheiro, como requirements.txt, diz tudo o que é preciso instalar.
+Construir, publicar e correr são três passos. O pacote que se testou é o mesmo que se publica.
+Registos: o programa escreve no ecrã, e quem o corre é que os guarda.
+CI, integração contínua: a cada push, uma máquina limpa instala, testa e avisa. Se falhar, não entra.
+CD, entrega contínua: o que passou nos testes fica pronto a publicar, ou publica-se sozinho.
+Num script, set -e para no primeiro comando que falhar. O script acaba com o código desse erro.
+git rev-parse --short HEAD dá o código curto do commit atual. $(comando) põe essa resposta dentro de outro comando.
+Imagem: o programa e tudo o que ele precisa, num só pacote. Contentor: uma imagem a correr. Quem os faz mais é o Docker.
+Um Dockerfile tem os passos da imagem. Cada passo fica guardado, e só se refaz a partir do primeiro que mudou.
+'''
+
+[[links]]
+label = "The Twelve-Factor App, em português"
+url = "https://12factor.net/pt_br/"
+
+[[cards]]
+title = "Configuração de fora"
+text = '''
+No programa:
+  import os
+  FORNO = int(os.environ.get("FORNO", "180"))
+
+Ao correr:
+  python3 bolo.py                 FORNO vale 180
+  FORNO=200 python3 bolo.py       FORNO vale 200
+'''
+
+[[cards]]
+title = "Um script que não teima"
+text = '''
+#!/bin/bash
+set -e
+prova-a-massa              se falhar, acaba aqui
+mkdir -p caixas
+tar czf caixas/bolo-$(date +%F).tar.gz bolo/
+'''
+
+[guess]
+prompt = "Os testes falham no CI e passam no teu computador. Quem tem razão?"
+options = ["O meu computador", "Provavelmente o CI"]
+consequences = ["Ele tem três coisas instaladas de que já nem te lembras.", "Certo: ele começa do zero, como quem vai receber o programa."]
+best = 1
+teach = "Uma máquina limpa só tem o que está escrito. O que ela não encontra, falta escrever."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/api/app.py tem o limite e o aviso escritos no código. Passa a lê-los das variáveis LIMITE e AVISO. Se não existirem, valem 50 e «Bem-vindos». Se LIMITE não for um número, o programa não pode arrancar.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+LIMITE = 50
+AVISO = "Bem-vindos"
+
+app = Flask(__name__)
+
+
+@app.get("/")
+def inicio():
+    return jsonify({"aviso": AVISO, "limite": LIMITE})
+
+
+@app.post("/reservas")
+def reserva():
+    dados = request.get_json()          # {"nome": "Rosa", "lugares": 2}
+    if dados["lugares"] > LIMITE:
+        return jsonify({"erro": f"no máximo {LIMITE} lugares"}), 409
+    return jsonify(dados), 201
+FIM
+liga-api
+'''
+hints = ["O cartão faz isto com o FORNO.", "AVISO já é texto. LIMITE precisa de int(), ou a comparação com lugares rebenta.", "Falta import os. E não apanhes o erro do int(): é ele que impede o arranque."]
+explanation = "O mesmo código corre no teu computador e no teatro. O que muda vem de fora."
+teach = "Falhar ao arrancar é bom: vê-se logo. Um limite errado em silêncio via-se só na noite da estreia."
+[[exercises.goals]]
+name = "Sem variáveis, valem 50 e Bem-vindos"
+test = '''
+unset LIMITE AVISO; prova <<'PY'
+assert J(c.get("/")) == {"aviso": "Bem-vindos", "limite": 50}
+assert [c.post("/reservas", json={"nome": "R", "lugares": n}).status_code for n in (50, 51)] == [201, 409]
+PY
+'''
+[[exercises.goals]]
+name = "Com variáveis, valem as de fora"
+test = '''
+LIMITE=7 AVISO="Hoje há obras" prova <<'PY'
+assert J(c.get("/")) == {"aviso": "Hoje há obras", "limite": 7}
+assert [c.post("/reservas", json={"nome": "R", "lugares": n}).status_code for n in (7, 8, 30)] == [201, 409, 409]
+PY
+'''
+[[exercises.goals]]
+name = "Com LIMITE=muitos, o programa não arranca"
+test = '''
+unset LIMITE; echo pass | prova && ! echo pass | LIMITE=muitos prova 2>/dev/null
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Completa ~/site/entrega.sh, o script que o CI vai correr. Primeiro os testes, com pytest -q. Se passarem, cria pacotes/site-CODIGO.tar.gz com o app.py, em que CODIGO é o código curto do commit. Se falharem, acaba com erro e não cria pacote nenhum.
+'''
+setup = '''
+mkdir -p /home/ops/site; cd /home/ops/site
+printf 'def lugares(filas, por_fila):\n    return filas * por_fila\n' > app.py
+printf 'from app import lugares\n\n\ndef test_lugares():\n    assert lugares(3, 4) == 12\n' > test_app.py
+printf 'pacotes/\n__pycache__/\n.pytest_cache/\n' > .gitignore
+printf '#!/bin/bash\ncd "$(dirname "$0")"\npytest -q\n# Falta criar o pacote, mas só se os testes passarem.\nmkdir -p pacotes\ntouch pacotes/site-ultimo.tar.gz\n' > entrega.sh; chmod +x entrega.sh
+printf "[user]\n\tname = Ops\n\temail = ops@palco.test\n[init]\n\tdefaultBranch = main\n[core]\n\tpager = cat\n\teditor = nano\n" > /home/ops/.gitconfig; chown -R ops:ops /home/ops
+g() { runuser -u ops -- env HOME=/home/ops git "$@"; }
+g init -q; g add .; g commit -qm "Conta os lugares"
+cat > /root/entrega <<'FIM'
+#!/bin/bash
+# Corre a entrega do jogador numa cópia do repositório, com o app.py alterado pelo sed que vier em $1. Diz o código de saída e os pacotes.
+d=$(mktemp -d); trap 'rm -rf $d' EXIT; cp -r /home/ops/site $d/site; rm -rf $d/site/pacotes; cd $d/site; [ -z "$1" ] || sed -i "$1" app.py; chown -R ops:ops $d
+g() { runuser -u ops -- env HOME=/home/ops git "$@"; }
+g add app.py >/dev/null 2>&1; g commit -qm prova --allow-empty >/dev/null 2>&1; codigo=$(g rev-parse --short HEAD)
+runuser -u ops -- env HOME=/home/ops timeout 8 ./entrega.sh >/dev/null 2>&1; echo "saida $?"
+for f in pacotes/*; do [ -e "$f" ] && echo "pacote $(basename "$f" | sed "s/$codigo/CODIGO/")"; done
+[ -e pacotes/site-$codigo.tar.gz ] && { tar xzOf pacotes/site-$codigo.tar.gz app.py 2>/dev/null || tar xzOf pacotes/site-$codigo.tar.gz ./app.py 2>/dev/null; } | cmp -s - app.py && echo conteudo
+exit 0
+FIM
+chmod +x /root/entrega
+'''
+hints = ["O segundo cartão tem a forma toda. A linha que falta logo no início é set -e.", "O código do commit: $(git rev-parse --short HEAD)", "tar czf pacotes/site-$(git rev-parse --short HEAD).tar.gz app.py"]
+explanation = "O pacote só nasce de testes que passaram, e o nome diz de que commit veio."
+teach = "No GitHub Actions ou no GitLab CI, um ficheiro YAML diz quando correr isto. O trabalho é o mesmo script."
+[[exercises.goals]]
+name = "Com os testes a passar, cria só o pacote com o código do commit"
+test = '''
+[ "$(/root/entrega '' | grep -v conteudo)" = "$(printf 'saida 0\npacote site-CODIGO.tar.gz')" ]
+'''
+[[exercises.goals]]
+name = "O pacote tem o app.py desse commit"
+test = '''
+/root/entrega 's/filas \* por_fila/por_fila * filas/' | grep -qx conteudo
+'''
+[[exercises.goals]]
+name = "Com os testes a falhar, acaba com erro e sem pacote"
+test = '''
+r="$(/root/entrega 's/\*/+/')"; [ "$(echo "$r" | wc -l)" = 1 ] && ! grep -qx "saida 0" <<<"$r"
+'''
+
+[[exercises]]
+type = "order"
+prompt = "Põe por ordem os passos do Dockerfile, para que mudar só o código não obrigue a instalar tudo outra vez."
+items = ["FROM python:3.12-slim", "WORKDIR /app", "COPY requirements.txt .", "RUN pip install -r requirements.txt", "COPY . .", "CMD [\"python\", \"app.py\"]"]
+explanation = "O código, que muda todos os dias, entra depois das instalações. Os passos de cima ficam guardados."
+teach = "Se COPY . . viesse primeiro, uma vírgula no código obrigava a instalar tudo de novo."
+
+[[review]]
+prompt = "O endereço da base de dados é diferente em cada sítio. Onde o pões?"
+options = ["Numa variável de ambiente", "Num if com o nome de cada computador", "Num branch para cada sítio"]
+answer = 0
+explanation = "O código fica igual em todo o lado, e cada sítio traz a sua configuração."

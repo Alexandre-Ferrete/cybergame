@@ -63,6 +63,8 @@ FIM
 
 `m` é o `app.py` acabado de importar, `c` um cliente e `J` o JSON de uma resposta. Corre como `ops`.
 
+Sem `app.py` na pasta, `m` e `c` são `None`, e importa-se o ficheiro do exercício. `endereco, pedidos = serve(lambda caminho, corpo: (200, '{"livres": 7}'))` finge um serviço de fora e guarda o que lhe pedem: verbo, caminho, corpo e cabeçalhos.
+
 ## Com uma base de dados
 
 O `setup` chama `liga-base`, que arranca o PostgreSQL, cria a base `palco` e corre nela o SQL da entrada, como `ops`. Num exercício com API, `liga-base` vem antes de `liga-api`, e o `db.py` abre a base que a variável `BASE` disser, ou `palco`.

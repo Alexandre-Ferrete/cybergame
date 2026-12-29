@@ -1,0 +1,259 @@
+id = "m06-n042"
+world = 6
+number = 42
+title = "Os recados do trapezista"
+kind = "lesson"
+roadmap = "Message Brokers"
+format = "case"
+ticket = 42
+minutes = 28
+hook = "Os recados iam numa fila e o Abel levava-os. Ontem tropeçou a meio do corredor, com um na mão. Ninguém sabe o que dizia. A Graça suspeita que era importante."
+teaser = "Falar diretamente obriga os dois a estar cá. E se um deixasse um recado?"
+reference = '''
+Fila de mensagens: um programa deixa trabalho, outro pega nele quando pode. Não precisam de estar ligados ao mesmo tempo.
+Produtor: quem deixa. Consumidor: quem pega e faz.
+RabbitMQ entrega cada mensagem a um consumidor e apaga-a quando ele confirma que acabou.
+Kafka guarda tudo num diário, por ordem dentro de cada partição. Vários grupos leem-no, cada um ao seu ritmo, e podem voltar atrás.
+Aqui a fila é uma lista do Redis. A ideia é a mesma: quem pega tem de confirmar.
+Tirar da fila e só depois fazer: se o programa cair a meio, o trabalho perde-se.
+O caminho seguro: passar para uma segunda lista, fazer, e só então apagar de lá.
+r.lmove("cartas", "na_mao", "RIGHT", "LEFT") tira do fim de uma e põe no início da outra, num só passo. Dá None se estiver vazia.
+r.lrem("na_mao", 1, carta) tira essa carta da segunda lista. É a confirmação.
+Ao arrancar, o que ficou na segunda lista volta para a fila.
+O preço: uma mensagem pode vir duas vezes. Fazê-la outra vez não pode estragar nada.
+Mensagem envenenada: a que falha sempre. Ao fim de algumas tentativas, vai para uma fila de mortas, para alguém ver.
+r.incr("tentativas:" + id) soma um e dá o total.
+'''
+
+[[links]]
+label = "RabbitMQ: confirmações (em inglês)"
+url = "https://www.rabbitmq.com/tutorials/tutorial-two-python"
+
+[[cards]]
+title = "Uma carta na mão"
+text = '''
+def uma_carta():
+    carta = r.lmove("cartas", "na_mao", "RIGHT", "LEFT")
+    if carta is None:
+        return False
+    entrega(carta)                       se cair aqui...
+    r.lrem("na_mao", 1, carta)           ...isto não chega a correr,
+    return True                          e a carta ainda está na_mao
+'''
+
+[[cards]]
+title = "Desistir a tempo"
+text = '''
+try:
+    entrega(carta)
+except Exception:
+    if r.incr("tentativas:" + carta) >= 5:
+        r.lpush("sem_destino", carta)        alguém há de ver
+    else:
+        r.lpush("cartas", carta)             volta para o fim da fila
+r.lrem("na_mao", 1, carta)                   nos dois casos, sai da mão
+'''
+
+[guess]
+prompt = "Um programa tira um pedido da fila e cai. Onde está o pedido?"
+options = ["Continua na fila", "Em lado nenhum"]
+consequences = ["Saiu de lá no instante em que ele o tirou.", "Certo: já não está na fila, e ninguém o acabou."]
+best = 1
+teach = "Por isso as filas a sério só apagam quando quem pegou diz «já está»."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/api/worker.py, um() tira um pedido da fila pedidos e só depois faz o bilhete. Se imprime(pedido) falhar, o pedido perde-se. Enquanto não estiver feito, tem de estar na lista a_fazer. recupera() devolve à fila pedidos tudo o que lá ficou.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/worker.py <<'FIM'
+import os
+import time
+
+import redis
+
+r = redis.Redis(port=int(os.environ.get("REDIS", 6379)), decode_responses=True)
+
+
+def imprime(pedido):
+    """Faz o bilhete. Às vezes a impressora encrava, e isto dá erro."""
+    with open(os.path.expanduser("~/bilhetes.txt"), "a") as bilhetes:
+        bilhetes.write(pedido + "\n")
+
+
+def um():
+    """Trata um pedido. Dá False se não houver nenhum."""
+    pedido = r.rpop("pedidos")
+    if pedido is None:
+        return False
+    imprime(pedido)
+    return True
+
+
+def recupera():
+    """Ao arrancar: o que ficou a meio volta para a fila."""
+
+
+if __name__ == "__main__":
+    recupera()
+    while True:
+        if not um():
+            time.sleep(0.5)
+FIM
+liga-redis <<'FIM'
+LPUSH pedidos "Rosa, fila 1" "Abel, fila 2" "Olga, fila 3"
+FIM
+'''
+hints = ["O primeiro cartão é esta função, com cartas.", "Em um(): lmove em vez de rpop, e lrem depois de imprimir. Não apanhes o erro: deixa-o seguir.", "Em recupera(): while r.lmove(\"a_fazer\", \"pedidos\", \"RIGHT\", \"RIGHT\"): pass. python3 ~/api/worker.py corre-o, e Ctrl+C para-o."]
+explanation = "O pedido está sempre numa das listas, até haver bilhete. Se tudo cair, ao arrancar volta para a fila."
+teach = "Se cair entre imprimir e apagar, sai um bilhete repetido. Repetir é melhor do que perder, se souberes lidar com isso."
+[[exercises.goals]]
+name = "Quando corre bem, sai o bilhete e as duas listas ficam vazias"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import worker as w
+f = []; w.imprime = f.append; w.r.lpush("pedidos", "a", "b", "c")
+assert [bool(w.um()) for i in range(4)] == [True] * 3 + [False] and f == ["a", "b", "c"], f
+assert w.r.llen("pedidos") == w.r.llen("a_fazer") == 0
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Enquanto se imprime, o pedido está em a_fazer"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import worker as w
+v = []; w.imprime = lambda p: v.append((w.r.lrange("a_fazer", 0, -1), w.r.lrange("pedidos", 0, -1))); w.r.lpush("pedidos", "a", "b"); w.um()
+assert v == [(["a"], ["b"])], v
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Se imprimir falhar, recupera() devolve os pedidos, e nenhum se perde"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import worker as w
+f = []
+def mau(p): raise OSError("encravou")
+w.imprime = mau; w.r.lpush("pedidos", "a", "b", "c")
+for i in range(2):
+    try: w.um()
+    except OSError: pass
+w.recupera(); assert sorted(w.r.lrange("pedidos", 0, -1)) == ["a", "b", "c"] and w.r.llen("a_fazer") == 0
+w.imprime = f.append; [w.um() for i in range(3)]; assert sorted(f) == ["a", "b", "c"], f
+PY
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/api/worker.py, um pedido estragado falha, volta para a fila e falha outra vez, para sempre. À terceira falha do mesmo pedido, um() passa-o para a lista mortos, e ele não volta a pedidos. Os outros seguem. Uma falha não pode deitar abaixo o um().
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/worker.py <<'FIM'
+import os
+import time
+
+import redis
+
+r = redis.Redis(port=int(os.environ.get("REDIS", 6379)), decode_responses=True)
+
+
+def imprime(pedido):
+    """Faz o bilhete. O nome e a fila vêm separados por uma vírgula."""
+    nome, fila = pedido.split(",")
+    with open(os.path.expanduser("~/bilhetes.txt"), "a") as bilhetes:
+        bilhetes.write(f"{fila.strip()}: {nome}\n")
+
+
+def um():
+    """Trata um pedido. Dá False se não houver nenhum."""
+    pedido = r.lmove("pedidos", "a_fazer", "RIGHT", "LEFT")
+    if pedido is None:
+        return False
+    try:
+        imprime(pedido)
+    except Exception as erro:
+        print("falhou:", pedido, erro)
+        r.lpush("pedidos", pedido)
+    r.lrem("a_fazer", 1, pedido)
+    return True
+
+
+if __name__ == "__main__":
+    while True:
+        if not um():
+            time.sleep(0.5)
+FIM
+liga-redis <<'FIM'
+LPUSH pedidos "Rosa, fila 1" "BIP BIP BIP" "Olga, fila 3"
+FIM
+'''
+hints = ["O segundo cartão é isto, com cinco tentativas em vez de três.", "Conta as falhas numa chave do Redis: r.incr(\"falhas:\" + pedido)", "Se a conta chegar a 3, r.lpush(\"mortos\", pedido). Se não, volta para pedidos."]
+explanation = "O pedido estragado teve três oportunidades e saiu do caminho. Está guardado, para alguém o ver."
+teach = "Uma fila de mortos só serve se alguém olhar para ela. Põe-lhe um alarme."
+[[exercises.goals]]
+name = "O pedido estragado é tentado três vezes, e acaba em mortos"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import worker as w
+n = []
+def mau(p): n.append(p); raise ValueError("bip")
+w.imprime = mau; w.r.lpush("pedidos", "x")
+for i in range(8): w.um()
+assert n == ["x"] * 3 and w.r.lrange("mortos", 0, -1) == ["x"] and w.r.llen("pedidos") == w.r.llen("a_fazer") == 0, n
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Um que falha duas vezes e depois corre bem não vai para mortos"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import worker as w
+n = []
+def quase(p):
+    n.append(p)
+    if len(n) < 3: raise ValueError("bip")
+w.imprime = quase; w.r.lpush("pedidos", "x")
+for i in range(6): w.um()
+assert n == ["x"] * 3 and w.r.llen("mortos") == w.r.llen("pedidos") == w.r.llen("a_fazer") == 0, n
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Dois estragados ao mesmo tempo contam-se à parte, e os bons passam"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import worker as w
+n = []
+def p1(p):
+    n.append(p)
+    if p in "xy": raise ValueError("bip")
+w.imprime = p1; w.r.lpush("pedidos", "x", "a", "y", "b")
+for i in range(14): w.um()
+assert [n.count(k) for k in "xyab"] == [3, 3, 1, 1] and sorted(w.r.lrange("mortos", 0, -1)) == ["x", "y"], n
+PY
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Cinco equipas querem ler as mesmas vendas, cada uma ao seu ritmo. Uma delas quer reler o mês passado. O que serve melhor?"
+options = ["Kafka: guarda o diário, e cada grupo lê de onde quiser", "RabbitMQ com uma só fila: cada mensagem sai quando alguém a trata", "Uma lista do Redis com RPOP"]
+answer = 0
+explanation = "Numa só fila, a mensagem desaparece quando é tratada. No diário, fica durante o tempo que se definir."
+teach = "Para distribuir tarefas, uma fila é mais simples. Para contar o que aconteceu a muita gente, um diário."
+
+[[review]]
+prompt = "Quando é que o consumidor deve confirmar a mensagem?"
+options = ["Logo que a recebe", "Depois de acabar o trabalho", "Nunca, que a fila sabe"]
+answer = 1
+explanation = "Se confirmar antes e cair a meio, a mensagem já foi apagada e o trabalho não está feito."

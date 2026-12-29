@@ -1,0 +1,253 @@
+id = "m07-n049"
+world = 7
+number = 49
+title = "Procurar pelo sentido"
+kind = "lesson"
+roadmap = "Embeddings"
+format = "case"
+ticket = 49
+minutes = 28
+hook = "Uma senhora procurou «sítio para deixar o bebé» no site. Não encontrou nada. Há um berçário no piso 1, e está descrito com muito carinho, sem a palavra bebé."
+teaser = "Ele não conhece a nossa casa. E a pesquisa só encontra quem usa as mesmas palavras."
+reference = '''
+Embedding: uma lista de números que representa o sentido de um texto. Textos parecidos ficam com números parecidos.
+Quem a faz é um modelo próprio. A sério, são centenas ou milhares de números. Aqui são 5, feitos por uma função a fingir.
+Todos os textos e todas as perguntas têm de passar pelo mesmo modelo. Se o mudares, refazem-se todos.
+Base de dados vetorial: guarda estas listas e encontra as mais próximas. No PostgreSQL faz-se com a extensão pgvector.
+A coluna é do tipo vector(5). O valor escreve-se como texto: '[1,0,0,2,0]'
+a <=> b dá a distância entre dois vetores: perto de 0, muito parecidos. Quanto maior, mais longe.
+ORDER BY vetor <=> '[1,0,0,2,0]' LIMIT 3 dá os três mais próximos. Há sempre três, mesmo que nenhum sirva.
+Por isso pede-se também um limite: WHERE vetor <=> '...' < 0.4
+RAG: procurar primeiro nos teus textos, e dar ao modelo os que servem, com a pergunta.
+Pede-se que responda só com o que lá está, e que diga de onde veio. Sem textos que sirvam, diz-se que não se sabe.
+Textos compridos partem-se em bocados: uma ideia em cada.
+'''
+
+[[links]]
+label = "pgvector (em inglês)"
+url = "https://github.com/pgvector/pgvector"
+
+[[cards]]
+title = "Perto e longe"
+text = '''
+             doce  frio  salgado
+gelado     [  3,    3,     0 ]
+sorvete    [  2,    3,     0 ]      quase igual ao gelado
+azeitona   [  0,    1,     3 ]      longe dos dois
+
+SELECT nome FROM petiscos
+ORDER BY vetor <=> '[3,2,0]'        perguntaram por «algo doce e fresco»
+LIMIT 2;                            gelado, sorvete
+'''
+
+[[cards]]
+title = "Responder com o que se encontrou"
+text = '''
+cur.execute(
+    "SELECT id, texto FROM receitas WHERE vetor <=> %s < 0.4 "
+    "ORDER BY vetor <=> %s LIMIT 3", (v, v))
+achados = cur.fetchall()
+if not achados:
+    return "Não sei."
+contexto = "\n".join(f"[{id}] {texto}" for id, texto in achados)
+return pergunta(f"Responde só com isto:\n{contexto}\n\nPergunta: {p}")
+'''
+
+[guess]
+prompt = "Procuras «onde estaciono». O texto diz «há garagem». O que o encontra?"
+options = ["Procurar as mesmas palavras", "Comparar o sentido"]
+consequences = ["Nem uma palavra em comum. O carro ficou em cima do passeio.", "Certo: carro, estacionar e garagem ficam perto uns dos outros."]
+best = 1
+teach = "Para um código ou um nome exato, a pesquisa por palavras continua melhor. Muitos sistemas usam as duas."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/api/ajuda.py, completa procura(pergunta): dá os ids dos textos de ajuda mais próximos em sentido, do mais perto para o mais longe, no máximo 3. Só contam os que estão a uma distância menor do que 0.4. Quem compara é a base. vetor(texto) já dá o embedding como texto.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/vetores.py <<'FIM'
+"""Um modelo de embeddings a fingir: conta palavras de cinco assuntos. Os verdadeiros aprendem isto sozinhos."""
+import re
+
+ASSUNTOS = [
+    "bebé bebés criança crianças filho filha berçário fraldas mamã colo pequenos",
+    "carro estacionar estaciono garagem lugar-de-estacionamento automóvel mota parque",
+    "comer comida fome jantar bar sandes café beber sede lanche",
+    "devolver troca trocar dinheiro reembolso euros pagar pago cancelar bilhete bilhetes",
+    "escadas elevador rampa cadeira-de-rodas andar piso subir muletas",
+]
+
+
+def vetor(texto):
+    palavras = re.findall(r"[\w-]+", texto.lower())
+    return str([sum(p in assunto.split() for p in palavras) + 0.05 for assunto in ASSUNTOS])
+FIM
+cat > /home/ops/api/ajuda.py <<'FIM'
+import os
+import sys
+
+import psycopg2
+
+from vetores import vetor
+
+
+def liga():
+    return psycopg2.connect(dbname=os.environ.get("BASE", "palco"))
+
+
+def procura(pergunta):
+    """Os ids dos textos mais próximos. A tabela é ajuda (id, texto, vetor)."""
+    with liga() as base, base.cursor() as cur:
+        cur.execute("SELECT id FROM ajuda WHERE texto LIKE %s ORDER BY id LIMIT 3", (f"%{pergunta}%",))
+        return [id for (id,) in cur.fetchall()]
+
+
+if __name__ == "__main__":
+    print(procura(sys.argv[1]))
+FIM
+liga-base <<'FIM'
+CREATE TABLE preparar (x int);
+FIM
+runuser -u postgres -- psql -Xq palco -c "CREATE EXTENSION vector; DROP TABLE preparar"
+runuser -u ops -- psql -Xq palco -c "CREATE TABLE ajuda (id int PRIMARY KEY, texto text NOT NULL, vetor vector(5) NOT NULL)"
+cat > /srv/enche.py <<'FIM'
+import sys; sys.path.insert(0, "/home/ops/api"); sys.dont_write_bytecode = True
+from ajuda import liga
+from vetores import vetor
+T = {10: "No piso 1 há um berçário, com fraldas e colo.", 20: "A garagem fecha à uma. A mota não paga.", 30: "O bar serve sandes e café até ao intervalo.", 40: "Pode trocar ou cancelar até à véspera: o dinheiro volta em três dias.", 50: "Há rampa à entrada e elevador para todos os pisos.", 60: "Crianças até aos 3 anos ficam ao colo, sem bilhete.", 70: "O reembolso segue para o cartão com que foi pago.", 80: "O bilhete em papel também serve para pagar o café: vale dois euros."}
+with liga() as b, b.cursor() as c:
+    for i, t in T.items(): c.execute("INSERT INTO ajuda VALUES (%s, %s, %s)", (i, t, vetor(t)))
+FIM
+runuser -u ops -- python3 -B /srv/enche.py
+'''
+hints = ["python3 ~/api/ajuda.py 'onde deixo o meu filho' experimenta. psql palco mostra a tabela.", "Calcula uma vez: v = vetor(pergunta). Depois usa-o duas vezes, no WHERE e no ORDER BY.", "WHERE vetor <=> %s < 0.4 ORDER BY vetor <=> %s LIMIT 3, com (v, v)."]
+explanation = "«Filho» encontrou «berçário», sem uma palavra em comum. E uma pergunta sem resposta não traz nada."
+teach = "Com milhões de textos, junta-se um índice HNSW. Fica muito mais rápido, e às vezes falha um dos mais próximos."
+[[exercises.goals]]
+name = "Encontra pelo sentido, do mais perto para o mais longe"
+test = '''
+copia-base <<'FIM'
+prova <<'PY'
+import ajuda as a
+assert a.procura("onde deixo o meu filho")[:1] == [10] or a.procura("onde deixo o meu filho")[:1] == [60]
+assert set(a.procura("onde deixo o meu filho")) == {10, 60} and a.procura("tenho fome") == [30] and a.procura("ando de muletas") == [50] and a.procura("estaciono onde?") == [20]
+b = a.liga(); k = b.cursor(); k.execute("DELETE FROM ajuda"); k.execute("INSERT INTO ajuda VALUES (1, 'a', '[1,1,0,0,0]'), (2, 'b', '[1,0.1,0,0,0]'), (3, 'c', '[1,0.5,0,0,0]'), (4, 'd', '[1,0.7,0,0,0]'), (5, 'e', '[0,0,1,0,0]')"); b.commit()
+a.vetor = lambda t: "[1,0,0,0,0]"; assert a.procura("x") == [2, 3, 4], a.procura("x")
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Só vêm os que estão a menos de 0.4"
+test = '''
+copia-base <<'FIM'
+prova <<'PY'
+import ajuda as a
+b = a.liga(); k = b.cursor(); k.execute("DELETE FROM ajuda"); k.execute("INSERT INTO ajuda VALUES (1, 'a', '[1,1.2,0,0,0]'), (2, 'b', '[1,1.5,0,0,0]'), (3, 'c', '[0,1,0,0,0]')"); b.commit()
+a.vetor = lambda t: "[1,0,0,0,0]"; assert a.procura("x") == [1], a.procura("x")
+a.vetor = lambda t: "[0,0,0,0,1]"; assert a.procura("x") == []
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Os textos e os vetores da tabela não mudaram"
+test = '''
+[ "$(runuser -u ops -- psql -XAtq palco -c "SELECT count(*), sum(id), sum(length(texto)) > 300, bool_and(vector_dims(vetor) = 5) FROM ajuda")" = "8|360|t|t" ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Completa responde(p) em ~/api/ajuda.py. procura(p) dá os textos que servem, como (id, texto). Sem nenhum, devolve NAO_SEI, sem chamar o modelo. Se houver, o prompt leva os textos encontrados, cada um com o seu id, e a pergunta. Devolve {"resposta": ..., "fontes": [ids]}.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/ajuda.py <<'FIM'
+import json
+import sys
+import urllib.request
+
+MODELO = "http://127.0.0.1:7009/"
+NAO_SEI = {"resposta": "Não sei. Pergunte na bilheteira.", "fontes": []}
+TEXTOS = {
+    10: "No piso 1 há um berçário, com fraldas e colo.",
+    30: "O bar serve sandes e café até ao intervalo.",
+    40: "Pode trocar ou cancelar até à véspera.",
+    80: "O bar aceita cartão. O café custa 1 euro.",
+}
+
+
+def procura(pergunta):
+    """Os textos que servem para esta pergunta. Aqui é a fingir: procura palavras compridas em comum."""
+    palavras = {p.strip("?.,").lower() for p in pergunta.split() if len(p.strip("?.,")) > 2}
+    return [(id, t) for id, t in TEXTOS.items() if palavras & {p.strip("?.,").lower() for p in t.split() if len(p.strip("?.,")) > 2}]
+
+
+def pergunta(prompt):
+    """Envia o prompt ao modelo e dá o texto da resposta."""
+    pedido = urllib.request.Request(MODELO, data=json.dumps({"prompt": prompt}).encode())
+    with urllib.request.urlopen(pedido, timeout=5) as resposta:
+        return json.load(resposta)["texto"]
+
+
+def responde(p):
+    return {"resposta": pergunta(p), "fontes": []}
+
+
+if __name__ == "__main__":
+    print(responde(sys.argv[1]))
+FIM
+cat > /srv/modelo.py <<'FIM'
+import json, re
+from http.server import BaseHTTPRequestHandler, HTTPServer
+def pensa(p):
+    b = [t for t in ("berçário, com fraldas", "sandes e café até ao intervalo", "trocar ou cancelar até à véspera", "café custa 1 euro") if t in p]
+    return "Segundo os textos: " + "; ".join(b) + "." if b else "Claro que sim! Temos três piscinas e um dragão."
+class S(BaseHTTPRequestHandler):
+    def do_POST(self): d = json.dumps({"texto": pensa(json.loads(self.rfile.read(int(self.headers["Content-Length"])))["prompt"])}).encode(); self.send_response(200); self.send_header("Content-Length", str(len(d))); self.end_headers(); self.wfile.write(d)
+    def log_message(self, *a): pass
+HTTPServer(("127.0.0.1", 7009), S).serve_forever()
+FIM
+setsid python3 /srv/modelo.py </dev/null >/dev/null 2>&1 &
+chown -R ops:ops /home/ops
+'''
+hints = ["python3 ~/api/ajuda.py 'Quanto custa o café?' experimenta. Sem os textos, o modelo inventa.", "achados = procura(p), e logo a seguir if not achados: return NAO_SEI", "contexto = \"\\n\".join(f\"[{id}] {texto}\" for id, texto in achados), e as fontes são [id for id, texto in achados]."]
+explanation = "O modelo lê os teus textos antes de responder, e quem recebe pode ir ver de onde veio."
+teach = "Se a pesquisa trouxer o texto errado, a resposta sai errada e bem escrita. Mede primeiro a pesquisa."
+[[exercises.goals]]
+name = "O prompt leva a pergunta e os textos encontrados, com os ids"
+test = '''
+prova <<'PY'
+import ajuda as a
+v = []; a.pergunta = lambda x: v.append(x) or "ok"; a.procura = lambda x: [(731, "O palco range."), (942, "O gato chama-se Lear.")]
+a.responde("Como se chama o gato?"); assert len(v) == 1 and all(x in v[0] for x in ("731", "O palco range.", "942", "O gato chama-se Lear.", "Como se chama o gato?")) and "berçário" not in v[0], v
+PY
+'''
+[[exercises.goals]]
+name = "Devolve a resposta do modelo e os ids das fontes"
+test = '''
+prova <<'PY'
+import ajuda as a
+a.pergunta = lambda x: "Lear"; a.procura = lambda x: [(942, "O gato chama-se Lear."), (7, "b")]; assert a.responde("gato?") == {"resposta": "Lear", "fontes": [942, 7]}, a.responde("gato?")
+PY
+'''
+[[exercises.goals]]
+name = "Sem textos, diz que não sabe e não chama o modelo"
+test = '''
+prova <<'PY'
+import ajuda as a
+v = []; a.pergunta = lambda x: v.append(x) or "Temos um dragão"; a.procura = lambda x: []; assert a.responde("Há piscina?") == a.NAO_SEI == {"resposta": "Não sei. Pergunte na bilheteira.", "fontes": []} and v == []
+PY
+'''
+
+[[exercises]]
+type = "order"
+prompt = "Põe por ordem o que acontece quando alguém pergunta algo ao assistente com RAG."
+items = ["Chega a pergunta", "Calcula-se o vetor da pergunta", "A base dá os textos mais próximos", "Junta-se tudo num prompt", "O modelo escreve a resposta", "Mostra-se com as fontes"]
+explanation = "A pesquisa vem antes do modelo: é ela que lhe põe os factos à frente."
+teach = "Os textos já tinham os seus vetores, feitos uma vez, quando foram guardados."
+
+[[review]]
+prompt = "Mudaste de modelo de embeddings. O que tens de fazer?"
+options = ["Refazer os vetores de todos os textos", "Só os dos textos novos", "Nada: são todos números"]
+answer = 0
+explanation = "Cada modelo tem a sua régua. Comparar números de duas réguas diferentes não diz nada."

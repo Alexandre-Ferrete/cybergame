@@ -1,0 +1,203 @@
+id = "m07-n047"
+world = 7
+number = 47
+title = "O livro de visitas"
+kind = "lesson"
+roadmap = "Web Security"
+format = "case"
+ticket = 47
+minutes = 26
+hook = "Alguém assinou o livro de visitas com uma etiqueta de HTML. Desde então, a página toda está em negrito, inclinada e, a partir da terceira crítica, a piscar."
+teaser = "Agora a página mostra o que o público escreve. O público escreve cada coisa."
+reference = '''
+Regra de base: o que vem de fora é dado, nunca é código. Nem HTML, nem SQL, nem um comando.
+Escapar: trocar os sinais que têm significado. < passa a &lt; e o browser mostra o sinal, em vez de abrir uma etiqueta.
+Em Python: from html import escape, e escape(texto). Escapa-se ao mostrar, e guarda-se o texto como veio.
+Os modelos Jinja, com {{ nome }} num ficheiro .html, já escapam sozinhos. Uma f-string não.
+CSP: um cabeçalho que diz ao browser de onde aceita scripts, estilos e imagens. É a segunda rede, se a primeira falhar.
+Content-Security-Policy: default-src 'self' só aceita o que vem do próprio site, e recusa scripts escritos dentro da página.
+@app.after_request corre depois de cada rota, e pode juntar cabeçalhos: resposta.headers["Nome"] = "valor".
+Um erro mostra a quem usa que algo falhou, e um número para falar dele. O resto fica nos registos.
+@app.errorhandler(Exception) apanha o que ninguém apanhou. app.logger.error(texto) escreve nos registos.
+OWASP Top 10: a lista dos riscos mais comuns. Entre eles: ver o que é de outros, má configuração, componentes velhos e injeção.
+Injeção é texto de fora a ser lido como ordem. Em SQL, evita-se com %s e os valores à parte.
+'''
+
+[[links]]
+label = "MDN: Content Security Policy (em inglês)"
+url = "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP"
+
+[[cards]]
+title = "Mostrar, sem obedecer"
+text = '''
+from html import escape
+
+prato = "Bife & batatas <mal passado>"
+
+f"<li>{prato}</li>"              o browser vê uma etiqueta estranha
+f"<li>{escape(prato)}</li>"      <li>Bife &amp; batatas &lt;mal passado&gt;</li>
+
+Na página aparece: Bife & batatas <mal passado>
+'''
+
+[[cards]]
+title = "Um erro discreto"
+text = '''
+import uuid
+
+@app.errorhandler(Exception)
+def entornou(erro):
+    numero = uuid.uuid4().hex[:8]
+    app.logger.error(f"{numero} {erro!r}")          para quem arranja
+    return jsonify({"erro": "a cozinha teve um percalço",
+                    "numero": numero}), 500         para quem come
+'''
+
+[guess]
+prompt = "Alguém escreveu HTML no comentário. O que mostra a página?"
+options = ["O texto, tal como foi escrito", "O que o HTML mandar"]
+consequences = ["Certo: vê-se a etiqueta, e não acontece nada.", "Agora é um desconhecido a decidir como é a tua página."]
+best = 0
+teach = "Quem escreve no teu site não pode mandar no browser de quem o lê."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+GET / mostra as críticas, e o HTML que lá vem é obedecido. Mostra o nome e o texto tal como foram escritos. O que está guardado não muda. Junta também, em todas as respostas, o cabeçalho Content-Security-Policy com default-src 'self'.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+criticas = [
+    {"nome": "Rosa", "texto": "Gostei do <b>fantasma"},
+    {"nome": "Tom & Olga", "texto": "2 < 3 estrelas"},
+]
+
+
+@app.get("/")
+def livro():
+    linhas = ""
+    for critica in criticas:
+        linhas += f"<li><strong>{critica['nome']}</strong>: {critica['texto']}</li>\n"
+    return f"<!doctype html><title>Livro de visitas</title><ul>\n{linhas}</ul>"
+
+
+@app.get("/criticas")
+def todas():
+    return jsonify(criticas)
+
+
+@app.post("/criticas")
+def assina():
+    dados = request.get_json()          # {"nome": "...", "texto": "..."}
+    criticas.append({"nome": dados["nome"], "texto": dados["texto"]})
+    return jsonify(criticas[-1]), 201
+FIM
+liga-api
+'''
+hints = ["São dois campos, o nome e o texto. Escapa os dois, e só na página: from html import escape", "O cabeçalho em todas as respostas é uma função com @app.after_request, que recebe a resposta e a devolve.", "resposta.headers[\"Content-Security-Policy\"] = \"default-src 'self'\""]
+explanation = "A página mostra os sinais sem lhes obedecer. Se um dia alguém se esquecer, a CSP ainda recusa scripts."
+teach = "Escapa-se à saída e conforme o sítio: numa página é HTML, num ficheiro CSV é outra coisa."
+[[exercises.goals]]
+name = "A página mostra o nome e o texto tal como foram escritos"
+test = '''
+prova <<'PY'
+from html.parser import HTMLParser
+class L(HTMLParser):
+    def __init__(s): super().__init__(); s.t = []; s.e = []
+    def handle_starttag(s, t, a): s.e.append(t)
+    def handle_data(s, d): s.t.append(d)
+c.post("/criticas", json={"nome": "<i>Zé</i>", "texto": 'Bom & "barato" <script>ola()</script>'}); c.post("/criticas", json={"nome": "A &lt; B", "texto": "O'Neill"})
+l = L(); l.feed(c.get("/").get_data(as_text=True)); t = "".join(l.t)
+assert not {"b", "i", "script"} & set(l.e) and l.e.count("li") == 4, l.e
+for x in ("Gostei do <b>fantasma", "Tom & Olga", "2 < 3 estrelas", "<i>Zé</i>", 'Bom & "barato" <script>ola()</script>', "A &lt; B", "O'Neill"): assert x in t, x
+PY
+'''
+[[exercises.goals]]
+name = "O que está guardado fica como veio"
+test = '''
+prova <<'PY'
+x = {"nome": "<i>Zé</i>", "texto": "a & b"}; r = c.post("/criticas", json=x); assert r.status_code == 201 and J(r) == x and J(c.get("/criticas"))[0]["texto"] == "Gostei do <b>fantasma" and J(c.get("/criticas"))[-1] == x
+PY
+'''
+[[exercises.goals]]
+name = "Todas as respostas trazem a CSP, até as que não existem"
+test = '''
+prova <<'PY'
+for p in ("/", "/criticas", "/nada"): assert c.get(p).headers["Content-Security-Policy"].strip().rstrip(";") == "default-src 'self'", p
+PY
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Quando algo falha, a API mostra a toda a gente o erro por dentro. Para erros inesperados, responde 500 em JSON, só com erro e numero, um código diferente de cada vez. Escreve o numero e o erro verdadeiro nos registos. Os 404 continuam 404.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+import traceback
+
+from flask import Flask, jsonify
+from werkzeug.exceptions import HTTPException
+
+app = Flask(__name__)
+salas = {"grande": {"filas": 20, "lugares": 400}, "cave": {"filas": 0, "lugares": 40}}
+
+
+@app.get("/salas/<nome>")
+def sala(nome):
+    if nome not in salas:
+        return jsonify({"erro": "não há essa sala"}), 404
+    s = salas[nome]
+    return jsonify({"sala": nome, "por_fila": s["lugares"] / s["filas"]})
+
+
+@app.errorhandler(Exception)
+def falhou(erro):
+    return traceback.format_exc(), 500
+FIM
+liga-api
+'''
+hints = ["curl -i http://127.0.0.1:5000/salas/cave mostra o que o público vê agora.", "O segundo cartão tem a resposta e o registo. app.logger.exception(texto) junta o erro inteiro.", "Um endereço que não existe também passa por aqui: if isinstance(erro, HTTPException): return erro. Os registos estão em ~/servidor.log."]
+explanation = "Quem usa tem um número para nos dizer. Quem arranja procura esse número e encontra o erro inteiro."
+teach = "Um erro por dentro mostra ficheiros, versões e nomes de tabelas. Ajuda-te a ti, e a quem não devia."
+[[exercises.goals]]
+name = "Um erro inesperado dá 500 só com erro e numero"
+test = '''
+prova 2>/dev/null <<'PY'
+r = c.get("/salas/cave"); t = r.get_data(as_text=True)
+assert r.status_code == 500 and set(J(r)) == {"erro", "numero"} and J(r)["erro"] and str(J(r)["numero"]); assert not any(x in t for x in ("Traceback", "ZeroDivision", "division", "app.py")), t
+PY
+'''
+[[exercises.goals]]
+name = "O número é diferente de cada vez, e está nos registos com o erro"
+test = '''
+prova 2>/dev/null <<'PY'
+import io, logging
+b = io.StringIO(); h = logging.StreamHandler(b); logging.getLogger().addHandler(h); m.app.logger.addHandler(h)
+n = [str(J(c.get("/salas/cave"))["numero"]) for i in range(5)]; t = b.getvalue(); assert len(set(n)) == 5 and all(x in t for x in n) and "ivision" in t, t
+PY
+'''
+[[exercises.goals]]
+name = "O que está bem e os 404 ficam como estavam"
+test = '''
+prova 2>/dev/null <<'PY'
+assert J(c.get("/salas/grande")) == {"sala": "grande", "por_fila": 20.0} and c.get("/salas/lua").status_code == 404 and J(c.get("/salas/lua")) == {"erro": "não há essa sala"} and c.get("/nada").status_code == 404 and c.post("/salas/grande").status_code == 405
+PY
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Saiu um aviso: a versão que usas de uma biblioteca tem uma falha grave, já corrigida na seguinte. O que fazes?"
+options = ["Atualizo, corro os testes e publico", "Espero que alguém se queixe", "Apago a biblioteca do requirements.txt"]
+answer = 0
+explanation = "Um componente velho com uma falha conhecida é dos riscos mais comuns, e dos mais fáceis de fechar."
+teach = "pip-audit e o Dependabot avisam sozinhos. Bons testes é que te deixam atualizar sem medo."
+
+[[review]]
+prompt = "Quando se escapa o texto que alguém escreveu?"
+options = ["Ao mostrar", "Ao guardar", "Só se parecer suspeito"]
+answer = 0
+explanation = "Guarda-se o que veio. À saída, escapa-se conforme o sítio onde vai aparecer."

@@ -1,0 +1,279 @@
+id = "m06-n044"
+world = 6
+number = 44
+title = "Se um cai, não caem todos"
+kind = "lesson"
+roadmap = "Circuit Breaker"
+format = "case"
+ticket = 44
+minutes = 28
+hook = "O serviço que sugere peças parecidas foi-se abaixo. Com ele foi a bilheteira, que esperava por ele, educadamente, sessenta segundos por cliente."
+teaser = "A fila está sob controlo. Agora há um serviço que não atende, e todos esperam por ele."
+reference = '''
+Uma falha espalha-se: quem espera por um serviço parado também fica parado, e quem espera por esse também.
+Primeira defesa: um prazo curto em cada chamada. Sem ele, espera-se quase para sempre.
+Circuit breaker, ou disjuntor: conta as falhas seguidas. Ao fim de algumas, deixa de chamar e recusa logo.
+Fechado: passa tudo. É o normal.
+Aberto: não passa nada. Falha num instante, e o outro serviço tem descanso para recuperar.
+Meio aberto: passado um tempo, deixa passar uma chamada. Se correr bem, fecha. Se falhar, volta a abrir.
+Uma chamada que corre bem põe a conta das falhas a zero.
+Degradar sem cair: perde-se um bocado e o resto continua. Sem sugestões, a página mostra a peça na mesma.
+Pergunta útil: esta parte é essencial? Se sim, diz-se que não dá. Se não, segue-se sem ela.
+Responder com dados inventados não é degradar: é mentir. Uma lista vazia, ou a última que se viu, é honesto.
+time.monotonic() dá segundos que só andam para a frente. Serve para medir esperas.
+'''
+
+[[links]]
+label = "Martin Fowler: circuit breaker (em inglês)"
+url = "https://martinfowler.com/bliki/CircuitBreaker.html"
+
+[[cards]]
+title = "Os três estados"
+text = '''
+            3 falhas seguidas
+  FECHADO  ------------------>  ABERTO   recusa logo
+     ^                            |
+     |  correu bem                |  passaram 10 segundos
+     |                            v
+     +---------------------  MEIO ABERTO   deixa passar uma
+                                  |
+                                  +--> falhou: ABERTO outra vez
+'''
+
+[[cards]]
+title = "Contar e lembrar"
+text = '''
+class Torradeira:
+    def __init__(self):
+        self.queimadas = 0
+        self.descansa_ate = 0
+
+    def torra(self, pao):
+        if time.monotonic() < self.descansa_ate:
+            raise Quente()                nem tenta
+        try:
+            torrada = self.liga(pao)
+        except Exception:
+            self.queimadas += 1
+            raise                         o erro segue para quem chamou
+        self.queimadas = 0
+        return torrada
+'''
+
+[guess]
+prompt = "Um serviço está em baixo há dez minutos. O que faz o teu, a cada pedido?"
+options = ["Tenta sempre: pode ter voltado", "Recusa logo, e experimenta de vez em quando"]
+consequences = ["Mil pessoas à espera de alguém que não vem.", "Certo: ninguém fica pendurado, e ele tem sossego para voltar."]
+best = 1
+teach = "Bater sem parar à porta de quem está a tentar levantar-se não ajuda."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Completa a classe em ~/api/disjuntor.py. chama(funcao) devolve o que a função der, e deixa seguir os erros dela. Depois de 3 falhas seguidas, durante 10 segundos, levanta Aberto sem a chamar. Passado esse tempo, deixa passar uma: se correr bem, volta ao normal; se falhar, abre mais 10 segundos.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/disjuntor.py <<'FIM'
+import time
+
+
+class Aberto(Exception):
+    """O disjuntor está aberto: nem se tentou."""
+
+
+class Disjuntor:
+    def __init__(self, falhas=3, descanso=10):
+        self.maximo = falhas
+        self.descanso = descanso
+
+    def chama(self, funcao):
+        return funcao()
+FIM
+cat > /home/ops/experimenta.py <<'FIM'
+# python3 ~/experimenta.py: um serviço que falha durante 8 chamadas e depois volta. O descanso aqui é de 1 segundo.
+import sys
+import time
+
+sys.path.insert(0, "/home/ops/api")
+from disjuntor import Aberto, Disjuntor
+
+d, vezes = Disjuntor(descanso=1), 0
+
+
+def servico():
+    global vezes
+    vezes += 1
+    if vezes <= 5:
+        raise OSError("em baixo")
+    return "olá"
+
+
+for i in range(16):
+    try:
+        print(f"{i * 0.3:.1f}s", d.chama(servico))
+    except Aberto:
+        print(f"{i * 0.3:.1f}s aberto, nem tentei")
+    except OSError as erro:
+        print(f"{i * 0.3:.1f}s tentei:", erro)
+    time.sleep(0.3)
+FIM
+sed -i 's/8 chamadas/5 chamadas/' /home/ops/experimenta.py; chown -R ops:ops /home/ops
+cat > /root/ensaio.py <<'FIM'
+# Um relógio de brincar, e um registo das vezes que a função foi mesmo chamada.
+import time
+agora = [1000.0]
+for n in ("monotonic", "time", "perf_counter"): setattr(time, n, lambda: agora[0])
+import disjuntor
+d = disjuntor.Disjuntor(); feitas = [0]
+def tenta(bem):
+    def f():
+        feitas[0] += 1
+        if not bem: raise KeyError("x")
+        return "ok"
+    antes = feitas[0]
+    try: r = d.chama(f)
+    except disjuntor.Aberto: r = "aberto"
+    except KeyError: r = "falhou"
+    return r if (feitas[0] > antes) == (r != "aberto") else "mal"
+FIM
+chmod 644 /root/ensaio.py; mkdir -p /srv/ensaio; cp /root/ensaio.py /srv/ensaio/
+'''
+hints = ["Precisas de guardar duas coisas no __init__: quantas falhas seguidas houve, e até que hora está aberto.", "Quando as falhas chegam a self.maximo, marca self.aberto_ate = time.monotonic() + self.descanso. python3 ~/experimenta.py mostra-o a trabalhar.", "Se só puseres a conta a zero quando corre bem, a tentativa ao fim dos 10 segundos que falhe volta a abrir logo."]
+explanation = "Três falhas, e o disjuntor deixa de tentar. Uma tentativa de vez em quando descobre se já voltou."
+teach = "Com muitos pedidos ao mesmo tempo, a experiência deve ser mesmo só uma. As bibliotecas prontas tratam disso."
+[[exercises.goals]]
+name = "Fechado: devolve o resultado e deixa seguir os erros"
+test = '''
+prova <<'PY'
+exec(open("/srv/ensaio/ensaio.py").read()); v = [tenta(b) for b in (1, 0, 0, 1, 0, 0, 1)]
+assert v == ["ok", "falhou", "falhou", "ok", "falhou", "falhou", "ok"], v
+PY
+'''
+[[exercises.goals]]
+name = "Com 3 falhas seguidas abre 10 segundos, e nem tenta"
+test = '''
+prova <<'PY'
+exec(open("/srv/ensaio/ensaio.py").read()); v = [tenta(0) for i in range(3)]; assert v == ["falhou"] * 3, v
+for s in (0, 5, 4.9): agora[0] += s; assert tenta(1) == "aberto"
+PY
+'''
+[[exercises.goals]]
+name = "Passado o descanso, se correr bem volta ao normal"
+test = '''
+prova <<'PY'
+exec(open("/srv/ensaio/ensaio.py").read()); [tenta(0) for i in range(3)]; agora[0] += 10.1
+v = [tenta(b) for b in (1, 0, 0, 1)]; assert v == ["ok", "falhou", "falhou", "ok"], v
+PY
+'''
+[[exercises.goals]]
+name = "Passado o descanso, se falhar abre outra vez"
+test = '''
+prova <<'PY'
+exec(open("/srv/ensaio/ensaio.py").read()); [tenta(0) for i in range(3)]
+for i in range(3):
+    agora[0] += 10.1; assert tenta(0) == "falhou"; assert tenta(1) == "aberto"; agora[0] += 9.5; assert tenta(1) == "aberto"
+agora[0] += 0.7; assert tenta(1) == "ok"
+PY
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+GET /pecas/<id> junta os lugares, do serviço LUGARES, e as sugestões, do serviço SUGESTOES. As sugestões não são essenciais: se falharem ou passarem de meio segundo, responde 200 com sugestoes a []. Os lugares são: se falharem, ou passarem de 2 segundos, responde 503 com a chave erro.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+import json
+import urllib.request
+
+from flask import Flask, jsonify
+
+app = Flask(__name__)
+LUGARES = "http://127.0.0.1:7001"
+SUGESTOES = "http://127.0.0.1:7002"
+
+
+def pede(endereco, prazo):
+    """Pede e lê o JSON. Se falhar, ou passar do prazo em segundos, levanta OSError."""
+    with urllib.request.urlopen(endereco, timeout=prazo) as resposta:
+        return json.load(resposta)
+
+
+@app.get("/pecas/<int:id>")
+def peca(id):
+    livres = pede(f"{LUGARES}/{id}", 60)["livres"]
+    sugestoes = pede(f"{SUGESTOES}/{id}", 60)
+    return jsonify({"id": id, "livres": livres, "sugestoes": sugestoes})
+FIM
+cat > /srv/dois.py <<'FIM'
+import json, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+def s(porta, r, espera):
+    class S(BaseHTTPRequestHandler):
+        def do_GET(self):
+            time.sleep(espera); d = json.dumps(r).encode()
+            try: self.send_response(200); self.send_header("Content-Length", str(len(d))); self.end_headers(); self.wfile.write(d)
+            except OSError: pass
+        def log_message(self, *a): pass
+    ThreadingHTTPServer(("127.0.0.1", porta), S).serve_forever()
+threading.Thread(target=s, args=(7001, {"livres": 42}, 0)).start(); s(7002, ["Medeia"], 20)
+FIM
+setsid python3 /srv/dois.py </dev/null >/dev/null 2>&1 &
+liga-api
+'''
+hints = ["time curl http://127.0.0.1:5000/pecas/1 mostra a espera de agora: o serviço das sugestões está muito lento.", "São dois try separados, um para cada serviço, com prazos diferentes.", "try: sugestoes = pede(..., 0.5) e except OSError: sugestoes = []. O dos lugares devolve um 503."]
+explanation = "Sem sugestões, vendem-se bilhetes na mesma. Sem lugares, é melhor dizer que não dá do que inventar um número."
+teach = "Decide isto antes da avaria, com quem conhece o negócio. Às nove da noite ninguém decide bem."
+[[exercises.goals]]
+name = "Com tudo bem, vem tudo"
+test = '''
+prova <<'PY'
+m.LUGARES, a = serve(lambda p, b: (200, '{"livres": 7}')); m.SUGESTOES, s = serve(lambda p, b: (200, '["Medeia", "Fausto"]'))
+r = c.get("/pecas/3"); assert r.status_code == 200 and J(r) == {"id": 3, "livres": 7, "sugestoes": ["Medeia", "Fausto"]}
+PY
+'''
+[[exercises.goals]]
+name = "Sugestões lentas ou em baixo: 200 com a lista vazia, e depressa"
+test = '''
+prova <<'PY'
+import time
+m.LUGARES, a = serve(lambda p, b: (200, '{"livres": 7}'))
+def lento(p, b): time.sleep(3); return 200, '["x"]'
+for s in (serve(lento)[0], serve(lambda p, b: (500, "{}"))[0], "http://127.0.0.1:7999"):
+    m.SUGESTOES = s; t = time.time(); r = c.get("/pecas/3"); assert r.status_code == 200 and J(r) == {"id": 3, "livres": 7, "sugestoes": []} and time.time() - t < 1.2
+PY
+'''
+[[exercises.goals]]
+name = "Lugares lentos ou em baixo: 503 com a chave erro"
+test = '''
+prova <<'PY'
+import time
+m.SUGESTOES, s = serve(lambda p, b: (200, '["x"]'))
+def lento(p, b): time.sleep(4); return 200, '{"livres": 7}'
+for l in (serve(lento)[0], serve(lambda p, b: (500, "{}"))[0], "http://127.0.0.1:7999"):
+    m.LUGARES = l; t = time.time(); r = c.get("/pecas/3"); assert r.status_code == 503 and J(r)["erro"] and time.time() - t < 3.2
+PY
+'''
+[[exercises.goals]]
+name = "Lugares que demoram 1 segundo ainda servem"
+test = '''
+prova <<'PY'
+import time
+m.SUGESTOES, s = serve(lambda p, b: (200, '["x"]'))
+def l(p, b): time.sleep(1); return 200, '{"livres": 7}'
+m.LUGARES, a = serve(l); r = c.get("/pecas/3"); assert r.status_code == 200 and J(r)["livres"] == 7
+PY
+'''
+
+[[exercises]]
+type = "order"
+prompt = "Um serviço vai abaixo e depois volta. Põe por ordem o que faz o disjuntor."
+items = ["Está fechado, e as chamadas passam", "Conta três falhas seguidas", "Abre, e recusa sem chamar", "Passa o descanso", "Deixa passar uma chamada", "Correu bem: fecha"]
+explanation = "Quem pede recebe um não imediato enquanto está aberto, e a experiência é de uma chamada só."
+teach = "Um disjuntor aberto deve fazer barulho: é um sinal de que há um serviço em baixo."
+
+[[review]]
+prompt = "O serviço das críticas não responde. O que mostra a página da peça?"
+options = ["Um erro", "A peça, sem críticas", "Críticas inventadas"]
+answer = 1
+explanation = "Não são essenciais. Perde-se esse bocado, e o resto continua a servir."

@@ -1,0 +1,264 @@
+id = "m05-n038"
+world = 5
+number = 38
+title = "Arrumar sem partir"
+kind = "lesson"
+roadmap = "Refactoring"
+format = "case"
+ticket = 38
+minutes = 26
+hook = "O desconto de sócio está escrito em três sítios. A Graça pediu para o mudar, o Simão encontrou dois. O terceiro ainda dá bilhetes ao preço de 1998."
+teaser = "A história está limpa. O código, esse, tem a mesma conta escrita em três sítios."
+reference = '''
+Refactoring: mudar a forma do código sem mudar o que ele faz. Quem o usa não dá por nada.
+Serve para que a próxima mudança seja fácil. Não é uma mudança de funções, nem uma correção.
+Primeiro os testes: se não há, escrevem-se. São eles que dizem se partiste alguma coisa.
+Passos pequenos: muda um pouco, corre os testes, faz um commit. Se correr mal, volta-se atrás um passo.
+Sinais de que é preciso: a mesma conta repetida, funções enormes, nomes que mentem, medo de mexer.
+Tirar uma função: dar um nome ao bocado repetido, e chamá-lo de cada sítio.
+Teste funcional: usa o sistema como uma pessoa. Reserva, vê, cancela, e confirma no fim.
+Um teste funcional apanha o que cada peça sozinha não mostra. É mais lento: faz-se para os caminhos que mais importam.
+Em pytest: app.test_client() faz os pedidos. r.status_code é o código, e r.get_json() são os dados.
+cd ~/api; pytest -q corre todos os testes da pasta.
+'''
+
+[[links]]
+label = "Refactoring: catálogo (em inglês)"
+url = "https://refactoring.com/catalog/extractFunction.html"
+
+[[cards]]
+title = "Uma conta, um sítio"
+text = '''
+Antes:
+  sopa  = 3.0 * pratos * 1.06
+  bolo  = 2.5 * fatias * 1.06
+
+Depois:
+  def com_iva(valor):
+      return valor * 1.06
+
+  sopa  = com_iva(3.0 * pratos)
+  bolo  = com_iva(2.5 * fatias)
+'''
+
+[[cards]]
+title = "Um caminho inteiro"
+text = '''
+from app import app
+
+def test_encomendar_e_desistir():
+    c = app.test_client()
+    r = c.post("/encomendas", json={"bolo": "noz"})
+    assert r.status_code == 201
+    id = r.get_json()["id"]
+    assert c.get(f"/encomendas/{id}").status_code == 200
+    assert c.delete(f"/encomendas/{id}").status_code == 204
+    assert c.get(f"/encomendas/{id}").status_code == 404
+'''
+
+[guess]
+prompt = "Vais arrumar uma função com duzentas linhas. O que fazes primeiro?"
+options = ["Escrevo um teste para o que ela faz hoje", "Reescrevo-a do zero"]
+consequences = ["Certo: assim sabes logo se a partiste.", "Ficou linda. Também ficou a cobrar o dobro."]
+best = 0
+teach = "Sem testes, arrumar é só mudar e esperar. Com eles, sabes ao fim de cada passo."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/api/app.py, a conta do preço está escrita em três rotas. Junta-a numa só função, preco(lugares, socio), que dá o total, e usa-a nas três. As respostas ficam iguais. ~/api/test_app.py ajuda-te: pytest -q.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+
+@app.get("/preco")
+def ver_preco():
+    lugares = int(request.args["lugares"])
+    socio = request.args.get("socio") == "sim"
+    total = lugares * 12
+    if lugares >= 10:
+        total = total - 15
+    if socio:
+        total = total * 0.8
+    return jsonify({"total": total})
+
+
+@app.post("/reservas")
+def reserva():
+    d = request.get_json()          # {"nome": "Rosa", "lugares": 2, "socio": false}
+    x = d["lugares"] * 12
+    if d["lugares"] > 9:
+        x -= 15
+    if d["socio"]:
+        x = x * 0.8
+    return jsonify({"nome": d["nome"], "total": x}), 201
+
+
+@app.post("/grupos")
+def grupo():
+    resposta = []
+    for g in request.get_json():          # [{"lugares": 12, "socio": true}, ...]
+        v = 12 * g["lugares"]
+        if g["lugares"] >= 10:
+            v = v - 15
+        if g["socio"] is True:
+            v = v * 0.8
+        resposta.append(v)
+    return jsonify({"totais": resposta, "soma": sum(resposta)})
+FIM
+cat > /home/ops/api/test_app.py <<'FIM'
+from app import app
+
+c = app.test_client()
+
+
+def test_preco():
+    assert c.get("/preco?lugares=2").get_json() == {"total": 24}
+    assert c.get("/preco?lugares=10&socio=sim").get_json() == {"total": 84.0}
+
+
+def test_reserva():
+    r = c.post("/reservas", json={"nome": "Rosa", "lugares": 9, "socio": True})
+    assert r.status_code == 201 and r.get_json()["nome"] == "Rosa"
+
+
+def test_grupos():
+    r = c.post("/grupos", json=[{"lugares": 1, "socio": False}, {"lugares": 10, "socio": False}])
+    assert r.get_json() == {"totais": [12, 105], "soma": 117}
+FIM
+liga-api
+'''
+hints = ["As três contas são a mesma: 12 por lugar, menos 15 a partir de 10 lugares, e só no fim os 20% de sócio.", "Escreve def preco(lugares, socio): antes das rotas, com um return total no fim.", "Troca uma rota de cada vez, e corre pytest -q entre elas. Por exemplo: total = preco(d[\"lugares\"], d[\"socio\"])"]
+explanation = "A regra tem agora um nome e uma só morada. Quem a mudar, muda-a para todos."
+teach = "Repetir código não é sempre mau. Repetir uma regra é: um dia as cópias deixam de concordar."
+[[exercises.goals]]
+name = "preco(lugares, socio) dá o total certo"
+test = '''
+prova <<'PY'
+assert [m.preco(n, s) for n, s in ((1, False), (9, False), (10, False), (12, True), (9, True), (0, True))] == [12, 108, 105, 103.2, 86.4, 0]
+PY
+'''
+[[exercises.goals]]
+name = "As três rotas usam essa função"
+test = '''
+prova <<'PY'
+m.preco = lambda *a, **k: 77
+assert J(c.get("/preco?lugares=3")) == {"total": 77} and J(c.post("/reservas", json={"nome": "R", "lugares": 1, "socio": False}))["total"] == 77
+assert J(c.post("/grupos", json=[{"lugares": 1, "socio": False}] * 2)) == {"totais": [77, 77], "soma": 154}
+PY
+'''
+[[exercises.goals]]
+name = "As respostas são iguais às de antes"
+test = '''
+prova <<'PY'
+v = lambda n, s: (n * 12 - (15 if n >= 10 else 0)) * (0.8 if s else 1)
+for n in (0, 1, 9, 10, 11, 40):
+    for s in (True, False):
+        assert abs(J(c.get(f"/preco?lugares={n}" + ("&socio=sim" if s else "")))["total"] - v(n, s)) < 1e-9
+        r = c.post("/reservas", json={"nome": "R", "lugares": n, "socio": s}); assert r.status_code == 201 and abs(J(r)["total"] - v(n, s)) < 1e-9 and J(r)["nome"] == "R"
+        assert abs(J(c.post("/grupos", json=[{"lugares": n, "socio": s}] * 3))["soma"] - 3 * v(n, s)) < 1e-9
+assert J(c.post("/grupos", json=[])) == {"totais": [], "soma": 0}
+PY
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Escreve em ~/api/test_caminho.py um teste funcional: reservar lugares, ver que há menos livres, cancelar, e ver que a reserva desapareceu e os lugares voltaram. Tem de passar com a API de agora, e falhar se o cancelamento deixar de fazer uma destas duas coisas.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+livres = {"otelo": 40}
+reservas = {}
+
+
+@app.get("/pecas/<peca>")
+def ver(peca):
+    return jsonify({"peca": peca, "livres": livres[peca]})
+
+
+@app.post("/reservas")
+def reservar():
+    dados = request.get_json()          # {"peca": "otelo", "lugares": 2}
+    id = len(reservas) + 1
+    reservas[id] = dados
+    livres[dados["peca"]] -= dados["lugares"]
+    return jsonify({"id": id, **dados}), 201
+
+
+@app.get("/reservas/<int:id>")
+def reserva(id):
+    if reservas.get(id) is None:
+        return jsonify({"erro": "não há essa reserva"}), 404
+    return jsonify({"id": id, **reservas[id]})
+
+
+@app.delete("/reservas/<int:id>")
+def cancelar(id):
+    dados = reservas[id]
+    livres[dados["peca"]] += dados["lugares"]
+    reservas[id] = None
+    return "", 204
+FIM
+cat > /home/ops/api/test_caminho.py <<'FIM'
+from app import app
+
+
+def test_reservar_e_cancelar():
+    c = app.test_client()
+    # Falta o caminho: reservar, ver, cancelar, e ver outra vez.
+FIM
+cp /home/ops/api/app.py /root/app.py
+cat > /root/corre-testes <<'FIM'
+#!/bin/bash
+# Corre o teste do jogador com a API boa, alterada pelo sed que vier em $1.
+d=$(mktemp -d); trap 'rm -rf $d' EXIT; cp /home/ops/api/test_caminho.py $d/; sed "$1" /root/app.py > $d/app.py; chmod -R a+rX $d; cd $d
+runuser -u ops -- timeout 8 python3 -B -m pytest -q -p no:cacheprovider test_caminho.py
+FIM
+chmod +x /root/corre-testes
+liga-api
+'''
+hints = ["O cartão «Um caminho inteiro» tem quase tudo. Falta-lhe ver os lugares livres.", "Guarda os livres antes, com c.get(\"/pecas/otelo\").get_json()[\"livres\"]. Depois de reservar 2, têm de ser menos 2.", "Depois do delete, confirma duas coisas: GET /reservas/<id> dá 404, e os livres voltaram ao número de antes."]
+explanation = "O teste fez o que faz uma pessoa, do princípio ao fim. Se o caminho se partir, ele dá por isso."
+teach = "Comparar com o número de antes, em vez de escrever 40, deixa o teste passar mesmo que a sala mude."
+[[exercises.goals]]
+name = "O teste passa com a API de agora"
+test = '''
+/root/corre-testes '' | grep -qE '^[1-9][0-9]* passed'
+'''
+[[exercises.goals]]
+name = "Falha se cancelar não devolver os lugares"
+test = '''
+/root/corre-testes '' >/dev/null && { /root/corre-testes '/+= dados/d' >/dev/null; [ $? = 1 ]; }
+'''
+[[exercises.goals]]
+name = "Falha se a reserva cancelada ainda aparecer"
+test = '''
+/root/corre-testes '' >/dev/null && { /root/corre-testes '/reservas\[id\] = None/d' >/dev/null; [ $? = 1 ]; }
+'''
+[[exercises.goals]]
+name = "Falha se reservar não tirar os lugares"
+test = '''
+/root/corre-testes '' >/dev/null && { /root/corre-testes '/-= dados/d' >/dev/null; [ $? = 1 ]; }
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "A meio de um refactoring, descobres um erro antigo na conta. O que fazes?"
+options = ["Corrijo-o já, no mesmo commit", "Acabo o passo, e corrijo-o noutro commit", "Deixo-o estar, que é antigo"]
+answer = 1
+explanation = "Num commit nada muda para quem usa. No outro muda, e a mensagem diz o quê."
+teach = "Se as duas coisas forem juntas e algo correr mal, ninguém sabe qual delas foi."
+
+[[review]]
+prompt = "O que muda, num refactoring, para quem usa o programa?"
+options = ["Nada", "As respostas ficam mais completas", "Os erros desaparecem"]
+answer = 0
+explanation = "Muda a forma por dentro. Se quem usa der por isso, já não foi só arrumar."

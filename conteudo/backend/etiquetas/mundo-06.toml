@@ -1,0 +1,102 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m06-n041"
+[[levels.exercises]]
+id = "bk6-uma-viagem"
+type = "lab"
+skill = "aplicar"
+topics = ["microsserviços"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk6-soap"
+type = "lab"
+skill = "aplicar"
+topics = ["SOAP"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk6-mesh"
+type = "choice"
+skill = "compreender"
+topics = ["service mesh"]
+
+[[levels]]
+id = "m06-n042"
+[[levels.exercises]]
+id = "bk6-na-mao"
+type = "lab"
+skill = "aplicar"
+topics = ["filas de mensagens"]
+tools = ["redis:usar", "python:escrever"]
+[[levels.exercises]]
+id = "bk6-mortos"
+type = "lab"
+skill = "analisar"
+topics = ["filas de mensagens"]
+tools = ["redis:usar", "python:escrever"]
+[[levels.exercises]]
+id = "bk6-diario"
+type = "choice"
+skill = "analisar"
+topics = ["filas de mensagens"]
+
+[[levels]]
+id = "m06-n043"
+[[levels.exercises]]
+id = "bk6-cheia"
+type = "lab"
+skill = "aplicar"
+topics = ["backpressure"]
+tools = ["redis:usar", "flask:escrever"]
+[[levels.exercises]]
+id = "bk6-agenda"
+type = "lab"
+skill = "analisar"
+topics = ["adiar trabalho"]
+tools = ["redis:usar", "python:escrever"]
+[[levels.exercises]]
+id = "bk6-adiar"
+type = "choice"
+skill = "analisar"
+topics = ["adiar trabalho"]
+
+[[levels]]
+id = "m06-n044"
+[[levels.exercises]]
+id = "bk6-disjuntor"
+type = "lab"
+skill = "analisar"
+topics = ["circuit breaker"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk6-sem-sugestoes"
+type = "lab"
+skill = "aplicar"
+topics = ["degradar sem cair"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk6-estados"
+type = "order"
+skill = "compreender"
+topics = ["circuit breaker"]
+
+[[levels]]
+id = "m06-n045"
+[[levels.exercises]]
+id = "bk6-quatro"
+type = "lab"
+skill = "aplicar"
+topics = ["degradar sem cair", "microsserviços"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk6-uma-vez"
+type = "lab"
+skill = "analisar"
+topics = ["filas de mensagens", "transações"]
+tools = ["postgresql:usar", "python:escrever"]
+[[levels.exercises]]
+id = "bk6-saga"
+type = "lab"
+skill = "analisar"
+topics = ["microsserviços"]
+tools = ["flask:escrever"]

@@ -1,0 +1,144 @@
+id = "m05-n036"
+world = 5
+number = 36
+title = "Quem mudou o cartaz?"
+kind = "lesson"
+roadmap = "Version Control Systems"
+format = "case"
+ticket = 36
+minutes = 24
+hook = "Na pasta do site há cartaz.html, cartaz2.html, cartaz_final.html e cartaz_final_MESMO.html. O que está no ar é o cartaz2. Ninguém sabe porquê, nem quem."
+teaser = "O programa cresceu. Já ninguém sabe quem mudou o quê, nem porquê."
+reference = '''
+Git: guarda a história de uma pasta. Cada commit é uma fotografia, com autor, data e uma mensagem.
+Uma mudança passa por três sítios: a pasta, a preparação, e o commit.
+git status diz como está tudo. git diff mostra o que mudou e ainda não está preparado.
+git add cartaz.html põe só esse ficheiro na preparação. git add . põe tudo, e é assim que entra o que não devia.
+git commit -m "Corrige a hora da matiné" guarda o que está preparado.
+Uma boa mensagem diz o que muda e porquê. «Alterações» não diz nada.
+git log --oneline mostra a história, do mais novo para o mais velho. O código à esquerda é o nome de cada commit.
+git show a1b2c3d mostra o que esse commit mudou. git log -p cartaz.html mostra todas as mudanças de um ficheiro.
+.gitignore: uma lista de nomes que o Git deve ignorar. Um por linha.
+git revert a1b2c3d faz um commit novo, que desfaz aquele. A história fica inteira, e os outros não dão por nada.
+git revert abre o nano com a mensagem já feita: Ctrl+O, Enter e Ctrl+X. Com --no-edit, nem pergunta.
+'''
+
+[[links]]
+label = "Pro Git, em português"
+url = "https://git-scm.com/book/pt-pt/v2"
+
+[[cards]]
+title = "Os três sítios"
+text = '''
+pasta             git add        preparação      git commit      história
+receita.txt   ------------->   receita.txt   -------------->   3f9c2e1
+rascunho.txt                                                    «Menos sal»
+
+O rascunho ficou de fora, porque ninguém o preparou.
+'''
+
+[[cards]]
+title = "Ler a história"
+text = '''
+$ git log --oneline
+3f9c2e1 Menos sal na sopa
+b81d07a Junta a sopa de nabo
+0c4e5aa Primeira ementa
+
+$ git show 3f9c2e1
+-sal: 3 colheres          saiu esta linha
++sal: 1 colher            entrou esta
+'''
+
+[guess]
+prompt = "O cartaz estava bem na terça e está mal hoje. Como descobres o que mudou?"
+options = ["Pergunto a toda a gente", "Pergunto à história"]
+consequences = ["Foram todos muito simpáticos. Não foi ninguém.", "Certo: ela tem o dia, a hora e o nome."]
+best = 1
+teach = "A história só ajuda se cada commit for pequeno e tiver uma mensagem que se perceba."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site, o cartaz.html tem uma correção por guardar. Faz um só commit com ele e com um .gitignore novo, que mande ignorar notas.txt. As notas são tuas: não entram no commit, e continuam na pasta.
+'''
+setup = '''
+mkdir -p /home/ops/site; cd /home/ops/site
+printf '<h1>O Rei vai a nado</h1>\n<p>Sábado, 21h</p>\n' > cartaz.html; printf 'body { color: navy }\n' > estilo.css
+printf "[user]\n\tname = Ops\n\temail = ops@palco.test\n[init]\n\tdefaultBranch = main\n[core]\n\tpager = cat\n\teditor = nano\n[advice]\n\tdetachedHead = false\n" > /home/ops/.gitconfig; chown -R ops:ops /home/ops
+g() { runuser -u ops -- env HOME=/home/ops git "$@"; }
+g init -q; g add .; g commit -qm "Primeiro cartaz"
+sed -i 's/21h/21h30/' cartaz.html; echo "Comprar pilhas. Não dizer nada à Graça." > notas.txt; chown ops:ops notas.txt
+g rev-parse HEAD > /root/antes
+'''
+hints = ["Entra na pasta com cd ~/site, e corre git status.", "echo notas.txt > .gitignore e depois git add cartaz.html .gitignore", "git commit -m \"Corrige a hora\". Se juntaste algo a mais, git restore --staged ficheiro tira-o da preparação."]
+explanation = "O commit leva só o que preparaste. O resto fica na tua pasta, à parte."
+teach = "Ignorar serve para o que é só teu ou se volta a fazer sozinho. O que já está num commit não se ignora."
+[[exercises.goals]]
+name = "Há um só commit novo, com cartaz.html e .gitignore, e mais nada"
+test = '''
+g() { runuser -u ops -- git -C /home/ops/site "$@"; }
+[ "$(g rev-parse HEAD~1 2>/dev/null)" = "$(cat /root/antes)" ] && [ "$(g diff --name-only HEAD~1 HEAD | sort | tr '\n' ' ')" = ".gitignore cartaz.html " ]
+'''
+[[exercises.goals]]
+name = "O cartaz guardado diz 21h30"
+test = '''
+runuser -u ops -- git -C /home/ops/site show HEAD:cartaz.html | grep -q "21h30"
+'''
+[[exercises.goals]]
+name = "notas.txt continua na pasta, e o Git já não fala nele"
+test = '''
+grep -q pilhas /home/ops/site/notas.txt && ! runuser -u ops -- git -C /home/ops/site ls-files | grep -q notas && [ -z "$(runuser -u ops -- git -C /home/ops/site status --porcelain)" ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site, alguém mudou o preço dos bilhetes de 12 para 120 euros. Descobre que commit foi e desfá-lo com um commit novo. Tudo o que se fez depois tem de ficar, e a história não se apaga.
+'''
+setup = '''
+mkdir -p /home/ops/site; cd /home/ops/site
+printf "[user]\n\tname = Ops\n\temail = ops@palco.test\n[init]\n\tdefaultBranch = main\n[core]\n\tpager = cat\n\teditor = nano\n[advice]\n\tdetachedHead = false\n" > /home/ops/.gitconfig; chown -R ops:ops /home/ops
+g() { runuser -u ops -- env HOME=/home/ops git "$@"; }
+k() { chown -R ops:ops .; g add .; g -c user.name="$1" commit -qm "$2"; }
+g init -q
+printf 'titulo: O Rei vai a nado\nsala: Grande\n\n\n\npreco: 12\n\n\n\nhora: 21h\n' > peca.txt; k Graça "Primeira ficha"
+sed -i 's/hora: 21h/hora: 21h30/' peca.txt; k Ermelinda "Começa meia hora mais tarde"
+echo "telefone: 555 0199" > contactos.txt; k Graça "Junta os contactos"
+sed -i 's/preco: 12/preco: 120/' peca.txt; k Simão "Alterações"
+sed -i 's/sala: Grande/sala: Cave/' peca.txt; k Ermelinda "Passa para a Cave, que a Grande tem obras"
+echo "correio: palco@teatro.test" >> contactos.txt; k Graça "Junta o correio"
+g rev-parse HEAD > /root/antes
+'''
+hints = ["git log -p peca.txt mostra cada mudança da ficha, com o commit por cima.", "Procura a linha +preco: 120. O código do commit está umas linhas acima, a seguir à palavra commit.", "git revert --no-edit CODIGO"]
+explanation = "O revert junta um commit que faz o contrário daquele. A sala, a hora e os contactos ficam como estavam."
+teach = "Apagar um commit da história obrigava todos os outros a refazer a sua cópia. Desfazer com outro não incomoda ninguém."
+[[exercises.goals]]
+name = "O preço voltou a ser 12"
+test = '''
+grep -qx "preco: 12" /home/ops/site/peca.txt && runuser -u ops -- git -C /home/ops/site show HEAD:peca.txt | grep -qx "preco: 12"
+'''
+[[exercises.goals]]
+name = "O que se fez depois continua lá"
+test = '''
+cd /home/ops/site; runuser -u ops -- git show HEAD:peca.txt | tr -d '\n' | grep -q "sala: Cave.*hora: 21h30" && runuser -u ops -- git show HEAD:contactos.txt | grep -q correio
+'''
+[[exercises.goals]]
+name = "A história tem os seis commits antigos, e mais um"
+test = '''
+cd /home/ops/site; [ "$(runuser -u ops -- git rev-list --count HEAD)" = 7 ] && runuser -u ops -- git merge-base --is-ancestor "$(cat /root/antes)" HEAD
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Que mensagem ajuda mais quem ler isto daqui a um ano?"
+options = ["Alterações várias", "Arredonda os portes para baixo: a caixa não tem moedas de 1 cêntimo", "Muda a linha 14 do ficheiro precos.py"]
+answer = 1
+explanation = "Diz o que muda e porquê. A linha e o ficheiro já o Git os mostra."
+teach = "O porquê é a única parte que o código não consegue contar."
+
+[[review]]
+prompt = "O que faz git add?"
+options = ["Guarda as mudanças na história", "Escolhe o que entra no próximo commit", "Envia o trabalho para os colegas"]
+answer = 1
+explanation = "Prepara. Guardar é o commit, e enviar é o push."

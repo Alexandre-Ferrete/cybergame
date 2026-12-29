@@ -1,0 +1,100 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m05-n036"
+[[intros.scenes]]
+kind = "flow"
+title = "Três sítios"
+text = "Uma mudança faz este caminho."
+items = [
+  { label = "A pasta", note = "onde escreves" },
+  { label = "A preparação", note = "escolhes o que vai" },
+  { label = "A história", note = "fica com nome e data" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Quem mexeu na sopa?"
+text = "A história responde."
+items = [
+  { label = "git log --oneline", note = "do mais novo para o mais velho", output = "3f9c2e1 Menos sal na sopa\nb81d07a Junta a sopa de nabo" },
+]
+
+[[intros]]
+level = "m05-n037"
+[[intros.scenes]]
+kind = "flow"
+title = "Uma linha à parte"
+text = "Mexer sem incomodar ninguém."
+items = [
+  { label = "Sais do main", note = "com um branch teu" },
+  { label = "Trabalhas", note = "os outros não dão por nada" },
+  { label = "Alguém lê", note = "e volta tudo ao main" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Quando há conflito"
+text = "Os dois mudaram a sopa."
+items = [
+  { label = "Linhas diferentes", note = "junta-se sozinho" },
+  { label = "A mesma linha", note = "o Git pergunta-te" },
+]
+
+[[intros]]
+level = "m05-n038"
+[[intros.scenes]]
+kind = "compare"
+title = "Arrumar a cozinha"
+text = "O que mudou?"
+items = [
+  { label = "Refactoring", note = "as gavetas: a sopa é a mesma" },
+  { label = "Mudança", note = "a sopa: agora leva nabo" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Um teste funcional"
+text = "Faz o que faz uma pessoa."
+items = [
+  { label = "Pede uma mesa", note = "há menos uma" },
+  { label = "Desiste", note = "a mesa volta" },
+  { label = "Procura o pedido", note = "já não existe" },
+]
+
+[[intros]]
+level = "m05-n039"
+[[intros.scenes]]
+kind = "flow"
+title = "Do teu computador ao teatro"
+text = "Uma máquina faz o caminho."
+items = [
+  { label = "Push", note = "chega a mudança" },
+  { label = "Testes", note = "numa máquina limpa" },
+  { label = "Pacote", note = "só se passaram" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "O mesmo bolo em dois fornos"
+text = "O que muda?"
+items = [
+  { label = "A receita", note = "é igual nos dois" },
+  { label = "A temperatura", note = "vem de fora, para cada forno" },
+]
+
+[[intros]]
+level = "m05-n040"
+[[intros.scenes]]
+kind = "flow"
+title = "Encontrar a sopa má"
+text = "Dezasseis dias, e uma estragou-se."
+items = [
+  { label = "Provas a do dia 8", note = "ainda está boa" },
+  { label = "Provas a do dia 12", note = "já está má" },
+  { label = "Provas a do dia 10", note = "e assim por diante" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "A lâmpada nova não acende"
+text = "E agora?"
+items = [
+  { label = "Estudar a lâmpada", note = "às escuras" },
+  { label = "Pôr a velha", note = "e estudar com luz" },
+]

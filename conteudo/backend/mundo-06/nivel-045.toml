@@ -1,0 +1,316 @@
+id = "m06-n045"
+world = 6
+number = 45
+title = "Boss: o bilhete dourado"
+kind = "zone_boss"
+roadmap = "Building For Scale"
+format = "case"
+ticket = 45
+minutes = 34
+hook = "Há um bilhete dourado escondido num de dez mil pacotes de pipocas. A cidade inteira está a comprar pipocas. Ninguém vem ver a peça."
+teaser = "Pipocas, um bilhete dourado e dez mil pessoas. O que pode correr mal?"
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta serviços, filas e falhas.
+
+O que se pode pedir ao mesmo tempo?
+Se a mesma mensagem vier duas vezes, o que acontece?
+Se o segundo passo falhar, quem desfaz o primeiro?
+
+Não há limite de tempo.
+'''
+
+[guess]
+prompt = "O pagamento falhou depois de o lugar já estar reservado noutro serviço. E agora?"
+options = ["Desfaz-se a reserva", "Fica assim: alguém há de reparar"]
+consequences = ["Certo: cada passo que se dá tem de se saber desfazer.", "Reparou o cliente, à porta, com a cadeira vazia lá dentro."]
+best = 0
+teach = "Entre dois serviços não há COMMIT que chegue aos dois. Quem dá os passos também os desfaz."
+
+[boss]
+tool = "Bilhete dourado"
+flag = "FLAG{cada_passo_tem_volta}"
+emblem = ["..........", ".########.", "##.#..#.##", "#..####..#", "#..####..#", "##.#..#.##", ".########.", ".........."]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+GET /hoje pergunta a SERVICOS, um de cada vez, e demora a soma de todos. Pergunta aos quatro ao mesmo tempo. Cada um tem 1 segundo: o que falhar ou passar disso fica a null na resposta, e os outros vêm na mesma.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+import json
+import urllib.request
+
+from flask import Flask, jsonify
+
+app = Flask(__name__)
+SERVICOS = {
+    "pipocas": "http://127.0.0.1:7001/",
+    "plateia": "http://127.0.0.1:7002/",
+    "bar": "http://127.0.0.1:7003/",
+    "meteo": "http://127.0.0.1:7004/",
+}
+
+
+def pede(endereco):
+    """Pede e lê o JSON. Se falhar, ou passar de 1 segundo, levanta OSError."""
+    with urllib.request.urlopen(endereco, timeout=1) as resposta:
+        return json.load(resposta)
+
+
+@app.get("/hoje")
+def hoje():
+    resposta = {}
+    for nome, endereco in SERVICOS.items():
+        resposta[nome] = pede(endereco)
+    return jsonify(resposta)
+FIM
+cat > /srv/quatro.py <<'FIM'
+import json, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+def s(porta, r, espera):
+    class S(BaseHTTPRequestHandler):
+        def do_GET(self):
+            time.sleep(espera); d = json.dumps(r, ensure_ascii=False).encode()
+            try: self.send_response(200); self.send_header("Content-Length", str(len(d))); self.end_headers(); self.wfile.write(d)
+            except OSError: pass
+        def log_message(self, *a): pass
+    ThreadingHTTPServer(("127.0.0.1", porta), S).serve_forever()
+for a in ((7001, {"pacotes": 9120}, 0.6), (7002, {"sentados": 3}, 0.7), (7003, {"aberto": True}, 0.6)): threading.Thread(target=s, args=a).start()
+s(7004, {"chuva": "nem por isso"}, 30)
+FIM
+setsid python3 /srv/quatro.py </dev/null >/dev/null 2>&1 &
+liga-api
+'''
+hints = ["Primeiro trata a falha: uma função tenta(endereco) que apanha o OSError e devolve None.", "from concurrent.futures import ThreadPoolExecutor. O map dela chama a função para todos ao mesmo tempo, e dá as respostas pela mesma ordem.", "Com ThreadPoolExecutor(4) as equipa: respostas = equipa.map(tenta, SERVICOS.values()). Depois, zip(SERVICOS, respostas) junta os nomes."]
+example = '''
+Três amigos vão a três lojas, em vez de irem todos a cada uma:
+
+from concurrent.futures import ThreadPoolExecutor
+
+def vai(loja):
+    try:
+        return compra(loja)
+    except OSError:
+        return None                     estava fechada
+
+with ThreadPoolExecutor(3) as amigos:
+    compras = amigos.map(vai, ["talho", "padaria", "banca"])
+print(list(compras))                    ["bife", None, "jornal"]
+'''
+explanation = "Demora o tempo do mais lento, e não a soma. E o mais lento nunca passa de um segundo."
+teach = "Quem espera pela rede quase não usa processador: por isso vale a pena esperar por várias ao mesmo tempo."
+[[exercises.goals]]
+name = "Os quatro são pedidos ao mesmo tempo"
+test = '''
+prova <<'PY'
+import time
+def l(p, b): time.sleep(0.6); return 200, '{"n": 1}'
+m.SERVICOS = {k: serve(l)[0] + "/" for k in "abcd"}; t = time.time(); r = c.get("/hoje"); d = time.time() - t
+assert r.status_code == 200 and J(r) == {k: {"n": 1} for k in "abcd"} and d < 1.3, d
+PY
+'''
+[[exercises.goals]]
+name = "Os que falham ou demoram ficam a null, e os outros vêm certos"
+test = '''
+prova <<'PY'
+import time
+def l(p, b): time.sleep(3); return 200, '{"n": 1}'
+m.SERVICOS = {"lento": serve(l)[0] + "/", "bom": serve(lambda p, b: (200, '{"n": 2}'))[0] + "/", "morto": "http://127.0.0.1:7999/", "erro": serve(lambda p, b: (500, "{}"))[0] + "/", "bom2": serve(lambda p, b: (200, '{"n": 3}'))[0] + "/"}
+t = time.time(); r = c.get("/hoje"); assert r.status_code == 200 and J(r) == {"lento": None, "bom": {"n": 2}, "morto": None, "erro": None, "bom2": {"n": 3}} and time.time() - t < 2, J(r)
+PY
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A fila às vezes entrega a mesma venda duas vezes, e o stock desce a dobrar. Em ~/api/vendas.py, trata(venda) só pode descontar cada id uma vez, mesmo com dois programas ao mesmo tempo. Usa a tabela tratadas. Se o desconto falhar, a venda não fica marcada como tratada. Muda só vendas.py.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/vendas.py <<'FIM'
+import os
+
+import psycopg2
+
+
+def liga():
+    return psycopg2.connect(dbname=os.environ.get("BASE", "palco"))
+
+
+def trata(venda):
+    """venda é {"id": "v-17", "pacotes": 2}. O bloco with faz tudo ou nada: se houver erro, desfaz."""
+    with liga() as base, base.cursor() as cur:
+        cur.execute("UPDATE stock SET pacotes = pacotes - %s", (venda["pacotes"],))
+FIM
+cat > /home/ops/experimenta.sh <<'FIM'
+#!/bin/bash
+# Trata a mesma venda duas vezes e mostra o stock.
+cd ~/api
+for i in 1 2; do python3 -c "import vendas; vendas.trata({'id': '$1', 'pacotes': 2})"; psql palco -Atc "SELECT pacotes FROM stock"; done
+FIM
+chmod +x /home/ops/experimenta.sh
+liga-base <<'FIM'
+CREATE TABLE stock (pacotes int NOT NULL CHECK (pacotes >= 0));
+INSERT INTO stock VALUES (10000);
+CREATE TABLE tratadas (id text PRIMARY KEY, quando timestamptz NOT NULL DEFAULT now());
+FIM
+'''
+hints = ["~/experimenta.sh v-1 trata a mesma venda duas vezes. O stock só devia descer uma.", "A chave primária de tratadas recusa repetidos. INSERT ... ON CONFLICT DO NOTHING não dá erro, e cur.rowcount diz se entrou.", "Na mesma transação: primeiro o INSERT do id. Se cur.rowcount for 0, return. Só depois o UPDATE."]
+example = '''
+Um clube que só dá um boné a cada sócio:
+
+with liga() as base, base.cursor() as cur:
+    cur.execute("INSERT INTO bones (socio) VALUES (%s) "
+                "ON CONFLICT DO NOTHING", (7,))
+    if cur.rowcount == 0:
+        return                    já tinha: nada a fazer
+    cur.execute("UPDATE armario SET bones = bones - 1")
+'''
+explanation = "O id e o desconto entram juntos ou não entra nenhum. A segunda entrega encontra o id e não faz nada."
+teach = "Isto chama-se ser idempotente. Com filas que repetem, é o que faz com que pareça ter chegado só uma vez."
+[[exercises.goals]]
+name = "A mesma venda duas vezes só desconta uma"
+test = '''
+copia-base <<'FIM'
+q "TRUNCATE tratadas"; q "UPDATE stock SET pacotes = 100"
+prova <<'PY'
+import vendas as v
+for k, n in (("a", 2), ("b", 3), ("a", 2), ("b", 3), ("c", 1)): v.trata({"id": k, "pacotes": n})
+PY
+[ "$(q "SELECT pacotes FROM stock")" = 94 ]
+FIM
+'''
+[[exercises.goals]]
+name = "Dois programas com a mesma venda ao mesmo tempo também só descontam uma"
+test = '''
+copia-base <<'FIM'
+q "TRUNCATE tratadas"; q "UPDATE stock SET pacotes = 100"
+prova <<'PY'
+import vendas as v, threading
+for k in range(6):
+    b = threading.Barrier(6)
+    def f(): b.wait(); v.trata({"id": f"x{k}", "pacotes": 1})
+    t = [threading.Thread(target=f) for i in range(6)]; [x.start() for x in t]; [x.join() for x in t]
+PY
+[ "$(q "SELECT pacotes FROM stock")" = 94 ]
+FIM
+'''
+[[exercises.goals]]
+name = "Se o desconto falhar, a venda pode voltar a ser tratada"
+test = '''
+copia-base <<'FIM'
+q "TRUNCATE tratadas"; q "UPDATE stock SET pacotes = 1"
+prova <<'PY'
+import vendas as v
+try: v.trata({"id": "a", "pacotes": 5})
+except Exception: pass
+b = v.liga(); k = b.cursor(); k.execute("UPDATE stock SET pacotes = 50"); b.commit()
+v.trata({"id": "a", "pacotes": 5})
+PY
+[ "$(q "SELECT pacotes FROM stock")" = 45 ]
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+POST /compras reserva o lugar em LUGARES e depois cobra em CAIXA. Se a cobrança falhar, o lugar fica preso. Nesse caso, desfaz a reserva com DELETE em LUGARES/reservas/<id> e responde 502 com a chave erro. Se a reserva falhar, responde 502 e não cobres nada.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+import json
+import urllib.request
+
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+LUGARES = "http://127.0.0.1:7001"
+CAIXA = "http://127.0.0.1:7002"
+
+
+def chama(verbo, endereco, dados=None):
+    """Faz um pedido e lê o JSON. Se falhar, ou passar de 2 segundos, levanta OSError."""
+    corpo = None if dados is None else json.dumps(dados).encode()
+    pedido = urllib.request.Request(endereco, data=corpo, method=verbo, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(pedido, timeout=2) as resposta:
+        return json.loads(resposta.read() or b"null")
+
+
+@app.post("/compras")
+def compra():
+    dados = request.get_json()          # {"lugar": "F7", "valor": 12}
+    reserva = chama("POST", f"{LUGARES}/reservas", {"lugar": dados["lugar"]})          # {"id": 31}
+    recibo = chama("POST", f"{CAIXA}/cobrancas", {"valor": dados["valor"]})          # {"recibo": "R-9"}
+    return jsonify({"reserva": reserva["id"], "recibo": recibo["recibo"]}), 201
+FIM
+cat > /srv/dois.py <<'FIM'
+import json, threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+R = {}; N = [30]
+class B(BaseHTTPRequestHandler):
+    def le(self): return json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"null")
+    def diz(self, n, r): d = json.dumps(r).encode(); self.send_response(n); self.send_header("Content-Length", str(len(d))); self.end_headers(); self.wfile.write(d)
+    def log_message(self, *a): pass
+class L(B):
+    def do_GET(self): self.diz(200, R)
+    def do_POST(self):
+        l = self.le()["lugar"]
+        if l in R.values(): return self.diz(409, {"erro": "ocupado"})
+        N[0] += 1; R[N[0]] = l; self.diz(201, {"id": N[0]})
+    def do_DELETE(self): R.pop(int(self.path.split("/")[-1]), None); self.diz(200, {})
+class C(B):
+    def do_POST(self): self.diz(500, {"erro": "sem rede"}) if self.le()["valor"] > 100 else self.diz(201, {"recibo": "R-9"})
+threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", 7001), L).serve_forever).start(); ThreadingHTTPServer(("127.0.0.1", 7002), C).serve_forever()
+FIM
+setsid python3 /srv/dois.py </dev/null >/dev/null 2>&1 &
+liga-api
+'''
+hints = ["A caixa de ensaio recusa valores acima de 100. curl http://127.0.0.1:7001/reservas mostra os lugares presos.", "São dois try. O primeiro à volta da reserva, o segundo à volta da cobrança.", "No except da cobrança: chama(\"DELETE\", f\"{LUGARES}/reservas/{reserva['id']}\"), e só depois o 502."]
+example = '''
+Marcar uma viagem em duas agências:
+
+try:
+    hotel = marca("hotel")
+except OSError:
+    return "não há hotel", 502
+try:
+    comboio = marca("comboio")
+except OSError:
+    desmarca(hotel)               o passo que desfaz o primeiro
+    return "não há comboio", 502
+'''
+explanation = "Cada passo tem o seu contrário. Quando o segundo falha, faz-se o contrário do primeiro."
+teach = "Chama-se saga. Falta-lhe um caso: se o DELETE também falhar. Aí, deixa-se numa fila, para tentar até dar."
+[[exercises.goals]]
+name = "Quando corre bem, reserva, cobra e não desfaz nada"
+test = '''
+prova <<'PY'
+m.LUGARES, l = serve(lambda p, b: (201, '{"id": 31}')); m.CAIXA, x = serve(lambda p, b: (201, '{"recibo": "R-9"}'))
+
+r = c.post("/compras", json={"lugar": "F7", "valor": 12}); assert r.status_code == 201 and J(r) == {"reserva": 31, "recibo": "R-9"} and [a[0] for a in l] == ["POST"] and len(x) == 1
+PY
+'''
+[[exercises.goals]]
+name = "Se a cobrança falhar, apaga essa reserva e responde 502"
+test = '''
+prova <<'PY'
+
+for n, caixa in ((57, serve(lambda p, b: (500, "{}"))[0]), (8, "http://127.0.0.1:7999")):
+    m.LUGARES, l = serve(lambda p, b: (201, '{"id": %d}' % n)); m.CAIXA = caixa
+    r = c.post("/compras", json={"lugar": "F7", "valor": 12}); assert r.status_code == 502 and J(r)["erro"]
+    assert [a[:2] for a in l] == [("POST", "/reservas"), ("DELETE", f"/reservas/{n}")], l
+PY
+'''
+[[exercises.goals]]
+name = "Se a reserva falhar, responde 502 e não cobra"
+test = '''
+prova <<'PY'
+
+m.CAIXA, x = serve(lambda p, b: (201, '{"recibo": "R-9"}'))
+for u in (serve(lambda p, b: (409, '{"erro": "ocupado"}'))[0], "http://127.0.0.1:7999"):
+    m.LUGARES = u; r = c.post("/compras", json={"lugar": "F7", "valor": 12}); assert r.status_code == 502 and J(r)["erro"] and x == []
+PY
+'''
