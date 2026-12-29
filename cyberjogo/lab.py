@@ -9,6 +9,7 @@ import codecs
 import concurrent.futures
 import hashlib
 import os
+import re
 import secrets
 import shlex
 import subprocess
@@ -109,6 +110,14 @@ def build() -> None:
 class GoalResult:
     name: str
     passed: bool
+    note: str = ""                  # o que falta, quando o teste o sabe dizer
+
+
+def _note(output: str) -> str:
+    """A primeira linha que um teste escreve para o jogador: «nota: …», ou «linha 9: …», do valida."""
+    found = re.search(r"^(?:nota: (.+)|(linha \d+: .+))$", output, re.MULTILINE)
+    text = (found[1] or found[2]).strip()[:200] if found else ""
+    return text[:1].upper() + text[1:]
 
 
 def _sweep() -> None:
@@ -200,7 +209,9 @@ class Machine:
         found = []
         for goal in goals:
             try:
-                found.append(GoalResult(goal.name, self.run(goal.test, host=goal.host).returncode == 0))
+                done = self.run(goal.test, host=goal.host)
+                passed = done.returncode == 0
+                found.append(GoalResult(goal.name, passed, "" if passed else _note(done.stdout)))
             except subprocess.TimeoutExpired:
                 found.append(GoalResult(goal.name, False))
             except OSError:

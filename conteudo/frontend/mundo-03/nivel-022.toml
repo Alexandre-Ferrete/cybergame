@@ -1,0 +1,135 @@
+id = "m03-n022"
+world = 3
+number = 22
+title = "Caixas com nome"
+kind = "lesson"
+roadmap = "HTML"
+format = "case"
+ticket = 22
+minutes = 8
+hook = "O audioguia lê as páginas em voz alta. Na do museu só encontra caixas sem nome. Os visitantes andam às voltas à procura da morada, com auscultadores postos."
+teaser = "O audioguia só diz «caixa, caixa, caixa»."
+reference = '''
+<div> é uma caixa sem nome: junta coisas, e não diz o que são.
+<header> é o topo da página, e <footer> é o fundo.
+Trocar div por header não muda o aspeto. Muda o que a página diz a quem a ouve.
+id="precos" dá um nome a uma parte da página.
+<a href="#precos"> leva a essa parte. O # quer dizer: nesta mesma página.
+'''
+
+[[cards]]
+title = "Topo e fundo"
+text = '''
+<header>
+  <h1>Padaria Lua</h1>
+</header>
+
+<footer>
+  <p>Rua da Lua, 9</p>
+</footer>
+'''
+
+[[cards]]
+title = "Saltar dentro da página"
+text = '''
+<a href="#precos">Preços</a>
+
+<h2 id="precos">Preços</h2>
+
+O nome é o mesmo nos dois. O # só vai na ligação.
+'''
+
+[guess]
+prompt = "Quem ouve a página, em vez de a ver, precisa de quê?"
+options = ["Que cada parte diga o que é", "De letras maiores"]
+consequences = ["Certo: topo, menu, fundo. Cada parte com o seu nome.", "Quem ouve não vê o tamanho."]
+best = 0
+teach = "header é o topo e footer é o fundo. div não diz nada."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O topo da página está numa caixa sem nome. Troca div por header, na linha 1 e na linha 3. O aspeto fica igual.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<div>
+  <h1>Museu do Quase</h1>
+</div>
+<p>Inventos que quase resultaram.</p>
+FIM
+liga-site
+'''
+hints = ["São duas trocas: a etiqueta que abre e a que fecha.", "Um caso parecido: <div> e </div> passam a <footer> e </footer>", "A linha 1 fica <header> e a linha 3 fica </header>"]
+explanation = "À vista não mudou nada. Ao ouvido, agora há um topo."
+[[exercises.goals]]
+name = "O título está dentro de um header"
+test = '''
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
+ve($$("header").length === 1 && texto($("header")) === "Museu do Quase" && $("header > h1") && !$("div") && texto($("p")) === "Inventos que quase resultaram.");
+JS
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "A morada fica no fundo da página. Que etiqueta lhe pões à volta?"
+options = ["header", "footer", "title"]
+answer = 1
+explanation = "footer é o fundo da página. header é o topo."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A ligação da linha 2 leva a #morada, mas nenhuma parte da página tem esse nome. Na linha 4, acrescenta id="morada" à etiqueta footer, com um espaço antes.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<h1>Museu do Quase</h1>
+<a href="#morada">Morada</a>
+<p>Inventos que quase resultaram.</p>
+<footer>
+  <p>Rua do Engano, 3</p>
+</footer>
+FIM
+liga-site
+'''
+hints = ["Escreve dentro da etiqueta que abre, antes do >", "Um caso parecido: <h2> passa a <h2 id=\"precos\">", "A linha 4 fica assim: <footer id=\"morada\">"]
+explanation = "O id é o nome da parte, e a ligação chama-a com um # antes."
+[[exercises.goals]]
+name = "A ligação Morada leva ao fundo da página"
+test = '''
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
+const f = $("footer"); ve(f && f.id === "morada" && texto(f) === "Rua do Engano, 3" && $("a").getAttribute("href") === "#morada");
+JS
+grep -q 'id=.#morada' $F && echo 'nota: O # só vai na ligação. No id fica só morada.'
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Trocar div por header põe as letras maiores."
+answer = false
+explanation = "O aspeto não muda. Muda o que a página diz sobre aquela parte."

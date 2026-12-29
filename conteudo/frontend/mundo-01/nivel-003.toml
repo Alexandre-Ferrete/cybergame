@@ -64,7 +64,7 @@ teach = "Num ecrã parecem iguais. Num leitor de ecrã, uma tem porta com nome e
 type = "lab"
 prompt = '''
 Em index.html, troca os quatro div do corpo por etiquetas que digam o que são:
-1. O topo, o menu, o conteúdo principal e o fundo.
+1. O topo (header), o menu (nav), o conteúdo principal (main) e o fundo (footer).
 2. Cada peça passa a ser um article, com o seu título e o seu texto.
 As ligações do menu continuam a funcionar.
 '''
@@ -99,7 +99,7 @@ mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
 FIM
 liga-site
 '''
-hints = ["São header, nav, main e footer, por esta ordem. A etiqueta de fecho também muda.", "Podes deixar as classes e os ids: o main fica <main id=\"pecas\">, e os links continuam a funcionar.", "Um <article> abre antes do h2 da peça e fecha depois do parágrafo dela."]
+hints = ["São header, nav, main e footer, por esta ordem. A etiqueta de fecho também muda.", "Podes deixar as classes e os ids: o main fica <main id=\"pecas\">, e as ligações continuam a funcionar.", "Um <article> abre antes do h2 da peça e fecha depois do parágrafo dela."]
 example = '''
 <body>
   <header>
@@ -144,7 +144,7 @@ const [p, m] = $$("nav a").map((a) => document.getElementById(new URL(a.href).ha
 JS
 '''
 [[exercises.goals]]
-name = "Já não há div, e valida não encontra problemas"
+name = "Já não há div, nem etiquetas mal fechadas"
 test = '''
 valida && pagina <<'JS'
 ve(!$("div"));
@@ -214,7 +214,7 @@ ve([...$("table").rows].slice(1).map((l) => [...l.cells].map(texto).join(" ")).j
 JS
 '''
 [[exercises.goals]]
-name = "O texto antigo saiu, e valida não encontra problemas"
+name = "O texto antigo saiu, e não há etiquetas mal fechadas"
 test = '''
 valida && pagina <<'JS'
 ve(!$("pre") && $$("table").length === 1);

@@ -48,7 +48,7 @@ explanation = "Vê-se o texto do meio. O href só diz para onde se vai."
 [[exercises]]
 type = "lab"
 prompt = '''
-A ligação Horário ainda não vai a lado nenhum. Na linha 2, escreve horario.html entre as aspas do href.
+Em index.html, a ligação Horário ainda não vai a lado nenhum. Na linha 2, escreve horario.html entre as aspas do href.
 Depois carrega nela, na página à direita.
 '''
 setup = '''
@@ -69,15 +69,27 @@ explanation = "Uma página que leva a outra: já tens um site."
 [[exercises.goals]]
 name = "A ligação Horário leva a horario.html"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($$("a").length === 1 && texto($("a")) === "Horário" && /\/horario\.html$/.test($("a").href));
 JS
+grep -qF 'horario.html' $F || { grep -qiF 'horario.html' $F && echo 'nota: Compara as maiúsculas e as minúsculas: horario.html'; } || echo 'nota: No ficheiro ainda não está: horario.html'
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
 '''
 
 [[exercises]]
 type = "lab"
 prompt = '''
-A palavra Loja ainda é só texto. Faz dela uma ligação para loja.html. A linha 2 mostra a forma.
+Em index.html, a palavra Loja ainda é só texto. Faz dela uma ligação para loja.html. A linha 2 mostra a forma.
 '''
 setup = '''
 mkdir -p /home/ops/site
@@ -96,18 +108,26 @@ cat > /home/ops/site/loja.html <<'FIM'
 FIM
 liga-site
 '''
-hints = ["Na linha 3, a ligação fica à volta da palavra Loja.", "Antes de Loja vem <a href=\"loja.html\">, e depois vem </a>", "A linha 3 fica assim: <p><a href=\"loja.html\">Loja</a></p>"]
-example = '''
-Antes:   Bolos
-Depois:  <a href="bolos.html">Bolos</a>
-'''
+hints = ["Na linha 3, a ligação fica à volta da palavra Loja.", "Um caso parecido: Bolos passa a <a href=\"bolos.html\">Bolos</a>", "A linha 3 fica assim: <p><a href=\"loja.html\">Loja</a></p>"]
 explanation = "O texto é para quem lê, e o href é para o browser."
 [[exercises.goals]]
 name = "Há duas ligações: Horário para horario.html e Loja para loja.html"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($$("a").map((a) => texto(a) + "=" + new URL(a.href).pathname).join("|") === "Horário=/horario.html|Loja=/loja.html");
 JS
+grep -qF 'loja.html' $F || { grep -qiF 'loja.html' $F && echo 'nota: Compara as maiúsculas e as minúsculas: loja.html'; } || echo 'nota: No ficheiro ainda não está: loja.html'
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
 '''
 
 [[exercises]]

@@ -15,7 +15,7 @@ No head está o que é sobre a página. Não se vê dentro dela.
 <title> fica no head: é o nome que aparece no separador do browser.
 No body está tudo o que se vê.
 A primeira linha, <!DOCTYPE html>, diz que isto é HTML. Não se mexe nela.
-À parte, por cima da página, abre-a num separador a sério.
+«À parte», por cima da página, abre-a num separador a sério.
 '''
 
 [[cards]]
@@ -68,7 +68,7 @@ explanation = "Pão às seis está no body. Padaria Lua está no head, e aparece
 type = "lab"
 prompt = '''
 Dá um nome ao separador: na linha 5, escreve Museu do Quase entre <title> e </title>.
-Depois carrega em À parte, por cima da página, para veres o separador.
+Depois carrega em «À parte», por cima da página, para veres o separador.
 '''
 setup = '''
 mkdir -p /home/ops/site
@@ -91,9 +91,22 @@ explanation = "Agora o Firmino encontra-o. É também o nome que aparece nos fav
 [[exercises.goals]]
 name = "O separador diz Museu do Quase"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve(document.title.trim() === "Museu do Quase" && texto($("h1")) === "Museu do Quase");
 JS
+grep -qF 'Museu do Quase' $F || { grep -qiF 'Museu do Quase' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Museu do Quase'; } || echo 'nota: No ficheiro ainda não está: Museu do Quase'
+grep -q '<title>Museu do Quase</title>' $F || echo 'nota: No title, na linha 5, escreve o nome tal e qual: Museu do Quase'
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
 '''
 
 [[exercises]]
@@ -125,20 +138,18 @@ cat > /home/ops/site/index.html <<'FIM'
 FIM
 liga-site
 '''
-hints = ["Clica na linha vazia, por baixo de <body>.", "O título leva h1, e o parágrafo leva p. Cada um abre e fecha.", "Ficam assim:\n<h1>Museu do Quase</h1>\n<p>Entrada livre</p>"]
-example = '''
-<body>
-  <h1>Padaria Lua</h1>
-  <p>Pão às seis da manhã.</p>
-</body>
-'''
+hints = ["Clica na linha vazia, por baixo de <body>.", "Um caso parecido:\n<h1>Padaria Lua</h1>\n<p>Pão às seis da manhã</p>", "Ficam assim:\n<h1>Museu do Quase</h1>\n<p>Entrada livre</p>"]
 explanation = "Isto já é uma página inteira, com cabeça e corpo."
 [[exercises.goals]]
 name = "O título principal é Museu do Quase"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($$("h1").map(texto).join("|") === "Museu do Quase");
 JS
+grep -qF 'Museu do Quase' $F || { grep -qiF 'Museu do Quase' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Museu do Quase'; } || echo 'nota: No ficheiro ainda não está: Museu do Quase'
+grep -qF 'Entrada livre' $F || { grep -qiF 'Entrada livre' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Entrada livre'; } || echo 'nota: No ficheiro ainda não está: Entrada livre'
+exit 1
 '''
 [[exercises.goals]]
 name = "Há um parágrafo a dizer Entrada livre"
@@ -146,4 +157,13 @@ test = '''
 pagina <<'JS'
 ve($$("p").map((p) => texto(p).replace(/\.$/, "")).filter(Boolean).join("|") === "Entrada livre");
 JS
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
 '''

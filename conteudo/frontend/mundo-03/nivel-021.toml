@@ -1,0 +1,135 @@
+id = "m03-n021"
+world = 3
+number = 21
+title = "A sala do fundo"
+kind = "lesson"
+roadmap = "HTML"
+format = "case"
+ticket = 21
+minutes = 8
+hook = "As páginas das visitas foram para uma pasta, para arrumar. Desde então ninguém entra nas salas pelo site. E quem já lá estava não consegue sair."
+teaser = "Uma página dentro de uma pasta: como se entra e como se sai?"
+reference = '''
+Para abrir um ficheiro no VS Code, clica no nome dele, à esquerda. Se estiver numa pasta, clica primeiro na pasta.
+Os nomes dos ficheiros abertos ficam em cima, em separadores.
+Para uma página dentro de uma pasta: visita/salas.html
+../ quer dizer: sai desta pasta.
+De visita/salas.html para a entrada: ../index.html
+'''
+
+[[cards]]
+title = "Entrar e sair"
+text = '''
+padaria/
+  index.html
+  receitas/
+    broa.html
+
+de index.html para a broa:   receitas/broa.html
+da broa para index.html:     ../index.html
+
+../ sai da pasta em que a página está.
+'''
+
+[guess]
+prompt = "Estás numa página dentro de uma pasta. Como dizes «sai daqui»?"
+options = ["../", "fora/"]
+consequences = ["Certo: dois pontos e uma barra saem da pasta.", "Isso era uma pasta chamada fora."]
+best = 0
+teach = "Para entrar numa pasta escreve-se o nome dela. Para sair, escreve-se ../"
+
+[[exercises]]
+type = "choice"
+prompt = "No VS Code, como abres outro ficheiro?"
+options = ["Escreves o nome dele na página", "Clicas no nome dele, à esquerda", "Carregas em Recomeçar"]
+answer = 1
+explanation = "À esquerda está a lista de ficheiros. Um clique abre-os."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em index.html, a ligação Salas não encontra a página: ela está dentro da pasta visita. Na linha 2, põe visita/ antes de salas.html.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<h1>Museu do Quase</h1>
+<a href="salas.html">Salas</a>
+FIM
+mkdir -p /home/ops/site/visita
+cat > /home/ops/site/visita/salas.html <<'FIM'
+<h1>Salas</h1>
+<a href="../index.html">Entrada</a>
+FIM
+liga-site
+'''
+hints = ["Clica logo a seguir à primeira aspa do href.", "Um caso parecido: broa.html passa a receitas/broa.html", "A linha 2 fica assim: <a href=\"visita/salas.html\">Salas</a>"]
+explanation = "Primeiro a pasta, depois o ficheiro. É como nas imagens."
+[[exercises.goals]]
+name = "A ligação Salas leva a visita/salas.html"
+test = '''
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
+ve($$("a").length === 1 && texto($("a")) === "Salas" && new URL($("a").href).pathname === "/visita/salas.html");
+JS
+grep -qF 'visita/salas.html' $F || { grep -qiF 'visita/salas.html' $F && echo 'nota: Compara as maiúsculas e as minúsculas: visita/salas.html'; } || echo 'nota: No ficheiro ainda não está: visita/salas.html'
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Estás em receitas/broa.html. Para onde leva ../index.html?"
+options = ["Para index.html, fora da pasta receitas", "Para index.html, dentro da pasta receitas", "Para uma pasta chamada pontos"]
+answer = 0
+explanation = "../ sai da pasta receitas. Cá fora está o index.html."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+1. À esquerda, clica na pasta visita, e depois em salas.html.
+2. Na linha 2, escreve ../index.html entre as aspas do href.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<h1>Museu do Quase</h1>
+<a href="visita/salas.html">Salas</a>
+FIM
+mkdir -p /home/ops/site/visita
+cat > /home/ops/site/visita/salas.html <<'FIM'
+<h1>Salas</h1>
+<a href="">Entrada</a>
+FIM
+liga-site
+'''
+hints = ["Em cima, o separador tem de dizer salas.html. Se diz index.html, ainda estás no outro ficheiro.", "Um caso parecido, da broa para a padaria: href=\"../index.html\"", "A linha 2 de salas.html fica assim: <a href=\"../index.html\">Entrada</a>"]
+explanation = "Já se entra e já se sai. A Zeferina pode ir almoçar."
+[[exercises.goals]]
+name = "Na página Salas, a ligação Entrada leva a index.html"
+test = '''
+F=/home/ops/site/visita/salas.html
+pagina /visita/salas.html <<'JS' && exit 0
+ve($$("a").length === 1 && texto($("a")) === "Entrada" && /^\/(index\.html)?$/.test(new URL($("a").href).pathname) && $("a").getAttribute("href") !== "");
+JS
+grep -qF '../index.html' $F || { grep -qiF '../index.html' $F && echo 'nota: Compara as maiúsculas e as minúsculas: ../index.html'; } || echo 'nota: No ficheiro ainda não está: ../index.html'
+grep -qF ../index.html /home/ops/site/index.html && echo 'nota: Escreveste em index.html. O ficheiro a mudar é salas.html, na pasta visita.'
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/visita/salas.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
+'''

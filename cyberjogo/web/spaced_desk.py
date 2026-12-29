@@ -312,7 +312,8 @@ class SpacedDesk:
                     lesson.game.save()
                 self.won = {"lesson": lesson.name(), "xp": xp, "rank_up": self._rank_up(xp)}
                 self.phase = "done"
-            return {**self.view(), "goals": [goal.passed for goal in found]}
+            return {**self.view(), "goals": [goal.passed for goal in found],
+                    "note": next((goal.note for goal in found if goal.note), "")}
 
     def _leave_machine(self) -> None:
         """Arruma a máquina, se ainda for a nossa: entretanto pode estar lá a de um nível."""

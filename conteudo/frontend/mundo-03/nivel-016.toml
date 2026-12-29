@@ -52,14 +52,27 @@ cat > /home/ops/site/index.html <<'FIM'
 FIM
 liga-site
 '''
-hints = ["Clica no fim da linha do Íman e carrega em Enter.", "Copia a forma da linha de cima e troca o nome.", "A linha nova fica assim: <li>Caneca</li>"]
+hints = ["Clica no fim da linha do Íman e carrega em Enter.", "A forma é a da linha de cima. Um caso parecido: <li>Broa</li>", "A linha nova fica assim: <li>Caneca</li>"]
 explanation = "A bolinha apareceu sozinha. Só tiveste de dizer que era mais um item."
 [[exercises.goals]]
 name = "A lista tem Postal, Íman e Caneca"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($$("ul").length === 1 && $$("ul > li").map(texto).join("|") === "Postal|Íman|Caneca" && $$("li").length === 3);
 JS
+grep -qF 'Caneca' $F || { grep -qiF 'Caneca' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Caneca'; } || echo 'nota: No ficheiro ainda não está: Caneca'
+[ $(grep -n '</ul>' $F | head -1 | cut -d: -f1) -gt $(grep -n '<li>' $F | tail -1 | cut -d: -f1) ] || echo 'nota: O item novo está depois de </ul>, e a lista acaba aí. Põe-no antes.'
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
 '''
 
 [[exercises]]
@@ -72,7 +85,7 @@ explanation = "ul é a lista. Os li são os itens, lá dentro."
 [[exercises]]
 type = "lab"
 prompt = '''
-A lista já abre e fecha, mas os três nomes ainda são só texto. Faz de cada um um item, com <li> antes e </li> depois.
+A lista já abre e fecha, mas os três nomes ainda são só texto. Faz de cada nome um item, com <li> antes e </li> depois.
 '''
 setup = '''
 mkdir -p /home/ops/site
@@ -86,25 +99,25 @@ cat > /home/ops/site/index.html <<'FIM'
 FIM
 liga-site
 '''
-hints = ["Trata de uma linha de cada vez, da 3 à 5.", "Antes do nome, <li>. Depois do nome, </li>. O ul fica como está.", "A linha 3 fica assim: <li>Sala da Chuva</li>. As outras duas são iguais, com o seu nome."]
-example = '''
-Antes:
-<ul>
-  Broa
-</ul>
-
-Depois:
-<ul>
-  <li>Broa</li>
-</ul>
-'''
+hints = ["Trata de uma linha de cada vez, da 3 à 5.", "O ul fica como está. Um caso parecido: Broa passa a <li>Broa</li>", "A linha 3 fica assim: <li>Sala da Chuva</li>. As outras duas são iguais, com o seu nome."]
 explanation = "Três itens, três bolinhas, e nenhuma sala colada a outra."
 [[exercises.goals]]
 name = "As três salas são itens da lista"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($$("ul > li").map(texto).join("|") === "Sala da Chuva|Sala da Mesa|Sala do Vento" && $$("li").length === 3);
 JS
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
 '''
 
 [[exercises]]

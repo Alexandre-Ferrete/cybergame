@@ -65,9 +65,21 @@ explanation = "A página não tem o bule lá dentro. Só sabe onde o ir buscar."
 [[exercises.goals]]
 name = "O bule aparece na página"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($$("img").length === 1 && $("img").complete && $("img").naturalWidth > 0 && visivel($("img")) && /\/bule\.svg$/.test($("img").src) && $("img").alt.trim() !== "");
 JS
+grep -qF 'bule.svg' $F || { grep -qiF 'bule.svg' $F && echo 'nota: Compara as maiúsculas e as minúsculas: bule.svg'; } || echo 'nota: No ficheiro ainda não está: bule.svg'
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
 '''
 
 [[exercises]]
@@ -91,18 +103,26 @@ FIM
 museu /home/ops/site/imagens colher
 liga-site
 '''
-hints = ["À esquerda, clica na pasta imagens: abre-se, e vês a colher lá dentro.", "Clica logo a seguir à primeira aspa do src e escreve imagens/", "A linha 2 fica assim: <img src=\"imagens/colher.svg\" alt=\"Colher com furos\">"]
-example = '''
-Antes:   <img src="broa.jpg" alt="Broa de milho">
-Depois:  <img src="fotos/broa.jpg" alt="Broa de milho">
-'''
+hints = ["À esquerda, clica na pasta imagens: abre-se, e vês a colher lá dentro.", "Clica logo a seguir à primeira aspa do src. Um caso parecido: broa.jpg passa a fotos/broa.jpg", "A linha 2 fica assim: <img src=\"imagens/colher.svg\" alt=\"Colher com furos\">"]
 explanation = "É a morada que já conheces do nível dos ficheiros: primeiro a pasta, depois o nome."
 [[exercises.goals]]
 name = "A colher aparece na página, a partir da pasta imagens"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($$("img").length === 1 && $("img").complete && $("img").naturalWidth > 0 && visivel($("img")) && /\/imagens\/colher\.svg$/.test($("img").src) && $("img").alt.trim() !== "");
 JS
+grep -qF 'imagens/colher.svg' $F || { grep -qiF 'imagens/colher.svg' $F && echo 'nota: Compara as maiúsculas e as minúsculas: imagens/colher.svg'; } || echo 'nota: No ficheiro ainda não está: imagens/colher.svg'
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
 '''
 
 [[exercises]]

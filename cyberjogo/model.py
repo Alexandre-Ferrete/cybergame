@@ -152,7 +152,7 @@ class Exercise:
     @property
     def site_files(self) -> list[str]:
         """lab com página: os ficheiros de que o enunciado fala, pela ordem em que aparecem; sem nenhum, a página de entrada."""
-        return re.findall(r"[\w/-]+\.(?:html|css|js|txt)\b", self.prompt) or ["index.html"]
+        return re.findall(r"[\w-][\w/-]*\.(?:html|css|js|txt)\b", self.prompt) or ["index.html"]
 
 
 @dataclass(frozen=True)

@@ -183,6 +183,7 @@ function drawLab(body, data) {
     paint(got.goals);
     const missing = got.goals.filter((ok) => !ok).length;
     status.textContent = missing === 1 ? "Falta um objetivo." : `Faltam ${missing} objetivos.`;
+    if (got.note) status.textContent += " " + got.note;
     if (++failures >= 3) status.textContent += " Se estragaste alguma coisa sem volta, Recomeçar dá-te a máquina como estava.";
     if (term) term.focus();
   };
@@ -193,8 +194,10 @@ function drawLab(body, data) {
   keys.F5 = check;
   if (!page) keys.F6 = () => (document.activeElement && screen.contains(document.activeElement) ? run : term).focus();   // o Tab é da linha de comandos
   body.append(h("div", { class: page ? "lab with-code" : "lab" }, h("div", { class: "stack lab-main" }, h("div", { class: "lab-frame" }, screen, cover), example),
-    h("div", { class: "stack lab-side" }, page && page.node, h("h3", null, "Objetivos"), goals, h("div", { class: "row" }, run, again, buttons), status,
-      page ? h("p", { class: "muted small" }, "O VS Code grava sozinho.") : h("p", { class: "muted small" }, h("kbd", null, "F6"), " leva-te do terminal para estes botões, e de volta."), hints)));
+    h("div", { class: "stack lab-side" }, ...(page
+      ? [page.node, h("div", { class: "row" }, run, again, buttons), status, hints, h("h3", null, "Objetivos"), goals]   // Verificar fica à vista, por muitos objetivos que haja
+      : [h("h3", null, "Objetivos"), goals, h("div", { class: "row" }, run, again, buttons), status]),
+      page ? h("p", { class: "muted small" }, "O VS Code grava sozinho.") : h("p", { class: "muted small" }, h("kbd", null, "F6"), " leva-te do terminal para estes botões, e de volta."), !page && hints)));
 
   // O xterm precisa de já estar na página para medir as letras.
   requestAnimationFrame(() => {

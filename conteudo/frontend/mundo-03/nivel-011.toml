@@ -11,7 +11,7 @@ hook = "O site do museu diz Museu do Cuase. Está assim há três semanas. A Per
 teaser = "Mudar uma letra num ficheiro e ver a página mudar."
 reference = '''
 Uma página é um ficheiro de texto. O browser lê esse ficheiro e desenha a página.
-À esquerda está o VS Code, onde se escreve. À direita está a página, como os visitantes a veem.
+À esquerda está o VS Code, o programa onde se escreve. À direita está a página, como os visitantes a veem.
 O VS Code grava sozinho, e a página muda logo a seguir.
 O que está entre < e > são ordens para o browser. O resto é o texto que se vê.
 Enganaste-te? Ctrl+Z volta atrás. Recomeçar põe tudo como estava.
@@ -22,7 +22,7 @@ title = "O que vais ver"
 text = '''
 À esquerda, o VS Code: o ficheiro onde escreves.
 À direita, a página: o que o visitante vê.
-Por baixo dela, o que falta fazer e o botão Verificar.
+Por baixo dela, o botão Verificar e o que falta fazer.
 
 O resto do VS Code não faz falta. Podes não lhe ligar.
 '''
@@ -63,9 +63,21 @@ explanation = "Mudaste o ficheiro, e a página mudou com ele. Fazer sites é ist
 [[exercises.goals]]
 name = "A página diz Museu do Quase"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve(texto($("h1")) === "Museu do Quase" && texto($("p")) === "Aberto das 10h às 18h");
 JS
+grep -qF 'Museu do Quase' $F || { grep -qiF 'Museu do Quase' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Museu do Quase'; } || echo 'nota: No ficheiro ainda não está: Museu do Quase'
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
 '''
 
 [[exercises]]
@@ -95,9 +107,21 @@ explanation = "Muda-se o texto e deixa-se o resto em paz. No próximo nível vê
 [[exercises.goals]]
 name = "A página diz que fecha às 19h, e o resto está igual"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($("h1") && texto($("h1")) === "Museu do Quase" && $$("p").map(texto).join("|") === "Aberto das 10h às 19h|Rua do Engano, 3");
 JS
+grep -qF '<p>Aberto das 10h às 19h</p>' $F || { grep -qiF '<p>Aberto das 10h às 19h</p>' $F && echo 'nota: Compara as maiúsculas e as minúsculas: <p>Aberto das 10h às 19h</p>'; } || echo 'nota: No ficheiro ainda não está: <p>Aberto das 10h às 19h</p>'
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
 '''
 
 [[exercises]]

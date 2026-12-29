@@ -66,7 +66,7 @@ prompt = '''
 Em index.html, faz do menu uma lista com três ligações, sem mudar os nomes:
 1. Salas e Horário vão para as páginas da pasta visita.
 2. Mapa vai para https://www.openstreetmap.org
-3. Em visita/salas.html, faz de Entrada uma ligação de volta ao início.
+3. Abre visita/salas.html, à esquerda, e faz de Entrada uma ligação de volta ao início.
 '''
 setup = '''
 mkdir -p /home/ops/site/visita; cat > /home/ops/site/index.html <<'FIM'
@@ -156,7 +156,7 @@ type = "lab"
 prompt = '''
 Em index.html, nenhuma das três imagens aparece. Os ficheiros estão na pasta imagens, com os nomes certos: não lhes mexas.
 1. Acerta os três caminhos.
-2. Descreve as duas peças no alt.
+2. Descreve as duas peças, no alt de cada uma.
 3. A risca é só enfeite: o alt dela fica vazio.
 '''
 setup = '''

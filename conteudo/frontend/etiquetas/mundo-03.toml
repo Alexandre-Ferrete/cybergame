@@ -200,3 +200,103 @@ type = "lab"
 skill = "aplicar"
 topics = ["HTML", "ligações e caminhos", "títulos e parágrafos"]
 tools = ["vscode:usar"]
+
+[[levels]]
+id = "m03-n021"
+[[levels.exercises]]
+id = "fe0-abrir-ficheiro"
+type = "choice"
+skill = "recordar"
+topics = ["editor"]
+[[levels.exercises]]
+id = "fe0-entrar-pasta"
+type = "lab"
+skill = "aplicar"
+topics = ["ligações e caminhos"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-pontos"
+type = "choice"
+skill = "compreender"
+topics = ["ligações e caminhos"]
+[[levels.exercises]]
+id = "fe0-sair-pasta"
+type = "lab"
+skill = "aplicar"
+topics = ["ligações e caminhos", "editor"]
+tools = ["vscode:usar"]
+
+[[levels]]
+id = "m03-n022"
+[[levels.exercises]]
+id = "fe0-header"
+type = "lab"
+skill = "aplicar"
+topics = ["etiquetas com significado"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-footer"
+type = "choice"
+skill = "aplicar"
+topics = ["etiquetas com significado"]
+[[levels.exercises]]
+id = "fe0-id"
+type = "lab"
+skill = "aplicar"
+topics = ["etiquetas com significado", "ligações e caminhos"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-div-aspeto"
+type = "truefalse"
+skill = "recordar"
+topics = ["etiquetas com significado"]
+
+[[levels]]
+id = "m03-n023"
+[[levels.exercises]]
+id = "fe0-campo-id"
+type = "lab"
+skill = "aplicar"
+topics = ["formulários"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-label-porque"
+type = "choice"
+skill = "compreender"
+topics = ["formulários", "acessibilidade"]
+[[levels.exercises]]
+id = "fe0-label"
+type = "lab"
+skill = "aplicar"
+topics = ["formulários"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-for-id"
+type = "choice"
+skill = "analisar"
+topics = ["formulários"]
+
+[[levels]]
+id = "m03-n024"
+[[levels.exercises]]
+id = "fe0-type"
+type = "lab"
+skill = "aplicar"
+topics = ["formulários"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-name"
+type = "choice"
+skill = "compreender"
+topics = ["formulários"]
+[[levels.exercises]]
+id = "fe0-required"
+type = "lab"
+skill = "aplicar"
+topics = ["formulários"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-required-aspas"
+type = "truefalse"
+skill = "recordar"
+topics = ["formulários"]

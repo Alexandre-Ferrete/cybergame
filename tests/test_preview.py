@@ -1,6 +1,7 @@
 """A página do jogador, servida noutra porta: o que mostra, a quem, e o que não deixa fazer."""
 
 import http.client
+import re
 import socket
 import unittest
 from pathlib import Path
@@ -162,6 +163,17 @@ class TestDeskPage(unittest.TestCase):
                 if exercise.type == "lab":
                     with self.subTest(level.id, exercise=number):
                         self.assertTrue(any(f"/home/ops/site/{name}" in exercise.setup for name in exercise.site_files), exercise.site_files)
+
+    def test_every_front_end_lab_opens_on_a_file_to_change_or_says_which(self):
+        """Quem começa escreve no ficheiro que lhe aparece à frente."""
+        for level in content.load_levels(FRONTEND):
+            for number, exercise in enumerate(level.exercises, 1):
+                if exercise.type != "lab":
+                    continue
+                solution = (FRONTEND / f"mundo-{level.world:02d}" / "solucoes" / f"{level.id}-ex{number:02d}.sh").read_text(encoding="utf-8")
+                shown = next(name for name in exercise.site_files if f"/home/ops/site/{name}" in exercise.setup)
+                with self.subTest(level.id, exercise=number):
+                    self.assertTrue(shown in solution or re.search(r"À esquerda, clica|Cria o ficheiro", exercise.prompt), shown)
 
 
 if __name__ == "__main__":

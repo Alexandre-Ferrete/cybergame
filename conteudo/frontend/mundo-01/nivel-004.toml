@@ -64,7 +64,7 @@ teach = "Uma etiqueta fica lá sempre. Também é ela que o leitor de ecrã diz.
 type = "lab"
 prompt = '''
 Em index.html, os três campos não têm nome à vista.
-1. Dá a cada um uma etiqueta ligada a ele: Nome, Email, Pessoas.
+1. Dá a cada um uma label ligada a ele: Nome, Email, Pessoas.
 2. O segundo só aceita um email, e o terceiro um número de 1 a 10.
 3. São todos obrigatórios, e seguem como nome, email e pessoas.
 '''
@@ -102,10 +102,10 @@ example = '''
   <button type="submit">Encomendar</button>
 </form>
 '''
-explanation = "Experimenta reservar para 40 pessoas. O browser explica o problema antes de o formulário sair daqui."
+explanation = "Se alguém pedir uma reserva para 40 pessoas, o browser explica o problema antes de o formulário sair daqui."
 teach = "Os name seguem no endereço ou no corpo do pedido. São o contrato com quem está do outro lado."
 [[exercises.goals]]
-name = "Cada campo tem uma etiqueta visível, ligada a ele"
+name = "Cada campo tem um nome à vista, ligado a ele"
 test = '''
 pagina <<'JS'
 ve($$("form input").length === 3);
@@ -144,7 +144,7 @@ prompt = '''
 Em index.html, dá para escolher as três visitas ao mesmo tempo.
 1. Só se pode escolher uma.
 2. Segue como visita=livre, visita=guiada ou visita=noturna.
-3. Junta-as num grupo com o título Tipo de visita.
+3. Junta-as num grupo, fieldset, com o título, legend, Tipo de visita.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'

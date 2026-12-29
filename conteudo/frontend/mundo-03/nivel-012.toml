@@ -14,6 +14,7 @@ Uma etiqueta diz ao browser o que um texto é. Vai antes e depois do texto.
 <p>Bule</p> é um parágrafo: <p> abre e </p> fecha.
 A que fecha tem uma barra.
 As etiquetas não aparecem na página. Só o texto que está no meio.
+Num teclado português: < está à esquerda do Z, > é Shift com essa tecla, e / é Shift+7.
 Para o browser, mudar de linha é só um espaço. Quem separa são as etiquetas.
 '''
 
@@ -55,18 +56,25 @@ Colher com furos
 FIM
 liga-site
 '''
-hints = ["Começa pela linha 1. Clica antes do B de Bule e escreve <p>", "Agora clica no fim da linha e escreve </p>. Depois faz o mesmo na linha 2.", "Ficam assim:\n<p>Bule de dois bicos</p>\n<p>Colher com furos</p>"]
-example = '''
-Antes:   Broa de milho
-Depois:  <p>Broa de milho</p>
-'''
+hints = ["Começa pela linha 1. Clica antes do B de Bule e escreve <p>", "Agora clica no fim da linha e escreve </p>. Depois faz o mesmo na linha 2.\nUm caso parecido: <p>Broa de milho</p>", "Ficam assim:\n<p>Bule de dois bicos</p>\n<p>Colher com furos</p>"]
 explanation = "Agora o browser sabe onde acaba uma legenda e começa a outra."
 [[exercises.goals]]
 name = "Cada legenda é um parágrafo"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($$("p").map(texto).join("|") === "Bule de dois bicos|Colher com furos");
 JS
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
 '''
 
 [[exercises]]
@@ -89,11 +97,22 @@ FIM
 liga-site
 '''
 hints = ["Olha para o fim da linha 1 e compara com o fim da linha 2.", "A barra fica logo a seguir ao sinal <", "A linha 1 fica assim: <p>Botas de papel</p>"]
-explanation = "Uma barra em falta é o erro mais comum de todos. Acontece a quem faz isto há vinte anos."
+explanation = "A página quase não mudou: o browser disfarça este erro, e às vezes disfarça mal. É muito comum."
 [[exercises.goals]]
 name = "As duas linhas são parágrafos bem fechados"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($$("p").map(texto).join("|") === "Botas de papel|Duram um minuto.");
 JS
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
 '''

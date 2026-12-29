@@ -49,18 +49,26 @@ cat > /home/ops/site/index.html <<'FIM'
 FIM
 liga-site
 '''
-hints = ["São duas trocas, e as duas na linha 1.", "<p> passa a <h1>, e </p> passa a </h1>. A barra fica.", "A linha 1 fica assim: <h1>Museu do Quase</h1>"]
-example = '''
-Antes:   <p>Padaria Lua</p>
-Depois:  <h1>Padaria Lua</h1>
-'''
+hints = ["São duas trocas, e as duas na linha 1.", "Um caso parecido: <p>Padaria Lua</p> passa a <h1>Padaria Lua</h1>. A barra fica.", "A linha 1 fica assim: <h1>Museu do Quase</h1>"]
 explanation = "O nome cresceu porque passou a ser o título, e não porque lhe pediste letras grandes."
 [[exercises.goals]]
 name = "Museu do Quase é o título principal, e o resto é um parágrafo"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($$("h1").map(texto).join("|") === "Museu do Quase" && $$("p").map(texto).filter(Boolean).join("|") === "Inventos que quase resultaram.");
 JS
+grep -qF 'Museu do Quase' $F || { grep -qiF 'Museu do Quase' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Museu do Quase'; } || echo 'nota: No ficheiro ainda não está: Museu do Quase'
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
 '''
 
 [[exercises]]
@@ -83,14 +91,26 @@ cat > /home/ops/site/index.html <<'FIM'
 FIM
 liga-site
 '''
-hints = ["Clica no fim da linha 2 e carrega em Enter. Ficas com uma linha vazia.", "Escreve <p>, depois a morada, e no fim </p>", "A linha 3 fica assim: <p>Rua do Engano, 3</p>"]
+hints = ["Clica no fim da linha 2 e carrega em Enter. Ficas com uma linha vazia.", "Escreve <p>, depois a morada, e no fim </p>\nUm caso parecido: <p>Pão às seis da manhã</p>", "A linha 3 fica assim: <p>Rua do Engano, 3</p>"]
 explanation = "Foi a tua primeira linha escrita do princípio ao fim."
 [[exercises.goals]]
 name = "Há um segundo parágrafo, com a morada"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($$("h1").length === 1 && $$("p").map((p) => texto(p).replace(/\.$/, "")).join("|") === "Aberto das 10h às 18h|Rua do Engano, 3");
 JS
+grep -qF 'Rua do Engano, 3' $F || { grep -qiF 'Rua do Engano, 3' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Rua do Engano, 3'; } || echo 'nota: No ficheiro ainda não está: Rua do Engano, 3'
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
 '''
 
 [[exercises]]

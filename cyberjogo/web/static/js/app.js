@@ -452,7 +452,7 @@ function practiceTools(body, data) {
   const button = h("button", { onclick: async () => {
     const focused = document.activeElement === button;
     const got = await request("level/hint", { attempt: data.attempt });
-    if (got) { Object.assign(ticket, got); paint(); }
+    if (got) { Object.assign(ticket, got); paint(); if (hints.lastElementChild) hints.lastElementChild.scrollIntoView({ block: "nearest" }); }
     if (ticket.example && focused) example.querySelector("pre").focus({ preventScroll: true });
   } });
   keys.F2 = () => { if (!button.disabled) button.click(); };

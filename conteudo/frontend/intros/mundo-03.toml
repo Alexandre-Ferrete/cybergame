@@ -19,6 +19,16 @@ items = [
   { label = "À esquerda", note = "o ficheiro, onde se escreve" },
   { label = "À direita", note = "a página, onde se vê" },
 ]
+[[intros.scenes]]
+kind = "compare"
+title = "Se te enganares"
+text = "Aqui não estragas nada."
+items = [
+  { label = "Ctrl+Z", note = "desfaz a última mudança" },
+  { label = "Pista", note = "diz por onde ir, e a última mostra como fica" },
+  { label = "Recomeçar", note = "põe tudo como estava" },
+  { label = "Manual", note = "o que precisas de saber, em cima" },
+]
 
 [[intros]]
 level = "m03-n012"
@@ -38,6 +48,16 @@ text = "No ficheiro estão sempre em duas linhas."
 items = [
   { label = "Sem etiquetas", note = "aparece tudo seguido" },
   { label = "Com <p> à volta", note = "cada texto fica no seu sítio" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Onde estão as teclas"
+text = "Num teclado português."
+items = [
+  { label = "<", note = "a tecla à esquerda do Z" },
+  { label = ">", note = "Shift e essa mesma tecla" },
+  { label = "/", note = "Shift e 7" },
+  { label = "aspas", note = "Shift e 2" },
 ]
 
 [[intros]]
@@ -146,7 +166,7 @@ level = "m03-n019"
 [[intros.scenes]]
 kind = "compare"
 title = "O que falta na segunda"
-text = "Uma letra a menos muda a página."
+text = "Uma etiqueta a menos muda a página."
 items = [
   { label = "<h1>Pão</h1>", note = "só Pão é título" },
   { label = "<h1>Pão", note = "tudo o que vem a seguir é título" },
@@ -159,4 +179,85 @@ items = [
   { label = "Olha para a página", note = "onde começa a entortar?" },
   { label = "Vai ao ficheiro", note = "procura esse texto" },
   { label = "Vê a linha", note = "fecha? tem barra? tem aspas?" },
+]
+
+[[intros]]
+level = "m03-n021"
+[[intros.scenes]]
+kind = "compare"
+title = "Entrar e sair"
+text = "Entre a página principal e uma receita."
+items = [
+  { label = "receitas/broa.html", note = "entra na pasta receitas" },
+  { label = "../index.html", note = "sai da pasta" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Abrir outro ficheiro"
+text = "Tudo à esquerda, no VS Code."
+items = [
+  { label = "Clica na pasta", note = "abre-se" },
+  { label = "Clica no ficheiro", note = "aparece ao lado" },
+  { label = "Olha para cima", note = "o nome dele está no separador" },
+]
+
+[[intros]]
+level = "m03-n022"
+[[intros.scenes]]
+kind = "compare"
+title = "Três caixas"
+text = "Por fora são iguais."
+items = [
+  { label = "<div>", note = "uma caixa sem nome" },
+  { label = "<header>", note = "o topo da página" },
+  { label = "<footer>", note = "o fundo da página" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Saltar para uma parte"
+text = "Tudo na mesma página."
+items = [
+  { label = "href=\"#precos\"", note = "a ligação" },
+  { label = "id=\"precos\"", note = "a parte com esse nome" },
+  { label = "A página desce", note = "até lá" },
+]
+
+[[intros]]
+level = "m03-n023"
+[[intros.scenes]]
+kind = "parts"
+title = "Um campo com nome"
+text = "<label for=\"tel\">Telefone</label> <input id=\"tel\">"
+items = [
+  { label = "Telefone", note = "o nome que se vê" },
+  { label = "for=\"tel\"", note = "de que campo é" },
+  { label = "id=\"tel\"", note = "o campo tel é este" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Ligados ou não"
+text = "À vista são iguais."
+items = [
+  { label = "Com for e id", note = "clicar no nome entra no campo" },
+  { label = "Sem eles", note = "clicar no nome não faz nada" },
+]
+
+[[intros]]
+level = "m03-n024"
+[[intros.scenes]]
+kind = "parts"
+title = "Um campo exigente"
+text = "<input type=\"number\" name=\"paes\" required>"
+items = [
+  { label = "type=\"number\"", note = "só números" },
+  { label = "name=\"paes\"", note = "segue com este nome" },
+  { label = "required", note = "não pode ficar vazio" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "id e name"
+text = "Muitas vezes levam a mesma palavra."
+items = [
+  { label = "id", note = "liga o campo à label" },
+  { label = "name", note = "é o nome com que a resposta segue" },
 ]

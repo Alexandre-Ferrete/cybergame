@@ -194,6 +194,18 @@ class TestDesk(unittest.TestCase):
             if thread is not threading.current_thread() and thread.daemon:
                 thread.join(2)
 
+    def test_a_failed_goal_can_say_what_is_missing(self):
+        self.assertEqual(lab._note("nota: Falta a barra.\n"), "Falta a barra.")
+        self.assertEqual(lab._note("lixo\nlinha 9: <em> ficou por fechar\n1 problema.\n"), "Linha 9: <em> ficou por fechar")
+        for silent in ("", "erro interno\n", "a linha 9: x\n", "nota:\n"):
+            self.assertEqual(lab._note(silent), "")
+
+    def test_the_first_note_reaches_the_browser(self):
+        found = [lab.GoalResult("a", True), lab.GoalResult("b", False, "Falta a barra."), lab.GoalResult("c", False, "Outra.")]
+        with mock.patch.object(self.game.lab, "check", return_value=found):
+            view = self.game.lab_check(self.attempt)
+        self.assertEqual((view["goals"], view["note"]), ([True, False, False], "Falta a barra."))
+
     def test_the_browser_gets_the_goals_but_not_the_tests_or_the_setup(self):
         ticket = self.view["ticket"]
         exercise = LEVELS[0].exercises[0]
@@ -215,6 +227,7 @@ class TestDesk(unittest.TestCase):
         self.engine.passed = (1,)
         view = self.game.lab_check(self.attempt)
         self.assertEqual((view["phase"], view["goals"], view["first_try_missed"]), ("ticket", [False, True], 0))
+        self.assertEqual(view["note"], "")
         self.engine.passed = (0, 1)
         self.assertEqual(self.game.lab_check(self.attempt)["phase"], "feedback")
         saved = results.read(results.results_file(self.path))

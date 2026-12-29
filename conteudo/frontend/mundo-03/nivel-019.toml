@@ -53,9 +53,20 @@ explanation = "Faltava uma etiqueta na linha 1, e as outras duas é que ficaram 
 [[exercises.goals]]
 name = "Só o nome do museu é título"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($$("h1").map(texto).join("|") === "Museu do Quase" && $$("p").map(texto).join("|") === "Inventos que quase resultaram.|Aberto das 10h às 18h" && !$("h1 p"));
 JS
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
 '''
 
 [[exercises]]
@@ -93,15 +104,26 @@ explanation = "Sem a segunda aspa, o browser achou que o resto da página era o 
 [[exercises.goals]]
 name = "A ligação Horário e a morada voltaram"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($$("a").length === 1 && texto($("a")) === "Horário" && /\/horario\.html$/.test($("a").href) && $$("p").map(texto).join("|") === "Horário|Rua do Engano, 3");
 JS
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
 '''
 
 [[exercises]]
 type = "lab"
 prompt = '''
-Agora uma página tua. Entre <body> e </body>, escreve três linhas:
+Agora a página index.html é toda tua. Entre <body> e </body>, escreve três linhas:
 um título principal, Loja
 um parágrafo, Aberta todos os dias
 uma ligação com o texto Entrada, para museu.html
@@ -126,21 +148,19 @@ cat > /home/ops/site/museu.html <<'FIM'
 FIM
 liga-site
 '''
-hints = ["Faz uma linha de cada vez, e carrega em Verificar quando quiseres: ele diz-te o que falta.", "O título leva h1 e o parágrafo leva p. A ligação é <a href=\"museu.html\">, o texto, e </a>", "Ficam assim:\n<h1>Loja</h1>\n<p>Aberta todos os dias</p>\n<a href=\"museu.html\">Entrada</a>"]
-example = '''
-<body>
-  <h1>Padaria Lua</h1>
-  <p>Pão às seis da manhã.</p>
-  <a href="bolos.html">Bolos</a>
-</body>
-'''
-explanation = "Uma página inteira, escrita por ti. O próximo capítulo começa exatamente aqui."
+hints = ["Faz uma linha de cada vez, e carrega em Verificar quando quiseres: ele diz-te o que falta.", "Um caso parecido:\n<h1>Padaria Lua</h1>\n<p>Pão às seis da manhã</p>\n<a href=\"bolos.html\">Bolos</a>", "Ficam assim:\n<h1>Loja</h1>\n<p>Aberta todos os dias</p>\n<a href=\"museu.html\">Entrada</a>"]
+explanation = "Uma página inteira, escrita por ti."
 [[exercises.goals]]
 name = "O título principal é Loja"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($$("h1").map(texto).join("|") === "Loja");
 JS
+grep -qF 'Aberta todos os dias' $F || { grep -qiF 'Aberta todos os dias' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Aberta todos os dias'; } || echo 'nota: No ficheiro ainda não está: Aberta todos os dias'
+grep -qF 'Entrada' $F || { grep -qiF 'Entrada' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Entrada'; } || echo 'nota: No ficheiro ainda não está: Entrada'
+grep -qF 'museu.html' $F || { grep -qiF 'museu.html' $F && echo 'nota: Compara as maiúsculas e as minúsculas: museu.html'; } || echo 'nota: No ficheiro ainda não está: museu.html'
+exit 1
 '''
 [[exercises.goals]]
 name = "Há um parágrafo a dizer Aberta todos os dias"
@@ -155,4 +175,13 @@ test = '''
 pagina <<'JS'
 ve($$("a").length === 1 && texto($("a")) === "Entrada" && /\/museu\.html$/.test($("a").href));
 JS
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
 '''

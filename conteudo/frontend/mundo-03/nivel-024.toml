@@ -1,0 +1,126 @@
+id = "m03-n024"
+world = 3
+number = 24
+title = "Quantas pessoas são?"
+kind = "lesson"
+roadmap = "HTML"
+format = "case"
+ticket = 24
+minutes = 8
+hook = "Onde se pergunta quantas pessoas são, alguém escreveu «alguns». Outro deixou em branco. A Perpétua marcou os dois para as três da tarde."
+teaser = "Quantas pessoas são? «Alguns.»"
+reference = '''
+type diz que tipo de coisa se escreve no campo.
+type="number" só aceita números, e type="email" só aceita emails.
+min e max dizem o menor e o maior número.
+required quer dizer obrigatório. É só a palavra, sem = nem aspas.
+name é o nome com que a resposta segue: name="pessoas" segue como pessoas=4.
+'''
+
+[[cards]]
+title = "Um campo exigente"
+text = '''
+<label for="paes">Pães</label>
+<input id="paes" name="paes" type="number" min="1" max="50" required>
+
+type        que tipo de coisa se escreve
+min, max    o menor e o maior número
+required    obrigatório
+name        o nome com que a resposta segue
+'''
+
+[guess]
+prompt = "Como evitas que alguém escreva «alguns»?"
+options = ["O campo só aceita números", "Um aviso a pedir por favor"]
+consequences = ["Certo: isso diz-se no próprio campo.", "Já lá havia um. Alguém respondeu «obrigado»."]
+best = 0
+teach = "type diz o que o campo aceita, e required que não pode ficar vazio."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Este campo aceita tudo. Na linha 2, acrescenta type="number" ao input. Depois, na página, tenta escrever nele a palavra alguns.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<label for="pessoas">Pessoas</label>
+<input id="pessoas">
+FIM
+liga-site
+'''
+hints = ["Escreve dentro da etiqueta input, antes do >, com um espaço a separar.", "Um caso parecido: <input id=\"email\"> passa a <input id=\"email\" type=\"email\">", "A linha 2 fica assim: <input id=\"pessoas\" type=\"number\">"]
+explanation = "O browser trata do resto: já não deixa escrever alguns."
+[[exercises.goals]]
+name = "O campo só aceita números"
+test = '''
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
+ve($$("input").length === 1 && $("input").type === "number" && $("input").labels.length === 1);
+JS
+grep -qF 'type="number"' $F || { grep -qiF 'type="number"' $F && echo 'nota: Compara as maiúsculas e as minúsculas: type="number"'; } || echo 'nota: No ficheiro ainda não está: type="number"'
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "A Rosa escreve o seu nome neste campo e envia. O que segue?"
+evidence = '''
+<input id="n" name="nome">
+'''
+options = ["n=Rosa", "nome=Rosa", "Rosa=nome"]
+answer = 1
+explanation = "Segue o name, com o que a pessoa escreveu. O id serve para a label."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O campo do nome pode ficar vazio. Na linha 3, acrescenta a palavra required ao input. Depois, na página, carrega em Reservar sem escrever nada.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<form>
+  <label for="nome">Nome</label>
+  <input id="nome" name="nome">
+  <button>Reservar</button>
+</form>
+FIM
+liga-site
+'''
+hints = ["Vai dentro da etiqueta, antes do >, com um espaço a separar.", "Um caso parecido: <input id=\"tel\"> passa a <input id=\"tel\" required>", "A linha 3 fica assim: <input id=\"nome\" name=\"nome\" required>"]
+explanation = "O browser avisa e não deixa seguir. Já tens as peças todas: no próximo capítulo, juntas várias de cada vez."
+[[exercises.goals]]
+name = "O nome é obrigatório"
+test = '''
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
+ve($$("input").length === 1 && $("input").required && $("input").name === "nome" && $("input").labels.length === 1);
+JS
+grep -qF 'required' $F || { grep -qiF 'required' $F && echo 'nota: Compara as maiúsculas e as minúsculas: required'; } || echo 'nota: No ficheiro ainda não está: required'
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "A palavra required escreve-se sozinha, sem = nem aspas."
+answer = true
+explanation = "Basta estar lá para o campo ser obrigatório."

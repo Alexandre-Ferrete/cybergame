@@ -536,7 +536,8 @@ class WebGame:
                 raise GameError("Este ticket já não está aberto.")
             if all(goal.passed for goal in found):
                 self._resolve(attempt, True)
-            return {**self.level_view(), "goals": [goal.passed for goal in found]}
+            return {**self.level_view(), "goals": [goal.passed for goal in found],
+                    "note": next((goal.note for goal in found if goal.note), "")}
 
     def _cancel_checks(self) -> None:
         if self.attempt is not None and self.attempt.cancel is not None:

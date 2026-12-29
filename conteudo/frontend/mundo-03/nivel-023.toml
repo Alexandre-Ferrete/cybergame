@@ -1,0 +1,127 @@
+id = "m03-n023"
+world = 3
+number = 23
+title = "Um campo para quê?"
+kind = "lesson"
+roadmap = "HTML"
+format = "case"
+ticket = 23
+minutes = 8
+hook = "Para marcar uma visita há dois retângulos brancos, sem nada escrito ao lado. As pessoas adivinham. Já temos uma reserva em nome de «sopa»."
+teaser = "Dois retângulos brancos, e uma reserva em nome de sopa."
+reference = '''
+<input> é um campo onde o visitante escreve. Não tem etiqueta de fecho.
+<label> é o nome que se vê ao lado do campo.
+Para os ligar: for, na label, e id, no input, com a mesma palavra.
+Ligados, clicar no nome põe o cursor no campo, e quem ouve a página sabe o que escrever.
+'''
+
+[[cards]]
+title = "Um campo com nome"
+text = '''
+<label for="tel">Telefone</label>
+<input id="tel">
+
+label       o nome que se vê
+input       o campo onde se escreve
+for e id    a mesma palavra nos dois: ficam ligados
+'''
+
+[guess]
+prompt = "Que falta a um campo em branco?"
+options = ["Uma cor", "Um nome ao lado"]
+consequences = ["Ficava um mistério às cores.", "Certo: sem nome, ninguém sabe o que lá pôr."]
+best = 1
+teach = "O campo é input, e o nome que se vê ao lado é label."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O nome já lá está, mas não está ligado ao campo. Na linha 2, acrescenta id="nome" ao input. Depois, na página, clica na palavra Nome: o cursor vai para o campo.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<label for="nome">Nome</label>
+<input>
+FIM
+liga-site
+'''
+hints = ["Escreve antes do >, com um espaço a seguir a input.", "Um caso parecido: <input> passa a <input id=\"tel\">", "A linha 2 fica assim: <input id=\"nome\">"]
+explanation = "A mesma palavra no for e no id: é isso que os liga."
+[[exercises.goals]]
+name = "A palavra Nome está ligada ao campo"
+test = '''
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
+ve($$("input").length === 1 && $("input").labels.length === 1 && texto($("input").labels[0]) === "Nome");
+JS
+grep -qF 'id="nome"' $F || { grep -qiF 'id="nome"' $F && echo 'nota: Compara as maiúsculas e as minúsculas: id="nome"'; } || echo 'nota: No ficheiro ainda não está: id="nome"'
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Para que serve ligar o nome ao campo?"
+options = ["Clicar no nome entra no campo, e quem ouve a página sabe qual é", "O campo fica mais bonito", "O campo preenche-se sozinho"]
+answer = 0
+explanation = "Num telemóvel também ajuda: há mais sítio onde carregar."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O segundo campo não tem nome à vista. Na linha 4, que está vazia, escreve uma label com o texto Email, ligada ao campo da linha 5. As linhas 1 e 2 mostram como é.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<label for="nome">Nome</label>
+<input id="nome">
+<br>
+
+<input id="email">
+FIM
+liga-site
+'''
+hints = ["O for tem de ser igual ao id do campo de baixo: email", "Um caso parecido: <label for=\"tel\">Telefone</label>", "A linha 4 fica assim: <label for=\"email\">Email</label>"]
+explanation = "Dois campos, dois nomes. O <br> da linha 3 só faz mudar de linha."
+[[exercises.goals]]
+name = "O segundo campo chama-se Email"
+test = '''
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
+const [a, b] = $$("input"); ve($$("input").length === 2 && texto(a.labels[0]) === "Nome" && b.labels.length === 1 && texto(b.labels[0]).replace(/:$/, "") === "Email" && visivel(b.labels[0]));
+JS
+grep -qF 'Email' $F || { grep -qiF 'Email' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Email'; } || echo 'nota: No ficheiro ainda não está: Email'
+grep -q 'for=.email' $F || echo 'nota: O for da label nova tem de dizer email, como o id do campo.'
+exit 1
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+F=/home/ops/site/index.html
+L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
+[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
+N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
+[ -z "$N" ] || { echo "$N"; exit 1; }
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Clica-se em Morada e nada acontece. Porquê?"
+evidence = '''
+<label for="morada">Morada</label>
+<input id="rua">
+'''
+options = ["Falta uma cor", "O for e o id não são iguais", "O input não fecha"]
+answer = 1
+explanation = "O for diz morada, e o id diz rua. Têm de ser a mesma palavra."

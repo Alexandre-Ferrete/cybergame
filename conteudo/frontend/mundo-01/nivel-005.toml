@@ -47,7 +47,11 @@ emblem = ["...####...", ".########.", "##......##", "#..####..#", "#..####..#", 
 [[exercises]]
 type = "lab"
 prompt = '''
-Completa o head de index.html: a língua da página é o português; o título diz de que museu se trata, o Museu do Quase; há uma descrição com 50 a 160 letras; e num telemóvel a página usa a largura do ecrã.
+Completa a página index.html:
+1. A língua é o português.
+2. O título diz de que museu se trata: o Museu do Quase.
+3. Há uma descrição com 50 a 160 letras.
+4. Num telemóvel, a página usa a largura do ecrã.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -66,7 +70,7 @@ mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
 FIM
 liga-site
 '''
-hints = ["A língua não vai no head: é um atributo de <html>, como no cartão do primeiro nível.", "As outras duas linhas estão no cartão «Mais duas linhas para o head».", "Carrega em Telemóvel, por cima da página, antes e depois de pores o viewport: sem ele, vês tudo encolhido."]
+hints = ["A língua não vai no head: é um atributo de <html>, <html lang=\"pt\">.", "As outras duas linhas estão no Manual, no cartão «Mais duas linhas para o head».", "Carrega em Telemóvel, por cima da página, antes e depois de pores o viewport: sem ele, vês tudo encolhido."]
 example = '''
 O head de uma padaria:
 
@@ -113,7 +117,10 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Em index.html, três coisas não se conseguem usar sem ver nem sem rato. «Marcar visita» tem de ser um botão a sério. A ligação do mapa tem de se ouvir como Mapa do museu. O campo de pesquisa tem de ter a etiqueta visível Procurar.
+Em index.html, há três coisas que nem toda a gente consegue usar:
+1. «Marcar visita» passa a ser um botão a sério.
+2. A ligação do mapa tem de se ouvir como Mapa do museu.
+3. O campo de pesquisa leva uma label à vista: Procurar.
 '''
 setup = '''
 mkdir -p /home/ops/site/imagens; cat > /home/ops/site/imagens/mapa.svg <<'FIM'
@@ -191,7 +198,7 @@ const p = await papel($("a[href='mapa.html']")); ve(p.role === "link" && p.name.
 JS
 '''
 [[exercises.goals]]
-name = "O campo de pesquisa tem a etiqueta visível Procurar"
+name = "O campo de pesquisa tem à vista o nome Procurar"
 test = '''
 pagina <<'JS'
 const i = $("input[name=q]"), l = i.labels[0]; ve(visivel(l) && texto(l).replace(/[:\s]+$/, "") === "Procurar" && (await papel(i)).name.startsWith("Procurar"));
@@ -201,7 +208,12 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Faz bule.html a partir de notas.txt. Tem língua, o nome da peça no separador e um conteúdo principal com: o nome da peça como título principal; a imagem com descrição, numa figure com legenda; a história num parágrafo; os materiais numa lista; e uma ligação para index.html. valida bule.html não pode encontrar problemas.
+Cria o ficheiro bule.html, com o que está em notas.txt. Tem língua, o nome da peça no separador e, dentro de main:
+1. O nome da peça, como título principal.
+2. A imagem com descrição, numa figure com legenda.
+3. A história, num parágrafo.
+4. Os materiais, numa lista.
+5. Uma ligação para index.html.
 '''
 setup = '''
 museu /home/ops/site/imagens bule; cat > /home/ops/site/index.html <<'FIM'
@@ -228,7 +240,7 @@ Materiais:  barro, verniz, otimismo
 FIM
 liga-site
 '''
-hints = ["No Explorer, carrega com o botão direito e escolhe New File. Copia de index.html o que serve, e muda o título.", "Dentro de <main>: h1, figure, p, ul e a ligação. A figure leva a img e um <figcaption>.", "Três <li>: barro, verniz e otimismo. A ligação pode dizer Voltar à entrada."]
+hints = ["À esquerda, por baixo dos ficheiros, carrega com o botão direito e escolhe New File. Copia de index.html o que serve, e muda o título.", "Dentro de <main>: h1, figure, p, ul e a ligação. A figure leva a img e um <figcaption>.", "Três <li>: barro, verniz e otimismo. A ligação pode dizer Voltar à entrada."]
 example = '''
 <main>
   <h1>Broa de milho</h1>
@@ -247,7 +259,7 @@ example = '''
 explanation = "Uma página inteira, escrita por ti, que se vê, se ouve e se percorre com o teclado."
 teach = "Está feia, e está certa. Do aspeto trata o CSS, no capítulo seguinte, sem mexer numa única destas linhas."
 [[exercises.goals]]
-name = "Tem língua e o nome da peça no separador, e valida não encontra problemas"
+name = "Tem língua, nome no separador e etiquetas bem fechadas"
 test = '''
 valida /home/ops/site/bule.html && pagina /bule.html <<'JS'
 ve(/^pt/i.test(document.documentElement.lang) && /bule/i.test(document.title));

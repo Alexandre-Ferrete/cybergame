@@ -18,7 +18,7 @@ Uma etiqueta abre e fecha à volta do texto: <p>Aberto</p>
 Não se saltam níveis: depois de um h1 vem um h2, e não um h4. O tamanho das letras não conta.
 Várias mudanças de linha seguidas valem um espaço. Quem separa são as etiquetas.
 <em> dá ênfase. <strong> diz que é importante.
-O browser nunca se queixa de um erro: adivinha. o comando valida mostra o que ele perdoou.
+O browser nunca se queixa de um erro: adivinha. O comando valida mostra o que ele perdoou.
 Escreves no VS Code, à esquerda. Ele grava sozinho, e a página ao lado muda logo.
 Os comandos correm no terminal dele: menu ☰, Terminal, New Terminal.
 '''
@@ -110,6 +110,7 @@ teach = "O title não aparece na página, mas é o nome nos favoritos, no histó
 [[exercises.goals]]
 name = "O separador diz Museu do Quase"
 test = '''
+sed '/<\/head>/q' /home/ops/site/index.html | grep -qi '<title' || { echo 'nota: O title tem de ficar entre <head> e </head>.'; exit 1; }
 pagina <<'JS'
 ve(document.title.trim() === "Museu do Quase");
 JS
@@ -122,9 +123,9 @@ ve($$("h1").length === 1 && texto($("h1")) === "Museu do Quase" && visivel($("h1
 JS
 '''
 [[exercises.goals]]
-name = "O horário e a morada são dois parágrafos"
+name = "O horário e a morada são dois parágrafos bem fechados"
 test = '''
-pagina <<'JS'
+valida && pagina <<'JS'
 ve($$("p").map(texto).filter(Boolean).join("|") === "Aberto das 10h às 18h|Rua do Engano, 3");
 JS
 '''
@@ -133,8 +134,8 @@ JS
 type = "lab"
 prompt = '''
 Em index.html, os títulos são só parágrafos a negrito.
-1. As duas salas passam a títulos de segundo nível.
-2. As quatro peças passam a títulos de terceiro nível.
+1. As duas salas passam a títulos de segundo nível, h2.
+2. As quatro peças passam a títulos de terceiro nível, h3.
 O texto não muda.
 '''
 setup = '''
@@ -202,7 +203,10 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-A página está quase toda em itálico e a negrito. Há uma etiqueta mal fechada na linha 9 e outra na linha 10. Corrige-as: só «quase» fica em itálico, e só «não tocar» a negrito. O texto não muda.
+A página está quase toda em itálico e a negrito. Há duas etiquetas mal fechadas.
+1. Na linha 9, só «quase» fica em itálico.
+2. Na linha 10, só «não tocar» fica a negrito.
+O texto não muda.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -222,7 +226,7 @@ mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
 FIM
 liga-site
 '''
-hints = ["No VS Code, menu ☰, Terminal, New Terminal, e corre valida. Diz a linha onde a etiqueta foi aberta, e não a linha onde faltou fechá-la.", "Uma etiqueta de fecho tem uma barra: </em>. Sem ela, abriste outra.", "A outra tem o nome mal escrito no fecho: strog não é strong."]
+hints = ["em é itálico, e strong é negrito. Compara, em cada linha, a etiqueta que abre com a que fecha.", "Uma etiqueta de fecho tem uma barra: </em>. Sem ela, abriste outra.", "A outra tem o nome mal escrito no fecho: strog não é strong."]
 example = '''
 Antes:   <p>O pão é <em>muito<em> bom.</p>
 Depois:  <p>O pão é <em>muito</em> bom.</p>
@@ -230,7 +234,7 @@ Depois:  <p>O pão é <em>muito</em> bom.</p>
 explanation = "O browser não avisou: tentou adivinhar, e o itálico escorreu pela página abaixo."
 teach = "Quando algo fica estranho a partir de um ponto, o erro costuma estar mesmo antes dele."
 [[exercises.goals]]
-name = "valida não encontra problemas"
+name = "Não há etiquetas mal fechadas"
 test = '''
 valida
 '''

@@ -132,3 +132,9 @@ O terminal é o xterm.js (em `static/vendor/`, licença MIT). O browser lê com 
 Um contentor não é uma máquina virtual: partilha o kernel. Chega para o próprio jogador treinar, não para correr código em que não confies.
 
 Para guardar o PID de um script na preparação, usa `pgrep -fxo`: enquanto o script arranca outro programa, existem por instantes dois processos com o mesmo nome, e o mais antigo é o certo.
+
+## Dizer o que falta
+
+Quando um objetivo falha, o teste pode explicar-se ao jogador: a primeira linha que escrever a começar por `nota: ` (ou por `linha N: `, como faz o `valida`) aparece ao lado de «Falta um objetivo». A nota diz o que está mal, sem dar a resposta. Sem essa linha, nada muda.
+
+Nos exercícios com página, o VS Code abre o primeiro ficheiro citado no pedido que exista. O pedido começa pelo ficheiro que se muda.
