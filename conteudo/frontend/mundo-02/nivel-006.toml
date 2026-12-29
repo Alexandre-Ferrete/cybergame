@@ -208,7 +208,7 @@ museu /home/ops/site/imagens bule; cat > /home/ops/site/index.html <<'FIM'
 </head>
 <body>
   <h1>Bule de dois bicos</h1>
-  <img src="imagens/bule.svg" alt="Bule vermelho com dois bicos">
+  <img src="imagens/bule.svg" alt="Bule vermelho com dois bicos" width="80">
   <p class="legenda">Coimbra, 1931. Cuidado: ainda pinga.</p>
   <footer>Rua do Engano, 3. Toque duas vezes.</footer>
 </body>

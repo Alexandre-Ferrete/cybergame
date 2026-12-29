@@ -268,14 +268,14 @@ teach = "Um tema novo passa a ser três linhas. Sem variáveis, eram todas as re
 name = "No claro, as cores são as de antes"
 test = '''
 pagina <<'JS'
-await escuro(false); ve(estilo(document.body, "background-color") === "rgb(255, 255, 255)" && estilo($("p"), "color") === "rgb(28, 25, 23)" && estilo($("a"), "color") === "rgb(154, 52, 18)");
+await escuro(false); await pausa(700); ve(estilo(document.body, "background-color") === "rgb(255, 255, 255)" && estilo($("p"), "color") === "rgb(28, 25, 23)" && estilo($("a"), "color") === "rgb(154, 52, 18)");
 JS
 '''
 [[exercises.goals]]
 name = "No escuro, mudam as três"
 test = '''
 pagina <<'JS'
-await escuro(); ve(estilo(document.body, "background-color") === "rgb(28, 25, 23)" && estilo($("p"), "color") === "rgb(245, 245, 244)" && estilo($("a"), "color") === "rgb(252, 211, 77)");
+await escuro(); await pausa(700); ve(estilo(document.body, "background-color") === "rgb(28, 25, 23)" && estilo($("p"), "color") === "rgb(245, 245, 244)" && estilo($("a"), "color") === "rgb(252, 211, 77)");
 JS
 '''
 [[exercises.goals]]
@@ -285,7 +285,7 @@ pagina <<'JS'
 const todas = (l) => [...l].flatMap((x) => x.cssRules ? [...(x.style ? [x] : []), ...todas(x.cssRules)] : [x]);
 const nomes = new Set([...document.styleSheets].flatMap((f) => todas(f.cssRules)).flatMap((x) => [...(x.style || [])]).filter((n) => n.startsWith("--")));
 ve(nomes.size >= 3, "menos de três variáveis");
-const s = document.createElement("style"); s.textContent = "*{" + [...nomes].map((n) => n + ":rgb(1, 2, 3) !important").join(";") + "}"; document.head.append(s);
+const s = document.createElement("style"); s.textContent = "*{transition:none !important;" + [...nomes].map((n) => n + ":rgb(1, 2, 3) !important").join(";") + "}"; document.head.append(s);
 for (const sim of [false, true]) { await escuro(sim); for (const [q, p] of [["body", "background-color"], ["p", "color"], ["a", "color"]]) ve(estilo($(q), p) === "rgb(1, 2, 3)", q + " " + p); }
 JS
 '''

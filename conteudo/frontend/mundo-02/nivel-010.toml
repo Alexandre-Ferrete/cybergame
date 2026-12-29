@@ -156,7 +156,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Com o rato, os botões não reagem. Com o teclado, ninguém sabe onde está. Em ~/site/estilo.css, faz o fundo dos botões mudar enquanto o rato está por cima, sem perder leitura (contraste de 4,5), e dá-lhes um contorno bem visível, de 2 px ou mais, quando se chega lá com o Tab.
+Com o rato, os botões não reagem. Com o teclado, ninguém sabe onde está. Em ~/site/estilo.css, faz o fundo dos botões mudar enquanto o rato está por cima, sem perder leitura (contraste de 4,5), e dá-lhes um contorno de 2 px ou mais, com contraste de 3 com o fundo, quando se chega lá com o Tab.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'

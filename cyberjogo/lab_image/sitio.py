@@ -12,7 +12,10 @@ class Handler(SimpleHTTPRequestHandler):
                       ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json"}
 
     error_message_format = ('<!DOCTYPE html><html lang="pt"><meta charset="utf-8"><title>%(code)d</title>'
-                            '<h1>%(code)d</h1><p>O servidor não encontrou o que esta página pediu. Confirma o caminho.</p>')
+                            '<h1>%(code)d</h1><p>%(explain)s</p>')
+    responses = {**SimpleHTTPRequestHandler.responses,
+                 404: ("Falta", "O servidor não encontrou o que esta página pediu. Confirma o caminho."),
+                 501: ("Sem suporte", "O pedido chegou, mas este servidor só mostra ficheiros: não sabe receber formulários enviados com post.")}
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
