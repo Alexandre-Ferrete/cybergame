@@ -47,7 +47,7 @@ emblem = ["...####...", ".########.", "##......##", "#..####..#", "#..####..#", 
 [[exercises]]
 type = "lab"
 prompt = '''
-Completa o head de ~/site/index.html: a língua da página é o português; o título diz de que museu se trata, o Museu do Quase; há uma descrição com 50 a 160 letras; e num telemóvel a página usa a largura do ecrã.
+Completa o head de index.html: a língua da página é o português; o título diz de que museu se trata, o Museu do Quase; há uma descrição com 50 a 160 letras; e num telemóvel a página usa a largura do ecrã.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -113,7 +113,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Em ~/site/index.html, três coisas não se conseguem usar sem ver nem sem rato. «Marcar visita» tem de ser um botão a sério. A ligação do mapa tem de se ouvir como Mapa do museu. O campo de pesquisa tem de ter a etiqueta visível Procurar.
+Em index.html, três coisas não se conseguem usar sem ver nem sem rato. «Marcar visita» tem de ser um botão a sério. A ligação do mapa tem de se ouvir como Mapa do museu. O campo de pesquisa tem de ter a etiqueta visível Procurar.
 '''
 setup = '''
 mkdir -p /home/ops/site/imagens; cat > /home/ops/site/imagens/mapa.svg <<'FIM'
@@ -201,7 +201,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Faz ~/site/bule.html a partir de ~/notas.txt. Tem língua, o nome da peça no separador e um conteúdo principal com: o nome da peça como título principal; a imagem com descrição, numa figure com legenda; a história num parágrafo; os materiais numa lista; e uma ligação para index.html. valida ~/site/bule.html não pode encontrar problemas.
+Faz bule.html a partir de notas.txt. Tem língua, o nome da peça no separador e um conteúdo principal com: o nome da peça como título principal; a imagem com descrição, numa figure com legenda; a história num parágrafo; os materiais numa lista; e uma ligação para index.html. valida bule.html não pode encontrar problemas.
 '''
 setup = '''
 museu /home/ops/site/imagens bule; cat > /home/ops/site/index.html <<'FIM'
@@ -217,7 +217,7 @@ museu /home/ops/site/imagens bule; cat > /home/ops/site/index.html <<'FIM'
 </body>
 </html>
 FIM
-cat > /home/ops/notas.txt <<'FIM'
+cat > /home/ops/site/notas.txt <<'FIM'
 Notas da Zeferina
 
 Nome:       Bule de dois bicos
@@ -226,10 +226,9 @@ Legenda:    Coimbra, 1931
 História:   Servia duas chávenas ao mesmo tempo, uma delas no colo.
 Materiais:  barro, verniz, otimismo
 FIM
-chown ops:ops /home/ops/notas.txt
 liga-site
 '''
-hints = ["cp ~/site/index.html ~/site/bule.html dá-te uma página para começar. Muda-lhe o título.", "Dentro de <main>: h1, figure, p, ul e a ligação. A figure leva a img e um <figcaption>.", "Três <li>: barro, verniz e otimismo. A ligação pode dizer Voltar à entrada."]
+hints = ["No Explorer, carrega com o botão direito e escolhe New File. Copia de index.html o que serve, e muda o título.", "Dentro de <main>: h1, figure, p, ul e a ligação. A figure leva a img e um <figcaption>.", "Três <li>: barro, verniz e otimismo. A ligação pode dizer Voltar à entrada."]
 example = '''
 <main>
   <h1>Broa de milho</h1>

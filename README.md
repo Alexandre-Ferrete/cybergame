@@ -82,7 +82,7 @@ wsl --shutdown
 
 Confirma com `docker run --rm hello-world`. Se responder que não consegue ligar ao Docker, arranca-o com `sudo service docker start`. O Docker Desktop, com a integração com o WSL ligada, também serve, e já traz o buildx.
 
-No primeiro nível, o jogo pede para preparar a máquina: descarrega cerca de 850 MB e ocupa cerca de 3,5 GB. Volta a pedir quando uma versão nova do jogo muda a máquina, e apaga a anterior. Os níveis de Kubernetes precisam de 1 GB de memória livre.
+No primeiro nível, o jogo pede para preparar a máquina: descarrega cerca de 1,1 GB e ocupa cerca de 3,8 GB. Volta a pedir quando uma versão nova do jogo muda a máquina, e apaga a anterior. Os níveis de Kubernetes precisam de 1 GB de memória livre.
 
 ## Jogar no browser
 

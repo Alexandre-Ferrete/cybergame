@@ -23,20 +23,28 @@
 })();
 
 /** A página do jogador ao vivo. Vem de outra porta (web/preview.py): aqui só se sabe o endereço dela e quando mudou. */
-function pagePanel(attempt, here) {
+function pagePanel(attempt, here, lost) {
   const frame = h("iframe", { title: "A tua página", sandbox: "allow-scripts allow-same-origin allow-forms allow-modals", referrerpolicy: "no-referrer" });
   const stage = h("div", { class: "page-stage" }, frame), note = h("span", { class: "muted small", role: "status" });
-  const apart = h("a", { class: "small", target: "_blank", rel: "noopener noreferrer" }, "Abrir à parte");
-  let address = "", path = "/", stamp = "", running = false;
+  const apart = h("a", { class: "small", target: "_blank", rel: "noopener noreferrer" }, "À parte");
+  let address = "", path = "/", stamp = "", running = false, viewport = true, failed = 0;
+  // A página tem a largura de um ecrã a sério e encolhe-se para caber no painel. Sem viewport, um telemóvel finge ter 980.
+  const fit = () => {
+    const phone = stage.classList.contains("phone"), room = stage.clientWidth, shown = phone ? Math.min(375, room) : room;
+    const width = phone ? (viewport ? shown : 980) : Math.max(1000, room), scale = shown / width;
+    Object.assign(frame.style, { width: width + "px", height: stage.clientHeight / scale + "px", left: (room - shown) / 2 + "px", transform: `scale(${scale})` });
+  };
+  new ResizeObserver(fit).observe(stage);
   const show = () => { frame.src = address + path.slice(1); };
   const sizes = [["Computador", ""], ["Telemóvel", "phone"]].map(([label, name]) => h("button", { class: "small", "aria-pressed": String(!name), onclick: (event) => {
     stage.className = "page-stage " + name;
+    fit();
     sizes.forEach((button) => button.setAttribute("aria-pressed", String(button === event.target)));
   } }, label));
   const dark = h("button", { class: "small", "aria-pressed": "false", onclick: () => {
     dark.setAttribute("aria-pressed", String(frame.classList.toggle("dark")));
   } }, "Modo escuro");
-  const watch = async () => {                 // vê se algum ficheiro mudou; guardar no nano chega para a página se atualizar
+  const watch = async () => {                 // vê se algum ficheiro mudou; o VS Code grava sozinho, e a página atualiza-se
     if (running) return;
     running = true;
     while (here()) {
@@ -45,19 +53,23 @@ function pagePanel(attempt, here) {
           const got = await api("lab/page", { attempt });
           if (!here()) break;
           const changed = got.stamp !== stamp || got.address !== address;
-          ({ stamp, address, path } = got);
+          ({ stamp, address, path, viewport } = got);
           apart.href = address + path.slice(1);
-          frame.classList.toggle("wide", !got.viewport);   // sem viewport, um telemóvel finge ter 980 de largura e encolhe tudo
+          fit();
           if (changed) show();
           note.textContent = "";
-        } catch (error) { note.textContent = "À espera da máquina…"; }
+          failed = 0;
+        } catch (error) {
+          note.textContent = "À espera da máquina…";
+          if (++failed === 3 && here()) { lost(error.message); break; }
+        }
       }
       await new Promise((done) => setTimeout(done, 1500));
     }
     running = false;
   };
   return { watch, node: h("section", { class: "page-panel", "aria-label": "A tua página" },
-    h("div", { class: "row page-bar" }, h("h3", null, "A tua página"), sizes, dark, h("button", { class: "small", onclick: () => address && show() }, "Recarregar"),
+    h("div", { class: "row page-bar" }, h("h3", null, "Página"), sizes, dark, h("button", { class: "small", "aria-label": "Recarregar", title: "Recarregar", onclick: () => address && show() }, "↻"),
       h("button", { class: "small", onclick: () => { path = "/"; if (address) show(); } }, "Início"),
       apart, note), stage) };
 }
@@ -76,7 +88,16 @@ function drawLab(body, data) {
   let term = null, fit = null, alive = true, reading = 0, pending = "", sending = false;
   const here = () => alive && screen.isConnected;
 
-  const page = data.ticket.page ? pagePanel(attempt, here) : null;
+  const page = data.ticket.page ? pagePanel(attempt, here, (why) => say(why, "Ligar outra vez", () => open(false))) : null;
+  const code = page && h("iframe", { class: "code", title: "VS Code", allow: "clipboard-read; clipboard-write", referrerpolicy: "no-referrer",
+    sandbox: "allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads" });   // em Front end, em vez do terminal
+  if (code) screen.append(code);
+  const showCode = ({ port, token, file }) => {
+    const host = `${location.hostname}:${port}`, folder = "/home/ops/site";
+    const query = new URLSearchParams({ tkn: token, folder });
+    if (file) query.set("payload", JSON.stringify([["openFile", `vscode-remote://${host}${folder}/${file}`]]));
+    code.src = `http://${host}/?${query}`;
+  };
   const ask4 = (path, more) => api("lab/" + path, { attempt, ...more });
   const send = async (text) => {              // um pedido de cada vez; o que se escreve entretanto segue junto
     pending += text;
@@ -120,9 +141,10 @@ function drawLab(body, data) {
     reading++;
     cover.replaceChildren(h("p", { class: "muted" }, fresh ? "A montar uma máquina nova…" : "A ligar a máquina…"));
     cover.hidden = false;
-    fit.fit();
+    if (term) fit.fit();
+    if (code) code.src = "about:blank";         // o VS Code da máquina anterior ficava a tentar ligar-se
     let got;
-    try { got = await ask4("open", { columns: Math.max(20, term.cols), rows: Math.max(5, term.rows), fresh }); }
+    try { got = await ask4("open", { columns: Math.max(20, term ? term.cols : 80), rows: Math.max(5, term ? term.rows : 24), fresh }); }
     catch (error) { if (here()) say(error.message, "Tentar outra vez", () => open(fresh)); return; }
     if (!here()) return;
     if (got.status === "build") return say(got.message, "Preparar a máquina", prepare);
@@ -132,9 +154,9 @@ function drawLab(body, data) {
       return;
     }
     cover.hidden = true;
+    if (page) { showCode(got.editor); page.watch(); return; }
     term.reset();
     term.focus();
-    if (page) page.watch();
     read();
   };
 
@@ -150,6 +172,7 @@ function drawLab(body, data) {
     if (busy) return;
     run.disabled = true;
     status.textContent = "A ver o estado da máquina…";
+    if (page) await new Promise((done) => setTimeout(done, 700));   // o VS Code grava um instante depois da última letra
     const got = await request("lab/check", { attempt });
     run.disabled = false;
     status.textContent = "";
@@ -159,21 +182,22 @@ function drawLab(body, data) {
     const missing = got.goals.filter((ok) => !ok).length;
     status.textContent = missing === 1 ? "Falta um objetivo." : `Faltam ${missing} objetivos.`;
     if (++failures >= 3) status.textContent += " Se estragaste alguma coisa sem volta, Recomeçar dá-te a máquina como estava.";
-    term.focus();
+    if (term) term.focus();
   };
 
-  const run = h("button", { class: "primary", onclick: check }, "Verificar ", h("kbd", null, "F5"));
+  const run = h("button", { class: "primary", onclick: check }, "Verificar ", !page && h("kbd", null, "F5"));   // dentro do VS Code, as teclas são dele
   const again = h("button", { onclick: () => ask("Recomeçar a máquina?", "Perdes o que fizeste nesta máquina e volta tudo ao início.",
     "Recomeçar", () => { paint(null); open(true); }) }, "Recomeçar");
   keys.F5 = check;
-  keys.F6 = () => (document.activeElement && screen.contains(document.activeElement) ? run : term).focus();   // o Tab é da linha de comandos
-  body.append(h("div", { class: "lab" }, h("div", { class: "stack lab-main" }, page && page.node, h("div", { class: "lab-frame" }, screen, cover), example),
-    h("div", { class: "stack lab-side" }, h("h3", null, "Objetivos"), goals, h("div", { class: "row" }, run, again, buttons), status,
-      h("p", { class: "muted small" }, h("kbd", null, "F6"), " leva-te do terminal para estes botões, e de volta."), hints)));
+  if (!page) keys.F6 = () => (document.activeElement && screen.contains(document.activeElement) ? run : term).focus();   // o Tab é da linha de comandos
+  body.append(h("div", { class: page ? "lab with-code" : "lab" }, h("div", { class: "stack lab-main" }, h("div", { class: "lab-frame" }, screen, cover), example),
+    h("div", { class: "stack lab-side" }, page && page.node, h("h3", null, "Objetivos"), goals, h("div", { class: "row" }, run, again, buttons), status,
+      page ? h("p", { class: "muted small" }, "O VS Code grava sozinho.") : h("p", { class: "muted small" }, h("kbd", null, "F6"), " leva-te do terminal para estes botões, e de volta."), hints)));
 
   // O xterm precisa de já estar na página para medir as letras.
   requestAnimationFrame(() => {
     if (!here()) return;
+    if (page) { open(false); return; }
     term = new Terminal({ fontFamily: '"JetBrains Mono", "Cascadia Mono", Consolas, Menlo, monospace', fontSize: 14, cursorBlink: true,
       scrollback: 3000, screenReaderMode: false,
       theme: { background: "#0b1220", foreground: "#e2e8f0", cursor: "#38bdf8", selectionBackground: "#334155",

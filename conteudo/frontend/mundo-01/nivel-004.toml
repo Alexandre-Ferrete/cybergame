@@ -63,7 +63,7 @@ teach = "Uma etiqueta fica lá sempre. Também é ela que o leitor de ecrã diz.
 [[exercises]]
 type = "lab"
 prompt = '''
-Em ~/site/index.html, dá a cada campo uma etiqueta visível e ligada a ele: Nome, Email e Pessoas. O segundo só aceita um email, e o terceiro um número de 1 a 10. Os três são obrigatórios, e seguem como nome, email e pessoas.
+Em index.html, dá a cada campo uma etiqueta visível e ligada a ele: Nome, Email e Pessoas. O segundo só aceita um email, e o terceiro um número de 1 a 10. Os três são obrigatórios, e seguem como nome, email e pessoas.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -127,7 +127,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Em ~/site/index.html, dá para escolher as três visitas ao mesmo tempo, e seguem todas como «on». Só se pode escolher uma, e segue como visita=livre, visita=guiada ou visita=noturna. Junta-as num grupo com o título Tipo de visita.
+Em index.html, dá para escolher as três visitas ao mesmo tempo, e seguem todas como «on». Só se pode escolher uma, e segue como visita=livre, visita=guiada ou visita=noturna. Junta-as num grupo com o título Tipo de visita.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'

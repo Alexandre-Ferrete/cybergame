@@ -65,7 +65,7 @@ teach = "A regra geral trata de quase todos. As classes tratam das exceções."
 [[exercises]]
 type = "lab"
 prompt = '''
-O estilo está em ~/site/css/estilo.css, mas a página não o encontra. Liga-o bem em ~/site/index.html. Depois, em estilo.css: o título principal fica com a cor #7c2d12; e quem tem a classe aviso fica com o fundo #fef3c7 e a negrito.
+O estilo está em css/estilo.css, mas a página não o encontra. Liga-o bem em index.html. Depois, em estilo.css: o título principal fica com a cor #7c2d12; e quem tem a classe aviso fica com o fundo #fef3c7 e a negrito.
 '''
 setup = '''
 mkdir -p /home/ops/site/css; cat > /home/ops/site/index.html <<'FIM'
@@ -92,7 +92,7 @@ body {
 FIM
 liga-site
 '''
-hints = ["O caminho parte da pasta da página. O ficheiro está dentro de css.", "nano ~/site/css/estilo.css. Uma regra para h1, com color, e outra para .aviso, com duas linhas.", ".aviso { background-color: #fef3c7; font-weight: bold; }"]
+hints = ["O caminho parte da pasta da página. O ficheiro está dentro de css.", "Abre css/estilo.css, à esquerda. Uma regra para h1, com color, e outra para .aviso, com duas linhas.", ".aviso { background-color: #fef3c7; font-weight: bold; }"]
 explanation = "Quando a letra mudou, soubeste que a folha estava ligada. É sempre o primeiro sítio para onde olhar."
 teach = "O mesmo ficheiro serve todas as páginas. Muda-se a cor das cortinas num só sítio."
 [[exercises.goals]]
@@ -128,7 +128,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-O botão Comprar bilhete devia ter letras brancas em fundo #b45309, e continua cinzento. Vê porquê e corrige só ~/site/estilo.css, sem !important. As outras ligações do menu continuam cinzentas (#57534e), sem fundo.
+O botão Comprar bilhete devia ter letras brancas em fundo #b45309, e continua cinzento. Vê porquê e corrige só estilo.css, sem !important. As outras ligações do menu continuam cinzentas (#57534e), sem fundo.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -195,7 +195,7 @@ test = '''
 [[exercises]]
 type = "lab"
 prompt = '''
-As legendas e o rodapé mal se leem. Em ~/site/estilo.css, escurece-lhes a letra até terem um contraste de 4,5 ou mais com o fundo. Os fundos não mudam, e o tamanho das letras também não. O comando contraste faz a conta.
+As legendas e o rodapé mal se leem. Em estilo.css, escurece-lhes a letra até terem um contraste de 4,5 ou mais com o fundo. Os fundos não mudam, e o tamanho das letras também não. O comando contraste faz a conta.
 '''
 setup = '''
 museu /home/ops/site/imagens bule; cat > /home/ops/site/index.html <<'FIM'

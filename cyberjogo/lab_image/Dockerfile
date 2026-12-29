@@ -80,6 +80,13 @@ RUN --mount=type=secret,id=ca,required=false \
     && cd chrome && rm -rf hyphen-data libvk_swiftshader.so libvulkan.so.1 vk_swiftshader_icd.json \
     && find locales -type f ! -name 'pt-PT*' ! -name 'en-US*' -delete
 
+# Front end: o VS Code de código aberto (licença MIT), a correr como servidor
+FROM ubuntu:24.04 AS vscode
+RUN apt-get update -q && apt-get install -yq --no-install-recommends python3 >/dev/null
+COPY --from=gitpod/openvscode-server@sha256:5e7b8750749f282940a799ed59ccd02fac698ef6744f9113ac01c0ef8e76485e /home/.openvscode-server /d/vscode
+COPY vscode.py /d/
+RUN python3 /d/vscode.py /d/vscode
+
 # A máquina dos laboratórios. Muda este ficheiro e o jogo volta a construí-la.
 FROM ubuntu:24.04
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -171,6 +178,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
       libnspr4 libnss3 libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=chrome /d/chrome /opt/chrome
+COPY --from=vscode /d/vscode /opt/vscode
 COPY museu.py pagina.py sitio.py /usr/local/lib/
 COPY --chmod=755 contraste liga-site valida /usr/local/bin/
 RUN printf '#!/bin/sh\nexec python3 -B /usr/local/lib/pagina.py "$@"\n' > /usr/local/sbin/pagina && chmod 755 /usr/local/sbin/pagina \

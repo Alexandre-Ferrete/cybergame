@@ -45,7 +45,7 @@ class Reader(HTMLParser):
         self.open.pop()
 
 
-path = sys.argv[1] if len(sys.argv) > 1 else "/home/ops/site/index.html"
+path = sys.argv[1] if len(sys.argv) > 1 else "/home/ops/site/index.html"      # o terminal do VS Code abre em ~/site
 try:
     text = open(path, encoding="utf-8").read()
 except OSError as problem:

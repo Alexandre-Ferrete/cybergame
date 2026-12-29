@@ -70,7 +70,7 @@ teach = "Quando o flex parece não fazer nada, quase sempre está escrito na cai
 [[exercises]]
 type = "lab"
 prompt = '''
-Em ~/site/estilo.css, põe o nome do museu encostado à esquerda e o menu encostado à direita, na mesma linha e alinhados ao meio. As três ligações ficam lado a lado, com 16 px entre elas. O HTML não muda.
+Em estilo.css, põe o nome do museu encostado à esquerda e o menu encostado à direita, na mesma linha e alinhados ao meio. As três ligações ficam lado a lado, com 16 px entre elas. O HTML não muda.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -154,7 +154,7 @@ cmp -s /root/index.html /home/ops/site/index.html
 [[exercises]]
 type = "lab"
 prompt = '''
-Em ~/site/estilo.css, arruma as seis peças em três colunas iguais, com 20 px entre elas, na horizontal e na vertical. Ocupam a largura toda da vitrina, e as três de cada linha têm a mesma altura.
+Em estilo.css, arruma as seis peças em três colunas iguais, com 20 px entre elas, na horizontal e na vertical. Ocupam a largura toda da vitrina, e as três de cada linha têm a mesma altura.
 '''
 setup = '''
 museu /home/ops/site/imagens guarda-chuva colher bule sapato relogio escada; cat > /home/ops/site/index.html <<'FIM'

@@ -44,7 +44,7 @@ HERE = Path(__file__).resolve().parent
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
         "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; "
-        "frame-src http://127.0.0.1:*; "      # a página do jogador, noutra porta (preview.py)
+        "frame-src http://127.0.0.1:* http://localhost:*; "      # a página do jogador e o VS Code, noutras portas (preview.py, editor.py)
         "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     ),
     "X-Content-Type-Options": "nosniff",

@@ -51,7 +51,7 @@ emblem = ["##########", "#........#", "#.##..##.#", "#.##..##.#", "#........#", 
 [[exercises]]
 type = "lab"
 prompt = '''
-O selo NOVO fugiu das duas peças novas, e estão os dois no canto da página. Em ~/site/estilo.css, cola cada um ao canto superior direito da sua peça, a 8 px do topo e da direita, por dentro da borda. O HTML não muda.
+O selo NOVO fugiu das duas peças novas, e estão os dois no canto da página. Em estilo.css, cola cada um ao canto superior direito da sua peça, a 8 px do topo e da direita, por dentro da borda. O HTML não muda.
 '''
 setup = '''
 museu /home/ops/site/imagens sapato relogio escada; cat > /home/ops/site/index.html <<'FIM'
@@ -156,7 +156,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Com o rato, os botões não reagem. Com o teclado, ninguém sabe onde está. Em ~/site/estilo.css, faz o fundo dos botões mudar enquanto o rato está por cima, sem perder leitura (contraste de 4,5), e dá-lhes um contorno de 2 px ou mais, com contraste de 3 com o fundo, quando se chega lá com o Tab.
+Com o rato, os botões não reagem. Com o teclado, ninguém sabe onde está. Em estilo.css, faz o fundo dos botões mudar enquanto o rato está por cima, sem perder leitura (contraste de 4,5), e dá-lhes um contorno de 2 px ou mais, com contraste de 3 com o fundo, quando se chega lá com o Tab.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -247,7 +247,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Faz o cartaz em ~/site/estilo.css, sem mexer no HTML. Largura até 900 px, ao centro. A partir dos 700 px, a imagem fica à esquerda com 40% do cartaz, o texto ao lado, e 32 px entre os dois. Abaixo disso, a imagem fica em cima do texto e ninguém anda para o lado. O título tem 2rem ou mais.
+Faz o cartaz em estilo.css, sem mexer no HTML. Largura até 900 px, ao centro. A partir dos 700 px, a imagem fica à esquerda com 40% do cartaz, o texto ao lado, e 32 px entre os dois. Abaixo disso, a imagem fica em cima do texto e ninguém anda para o lado. O título tem 2rem ou mais.
 '''
 setup = '''
 museu /home/ops/site/imagens guarda-chuva; sed -i 's/width="160" height="160" viewBox/width="600" height="600" viewBox/' /home/ops/site/imagens/guarda-chuva.svg

@@ -8,6 +8,7 @@ import threading
 
 from .. import lab
 from .errors import GameError
+from .editor import EDITOR
 from .preview import PREVIEW
 
 READ_WAIT = 20                     # segundos que um pedido de leitura espera por texto novo
@@ -16,7 +17,7 @@ WAITING = {
     "missing": "Este ticket faz-se numa máquina Linux verdadeira, e para isso o jogo precisa do Docker, que não está instalado.",
     "stopped": "O Docker está instalado mas desligado. Liga-o e tenta outra vez.",
     "denied": "O Docker está instalado, mas o teu utilizador ainda não o pode usar.",
-    "build": "Falta preparar a máquina. É só uma vez, precisa de internet e descarrega cerca de 850 MB.",
+    "build": "Falta preparar a máquina. É só uma vez, precisa de internet e descarrega cerca de 1,1 GB.",
     "buildx": "Ao Docker falta uma peça para preparar a máquina, o buildx. Num terminal do Ubuntu, corre: "
               "sudo apt install docker-buildx",
 }
@@ -25,7 +26,7 @@ WAITING = {
 class LabDesk:
     def __init__(self, engine=lab) -> None:
         self.engine = engine
-        self.preview = PREVIEW
+        self.preview, self.editor = PREVIEW, EDITOR
         self.lock = threading.Lock()
         self.ticket: tuple | None = None       # (tentativa, exercício) a que a máquina pertence
         self.machine = None
@@ -55,6 +56,10 @@ class LabDesk:
                 if self.wanted != ticket:      # saiu do ticket enquanto a máquina arrancava
                     self._drop()
                     raise GameError("Este ticket já não está aberto.")
+            if exercise.page:                  # em Front end trabalha-se no VS Code, que traz o seu terminal
+                token = self._guarded(self.machine.open_editor)
+                return {"status": "ready", "message": "", "editor": {
+                    "port": self.editor.show(self.machine), "token": token, "file": self._guarded(lambda: self.machine.first_file(exercise.site_files))}}
             self._guarded(lambda: self.machine.open_terminal(columns, rows)).resize(columns, rows)
             return {"status": "ready", "message": ""}
 
@@ -103,6 +108,7 @@ class LabDesk:
     def _drop(self) -> None:
         if self.machine is not None:
             self.preview.hide(self.machine)
+            self.editor.hide(self.machine)
             self.machine.close()
         self.machine = self.ticket = None
 

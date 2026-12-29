@@ -67,7 +67,7 @@ teach = "É por isso que coisas com 100% de largura saem para fora mal ganham um
 [[exercises]]
 type = "lab"
 prompt = '''
-O painel tem 300 px, e as fichas saem dele. Em ~/site/estilo.css, faz com que caibam, à largura toda do painel. Continuam com 20 px de espaço interior e a borda de 5 px, e o painel continua com 300.
+O painel tem 300 px, e as fichas saem dele. Em estilo.css, faz com que caibam, à largura toda do painel. Continuam com 20 px de espaço interior e a borda de 5 px, e o painel continua com 300.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -139,7 +139,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-O texto vai de uma ponta à outra do ecrã. Em ~/site/estilo.css, faz do main uma coluna ao centro com 600 px no máximo, que encolhe em ecrãs estreitos sem obrigar a andar para o lado. Entre os cartões ficam 24 px.
+O texto vai de uma ponta à outra do ecrã. Em estilo.css, faz do main uma coluna ao centro com 600 px no máximo, que encolhe em ecrãs estreitos sem obrigar a andar para o lado. Entre os cartões ficam 24 px.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'

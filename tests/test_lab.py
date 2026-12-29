@@ -148,6 +148,12 @@ class FakeEngine:
             def page_stamp(self):
                 return "marca"
 
+            def open_editor(self):
+                return "token-da-maquina"
+
+            def first_file(self, names):
+                return names[0]
+
             def close(self):
                 self.open = False
 

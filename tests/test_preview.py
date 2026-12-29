@@ -7,6 +7,7 @@ from pathlib import Path
 
 from cyberjogo import content, lab
 from cyberjogo.web.errors import GameError
+from cyberjogo.web.editor import Editor
 from cyberjogo.web.lab_desk import LabDesk
 from cyberjogo.web.preview import MAX_BODY, Preview
 
@@ -124,7 +125,7 @@ class TestDeskPage(unittest.TestCase):
         self.exercise = levels[0].exercises[0]
         self.engine = FakeEngine()
         self.desk = LabDesk(self.engine)
-        self.desk.preview = Preview()
+        self.desk.preview, self.desk.editor = Preview(), Editor(0)
         self.addCleanup(self.desk.close)
 
     def test_only_exercises_with_a_site_have_a_page(self):
@@ -147,6 +148,20 @@ class TestDeskPage(unittest.TestCase):
         self.desk.page(("a", 0), self.exercise)
         self.desk.close()
         self.assertIsNone(self.desk.preview._server)
+        self.assertIsNone(self.desk.editor._server)
+
+    def test_front_end_opens_the_editor_and_no_terminal(self):
+        found = self.desk.open(("a", 0), self.exercise, 80, 24)["editor"]
+        self.assertEqual((found["token"], found["file"]), ("token-da-maquina", "index.html"))
+        self.assertEqual(found["port"], self.desk.editor._server.server_address[1])
+        self.assertIsNone(self.engine.machines[0].terminal)
+
+    def test_every_front_end_lab_opens_on_a_file_its_setup_makes(self):
+        for level in content.load_levels(FRONTEND):
+            for number, exercise in enumerate(level.exercises, 1):
+                if exercise.type == "lab":
+                    with self.subTest(level.id, exercise=number):
+                        self.assertTrue(any(f"/home/ops/site/{name}" in exercise.setup for name in exercise.site_files), exercise.site_files)
 
 
 if __name__ == "__main__":

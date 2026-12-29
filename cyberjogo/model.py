@@ -1,5 +1,6 @@
 """Estruturas de dados do conteúdo: níveis, cartões e exercícios."""
 
+import re
 from dataclasses import dataclass, field
 
 LEVEL_KINDS = ("lesson", "zone_boss", "world_boss")
@@ -145,8 +146,13 @@ class Exercise:
 
     @property
     def page(self) -> bool:
-        """lab: a máquina serve um site (lab_image/liga-site), e o jogo mostra-o ao lado do terminal."""
+        """lab: a máquina serve um site (lab_image/liga-site), e o jogo mostra-o ao lado do VS Code."""
         return "liga-site" in self.setup
+
+    @property
+    def site_files(self) -> list[str]:
+        """lab com página: os ficheiros de que o enunciado fala, pela ordem em que aparecem; sem nenhum, a página de entrada."""
+        return re.findall(r"[\w/-]+\.(?:html|css|js|txt)\b", self.prompt) or ["index.html"]
 
 
 @dataclass(frozen=True)

@@ -94,7 +94,9 @@ Um objetivo experimenta numa cópia, com `copia-redis <<'FIM'`, ou em servidores
 
 ## Com uma página
 
-`liga-site`, na última linha da preparação, entrega `~/site` ao jogador e serve-o em `127.0.0.1:8000`, dentro da máquina. É essa linha que faz aparecer a página ao vivo por cima do terminal.
+`liga-site`, na última linha da preparação, entrega `~/site` ao jogador e serve-o em `127.0.0.1:8000`, dentro da máquina. É essa linha que troca o terminal pelo VS Code, com a página ao vivo ao lado, e que dá à máquina 1 GB de memória e 2 CPUs.
+
+O VS Code é o `openvscode-server` (código aberto, licença MIT), afinado por `lab_image/vscode.py`: só as extensões precisas, sem loja, sem assistentes de IA e sem nada que procure a internet. Corre dentro da máquina, abre `~/site` e o primeiro ficheiro de que o enunciado fala (escreve o nome sem `~/site/`), e grava sozinho. Os comandos correm no terminal dele. `cyberjogo/web/editor.py` leva-lhe os bytes a partir de uma porta de `127.0.0.1` (8790, ou outra se estiver ocupada): só responde a quem traz o token dessa máquina, e a porta recusa pedidos de outras páginas e fecha com a máquina.
 
 Nos objetivos, `pagina [CAMINHO] [--largura N]` abre a página num Chrome verdadeiro, sem janela, e corre o JavaScript que receber. Sai com 0 se ele chegar ao fim. Ajudas: `$`, `$$`, `ve(condição, "porquê")`, `texto`, `estilo`, `caixa`, `visivel`, `papel` (o que um leitor de ecrã diz), `largura`, `escuro`, `tecla`, `escreve`, `clica`, `passa`, `contraste` e `pausa`. Mede o que se vê, e não como foi escrito: `estilo` e `caixa` em vez de procurar no ficheiro. Com menos de 600 de largura, comporta-se como um telemóvel.
 

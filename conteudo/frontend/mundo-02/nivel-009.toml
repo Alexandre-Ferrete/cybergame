@@ -73,7 +73,7 @@ teach = "Basta uma coisa larga para estragar a página inteira. Costuma ser uma 
 [[exercises]]
 type = "lab"
 prompt = '''
-Em ~/site/estilo.css, a vitrina tem sempre três colunas. Passa a ter uma em ecrãs até 479 px, duas dos 480 aos 759, e três a partir dos 760. As colunas são iguais, e continuam 16 px entre as peças.
+Em estilo.css, a vitrina tem sempre três colunas. Passa a ter uma em ecrãs até 479 px, duas dos 480 aos 759, e três a partir dos 760. As colunas são iguais, e continuam 16 px entre as peças.
 '''
 setup = '''
 museu /home/ops/site/imagens guarda-chuva colher bule sapato relogio escada; { cat <<'FIM'
@@ -159,7 +159,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-No telemóvel, esta página obriga a andar para o lado. Em ~/site/estilo.css, faz com que a imagem e o cartão nunca passem do ecrã. Com espaço, a imagem tem os seus 640 px e o cartão 500, e a imagem nunca fica esticada nem espalmada.
+No telemóvel, esta página obriga a andar para o lado. Em estilo.css, faz com que a imagem e o cartão nunca passem do ecrã. Com espaço, a imagem tem os seus 640 px e o cartão 500, e a imagem nunca fica esticada nem espalmada.
 '''
 setup = '''
 mkdir -p /home/ops/site/imagens; cat > /home/ops/site/imagens/fachada.svg <<'FIM'
@@ -228,7 +228,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Em ~/site/estilo.css, dá um modo escuro à página. No claro fica como está. No escuro, o fundo passa a #1c1917, o texto a #f5f5f4 e as ligações a #fcd34d. Guarda as três cores em variáveis e usa-as nas regras que já existem.
+Em estilo.css, dá um modo escuro à página. No claro fica como está. No escuro, o fundo passa a #1c1917, o texto a #f5f5f4 e as ligações a #fcd34d. Guarda as três cores em variáveis e usa-as nas regras que já existem.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'

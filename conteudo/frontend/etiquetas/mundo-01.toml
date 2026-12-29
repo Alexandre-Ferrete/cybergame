@@ -7,13 +7,13 @@ id = "fe1-esqueleto"
 type = "lab"
 skill = "aplicar"
 topics = ["HTML", "títulos e parágrafos"]
-tools = ["nano:escrever"]
+tools = ["vscode:usar"]
 [[levels.exercises]]
 id = "fe1-titulos"
 type = "lab"
 skill = "aplicar"
 topics = ["títulos e parágrafos", "HTML"]
-tools = ["nano:escrever"]
+tools = ["vscode:usar"]
 [[levels.exercises]]
 id = "fe1-fechar"
 type = "lab"
@@ -28,13 +28,13 @@ id = "fe1-menu"
 type = "lab"
 skill = "aplicar"
 topics = ["ligações e caminhos", "listas"]
-tools = ["nano:escrever"]
+tools = ["vscode:usar"]
 [[levels.exercises]]
 id = "fe1-imagens"
 type = "lab"
 skill = "analisar"
 topics = ["imagens", "ligações e caminhos"]
-tools = ["nano:escrever"]
+tools = ["vscode:usar"]
 [[levels.exercises]]
 id = "fe1-texto-ligacao"
 type = "choice"
@@ -48,13 +48,13 @@ id = "fe1-partes"
 type = "lab"
 skill = "aplicar"
 topics = ["HTML semântico"]
-tools = ["nano:escrever"]
+tools = ["vscode:usar"]
 [[levels.exercises]]
 id = "fe1-tabela"
 type = "lab"
 skill = "aplicar"
 topics = ["tabelas"]
-tools = ["nano:escrever"]
+tools = ["vscode:usar"]
 [[levels.exercises]]
 id = "fe1-botao-ou-ligacao"
 type = "choice"
@@ -68,13 +68,13 @@ id = "fe1-campos"
 type = "lab"
 skill = "aplicar"
 topics = ["formulários"]
-tools = ["nano:escrever"]
+tools = ["vscode:usar"]
 [[levels.exercises]]
 id = "fe1-radios"
 type = "lab"
 skill = "aplicar"
 topics = ["formulários"]
-tools = ["nano:escrever"]
+tools = ["vscode:usar"]
 [[levels.exercises]]
 id = "fe1-quem-confirma"
 type = "choice"
@@ -88,16 +88,16 @@ id = "fe1-head"
 type = "lab"
 skill = "aplicar"
 topics = ["metadados"]
-tools = ["nano:escrever"]
+tools = ["vscode:usar"]
 [[levels.exercises]]
 id = "fe1-teclado"
 type = "lab"
 skill = "analisar"
 topics = ["acessibilidade"]
-tools = ["nano:escrever"]
+tools = ["vscode:usar"]
 [[levels.exercises]]
 id = "fe1-pagina"
 type = "lab"
 skill = "aplicar"
 topics = ["HTML", "HTML semântico", "acessibilidade"]
-tools = ["nano:escrever", "valida:usar"]
+tools = ["vscode:usar", "valida:usar"]

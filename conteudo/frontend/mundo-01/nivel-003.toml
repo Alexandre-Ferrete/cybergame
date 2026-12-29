@@ -63,7 +63,7 @@ teach = "Num ecrã parecem iguais. Num leitor de ecrã, uma tem porta com nome e
 [[exercises]]
 type = "lab"
 prompt = '''
-Em ~/site/index.html, troca os quatro div do corpo por etiquetas que digam o que são: o topo, o menu, o conteúdo principal e o fundo. Cada peça passa a ser um article, com o seu título e o seu texto. As ligações do menu continuam a funcionar.
+Em index.html, troca os quatro div do corpo por etiquetas que digam o que são: o topo, o menu, o conteúdo principal e o fundo. Cada peça passa a ser um article, com o seu título e o seu texto. As ligações do menu continuam a funcionar.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -138,7 +138,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Em ~/site/index.html, o horário está escrito à máquina, com espaços. Faz dele uma tabela com a legenda Horário, uma linha de cabeçalhos (Dia, Abre, Fecha) e uma linha por cada um dos três dias.
+Em index.html, o horário está escrito à máquina, com espaços. Faz dele uma tabela com a legenda Horário, uma linha de cabeçalhos (Dia, Abre, Fecha) e uma linha por cada um dos três dias.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'

@@ -10,6 +10,7 @@ import concurrent.futures
 import hashlib
 import os
 import secrets
+import shlex
 import subprocess
 import threading
 from dataclasses import dataclass
@@ -22,6 +23,12 @@ HOSTNAME = "servidor"
 LIFETIME = "4h"                    # se o jogo morrer sem arrumar, a máquina acaba sozinha
 START_TIMEOUT = 40
 GOAL_TIMEOUT = 10
+# Só nos exercícios com uma página (lab_image/liga-site): cabem o VS Code e o browser que a julga.
+PAGE = ("--memory", "1g", "--cpus", "2", "--pids-limit", "400")
+EDITOR = "/tmp/.vscode.sock"       # onde o VS Code escuta, dentro da máquina
+EDITOR_START = """cd ~/site && setsid /opt/vscode/bin/openvscode-server --socket-path %s --connection-token %s --telemetry-level off \
+  --disable-workspace-trust --server-data-dir /tmp/.vscode >/tmp/.vscode.log 2>&1 </dev/null &
+for i in $(seq 150); do curl -s -o /dev/null --unix-socket %s http://localhost/version && exit 0; sleep 0.1; done; exit 1"""
 SITE = "http://127.0.0.1:8000"     # dentro da máquina (lab_image/sitio.py)
 KEEP = 200_000                     # caracteres de terminal guardados para quem recarrega a página
 LIMITS = ("--memory", "384m", "--cpus", "1", "--pids-limit", "200", "--cap-drop", "ALL",
@@ -133,13 +140,14 @@ class Machine:
     def __init__(self, setup: str, network=None, cluster: bool = False) -> None:
         self.name = f"cyberjogo-lab-{secrets.token_hex(6)}"
         self.terminal: Terminal | None = None
+        self.editor = ""               # o token do VS Code desta máquina, quando está ligado
         self.network = network
         self.hosts = {host.name: f"{self.name}-{host.name}" for host in network.hosts} if network else {}
         try:
             _sweep()
             if network is None:
                 self._start(self.name, HOSTNAME, ("--network", "none", "--add-host", f"{HOSTNAME}:127.0.1.1",
-                                                  *(CLUSTER if cluster else ())))
+                                                  *(CLUSTER if cluster else PAGE if "liga-site" in setup else ())))
             else:
                 self._start_network()
             if self.run(setup, timeout=CLUSTER_TIMEOUT if cluster else START_TIMEOUT).returncode:
@@ -236,6 +244,31 @@ class Machine:
             self.terminal = Terminal(["docker", "exec", "-it", "-u", USER, "-w", f"/home/{USER}", self.name,
                                       "bash", "-l"], columns, rows)
         return self.terminal
+
+    def open_editor(self) -> str:
+        """Liga o VS Code dentro da máquina, uma só vez, e devolve o token sem o qual ele não responde."""
+        if not self.editor:
+            token = secrets.token_urlsafe(24)
+            try:
+                started = self.run(EDITOR_START % (EDITOR, token, EDITOR), USER, timeout=START_TIMEOUT).returncode == 0
+            except (OSError, subprocess.TimeoutExpired):
+                started = False
+            if not started:
+                raise LabError("O VS Code não arrancou. Recomeça a máquina.")
+            self.editor = token
+        return self.editor
+
+    def editor_pipe(self) -> subprocess.Popen:
+        """Uma ligação nova ao VS Code: o que entra e o que sai são os bytes de um pedido HTTP ou de um WebSocket."""
+        return subprocess.Popen(["docker", "exec", "-i", "-u", USER, self.name, "nc", "-U", EDITOR],
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0)
+
+    def first_file(self, names: list[str]) -> str:
+        """O primeiro destes ficheiros do site que existe mesmo."""
+        for name in names:
+            if self.run(f"test -f ~/site/{shlex.quote(name)}", USER).returncode == 0:
+                return name
+        return ""
 
     def close(self) -> None:
         if self.terminal is not None:

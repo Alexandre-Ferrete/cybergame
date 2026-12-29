@@ -18,8 +18,9 @@ Uma etiqueta abre e fecha à volta do texto: <p>Aberto</p>
 Não se saltam níveis: depois de um h1 vem um h2, e não um h4. O tamanho das letras não conta.
 Várias mudanças de linha seguidas valem um espaço. Quem separa são as etiquetas.
 <em> dá ênfase. <strong> diz que é importante.
-O browser nunca se queixa de um erro: adivinha. valida ~/site/index.html mostra o que ele perdoou.
-nano ~/site/index.html abre a página. Ctrl+O e Enter guardam, Ctrl+X sai. A página ao lado muda sozinha.
+O browser nunca se queixa de um erro: adivinha. o comando valida mostra o que ele perdoou.
+Escreves no VS Code, à esquerda. Ele grava sozinho, e a página ao lado muda logo.
+Os comandos correm no terminal dele: menu ☰, Terminal, New Terminal.
 '''
 
 [[links]]
@@ -65,7 +66,7 @@ teach = "Por isso há etiquetas: são elas que dizem onde acaba uma coisa e come
 [[exercises]]
 type = "lab"
 prompt = '''
-Em ~/site/index.html está tudo corrido. Dá à página o nome Museu do Quase, que aparece no separador. No corpo, faz de Museu do Quase o título principal, e do horário e da morada dois parágrafos.
+Em index.html está tudo corrido. Dá à página o nome Museu do Quase, que aparece no separador. No corpo, faz de Museu do Quase o título principal, e do horário e da morada dois parágrafos.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -87,7 +88,7 @@ Rua do Engano, 3
 FIM
 liga-site
 '''
-hints = ["nano ~/site/index.html abre o ficheiro. Guarda com Ctrl+O e Enter, e olha para a página em cima.", "O nome do separador é um <title>, dentro do <head>. Abrir à parte deixa-te vê-lo.", "No corpo: <h1>Museu do Quase</h1>, e um <p> à volta de cada uma das outras linhas."]
+hints = ["O ficheiro já está aberto no VS Code. Muda uma linha e olha para a página ao lado.", "O nome do separador é um <title>, dentro do <head>. À parte deixa-te vê-lo.", "No corpo: <h1>Museu do Quase</h1>, e um <p> à volta de cada uma das outras linhas."]
 explanation = "O texto é o mesmo. Agora o browser, os motores de busca e os leitores de ecrã sabem o que cada linha é."
 teach = "O title não aparece na página, mas é o nome nos favoritos, no histórico e nos resultados de pesquisa."
 [[exercises.goals]]
@@ -115,7 +116,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Em ~/site/index.html, os títulos são parágrafos a negrito, e um leitor de ecrã não os encontra. Passa as duas salas a títulos de segundo nível, e as quatro peças a títulos de terceiro. O texto não muda.
+Em index.html, os títulos são parágrafos a negrito, e um leitor de ecrã não os encontra. Passa as duas salas a títulos de segundo nível, e as quatro peças a títulos de terceiro. O texto não muda.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -192,7 +193,7 @@ mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
 FIM
 liga-site
 '''
-hints = ["Corre valida. Diz a linha onde a etiqueta foi aberta, e não a linha onde faltou fechá-la.", "Uma etiqueta de fecho tem uma barra: </em>. Sem ela, abriste outra.", "A outra tem o nome mal escrito no fecho: strog não é strong."]
+hints = ["No VS Code, menu ☰, Terminal, New Terminal, e corre valida. Diz a linha onde a etiqueta foi aberta, e não a linha onde faltou fechá-la.", "Uma etiqueta de fecho tem uma barra: </em>. Sem ela, abriste outra.", "A outra tem o nome mal escrito no fecho: strog não é strong."]
 explanation = "O browser não avisou: tentou adivinhar, e o itálico escorreu pela página abaixo."
 teach = "Quando algo fica estranho a partir de um ponto, o erro costuma estar mesmo antes dele."
 [[exercises.goals]]

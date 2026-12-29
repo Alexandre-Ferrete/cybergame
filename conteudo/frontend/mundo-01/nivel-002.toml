@@ -50,7 +50,7 @@ text = '''
 
 <img src="fotos/florzinha.png" alt="">     só enfeite
 
-ls ~/site/fotos     mostra os nomes verdadeiros
+Os nomes verdadeiros estão à esquerda, no Explorer.
 '''
 
 [guess]
@@ -63,7 +63,7 @@ teach = "Escreve sempre os nomes em minúsculas e sem espaços. Poupa-te esta co
 [[exercises]]
 type = "lab"
 prompt = '''
-Em ~/site/index.html, faz do menu uma lista com três ligações, sem mudar os nomes: Salas e Horário vão para as páginas que estão na pasta visita, e Mapa vai para https://www.openstreetmap.org. Em visita/salas.html, faz de Entrada uma ligação de volta ao início.
+Em index.html, faz do menu uma lista com três ligações, sem mudar os nomes: Salas e Horário vão para as páginas que estão na pasta visita, e Mapa vai para https://www.openstreetmap.org. Em visita/salas.html, faz de Entrada uma ligação de volta ao início.
 '''
 setup = '''
 mkdir -p /home/ops/site/visita; cat > /home/ops/site/index.html <<'FIM'
@@ -98,7 +98,7 @@ FIM
 done
 liga-site
 '''
-hints = ["ls ~/site/visita mostra como se chamam os dois ficheiros.", "Um <ul>, e lá dentro três linhas como <li><a href=\"visita/salas.html\">Salas</a></li>.", "Para voltar, a página está uma pasta acima: ../index.html. Na tua página podes carregar nas ligações. O Mapa sai do museu: só abre com Abrir à parte."]
+hints = ["À esquerda, no Explorer, abre a pasta visita e vê como se chamam os dois ficheiros.", "Um <ul>, e lá dentro três linhas como <li><a href=\"visita/salas.html\">Salas</a></li>.", "Para voltar, a página está uma pasta acima: ../index.html. Na tua página podes carregar nas ligações. O Mapa sai do museu: só abre com À parte."]
 explanation = "Os caminhos partem sempre da página em que estás. A mesma entrada é index.html de um lado e ../index.html do outro."
 teach = "Um menu é uma lista de ligações. O leitor de ecrã diz logo «lista, três itens»."
 [[exercises.goals]]
@@ -137,7 +137,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Em ~/site/index.html, nenhuma das três imagens aparece. Os ficheiros estão em ~/site/imagens, com os nomes certos: não lhes mexas. Acerta os caminhos. Descreve as duas peças no texto alternativo. A risca é só enfeite: o dela fica vazio.
+Em index.html, nenhuma das três imagens aparece. Os ficheiros estão em imagens, com os nomes certos: não lhes mexas. Acerta os caminhos. Descreve as duas peças no texto alternativo. A risca é só enfeite: o dela fica vazio.
 '''
 setup = '''
 museu /home/ops/site/imagens guarda-chuva colher risca; mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -159,7 +159,7 @@ museu /home/ops/site/imagens guarda-chuva colher risca; mkdir -p /home/ops/site;
 FIM
 liga-site
 '''
-hints = ["ls ~/site/imagens mostra os nomes. Compara-os letra a letra com os da página.", "O caminho parte da pasta da página: imagens/colher.svg.", "alt=\"Guarda-chuva com uma janela\" é uma boa descrição. A risca leva alt=\"\", que não é o mesmo que não ter alt."]
+hints = ["Abre a pasta imagens, à esquerda. Compara os nomes letra a letra com os da página.", "O caminho parte da pasta da página: imagens/colher.svg.", "alt=\"Guarda-chuva com uma janela\" é uma boa descrição. A risca leva alt=\"\", que não é o mesmo que não ter alt."]
 explanation = "Um só caminho tinha a pasta, e esse tinha maiúsculas a mais. O último apontava para o computador da Zeferina."
 teach = "No alt escreve o que a imagem acrescenta. «Imagem de» não faz falta: o leitor de ecrã já o diz."
 [[exercises.goals]]

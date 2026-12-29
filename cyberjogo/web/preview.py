@@ -1,4 +1,4 @@
-"""A página do jogador ao vivo, ao lado do terminal, nos exercícios de Front end.
+"""A página do jogador ao vivo, ao lado do VS Code, nos exercícios de Front end.
 
 O que o jogador escreve corre no browser dele, por isso nunca é servido pela porta do jogo: tem outra
 porta, também só em 127.0.0.1. Para o browser são dois sítios diferentes, e a página não chega ao token
@@ -22,6 +22,13 @@ VIEWPORT = re.compile(rb"<meta[^>]*\bname\s*=\s*[\"']?viewport\b", re.I)
 CLOSED = "<!DOCTYPE html><meta charset=utf-8><title>Página fechada</title><p>Esta página já não está aberta."
 
 
+class QuietServer(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address) -> None:
+        """O browser desiste de pedidos a meio, e isso não é notícia para o terminal do jogador."""
+
+
 class Preview:
     def __init__(self) -> None:
         self.machine = None
@@ -35,8 +42,7 @@ class Preview:
             if self.machine is not machine:
                 self.machine, self.path, self.viewport = machine, "/", True
             if self._server is None:
-                self._server = ThreadingHTTPServer((HOST, 0), _handler(self))
-                self._server.daemon_threads = True
+                self._server = QuietServer((HOST, 0), _handler(self))
                 threading.Thread(target=self._server.serve_forever, daemon=True).start()
             return f"http://{HOST}:{self._server.server_port}/"
 
