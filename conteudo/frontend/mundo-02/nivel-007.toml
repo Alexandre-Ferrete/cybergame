@@ -112,6 +112,20 @@ FIM
 liga-site
 '''
 hints = ["100% de 300 são 300. E depois ainda somam 40 de padding e 10 de borda.", "Há uma propriedade que faz o width contar com o padding e a borda.", "Em .ficha: box-sizing: border-box; Ou tira o width: um article já ocupa a linha toda."]
+example = '''
++---------------- margin ----------------+
+|  +------------- border -------------+  |
+|  |  +---------- padding ---------+  |  |
+|  |  |          conteúdo          |  |  |
+|  |  +----------------------------+  |  |
+|  +----------------------------------+  |
++----------------------------------------+
+
+width: 200px; padding: 10px; border: 2px solid;
+
+content-box (o normal):   200 + 20 + 4 = 224
+border-box:               200, com tudo lá dentro
+'''
 explanation = "A ficha tinha 350 de largura, e o painel 300. Agora a moldura conta por dentro."
 teach = "Quase todos os sites ligam border-box para tudo, na primeira regra da folha. Poupa esta conta para sempre."
 [[exercises.goals]]
@@ -179,6 +193,15 @@ FIM
 liga-site
 '''
 hints = ["Falta uma regra para main. Uma largura máxima deixa-a encolher, e uma largura fixa não.", "main { max-width: 600px; margin: 0 auto; }", "Entre os cartões: margin-bottom: 24px em .cartao."]
+example = '''
+.receita {
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+Ecrã de 900:  500 de coluna, 200 de cada lado
+Ecrã de 320:  320 de coluna, e nada de lado
+'''
 explanation = "Linhas de ponta a ponta cansam: os olhos perdem-se no caminho de volta. Até 75 letras lê-se bem."
 teach = "max-width e margin: 0 auto fazem a coluna de quase todos os blogues que já leste."
 [[exercises.goals]]

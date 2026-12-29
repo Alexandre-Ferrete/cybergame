@@ -1,0 +1,149 @@
+id = "m03-n014"
+world = 3
+number = 14
+title = "A cabeça e o corpo"
+kind = "lesson"
+roadmap = "HTML"
+format = "case"
+ticket = 14
+minutes = 8
+hook = "O Firmino tem vinte separadores abertos no browser. Todos têm nome, menos o do museu. Já carregou em dezanove à procura dele, e gostou de três."
+teaser = "No separador do browser falta o nome do museu."
+reference = '''
+Um ficheiro completo tem duas partes: <head>, a cabeça, e <body>, o corpo.
+No head está o que é sobre a página. Não se vê dentro dela.
+<title> fica no head: é o nome que aparece no separador do browser.
+No body está tudo o que se vê.
+A primeira linha, <!DOCTYPE html>, diz que isto é HTML. Não se mexe nela.
+À parte, por cima da página, abre-a num separador a sério.
+'''
+
+[[cards]]
+title = "Um ficheiro completo"
+text = '''
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Padaria Lua</title>
+</head>
+<body>
+  <h1>Pão às seis</h1>
+</body>
+</html>
+'''
+
+[[cards]]
+title = "Não é preciso decorar"
+text = '''
+head: a cabeça. É sobre a página, e não se vê nela.
+body: o corpo. É o que se vê.
+
+O resto já vem escrito, e quase nunca se mexe.
+'''
+
+[guess]
+prompt = "Onde se escreve o nome do separador?"
+options = ["No título grande da página", "Numa parte do ficheiro que não se vê na página"]
+consequences = ["Esse lê-se dentro da página. O separador tem o seu.", "Certo: essa parte chama-se head."]
+best = 1
+teach = "O head é sobre a página. O body é o que se vê nela."
+
+[[exercises]]
+type = "choice"
+prompt = "Qual destes textos se vê dentro da página?"
+evidence = '''
+<head>
+  <title>Padaria Lua</title>
+</head>
+<body>
+  <h1>Pão às seis</h1>
+</body>
+'''
+options = ["Pão às seis", "Padaria Lua", "Os dois"]
+answer = 0
+explanation = "Pão às seis está no body. Padaria Lua está no head, e aparece no separador."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Dá um nome ao separador: na linha 5, escreve Museu do Quase entre <title> e </title>.
+Depois carrega em À parte, por cima da página, para veres o separador.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title></title>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+</body>
+</html>
+FIM
+liga-site
+'''
+hints = ["Clica na linha 5, entre o > e o <", "Escreve só o nome. As etiquetas já lá estão.", "A linha 5 fica assim: <title>Museu do Quase</title>"]
+explanation = "Agora o Firmino encontra-o. É também o nome que aparece nos favoritos."
+[[exercises.goals]]
+name = "O separador diz Museu do Quase"
+test = '''
+pagina <<'JS'
+ve(document.title.trim() === "Museu do Quase" && texto($("h1")) === "Museu do Quase");
+JS
+'''
+
+[[exercises]]
+type = "order"
+prompt = "Põe por ordem as partes de um ficheiro."
+items = ["<head>", "<title>Museu do Quase</title>", "</head>", "<body>", "<h1>Museu do Quase</h1>", "</body>"]
+explanation = "Primeiro a cabeça, depois o corpo. O title mora na cabeça, e o h1 no corpo."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O corpo está vazio. Entre <body> e </body>, escreve duas linhas:
+um título principal, Museu do Quase
+um parágrafo, Entrada livre
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+</head>
+<body>
+
+</body>
+</html>
+FIM
+liga-site
+'''
+hints = ["Clica na linha vazia, por baixo de <body>.", "O título leva h1, e o parágrafo leva p. Cada um abre e fecha.", "Ficam assim:\n<h1>Museu do Quase</h1>\n<p>Entrada livre</p>"]
+example = '''
+<body>
+  <h1>Padaria Lua</h1>
+  <p>Pão às seis da manhã.</p>
+</body>
+'''
+explanation = "Isto já é uma página inteira, com cabeça e corpo."
+[[exercises.goals]]
+name = "O título principal é Museu do Quase"
+test = '''
+pagina <<'JS'
+ve($$("h1").map(texto).join("|") === "Museu do Quase");
+JS
+'''
+[[exercises.goals]]
+name = "Há um parágrafo a dizer Entrada livre"
+test = '''
+pagina <<'JS'
+ve($$("p").map((p) => texto(p).replace(/\.$/, "")).filter(Boolean).join("|") === "Entrada livre");
+JS
+'''

@@ -1,0 +1,113 @@
+id = "m03-n018"
+world = 3
+number = 18
+title = "Falta a fotografia"
+kind = "lesson"
+roadmap = "HTML"
+format = "case"
+ticket = 18
+minutes = 8
+hook = "Há uma página sobre o bule de dois bicos. Tem história, medidas e uma nota de rodapé. Só não tem o bule, e as visitas julgam que é um enigma."
+teaser = "Uma página sobre um bule, e nenhum bule."
+reference = '''
+<img src="bule.svg" alt="Bule com dois bicos"> mostra uma imagem.
+src diz qual é o ficheiro da imagem.
+alt descreve a imagem por palavras, para quem não a vê.
+img não tem etiqueta de fecho: não há texto para pôr no meio.
+Se a imagem está dentro de uma pasta, escreve-se a pasta primeiro: imagens/bule.svg
+'''
+
+[[cards]]
+title = "Uma imagem"
+text = '''
+<img src="broa.jpg" alt="Broa de milho">
+
+src   o ficheiro da imagem
+alt   o que se diz a quem não a vê
+
+Não tem etiqueta de fecho.
+'''
+
+[[cards]]
+title = "Dentro de uma pasta"
+text = '''
+padaria/
+  index.html
+  fotos/
+    broa.jpg
+
+<img src="fotos/broa.jpg" alt="Broa de milho">
+'''
+
+[guess]
+prompt = "A fotografia está dentro do ficheiro da página?"
+options = ["Sim, colada lá dentro", "Não, é outro ficheiro"]
+consequences = ["O ficheiro é só texto. Não dá para colar lá fotografias.", "Certo: a página só diz onde ela está."]
+best = 1
+teach = "img mostra uma imagem, e src diz que ficheiro é."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Põe o bule na página: na linha 2, escreve bule.svg entre as aspas do src.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<h1>Bule de dois bicos</h1>
+<img src="" alt="Bule com dois bicos">
+FIM
+museu /home/ops/site bule
+liga-site
+'''
+hints = ["src vem logo a seguir a img. O alt fica como está.", "É o nome que vês à esquerda, na lista de ficheiros: bule.svg", "A linha 2 fica assim: <img src=\"bule.svg\" alt=\"Bule com dois bicos\">"]
+explanation = "A página não tem o bule lá dentro. Só sabe onde o ir buscar."
+[[exercises.goals]]
+name = "O bule aparece na página"
+test = '''
+pagina <<'JS'
+ve($$("img").length === 1 && $("img").complete && $("img").naturalWidth > 0 && visivel($("img")) && /\/bule\.svg$/.test($("img").src) && $("img").alt.trim() !== "");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Para que serve o alt?"
+options = ["Para pôr a imagem mais alta", "Para mudar o nome do ficheiro", "Para descrever a imagem a quem não a vê"]
+answer = 2
+explanation = "Há programas que leem as páginas em voz alta, para quem não vê. O alt é o que eles dizem."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A colher não aparece. O ficheiro existe, mas está dentro da pasta imagens. Na linha 2, põe a pasta e uma barra antes do nome: imagens/colher.svg
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<h1>Colher com furos</h1>
+<img src="colher.svg" alt="Colher com furos">
+FIM
+museu /home/ops/site/imagens colher
+liga-site
+'''
+hints = ["À esquerda, clica na pasta imagens: abre-se, e vês a colher lá dentro.", "Clica logo a seguir à primeira aspa do src e escreve imagens/", "A linha 2 fica assim: <img src=\"imagens/colher.svg\" alt=\"Colher com furos\">"]
+example = '''
+Antes:   <img src="broa.jpg" alt="Broa de milho">
+Depois:  <img src="fotos/broa.jpg" alt="Broa de milho">
+'''
+explanation = "É a morada que já conheces do nível dos ficheiros: primeiro a pasta, depois o nome."
+[[exercises.goals]]
+name = "A colher aparece na página, a partir da pasta imagens"
+test = '''
+pagina <<'JS'
+ve($$("img").length === 1 && $("img").complete && $("img").naturalWidth > 0 && visivel($("img")) && /\/imagens\/colher\.svg$/.test($("img").src) && $("img").alt.trim() !== "");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Qual é o melhor alt para a fotografia das botas de papel?"
+options = ["imagem1", "Botas feitas de papel", "Fotografia"]
+answer = 1
+explanation = "Diz o que lá está, em poucas palavras. Que é uma imagem já se sabe."

@@ -1,0 +1,107 @@
+id = "m03-n011"
+world = 3
+number = 11
+title = "Uma letra fora do sítio"
+kind = "lesson"
+roadmap = "HTML"
+format = "case"
+ticket = 11
+minutes = 8
+hook = "O site do museu diz Museu do Cuase. Está assim há três semanas. A Perpétua quer isto emendado hoje, e a cadeira livre é a tua."
+teaser = "Mudar uma letra num ficheiro e ver a página mudar."
+reference = '''
+Uma página é um ficheiro de texto. O browser lê esse ficheiro e desenha a página.
+À esquerda está o VS Code, onde se escreve. À direita está a página, como os visitantes a veem.
+O VS Code grava sozinho, e a página muda logo a seguir.
+O que está entre < e > são ordens para o browser. O resto é o texto que se vê.
+Enganaste-te? Ctrl+Z volta atrás. Recomeçar põe tudo como estava.
+'''
+
+[[cards]]
+title = "O que vais ver"
+text = '''
+À esquerda, o VS Code: o ficheiro onde escreves.
+À direita, a página: o que o visitante vê.
+Por baixo dela, o que falta fazer e o botão Verificar.
+
+O resto do VS Code não faz falta. Podes não lhe ligar.
+'''
+
+[[cards]]
+title = "Aqui não estragas nada"
+text = '''
+Ctrl+Z desfaz a última mudança.
+Recomeçar põe tudo como estava.
+Pista diz-te por onde ir. Se pedires todas, vês como fica.
+'''
+
+[guess]
+prompt = "Onde se emenda uma letra errada numa página?"
+options = ["No ficheiro de onde ela vem", "Na página, dentro do browser"]
+consequences = ["Certo: muda-se o ficheiro, e a página vai atrás.", "A página é só o desenho. Quem manda é o ficheiro."]
+best = 0
+teach = "Uma página é um ficheiro de texto, que o browser lê e desenha."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+1. À esquerda, na linha 1, clica logo a seguir ao C de Cuase.
+2. Apaga o C e escreve Q.
+3. Olha para a página, à direita.
+4. Carrega em Verificar.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<h1>Museu do Cuase</h1>
+<p>Aberto das 10h às 18h</p>
+FIM
+liga-site
+'''
+hints = ["Clica em cima da palavra Cuase. Aparece um traço a piscar: é aí que se escreve.", "A tecla de apagar tira a letra que está antes do traço.", "A linha 1 fica assim: <h1>Museu do Quase</h1>"]
+explanation = "Mudaste o ficheiro, e a página mudou com ele. Fazer sites é isto, muitas vezes."
+[[exercises.goals]]
+name = "A página diz Museu do Quase"
+test = '''
+pagina <<'JS'
+ve(texto($("h1")) === "Museu do Quase" && texto($("p")) === "Aberto das 10h às 18h");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Escreveste à esquerda e a página mudou à direita. Porquê?"
+options = ["Mudaste as duas sem dar por isso", "O browser voltou a ler o ficheiro", "O VS Code adivinha o que queres"]
+answer = 1
+explanation = "A página vem do ficheiro. Muda o ficheiro, e o browser desenha-a outra vez."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O museu agora fecha às 19h. Na linha 2, muda 18h para 19h.
+O que está entre < e > fica como está.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<h1>Museu do Quase</h1>
+<p>Aberto das 10h às 18h</p>
+<p>Rua do Engano, 3</p>
+FIM
+liga-site
+'''
+hints = ["Procura o 18h na linha 2.", "Muda só o 8. O <p> e o </p> ficam onde estão.", "A linha 2 fica assim: <p>Aberto das 10h às 19h</p>"]
+explanation = "Muda-se o texto e deixa-se o resto em paz. No próximo nível vês para que serve o resto."
+[[exercises.goals]]
+name = "A página diz que fecha às 19h, e o resto está igual"
+test = '''
+pagina <<'JS'
+ve($("h1") && texto($("h1")) === "Museu do Quase" && $$("p").map(texto).join("|") === "Aberto das 10h às 19h|Rua do Engano, 3");
+JS
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Neste jogo, tens de carregar em guardar para a página mudar."
+answer = false
+explanation = "Aqui o VS Code grava sozinho. Noutros sítios pode ser preciso guardar, com Ctrl+S."

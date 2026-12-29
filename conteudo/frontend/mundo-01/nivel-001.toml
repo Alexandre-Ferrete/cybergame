@@ -66,7 +66,10 @@ teach = "Por isso há etiquetas: são elas que dizem onde acaba uma coisa e come
 [[exercises]]
 type = "lab"
 prompt = '''
-Em index.html está tudo corrido. Dá à página o nome Museu do Quase, que aparece no separador. No corpo, faz de Museu do Quase o título principal, e do horário e da morada dois parágrafos.
+Em index.html está tudo corrido. Faz três coisas:
+1. No head, dá à página o nome Museu do Quase.
+2. No body, faz de Museu do Quase o título principal.
+3. Faz do horário um parágrafo, e da morada outro.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -89,6 +92,19 @@ FIM
 liga-site
 '''
 hints = ["O ficheiro já está aberto no VS Code. Muda uma linha e olha para a página ao lado.", "O nome do separador é um <title>, dentro do <head>. À parte deixa-te vê-lo.", "No corpo: <h1>Museu do Quase</h1>, e um <p> à volta de cada uma das outras linhas."]
+example = '''
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Padaria Lua</title>
+</head>
+<body>
+  <h1>Padaria Lua</h1>
+  <p>Pão às seis da manhã.</p>
+</body>
+</html>
+'''
 explanation = "O texto é o mesmo. Agora o browser, os motores de busca e os leitores de ecrã sabem o que cada linha é."
 teach = "O title não aparece na página, mas é o nome nos favoritos, no histórico e nos resultados de pesquisa."
 [[exercises.goals]]
@@ -116,7 +132,10 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Em index.html, os títulos são parágrafos a negrito, e um leitor de ecrã não os encontra. Passa as duas salas a títulos de segundo nível, e as quatro peças a títulos de terceiro. O texto não muda.
+Em index.html, os títulos são só parágrafos a negrito.
+1. As duas salas passam a títulos de segundo nível.
+2. As quatro peças passam a títulos de terceiro nível.
+O texto não muda.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -146,6 +165,16 @@ FIM
 liga-site
 '''
 hints = ["As salas são as que têm peças lá dentro: Sala da Chuva e Sala da Mesa.", "<p><b>Sala da Chuva</b></p> passa a <h2>Sala da Chuva</h2>. O b já não é preciso.", "As peças são <h3>. Dentro de cada sala vêm as suas duas."]
+example = '''
+<h1>Padaria Lua</h1>
+  <h2>Pão</h2>
+    <h3>Broa</h3>
+    <h3>Papo-seco</h3>
+  <h2>Bolos</h2>
+    <h3>Queque</h3>
+
+O recuo é só para se ler melhor: o browser não lhe liga.
+'''
 explanation = "Quem ouve a página salta de título em título, como quem folheia. A negrito, só os olhos percebiam."
 teach = "Escolhe o nível pelo lugar que ocupa, e não pelo tamanho. O tamanho muda-se depois, no CSS."
 [[exercises.goals]]
@@ -173,7 +202,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Desde ontem, a página está quase toda em itálico e a negrito. No terminal do VS Code, o comando valida mostra as etiquetas mal fechadas. Corrige-as: só «quase» fica em itálico, e só «não tocar» a negrito. O texto não muda.
+A página está quase toda em itálico e a negrito. Há uma etiqueta mal fechada na linha 9 e outra na linha 10. Corrige-as: só «quase» fica em itálico, e só «não tocar» a negrito. O texto não muda.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -194,6 +223,10 @@ FIM
 liga-site
 '''
 hints = ["No VS Code, menu ☰, Terminal, New Terminal, e corre valida. Diz a linha onde a etiqueta foi aberta, e não a linha onde faltou fechá-la.", "Uma etiqueta de fecho tem uma barra: </em>. Sem ela, abriste outra.", "A outra tem o nome mal escrito no fecho: strog não é strong."]
+example = '''
+Antes:   <p>O pão é <em>muito<em> bom.</p>
+Depois:  <p>O pão é <em>muito</em> bom.</p>
+'''
 explanation = "O browser não avisou: tentou adivinhar, e o itálico escorreu pela página abaixo."
 teach = "Quando algo fica estranho a partir de um ponto, o erro costuma estar mesmo antes dele."
 [[exercises.goals]]

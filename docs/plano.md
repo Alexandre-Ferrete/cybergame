@@ -24,6 +24,7 @@ Um capítulo que mais do que uma área peça vai para `conteudo/base/` (a biblio
 | backend 6 | Arquitetura e carga | backend | feito |
 | backend 7 | Tempo real e IA no back end | backend | feito |
 | backend 8 | System design | backend | feito |
+| frontend 3 | Primeira página: a passagem do zero para o HTML | frontend | feito |
 | frontend 1 | HTML | frontend | feito |
 | frontend 2 | CSS | frontend | feito |
 | — | JavaScript; TypeScript; ferramentas e testes; frameworks; desempenho e segurança da página | frontend | por fazer |

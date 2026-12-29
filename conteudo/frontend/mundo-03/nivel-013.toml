@@ -1,0 +1,104 @@
+id = "m03-n013"
+world = 3
+number = 13
+title = "O título grande"
+kind = "lesson"
+roadmap = "HTML"
+format = "case"
+ticket = 13
+minutes = 8
+hook = "Na página, o nome do museu está em letra miudinha, igual ao resto. O Firmino pensou que era um aviso e foi ver se havia fuga de gás."
+teaser = "O nome do museu parece letra pequena de contrato."
+reference = '''
+<h1> é o título principal da página. Há um só.
+<h2> é o título de uma parte, como o nome de uma sala.
+<p> é um parágrafo.
+A etiqueta que fecha tem o mesmo nome da que abre: <h1> fecha com </h1>.
+Para acrescentar uma linha: clica no fim da anterior, carrega em Enter e escreve.
+'''
+
+[[cards]]
+title = "Três etiquetas"
+text = '''
+<h1>Padaria Lua</h1>
+<h2>Bolos</h2>
+<p>Saem às seis da manhã.</p>
+
+h1   o título principal, um por página
+h2   o título de uma parte
+p    um parágrafo
+'''
+
+[guess]
+prompt = "Como sabe o browser que um texto é o título?"
+options = ["Por estar em primeiro", "Pela etiqueta"]
+consequences = ["Estar em cima não chega. Ele não adivinha.", "Certo: h1 quer dizer título principal."]
+best = 1
+teach = "Cada etiqueta diz o que o texto é: h1 é título, p é parágrafo."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Faz da linha 1 o título principal: troca p por h1 na etiqueta que abre e na que fecha.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<p>Museu do Quase</p>
+<p>Inventos que quase resultaram.</p>
+FIM
+liga-site
+'''
+hints = ["São duas trocas, e as duas na linha 1.", "<p> passa a <h1>, e </p> passa a </h1>. A barra fica.", "A linha 1 fica assim: <h1>Museu do Quase</h1>"]
+example = '''
+Antes:   <p>Padaria Lua</p>
+Depois:  <h1>Padaria Lua</h1>
+'''
+explanation = "O nome cresceu porque passou a ser o título, e não porque lhe pediste letras grandes."
+[[exercises.goals]]
+name = "Museu do Quase é o título principal, e o resto é um parágrafo"
+test = '''
+pagina <<'JS'
+ve($$("h1").map(texto).join("|") === "Museu do Quase" && $$("p").map(texto).filter(Boolean).join("|") === "Inventos que quase resultaram.");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O museu tem duas salas. Que etiqueta usas no nome de cada uma?"
+options = ["h1", "p", "h2"]
+answer = 2
+explanation = "O h1 já é do museu inteiro. Cada sala é uma parte, e leva h2."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Falta a morada. Por baixo do horário, escreve uma linha nova com um parágrafo: Rua do Engano, 3
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<h1>Museu do Quase</h1>
+<p>Aberto das 10h às 18h</p>
+FIM
+liga-site
+'''
+hints = ["Clica no fim da linha 2 e carrega em Enter. Ficas com uma linha vazia.", "Escreve <p>, depois a morada, e no fim </p>", "A linha 3 fica assim: <p>Rua do Engano, 3</p>"]
+explanation = "Foi a tua primeira linha escrita do princípio ao fim."
+[[exercises.goals]]
+name = "Há um segundo parágrafo, com a morada"
+test = '''
+pagina <<'JS'
+ve($$("h1").length === 1 && $$("p").map((p) => texto(p).replace(/\.$/, "")).join("|") === "Aberto das 10h às 18h|Rua do Engano, 3");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O que está errado nesta linha?"
+evidence = '''
+<h1>Sala da Chuva</h2>
+'''
+options = ["Falta a barra", "Abre com um nome e fecha com outro", "O texto é curto"]
+answer = 1
+explanation = "Abre com h1 e fecha com h2. As duas têm de dizer o mesmo."

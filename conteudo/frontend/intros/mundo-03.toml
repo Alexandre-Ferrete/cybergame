@@ -1,0 +1,162 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m03-n011"
+[[intros.scenes]]
+kind = "flow"
+title = "Do ficheiro à página"
+text = "Muda-se a primeira. A última vai atrás."
+items = [
+  { label = "Ficheiro", note = "o texto que escreves" },
+  { label = "Browser", note = "lê e desenha" },
+  { label = "Página", note = "o que o visitante vê" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Duas metades do ecrã"
+text = "O mesmo museu, visto dos dois lados."
+items = [
+  { label = "À esquerda", note = "o ficheiro, onde se escreve" },
+  { label = "À direita", note = "a página, onde se vê" },
+]
+
+[[intros]]
+level = "m03-n012"
+[[intros.scenes]]
+kind = "parts"
+title = "Um parágrafo por dentro"
+text = "<p>Broa de milho</p>"
+items = [
+  { label = "<p>", note = "abre" },
+  { label = "Broa de milho", note = "o texto que se vê" },
+  { label = "</p>", note = "fecha, com uma barra" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Com e sem etiquetas"
+text = "No ficheiro estão sempre em duas linhas."
+items = [
+  { label = "Sem etiquetas", note = "aparece tudo seguido" },
+  { label = "Com <p> à volta", note = "cada texto fica no seu sítio" },
+]
+
+[[intros]]
+level = "m03-n013"
+[[intros.scenes]]
+kind = "compare"
+title = "Duas etiquetas"
+text = "O mesmo texto, com dois papéis."
+items = [
+  { label = "<h1>", note = "o título principal" },
+  { label = "<p>", note = "um parágrafo" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Um título por dentro"
+text = "<h1>Padaria Lua</h1>"
+items = [
+  { label = "<h1>", note = "abre" },
+  { label = "Padaria Lua", note = "o que se vê, em grande" },
+  { label = "</h1>", note = "fecha, com o mesmo nome" },
+]
+
+[[intros]]
+level = "m03-n014"
+[[intros.scenes]]
+kind = "compare"
+title = "Duas partes"
+text = "Um ficheiro completo tem as duas."
+items = [
+  { label = "<head>", note = "a cabeça: é sobre a página" },
+  { label = "<body>", note = "o corpo: é o que se vê" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "O nome do separador"
+text = "<title>Padaria Lua</title>"
+items = [
+  { label = "<title>", note = "abre, dentro do head" },
+  { label = "Padaria Lua", note = "o nome do separador" },
+  { label = "</title>", note = "fecha" },
+]
+
+[[intros]]
+level = "m03-n016"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma lista por dentro"
+text = "<ul> <li>Broa</li> </ul>"
+items = [
+  { label = "<ul>", note = "começa a lista" },
+  { label = "<li>Broa</li>", note = "um item" },
+  { label = "</ul>", note = "acaba a lista" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Quem escreve o quê"
+text = "Tu dizes o que é. O browser desenha."
+items = [
+  { label = "Tu", note = "as etiquetas ul e li" },
+  { label = "O browser", note = "as bolinhas e o espaço" },
+]
+
+[[intros]]
+level = "m03-n017"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma ligação por dentro"
+text = "<a href=\"bolos.html\">Bolos</a>"
+items = [
+  { label = "a", note = "isto é uma ligação" },
+  { label = "href", note = "para onde vai" },
+  { label = "Bolos", note = "onde se carrega" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Carregar numa ligação"
+text = "Duas páginas são dois ficheiros."
+items = [
+  { label = "index.html", note = "carregas em Bolos" },
+  { label = "href", note = "diz qual é o ficheiro" },
+  { label = "bolos.html", note = "abre-se a outra página" },
+]
+
+[[intros]]
+level = "m03-n018"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma imagem por dentro"
+text = "<img src=\"broa.jpg\" alt=\"Broa de milho\">"
+items = [
+  { label = "img", note = "isto é uma imagem" },
+  { label = "src", note = "que ficheiro é" },
+  { label = "alt", note = "o que mostra, por palavras" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Duas moradas"
+text = "Depende de onde está o ficheiro."
+items = [
+  { label = "broa.jpg", note = "ao lado da página" },
+  { label = "fotos/broa.jpg", note = "dentro da pasta fotos" },
+]
+
+[[intros]]
+level = "m03-n019"
+[[intros.scenes]]
+kind = "compare"
+title = "O que falta na segunda"
+text = "Uma letra a menos muda a página."
+items = [
+  { label = "<h1>Pão</h1>", note = "só Pão é título" },
+  { label = "<h1>Pão", note = "tudo o que vem a seguir é título" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Encontrar um erro"
+text = "Não é preciso ler tudo."
+items = [
+  { label = "Olha para a página", note = "onde começa a entortar?" },
+  { label = "Vai ao ficheiro", note = "procura esse texto" },
+  { label = "Vê a linha", note = "fecha? tem barra? tem aspas?" },
+]

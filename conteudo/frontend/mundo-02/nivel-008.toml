@@ -122,6 +122,19 @@ cp /home/ops/site/index.html /root/index.html
 liga-site
 '''
 hints = ["São duas filas: o topo, com o título e o menu; e o menu, com as três ligações.", "Em .topo: display: flex, e o espaço que sobra vai para o meio. align-items trata do alinhamento.", ".topo { display: flex; justify-content: space-between; align-items: center; } e .menu { display: flex; gap: 16px; }"]
+example = '''
+.balcao {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+|      [pão]  [bolo]  [café]      |
+
+com space-between:
+|[pão]         [bolo]       [café]|
+'''
 explanation = "Uma fila dentro de outra fila. Quase todos os topos de sites são isto."
 teach = "Se o nome do museu crescer, nada se desalinha. Com espaços, tinhas de os contar outra vez."
 [[exercises.goals]]
@@ -206,6 +219,16 @@ FIM
 liga-site
 '''
 hints = ["A regra é para a caixa de fora, .vitrina, que ainda não tem nenhuma.", "Três partes iguais escrevem-se repeat(3, 1fr).", ".vitrina { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }"]
+example = '''
+.montra {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+[1] [2] [3] [4]
+[5] [6] [7]          a linha nova começa sozinha
+'''
 explanation = "Três linhas de CSS. A grelha estica as peças de cada linha até à altura da maior."
 teach = "Junta uma sétima peça ao HTML, se quiseres. Vai sozinha para a linha seguinte."
 [[exercises.goals]]

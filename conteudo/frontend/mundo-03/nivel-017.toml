@@ -1,0 +1,118 @@
+id = "m03-n017"
+world = 3
+number = 17
+title = "Carrega aqui e vais"
+kind = "lesson"
+roadmap = "HTML"
+format = "case"
+ticket = 17
+minutes = 8
+hook = "O museu tem uma página com o horário, mas ninguém lá chega: na entrada não há onde carregar. Só a Zeferina a visita, e deixa sempre elogios."
+teaser = "Há uma página com o horário, e ninguém lá chega."
+reference = '''
+Uma ligação leva a outra página: <a href="horario.html">Horário</a>
+O que está entre <a> e </a> é o texto onde se carrega.
+href diz para onde vai. Fica dentro da etiqueta que abre, e entre aspas.
+Para outro ficheiro da mesma pasta, basta o nome dele: horario.html
+Os ficheiros que existem estão à esquerda, na coluna do VS Code.
+'''
+
+[[cards]]
+title = "Uma ligação"
+text = '''
+<a href="bolos.html">Ver os bolos</a>
+
+Ver os bolos          onde se carrega
+href="bolos.html"     para onde vai
+
+O href fica dentro da etiqueta que abre, e entre aspas.
+'''
+
+[guess]
+prompt = "Uma ligação precisa de duas coisas. Quais?"
+options = ["O texto onde se carrega e o destino", "O texto e uma cor"]
+consequences = ["Certo: o que se lê e para onde leva.", "A cor é só roupa. Falta saber para onde vai."]
+best = 0
+teach = "Em HTML, a ligação é a etiqueta a, e o destino é o href."
+
+[[exercises]]
+type = "choice"
+prompt = "O que vê o visitante na página?"
+evidence = '''
+<a href="bolos.html">Ver os bolos</a>
+'''
+options = ["bolos.html", "Ver os bolos", "As duas coisas"]
+answer = 1
+explanation = "Vê-se o texto do meio. O href só diz para onde se vai."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A ligação Horário ainda não vai a lado nenhum. Na linha 2, escreve horario.html entre as aspas do href.
+Depois carrega nela, na página à direita.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<h1>Museu do Quase</h1>
+<a href="">Horário</a>
+FIM
+cat > /home/ops/site/horario.html <<'FIM'
+<h1>Horário</h1>
+<p>Aberto das 10h às 18h</p>
+<a href="index.html">Entrada</a>
+FIM
+liga-site
+'''
+hints = ["Clica entre as duas aspas, na linha 2.", "O nome é todo em minúsculas e sem acento, como à esquerda.", "A linha 2 fica assim: <a href=\"horario.html\">Horário</a>"]
+explanation = "Uma página que leva a outra: já tens um site."
+[[exercises.goals]]
+name = "A ligação Horário leva a horario.html"
+test = '''
+pagina <<'JS'
+ve($$("a").length === 1 && texto($("a")) === "Horário" && /\/horario\.html$/.test($("a").href));
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A palavra Loja ainda é só texto. Faz dela uma ligação para loja.html. A linha 2 mostra a forma.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<h1>Museu do Quase</h1>
+<p><a href="horario.html">Horário</a></p>
+<p>Loja</p>
+FIM
+cat > /home/ops/site/horario.html <<'FIM'
+<h1>Horário</h1>
+<a href="index.html">Entrada</a>
+FIM
+cat > /home/ops/site/loja.html <<'FIM'
+<h1>Loja</h1>
+<a href="index.html">Entrada</a>
+FIM
+liga-site
+'''
+hints = ["Na linha 3, a ligação fica à volta da palavra Loja.", "Antes de Loja vem <a href=\"loja.html\">, e depois vem </a>", "A linha 3 fica assim: <p><a href=\"loja.html\">Loja</a></p>"]
+example = '''
+Antes:   Bolos
+Depois:  <a href="bolos.html">Bolos</a>
+'''
+explanation = "O texto é para quem lê, e o href é para o browser."
+[[exercises.goals]]
+name = "Há duas ligações: Horário para horario.html e Loja para loja.html"
+test = '''
+pagina <<'JS'
+ve($$("a").map((a) => texto(a) + "=" + new URL(a.href).pathname).join("|") === "Horário=/horario.html|Loja=/loja.html");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Carregas numa ligação e aparece «página não encontrada». O que verificas primeiro?"
+options = ["O nome escrito no href", "A cor da ligação", "O título da página"]
+answer = 0
+explanation = "Quase sempre é uma letra trocada no nome do ficheiro."

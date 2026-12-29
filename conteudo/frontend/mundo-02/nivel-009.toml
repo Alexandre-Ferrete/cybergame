@@ -125,6 +125,21 @@ FIM
 liga-site
 '''
 hints = ["Fora de qualquer @media fica o caso do ecrã pequeno: uma coluna.", "Depois, dois blocos: @media (min-width: 480px) e @media (min-width: 760px), por esta ordem.", "@media (min-width: 480px) { .vitrina { grid-template-columns: repeat(2, 1fr); } }"]
+example = '''
+.receitas {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 700px) {
+  .receitas {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+Ecrã de 699:  uma coluna
+Ecrã de 700:  duas
+'''
 explanation = "A partir dos 760 valem as duas regras. Ganha a de baixo, porque o peso é igual."
 teach = "Os números certos não são os dos telemóveis da moda. São aqueles em que a tua página começa a ficar apertada."
 [[exercises.goals]]
@@ -201,6 +216,13 @@ FIM
 liga-site
 '''
 hints = ["São dois culpados. Trata de um de cada vez, com Telemóvel ligado por cima da página.", "Uma largura fixa não encolhe. Uma largura máxima encolhe.", "img { max-width: 100%; height: auto; } e, em .cartao, max-width: 500px em vez de width. Sem o height: auto, a imagem fica alta e magra."]
+example = '''
+.foto {
+  width: 800px;
+  max-width: 100%;     nunca passa do ecrã
+  height: auto;        a altura acompanha
+}
+'''
 explanation = "O HTML diz 640 por 320. Com a largura limitada, a altura tinha de deixar de ser 320."
 teach = "Os números no HTML continuam úteis: o browser guarda o lugar da imagem antes de ela chegar."
 [[exercises.goals]]
@@ -262,6 +284,21 @@ FIM
 liga-site
 '''
 hints = ["O botão Modo escuro, por cima da página, mostra-te o que falta. Primeiro, :root com três variáveis e as cores de agora. As regras passam a usar var(--nome).", "Depois, @media (prefers-color-scheme: dark), e lá dentro outra vez :root, com as mesmas três e outras cores.", "O cartão «Duas roupas» tem o esqueleto. Aqui há mais uma: a das ligações."]
+example = '''
+:root {
+  --parede: #ffffff;
+  --letra: #14532d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --parede: #052e16;
+    --letra: #dcfce7;
+  }
+}
+
+body { background-color: var(--parede); color: var(--letra); }
+'''
 explanation = "As regras não sabem que há dois modos. Só perguntam a cor à variável."
 teach = "Um tema novo passa a ser três linhas. Sem variáveis, eram todas as regras outra vez."
 [[exercises.goals]]

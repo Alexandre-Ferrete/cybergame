@@ -1,0 +1,99 @@
+id = "m03-n012"
+world = 3
+number = 12
+title = "Abre e fecha"
+kind = "lesson"
+roadmap = "HTML"
+format = "case"
+ticket = 12
+minutes = 8
+hook = "A Zeferina escreveu duas legendas no ficheiro, uma em cada linha. Na página aparecem coladas. Já carregou vinte vezes no Enter, e agora está magoada com a tecla."
+teaser = "Duas legendas coladas, e o Enter não ajuda."
+reference = '''
+Uma etiqueta diz ao browser o que um texto é. Vai antes e depois do texto.
+<p>Bule</p> é um parágrafo: <p> abre e </p> fecha.
+A que fecha tem uma barra.
+As etiquetas não aparecem na página. Só o texto que está no meio.
+Para o browser, mudar de linha é só um espaço. Quem separa são as etiquetas.
+'''
+
+[[cards]]
+title = "Um parágrafo"
+text = '''
+<p>Broa de milho</p>
+
+<p>     abre: aqui começa um parágrafo
+</p>    fecha: aqui acaba, e tem uma barra
+
+As duas não aparecem na página. Aparece o texto do meio.
+'''
+
+[guess]
+prompt = "Porque é que o Enter não separou as legendas?"
+options = ["O browser não liga às linhas", "Faltaram Enters"]
+consequences = ["Certo: para ele, mudar de linha é só um espaço.", "Podiam ser cem. A página ficava igual."]
+best = 0
+teach = "Para separar, põe-se uma etiqueta à volta de cada texto."
+
+[[exercises]]
+type = "choice"
+prompt = "Qual destas etiquetas fecha um parágrafo?"
+options = ["<p>", "</p>", "p"]
+answer = 1
+explanation = "A barra diz que acaba aqui. Sem ela, estarias a abrir outro parágrafo."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+As duas legendas aparecem coladas. Faz de cada uma um parágrafo: escreve <p> antes do texto e </p> depois, nas duas linhas.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+Bule de dois bicos
+Colher com furos
+FIM
+liga-site
+'''
+hints = ["Começa pela linha 1. Clica antes do B de Bule e escreve <p>", "Agora clica no fim da linha e escreve </p>. Depois faz o mesmo na linha 2.", "Ficam assim:\n<p>Bule de dois bicos</p>\n<p>Colher com furos</p>"]
+example = '''
+Antes:   Broa de milho
+Depois:  <p>Broa de milho</p>
+'''
+explanation = "Agora o browser sabe onde acaba uma legenda e começa a outra."
+[[exercises.goals]]
+name = "Cada legenda é um parágrafo"
+test = '''
+pagina <<'JS'
+ve($$("p").map(texto).join("|") === "Bule de dois bicos|Colher com furos");
+JS
+'''
+
+[[exercises]]
+type = "order"
+prompt = "Põe por ordem, para fazeres um parágrafo."
+items = ["<p>", "Aberto ao domingo", "</p>"]
+explanation = "Abre, texto, fecha. Quase todas as etiquetas funcionam assim."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Na linha 1, a etiqueta do fim devia fechar, mas falta-lhe a barra. Põe a barra no sítio certo.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<p>Botas de papel<p>
+<p>Duram um minuto.</p>
+FIM
+liga-site
+'''
+hints = ["Olha para o fim da linha 1 e compara com o fim da linha 2.", "A barra fica logo a seguir ao sinal <", "A linha 1 fica assim: <p>Botas de papel</p>"]
+explanation = "Uma barra em falta é o erro mais comum de todos. Acontece a quem faz isto há vinte anos."
+[[exercises.goals]]
+name = "As duas linhas são parágrafos bem fechados"
+test = '''
+pagina <<'JS'
+ve($$("p").map(texto).join("|") === "Botas de papel|Duram um minuto.");
+JS
+'''

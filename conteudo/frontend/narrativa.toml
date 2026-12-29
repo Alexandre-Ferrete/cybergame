@@ -54,6 +54,38 @@ quem = "perpetua"
 falas = ["Inspeção terminada. Quase tudo no sítio."]
 
 # Um bloco por nível: quem abre o turno, o que diz e quem envia os tickets.
+[niveis.m03-n011]
+quem = "perpetua"
+fala = "Não se assuste com o ecrã. Eu assustei-me por ambos, e já passou."
+elenco = ["perpetua", "firmino", "zeferina", "perpetua"]
+[niveis.m03-n012]
+quem = "zeferina"
+fala = "Carreguei no Enter com delicadeza, depois com força, e por fim com um livro. Nada."
+elenco = ["zeferina", "firmino", "audio", "zeferina"]
+[niveis.m03-n013]
+quem = "firmino"
+fala = "Vi letras miudinhas e fui logo procurar os óculos. Afinal era o nome da casa."
+elenco = ["firmino", "zeferina", "perpetua", "audio"]
+[niveis.m03-n014]
+quem = "firmino"
+fala = "Tenho vinte separadores abertos. Não são meus. Já estavam quando cheguei."
+elenco = ["firmino", "firmino", "zeferina", "perpetua"]
+[niveis.m03-n016]
+quem = "perpetua"
+fala = "Um senhor levou o postal, o íman e a caneca a pensar que eram só um. Ficou contente."
+elenco = ["perpetua", "audio", "zeferina", "firmino"]
+[niveis.m03-n017]
+quem = "zeferina"
+fala = "A página do horário é lindíssima. Tem três visitas por mês. Sou sempre eu."
+elenco = ["zeferina", "zeferina", "perpetua", "firmino"]
+[niveis.m03-n018]
+quem = "zeferina"
+fala = "Descrevi o bule em quatro páginas. Perguntaram-me se era um animal."
+elenco = ["zeferina", "audio", "firmino", "perpetua"]
+[niveis.m03-n019]
+quem = "firmino"
+fala = "Só carreguei numa tecla. Era para ver as horas."
+elenco = ["firmino", "audio", "zeferina", "perpetua"]
 [niveis.m01-n001]
 quem = "perpetua"
 fala = "É do site? Ainda bem. Entre pela janela, que a porta fica pronta para o ano."

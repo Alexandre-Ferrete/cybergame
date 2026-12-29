@@ -1,0 +1,202 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m03-n011"
+[[levels.exercises]]
+id = "fe0-letra"
+type = "lab"
+skill = "aplicar"
+topics = ["HTML"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-porque-mudou"
+type = "choice"
+skill = "compreender"
+topics = ["HTML"]
+[[levels.exercises]]
+id = "fe0-hora"
+type = "lab"
+skill = "aplicar"
+topics = ["HTML"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-gravar"
+type = "truefalse"
+skill = "recordar"
+topics = ["HTML"]
+
+[[levels]]
+id = "m03-n012"
+[[levels.exercises]]
+id = "fe0-qual-fecha"
+type = "choice"
+skill = "compreender"
+topics = ["HTML"]
+[[levels.exercises]]
+id = "fe0-dois-p"
+type = "lab"
+skill = "aplicar"
+topics = ["HTML", "títulos e parágrafos"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-ordem-p"
+type = "order"
+skill = "compreender"
+topics = ["HTML"]
+[[levels.exercises]]
+id = "fe0-barra"
+type = "lab"
+skill = "analisar"
+topics = ["erros de HTML"]
+tools = ["vscode:usar"]
+
+[[levels]]
+id = "m03-n013"
+[[levels.exercises]]
+id = "fe0-h1"
+type = "lab"
+skill = "aplicar"
+topics = ["títulos e parágrafos"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-sala"
+type = "choice"
+skill = "aplicar"
+topics = ["títulos e parágrafos"]
+[[levels.exercises]]
+id = "fe0-morada"
+type = "lab"
+skill = "aplicar"
+topics = ["títulos e parágrafos"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-nomes"
+type = "choice"
+skill = "analisar"
+topics = ["erros de HTML"]
+
+[[levels]]
+id = "m03-n014"
+[[levels.exercises]]
+id = "fe0-ve-se"
+type = "choice"
+skill = "compreender"
+topics = ["HTML"]
+[[levels.exercises]]
+id = "fe0-title"
+type = "lab"
+skill = "aplicar"
+topics = ["HTML", "metadados"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-ordem-partes"
+type = "order"
+skill = "compreender"
+topics = ["HTML"]
+[[levels.exercises]]
+id = "fe0-corpo"
+type = "lab"
+skill = "aplicar"
+topics = ["HTML", "títulos e parágrafos"]
+tools = ["vscode:usar"]
+
+[[levels]]
+id = "m03-n016"
+[[levels.exercises]]
+id = "fe0-item"
+type = "lab"
+skill = "aplicar"
+topics = ["listas"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-ul"
+type = "choice"
+skill = "recordar"
+topics = ["listas"]
+[[levels.exercises]]
+id = "fe0-lis"
+type = "lab"
+skill = "aplicar"
+topics = ["listas"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-bolinhas"
+type = "truefalse"
+skill = "recordar"
+topics = ["listas"]
+
+[[levels]]
+id = "m03-n017"
+[[levels.exercises]]
+id = "fe0-texto-link"
+type = "choice"
+skill = "compreender"
+topics = ["ligações e caminhos"]
+[[levels.exercises]]
+id = "fe0-href"
+type = "lab"
+skill = "aplicar"
+topics = ["ligações e caminhos"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-link"
+type = "lab"
+skill = "aplicar"
+topics = ["ligações e caminhos"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-destino"
+type = "choice"
+skill = "analisar"
+topics = ["ligações e caminhos"]
+
+[[levels]]
+id = "m03-n018"
+[[levels.exercises]]
+id = "fe0-src"
+type = "lab"
+skill = "aplicar"
+topics = ["imagens"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-alt"
+type = "choice"
+skill = "compreender"
+topics = ["imagens"]
+[[levels.exercises]]
+id = "fe0-pasta"
+type = "lab"
+skill = "aplicar"
+topics = ["imagens", "ligações e caminhos"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-bom-alt"
+type = "choice"
+skill = "aplicar"
+topics = ["imagens"]
+
+[[levels]]
+id = "m03-n019"
+[[levels.exercises]]
+id = "fe0-fecha-h1"
+type = "lab"
+skill = "analisar"
+topics = ["erros de HTML"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-linha"
+type = "choice"
+skill = "analisar"
+topics = ["erros de HTML"]
+[[levels.exercises]]
+id = "fe0-aspas"
+type = "lab"
+skill = "analisar"
+topics = ["erros de HTML", "ligações e caminhos"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe0-pagina"
+type = "lab"
+skill = "aplicar"
+topics = ["HTML", "ligações e caminhos", "títulos e parágrafos"]
+tools = ["vscode:usar"]

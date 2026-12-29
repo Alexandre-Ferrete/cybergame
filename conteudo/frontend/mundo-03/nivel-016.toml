@@ -1,0 +1,114 @@
+id = "m03-n016"
+world = 3
+number = 16
+title = "Uma coisa por linha"
+kind = "lesson"
+roadmap = "HTML"
+format = "case"
+ticket = 16
+minutes = 8
+hook = "A loja do museu vende três coisas. No site estão todas seguidas, e um visitante pediu um «postal íman caneca». A Perpétua anda a ver se se fabrica."
+teaser = "Postal íman caneca: três coisas ou uma?"
+reference = '''
+<ul> é uma lista. <li> é cada item da lista.
+Os <li> ficam todos entre <ul> e </ul>.
+Cada item abre e fecha: <li>Postal</li>
+As bolinhas aparecem sozinhas.
+O recuo, os espaços no princípio da linha, é só para se ler melhor.
+'''
+
+[[cards]]
+title = "Uma lista"
+text = '''
+<ul>
+  <li>Broa</li>
+  <li>Queque</li>
+</ul>
+
+ul   a lista inteira
+li   cada item
+'''
+
+[guess]
+prompt = "São três coisas à venda. Como se leem melhor?"
+options = ["Todas na mesma frase", "Uma por linha"]
+consequences = ["Foi assim que nasceu o postal íman caneca.", "Certo: em HTML, isso é uma lista."]
+best = 1
+teach = "A lista é ul, e cada item dentro dela é li."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Falta a caneca. Por baixo do íman, acrescenta mais um item à lista: Caneca
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<h1>Loja</h1>
+<ul>
+  <li>Postal</li>
+  <li>Íman</li>
+</ul>
+FIM
+liga-site
+'''
+hints = ["Clica no fim da linha do Íman e carrega em Enter.", "Copia a forma da linha de cima e troca o nome.", "A linha nova fica assim: <li>Caneca</li>"]
+explanation = "A bolinha apareceu sozinha. Só tiveste de dizer que era mais um item."
+[[exercises.goals]]
+name = "A lista tem Postal, Íman e Caneca"
+test = '''
+pagina <<'JS'
+ve($$("ul").length === 1 && $$("ul > li").map(texto).join("|") === "Postal|Íman|Caneca" && $$("li").length === 3);
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Que etiqueta fica à volta da lista inteira?"
+options = ["li", "ul", "p"]
+answer = 1
+explanation = "ul é a lista. Os li são os itens, lá dentro."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A lista já abre e fecha, mas os três nomes ainda são só texto. Faz de cada um um item, com <li> antes e </li> depois.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<h1>Salas</h1>
+<ul>
+  Sala da Chuva
+  Sala da Mesa
+  Sala do Vento
+</ul>
+FIM
+liga-site
+'''
+hints = ["Trata de uma linha de cada vez, da 3 à 5.", "Antes do nome, <li>. Depois do nome, </li>. O ul fica como está.", "A linha 3 fica assim: <li>Sala da Chuva</li>. As outras duas são iguais, com o seu nome."]
+example = '''
+Antes:
+<ul>
+  Broa
+</ul>
+
+Depois:
+<ul>
+  <li>Broa</li>
+</ul>
+'''
+explanation = "Três itens, três bolinhas, e nenhuma sala colada a outra."
+[[exercises.goals]]
+name = "As três salas são itens da lista"
+test = '''
+pagina <<'JS'
+ve($$("ul > li").map(texto).join("|") === "Sala da Chuva|Sala da Mesa|Sala do Vento" && $$("li").length === 3);
+JS
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "As bolinhas de uma lista escrevem-se à mão, uma a uma."
+answer = false
+explanation = "Aparecem sozinhas. Tu só dizes que cada linha é um item."

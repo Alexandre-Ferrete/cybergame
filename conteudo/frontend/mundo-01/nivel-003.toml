@@ -63,7 +63,10 @@ teach = "Num ecrã parecem iguais. Num leitor de ecrã, uma tem porta com nome e
 [[exercises]]
 type = "lab"
 prompt = '''
-Em index.html, troca os quatro div do corpo por etiquetas que digam o que são: o topo, o menu, o conteúdo principal e o fundo. Cada peça passa a ser um article, com o seu título e o seu texto. As ligações do menu continuam a funcionar.
+Em index.html, troca os quatro div do corpo por etiquetas que digam o que são:
+1. O topo, o menu, o conteúdo principal e o fundo.
+2. Cada peça passa a ser um article, com o seu título e o seu texto.
+As ligações do menu continuam a funcionar.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -97,6 +100,19 @@ FIM
 liga-site
 '''
 hints = ["São header, nav, main e footer, por esta ordem. A etiqueta de fecho também muda.", "Podes deixar as classes e os ids: o main fica <main id=\"pecas\">, e os links continuam a funcionar.", "Um <article> abre antes do h2 da peça e fecha depois do parágrafo dela."]
+example = '''
+<body>
+  <header>
+    <h1>Padaria Lua</h1>
+  </header>
+  <nav> ...ligações... </nav>
+  <main>
+    <article> <h2>Broa</h2> ... </article>
+    <article> <h2>Queque</h2> ... </article>
+  </main>
+  <footer>Rua da Lua, 9</footer>
+</body>
+'''
 explanation = "A página parece a mesma. Agora «ir para o menu» e «saltar para o conteúdo» passaram a existir."
 teach = "Se deres por ti a escrever class=\"menu\" num div, pergunta se não há já uma etiqueta com esse nome."
 [[exercises.goals]]
@@ -138,7 +154,10 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Em index.html, o horário está escrito à máquina, com espaços. Faz dele uma tabela com a legenda Horário, uma linha de cabeçalhos (Dia, Abre, Fecha) e uma linha por cada um dos três dias.
+Em index.html, o horário está escrito com espaços. Faz dele uma tabela:
+1. A legenda é Horário.
+2. Uma linha de cabeçalhos: Dia, Abre, Fecha.
+3. Uma linha por cada um dos três dias.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -163,6 +182,14 @@ FIM
 liga-site
 '''
 hints = ["Começa por <table>, logo a seguir <caption>Horário</caption>, e depois as linhas <tr>.", "A primeira linha tem três <th>. As outras têm <td>.", "O <pre> sai: era ele que guardava os espaços. <tr><td>Terça</td><td>10h</td><td>18h</td></tr>"]
+example = '''
+<table>
+  <caption>Preços</caption>
+  <tr> <th scope="col">Pão</th>  <th scope="col">Preço</th> </tr>
+  <tr> <td>Broa</td>             <td>2 €</td> </tr>
+  <tr> <td>Papo-seco</td>        <td>0,20 €</td> </tr>
+</table>
+'''
 explanation = "Agora, ao chegar a 20h, o leitor de ecrã pode dizer «Sábado, Fecha». Com espaços, dizia um número solto."
 teach = "Os espaços só batem certo com aquela letra e aquela largura. Num telemóvel, desfaziam-se."
 [[exercises.goals]]

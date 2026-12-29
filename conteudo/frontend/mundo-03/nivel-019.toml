@@ -1,0 +1,158 @@
+id = "m03-n019"
+world = 3
+number = 19
+title = "Quem mexeu aqui?"
+kind = "lesson"
+roadmap = "HTML"
+format = "case"
+ticket = 19
+minutes = 8
+hook = "Alguém mexeu no site de noite, e hoje a página está toda torta. O Firmino jura que só carregou numa tecla. Não se lembra de qual."
+teaser = "A página está torta. Há de ser uma coisa pequena."
+reference = '''
+Quando a página fica estranha, procura no ficheiro o sítio onde começa a ficar estranha.
+O erro costuma estar aí, ou mesmo antes.
+Três coisas a verificar: a etiqueta fecha? Tem a barra? As aspas vêm aos pares?
+Uma etiqueta por fechar estraga o que vem a seguir.
+Errar é o normal. Quem trabalha nisto passa o dia a fazer isto.
+'''
+
+[[cards]]
+title = "Três coisas a verificar"
+text = '''
+1. A etiqueta fecha?        <h1>Pão</h1>
+2. Tem a barra?             </h1>, e não <h1>
+3. As aspas são duas?       href="bolos.html"
+
+Começa onde a página começa a ficar estranha.
+'''
+
+[guess]
+prompt = "A página ficou torta. Por onde começas?"
+options = ["Apagas tudo e escreves outra vez", "Pelo sítio onde começa a entortar"]
+consequences = ["Dava trabalho, e o erro é só um sinal.", "Certo: o erro está aí, ou mesmo antes."]
+best = 1
+teach = "Uma etiqueta por fechar estraga o que vem a seguir."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Está tudo em letras enormes: o título nunca acaba. Fecha-o no fim da linha 1.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<h1>Museu do Quase
+<p>Inventos que quase resultaram.</p>
+<p>Aberto das 10h às 18h</p>
+FIM
+liga-site
+'''
+hints = ["A linha 1 abre com <h1>. Falta a etiqueta que fecha.", "É a mesma, com uma barra: </h1>", "A linha 1 fica assim: <h1>Museu do Quase</h1>"]
+explanation = "Faltava uma etiqueta na linha 1, e as outras duas é que ficaram estranhas."
+[[exercises.goals]]
+name = "Só o nome do museu é título"
+test = '''
+pagina <<'JS'
+ve($$("h1").map(texto).join("|") === "Museu do Quase" && $$("p").map(texto).join("|") === "Inventos que quase resultaram.|Aberto das 10h às 18h" && !$("h1 p"));
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Em que linha está o erro?"
+evidence = '''
+1  <p>Bule de dois bicos</p>
+2  <p>Colher com furos<p>
+3  <p>Botas de papel</p>
+'''
+options = ["Linha 1", "Linha 2", "Linha 3"]
+answer = 1
+explanation = "A linha 2 acaba em <p>, sem barra: abre outro parágrafo em vez de fechar."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A ligação Horário desapareceu da página, e a morada também. Na linha 2 falta fechar as aspas do href.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<h1>Museu do Quase</h1>
+<p><a href="horario.html>Horário</a></p>
+<p>Rua do Engano, 3</p>
+FIM
+cat > /home/ops/site/horario.html <<'FIM'
+<h1>Horário</h1>
+<a href="index.html">Entrada</a>
+FIM
+liga-site
+'''
+hints = ["As aspas andam aos pares: uma antes do nome, outra depois.", "A que falta fica entre horario.html e o sinal >", "A linha 2 fica assim: <p><a href=\"horario.html\">Horário</a></p>"]
+explanation = "Sem a segunda aspa, o browser achou que o resto da página era o nome do ficheiro."
+[[exercises.goals]]
+name = "A ligação Horário e a morada voltaram"
+test = '''
+pagina <<'JS'
+ve($$("a").length === 1 && texto($("a")) === "Horário" && /\/horario\.html$/.test($("a").href) && $$("p").map(texto).join("|") === "Horário|Rua do Engano, 3");
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Agora uma página tua. Entre <body> e </body>, escreve três linhas:
+um título principal, Loja
+um parágrafo, Aberta todos os dias
+uma ligação com o texto Entrada, para museu.html
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Loja</title>
+</head>
+<body>
+
+</body>
+</html>
+FIM
+cat > /home/ops/site/museu.html <<'FIM'
+<h1>Museu do Quase</h1>
+<a href="index.html">Loja</a>
+FIM
+liga-site
+'''
+hints = ["Faz uma linha de cada vez, e carrega em Verificar quando quiseres: ele diz-te o que falta.", "O título leva h1 e o parágrafo leva p. A ligação é <a href=\"museu.html\">, o texto, e </a>", "Ficam assim:\n<h1>Loja</h1>\n<p>Aberta todos os dias</p>\n<a href=\"museu.html\">Entrada</a>"]
+example = '''
+<body>
+  <h1>Padaria Lua</h1>
+  <p>Pão às seis da manhã.</p>
+  <a href="bolos.html">Bolos</a>
+</body>
+'''
+explanation = "Uma página inteira, escrita por ti. O próximo capítulo começa exatamente aqui."
+[[exercises.goals]]
+name = "O título principal é Loja"
+test = '''
+pagina <<'JS'
+ve($$("h1").map(texto).join("|") === "Loja");
+JS
+'''
+[[exercises.goals]]
+name = "Há um parágrafo a dizer Aberta todos os dias"
+test = '''
+pagina <<'JS'
+ve($$("p").map((p) => texto(p).replace(/\.$/, "")).includes("Aberta todos os dias"));
+JS
+'''
+[[exercises.goals]]
+name = "A ligação Entrada leva a museu.html"
+test = '''
+pagina <<'JS'
+ve($$("a").length === 1 && texto($("a")) === "Entrada" && /\/museu\.html$/.test($("a").href));
+JS
+'''

@@ -63,7 +63,10 @@ teach = "Uma etiqueta fica lá sempre. Também é ela que o leitor de ecrã diz.
 [[exercises]]
 type = "lab"
 prompt = '''
-Em index.html, dá a cada campo uma etiqueta visível e ligada a ele: Nome, Email e Pessoas. O segundo só aceita um email, e o terceiro um número de 1 a 10. Os três são obrigatórios, e seguem como nome, email e pessoas.
+Em index.html, os três campos não têm nome à vista.
+1. Dá a cada um uma etiqueta ligada a ele: Nome, Email, Pessoas.
+2. O segundo só aceita um email, e o terceiro um número de 1 a 10.
+3. São todos obrigatórios, e seguem como nome, email e pessoas.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -88,6 +91,17 @@ sed 's/<h1>.*/<h1>Obrigado. Quase de certeza que ficou marcado.<\/h1>/; /<form/,
 liga-site
 '''
 hints = ["Cada campo precisa de quatro coisas: uma label, um id igual ao for dela, um name e required.", "O email é type=\"email\", e as pessoas type=\"number\" min=\"1\" max=\"10\".", "<label for=\"nome\">Nome</label> <input id=\"nome\" name=\"nome\" type=\"text\" required>"]
+example = '''
+<form action="/encomendas" method="post">
+  <label for="tel">Telefone</label>
+  <input id="tel" name="telefone" type="tel" required>
+
+  <label for="paes">Pães</label>
+  <input id="paes" name="paes" type="number" min="1" max="50">
+
+  <button type="submit">Encomendar</button>
+</form>
+'''
 explanation = "Experimenta reservar para 40 pessoas. O browser explica o problema antes de o formulário sair daqui."
 teach = "Os name seguem no endereço ou no corpo do pedido. São o contrato com quem está do outro lado."
 [[exercises.goals]]
@@ -127,7 +141,10 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Em index.html, dá para escolher as três visitas ao mesmo tempo, e seguem todas como «on». Só se pode escolher uma, e segue como visita=livre, visita=guiada ou visita=noturna. Junta-as num grupo com o título Tipo de visita.
+Em index.html, dá para escolher as três visitas ao mesmo tempo.
+1. Só se pode escolher uma.
+2. Segue como visita=livre, visita=guiada ou visita=noturna.
+3. Junta-as num grupo com o título Tipo de visita.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -152,6 +169,15 @@ FIM
 liga-site
 '''
 hints = ["Rádios com names diferentes são três grupos de um. Têm de ter todos o mesmo.", "O que segue é o value: name=\"visita\" value=\"livre\".", "<fieldset> à volta das três, e <legend>Tipo de visita</legend> logo no início dele, em vez do parágrafo."]
+example = '''
+<fieldset>
+  <legend>Fatias</legend>
+  <label><input type="radio" name="corte" value="finas"> Finas</label>
+  <label><input type="radio" name="corte" value="grossas"> Grossas</label>
+</fieldset>
+
+Segue assim:  corte=finas
+'''
 explanation = "O name faz o grupo e o value faz a resposta. A legenda faz a pergunta."
 teach = "Sem legenda, o leitor de ecrã dizia «Livre, botão de rádio», e ninguém sabia livre de quê."
 [[exercises.goals]]
