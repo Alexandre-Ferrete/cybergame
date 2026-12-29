@@ -16,7 +16,7 @@ DELETE FROM reservas WHERE id = 7; apaga as linhas que o WHERE escolher.
 Sem WHERE, UPDATE e DELETE mexem em todas as linhas.
 O hábito que salva: escreve primeiro o SELECT com o mesmo WHERE, e vê se são essas.
 Rede de segurança: BEGIN; antes de mexer. Olha para o resultado, e depois COMMIT; para guardar ou ROLLBACK; para desfazer.
-palco=*> com asterisco: há uma transação aberta. Falta o COMMIT; e até lá mais ninguém vê o que mudaste.
+palco=*> com asterisco: há uma transação aberta. Falta o COMMIT. Até lá, mais ninguém vê o que mudaste.
 Restrições: regras que a própria base faz cumprir, venha o pedido de onde vier.
 NOT NULL: não pode faltar. UNIQUE: não se repete. CHECK (preco >= 0): tem de ser verdade. REFERENCES pecas: tem de existir lá.
 Numa tabela que já existe:
@@ -133,7 +133,7 @@ FIM
 [[exercises.goals]]
 name = "Ficaram as três reservas boas, e só essas"
 test = '''
-[ "$(runuser -u ops -- psql -XAtc "SELECT string_agg(id || nome || lugares || peca, ',' ORDER BY id) FROM reservas" palco)" = "1Lurdes21,3Baltasar41,6Noémia12" ]
+[ "$(runuser -u ops -- env PGOPTIONS="-c lock_timeout=1s" psql -XAtc "SELECT string_agg(id || nome || lugares || peca, ',' ORDER BY id) FROM reservas" palco)" = "1Lurdes21,3Baltasar41,6Noémia12" ]
 '''
 
 [[exercises]]
