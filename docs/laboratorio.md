@@ -100,7 +100,9 @@ Nos objetivos, `pagina [CAMINHO] [--largura N]` abre a página num Chrome verdad
 
 O jogador tem `valida [ficheiro]`, que mostra as etiquetas mal fechadas, e `contraste COR COR`. `museu PASTA nome...` põe lá os desenhos.
 
-A página do jogador é código dele a correr no browser dele. Por isso vem de outra porta (`cyberjogo/web/preview.py`), também só em `127.0.0.1`: para o browser é outro sítio, sem acesso ao jogo nem ao seu token, e a CSP não a deixa falar com mais ninguém. A porta fecha com a máquina.
+A página do jogador é código dele a correr no browser dele. Por isso vem de outra porta (`cyberjogo/web/preview.py`), também só em `127.0.0.1`: para o browser é outro sítio, sem acesso ao jogo nem ao seu token, a CSP não a deixa pedir nada a mais ninguém, e não há service workers. É uma defesa contra enganos, não contra ataques: é o jogador que escreve a página, e o WebRTC, por exemplo, não passa pela CSP em todos os browsers. A porta fecha com a máquina.
+
+Ao gravar, o painel volta à última página que lá esteve aberta. Em Telemóvel, uma página sem `viewport` aparece encolhida, como num telemóvel verdadeiro.
 
 ## Regras para escrever um
 

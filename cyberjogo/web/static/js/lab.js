@@ -27,8 +27,8 @@ function pagePanel(attempt, here) {
   const frame = h("iframe", { title: "A tua página", sandbox: "allow-scripts allow-same-origin allow-forms allow-modals", referrerpolicy: "no-referrer" });
   const stage = h("div", { class: "page-stage" }, frame), note = h("span", { class: "muted small", role: "status" });
   const apart = h("a", { class: "small", target: "_blank", rel: "noopener noreferrer" }, "Abrir à parte");
-  let address = "", stamp = "", running = false;
-  const show = () => { frame.src = apart.href = address; };
+  let address = "", path = "/", stamp = "", running = false;
+  const show = () => { frame.src = address + path.slice(1); };
   const sizes = [["Computador", ""], ["Telemóvel", "phone"]].map(([label, name]) => h("button", { class: "small", "aria-pressed": String(!name), onclick: (event) => {
     stage.className = "page-stage " + name;
     sizes.forEach((button) => button.setAttribute("aria-pressed", String(button === event.target)));
@@ -44,7 +44,11 @@ function pagePanel(attempt, here) {
         try {
           const got = await api("lab/page", { attempt });
           if (!here()) break;
-          if (got.stamp !== stamp || got.address !== address) { ({ stamp, address } = got); show(); }
+          const changed = got.stamp !== stamp || got.address !== address;
+          ({ stamp, address, path } = got);
+          apart.href = address + path.slice(1);
+          frame.classList.toggle("wide", !got.viewport);   // sem viewport, um telemóvel finge ter 980 de largura e encolhe tudo
+          if (changed) show();
           note.textContent = "";
         } catch (error) { note.textContent = "À espera da máquina…"; }
       }
@@ -54,6 +58,7 @@ function pagePanel(attempt, here) {
   };
   return { watch, node: h("section", { class: "page-panel", "aria-label": "A tua página" },
     h("div", { class: "row page-bar" }, h("h3", null, "A tua página"), sizes, dark, h("button", { class: "small", onclick: () => address && show() }, "Recarregar"),
+      h("button", { class: "small", onclick: () => { path = "/"; if (address) show(); } }, "Início"),
       apart, note), stage) };
 }
 

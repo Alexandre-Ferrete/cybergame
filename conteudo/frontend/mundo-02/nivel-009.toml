@@ -214,7 +214,7 @@ JS
 name = "A imagem mantém a forma em todos os tamanhos"
 test = '''
 pagina <<'JS'
-for (const n of [340, 390, 1000]) { await largura(n); const c = caixa($("img")); ve(c.width > 250 && Math.abs(c.width / c.height - 2) < 0.03 && estilo($("img"), "object-fit") === "fill", n + ": " + c.width + "x" + c.height); }
+for (const n of [340, 390, 1000]) { await largura(n); const c = caixa($("img")); ve(c.width > 250 && Math.abs(c.width / c.height - 2) < 0.03, n + ": " + c.width + "x" + c.height); }
 JS
 '''
 [[exercises.goals]]
@@ -279,11 +279,14 @@ await escuro(); ve(estilo(document.body, "background-color") === "rgb(28, 25, 23
 JS
 '''
 [[exercises.goals]]
-name = "As cores vêm de variáveis"
+name = "As três cores vêm de variáveis, no claro e no escuro"
 test = '''
 pagina <<'JS'
-const r = [...document.styleSheets].flatMap((f) => [...f.cssRules]).filter((x) => x.selectorText); ve(r.filter((x) => /var\(--/.test(x.cssText) && !/^:root|^html$/.test(x.selectorText)).length >= 2, "falta var()");
-await escuro(false); const h = document.documentElement, nomes = r.flatMap((x) => [...x.style]).filter((n) => n.startsWith("--")); ve(new Set(nomes).size >= 3);
+const todas = (l) => [...l].flatMap((x) => x.cssRules ? [...(x.style ? [x] : []), ...todas(x.cssRules)] : [x]);
+const nomes = new Set([...document.styleSheets].flatMap((f) => todas(f.cssRules)).flatMap((x) => [...(x.style || [])]).filter((n) => n.startsWith("--")));
+ve(nomes.size >= 3, "menos de três variáveis");
+const s = document.createElement("style"); s.textContent = "*{" + [...nomes].map((n) => n + ":rgb(1, 2, 3) !important").join(";") + "}"; document.head.append(s);
+for (const sim of [false, true]) { await escuro(sim); for (const [q, p] of [["body", "background-color"], ["p", "color"], ["a", "color"]]) ve(estilo($(q), p) === "rgb(1, 2, 3)", q + " " + p); }
 JS
 '''
 

@@ -98,7 +98,7 @@ FIM
 done
 liga-site
 '''
-hints = ["ls ~/site/visita mostra como se chamam os dois ficheiros.", "Um <ul>, e lá dentro três linhas como <li><a href=\"visita/salas.html\">Salas</a></li>.", "Para voltar, a página está uma pasta acima: ../index.html. A página ao lado deixa carregar nas ligações."]
+hints = ["ls ~/site/visita mostra como se chamam os dois ficheiros.", "Um <ul>, e lá dentro três linhas como <li><a href=\"visita/salas.html\">Salas</a></li>.", "Para voltar, a página está uma pasta acima: ../index.html. Na tua página podes carregar nas ligações. O Mapa sai do museu: só abre com Abrir à parte."]
 explanation = "Os caminhos partem sempre da página em que estás. A mesma entrada é index.html de um lado e ../index.html do outro."
 teach = "Um menu é uma lista de ligações. O leitor de ecrã diz logo «lista, três itens»."
 [[exercises.goals]]

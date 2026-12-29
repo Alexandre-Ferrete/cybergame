@@ -100,7 +100,7 @@ items = [
 [[intros.scenes]]
 kind = "parts"
 title = "Um campo inteiro"
-text = "<label for=\"t\">Telefone</label> <input id=\"t\" name=\"tel\" type=\"tel\">"
+text = "<label for=\"m\">Email</label> <input id=\"m\" name=\"mail\" type=\"email\">"
 items = [
   { label = "label", note = "diz o que se pede" },
   { label = "for e id", note = "ligam a etiqueta ao campo" },

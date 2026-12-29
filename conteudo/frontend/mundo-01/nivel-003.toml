@@ -63,7 +63,7 @@ teach = "Num ecrã parecem iguais. Num leitor de ecrã, uma tem porta com nome e
 [[exercises]]
 type = "lab"
 prompt = '''
-Em ~/site/index.html, troca os quatro div do corpo por etiquetas que digam o que são: o topo, o menu, o conteúdo principal e o fundo. Cada peça passa a ser um article, com o seu título e o seu texto lá dentro.
+Em ~/site/index.html, troca os quatro div do corpo por etiquetas que digam o que são: o topo, o menu, o conteúdo principal e o fundo. Cada peça passa a ser um article, com o seu título e o seu texto. As ligações do menu continuam a funcionar.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -118,6 +118,13 @@ name = "Cada peça é um article com o seu título e o seu texto"
 test = '''
 pagina <<'JS'
 ve($$("main article").map(texto).join("|") === "Relógio sem um ponteiro Certo nas horas. Nos minutos, confie em si.|Escada de dois degraus Para chegar quase lá acima." && $$("main article > h2, main article > header > h2").length === 2);
+JS
+'''
+[[exercises.goals]]
+name = "As duas ligações do menu ainda levam às peças e à morada"
+test = '''
+pagina <<'JS'
+const [p, m] = $$("nav a").map((a) => document.getElementById(new URL(a.href).hash.slice(1))); ve(/Relógio/.test(texto(p)) && /Rua do Engano/.test(texto(m)));
 JS
 '''
 [[exercises.goals]]

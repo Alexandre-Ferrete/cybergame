@@ -74,6 +74,25 @@ class TestPreview(unittest.TestCase):
         self.assertNotIn("allow-top-navigation", policy)
         self.assertFalse([name for name in headers if name.lower().startswith("access-control")])
 
+    def test_no_service_worker_can_answer_in_our_place(self):
+        self.assertIn("worker-src 'none'", self.ask()[1]["Content-Security-Policy"])
+        self.site.asked.clear()
+        self.assertEqual(self.ask("GET", "/sw.js", Service_Worker="script")[0], 403)
+        self.assertEqual(self.site.asked, [])
+
+    def test_remembers_the_page_the_player_is_looking_at(self):
+        self.ask("GET", "/bule.html", Sec_Fetch_Dest="iframe")
+        self.assertEqual((self.preview.path, self.preview.viewport), ("/bule.html", False))
+        self.site.answer = (200, "text/html", b'<meta content="width=device-width" name="viewport">', "")
+        self.ask("GET", "/salas.html", Sec_Fetch_Dest="iframe")
+        self.assertEqual((self.preview.path, self.preview.viewport), ("/salas.html", True))
+        self.ask("GET", "/outra.html", Sec_Fetch_Dest="document")            # aberta à parte
+        self.site.answer = (404, "text/html", b"", "")
+        self.ask("GET", "/falta.html", Sec_Fetch_Dest="iframe")
+        self.assertEqual(self.preview.path, "/salas.html")
+        self.preview.show(Site())
+        self.assertEqual(self.preview.path, "/")
+
     def test_big_requests_never_reach_the_machine(self):
         for size in (str(MAX_BODY + 1), "-1", "muito"):
             with self.subTest(size):

@@ -280,8 +280,9 @@ main.wide-desk { max-width: 1240px; }
 .page-bar [aria-pressed="true"] { border-color: var(--info); }
 .page-stage { height: 16rem; background: var(--deep); display: grid; }
 .page-stage iframe { width: 100%; height: 100%; border: 0; background: #fff; color-scheme: light; }
-.page-stage.phone { height: 30rem; justify-content: center; }
+.page-stage.phone { height: 24rem; justify-content: center; position: relative; overflow: hidden; }
 .page-stage.phone iframe { width: 375px; max-width: 100%; }
+.page-stage.phone iframe.wide { position: absolute; top: 0; left: max(0px, 50% - 187.5px); width: 980px; max-width: none; height: calc(100% / .3827); transform: scale(.3827); transform-origin: 0 0; }
 .page-stage iframe.dark { color-scheme: dark; }   /* é isto que a página vê em prefers-color-scheme */
 .lab-screen { position: absolute; inset: .6rem .2rem .6rem .7rem; }
 .lab-cover { position: absolute; inset: 0; padding: 1.5rem; align-content: center; justify-items: center; text-align: center; background: var(--deep); }

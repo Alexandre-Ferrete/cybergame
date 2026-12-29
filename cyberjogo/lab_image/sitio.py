@@ -11,6 +11,9 @@ class Handler(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
                       ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json"}
 
+    error_message_format = ('<!DOCTYPE html><html lang="pt"><meta charset="utf-8"><title>%(code)d</title>'
+                            '<h1>%(code)d</h1><p>O servidor não encontrou o que esta página pediu. Confirma o caminho.</p>')
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()

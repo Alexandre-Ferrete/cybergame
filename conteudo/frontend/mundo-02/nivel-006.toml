@@ -189,7 +189,7 @@ JS
 [[exercises.goals]]
 name = "Sem !important, e sem mexer no HTML"
 test = '''
-! grep -qi '!important' /home/ops/site/estilo.css && cmp -s /root/index.html /home/ops/site/index.html
+! perl -0pe 's{/\*.*?\*/}{}gs' /home/ops/site/estilo.css | grep -qi '!important' && cmp -s /root/index.html /home/ops/site/index.html
 '''
 
 [[exercises]]

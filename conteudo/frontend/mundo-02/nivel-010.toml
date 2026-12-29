@@ -156,7 +156,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Com o rato, os botões não reagem. Com o teclado, ninguém sabe onde está. Em ~/site/estilo.css, faz o fundo dos botões mudar enquanto o rato está por cima, sem perder leitura (contraste de 4,5), e dá-lhes um contorno de 2 px ou mais quando se chega lá com o Tab.
+Com o rato, os botões não reagem. Com o teclado, ninguém sabe onde está. Em ~/site/estilo.css, faz o fundo dos botões mudar enquanto o rato está por cima, sem perder leitura (contraste de 4,5), e dá-lhes um contorno bem visível, de 2 px ou mais, quando se chega lá com o Tab.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -230,10 +230,10 @@ const b = $(".botao"), c = () => contraste(estilo(b, "color"), estilo(b, "backgr
 JS
 '''
 [[exercises.goals]]
-name = "Com o Tab, cada botão ganha um contorno de 2 px ou mais"
+name = "Com o Tab, cada botão ganha um contorno visível, de 2 px ou mais"
 test = '''
 pagina <<'JS'
-for (const b of $$(".botao")) { await tecla("Tab"); await pausa(400); ve(document.activeElement === b && !["none", "hidden"].includes(estilo(b, "outline-style")) && parseFloat(estilo(b, "outline-width")) >= 2 && !/rgba\(.*, 0\)|transparent/.test(estilo(b, "outline-color"))); }
+for (const b of $$(".botao")) { await tecla("Tab"); await pausa(400); ve(document.activeElement === b && !["none", "hidden"].includes(estilo(b, "outline-style")) && parseFloat(estilo(b, "outline-width")) >= 2 && contraste(estilo(b, "outline-color"), parseFloat(estilo(b, "outline-offset")) < 0 ? estilo(b, "background-color") : "rgb(255, 255, 255)") >= 3); }
 JS
 '''
 [[exercises.goals]]
@@ -326,7 +326,7 @@ JS
 name = "A partir dos 700 px, a imagem tem 40% e o texto está ao lado"
 test = '''
 pagina <<'JS'
-for (const n of [700, 900, 1200]) { await largura(n); const c = caixa($(".cartaz")), i = caixa($("img")), t = caixa($(".texto")); ve(Math.abs(i.left - c.left) < 1.5 && Math.abs(i.width - c.width * 0.4) < 3 && t.left > i.right && t.top < i.bottom && t.bottom > i.top && t.right <= c.right + 1, n + ": " + i.width); }
+for (const n of [700, 900, 1200]) { await largura(n); const c = caixa($(".cartaz")), i = caixa($("img")), t = caixa($(".texto")), px = (l) => parseFloat(estilo($(".cartaz"), "padding-" + l)) + parseFloat(estilo($(".cartaz"), "border-" + l + "-width")), dentro = c.width - px("left") - px("right"); ve(Math.abs(i.left - c.left - px("left")) < 1.5 && (Math.abs(i.width - dentro * 0.4) < 3 || Math.abs(i.width - c.width * 0.4) < 3) && t.left > i.right && t.top < i.bottom && t.bottom > i.top && t.right <= c.right + 1, n + ": " + i.width); }
 JS
 '''
 [[exercises.goals]]

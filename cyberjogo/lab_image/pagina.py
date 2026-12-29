@@ -40,7 +40,12 @@ const __pede = (o, ...a) => new Promise((feito) => { const n = window.__n = (win
 const largura = (n) => __pede("largura", n), escuro = (sim = true) => __pede("escuro", sim), tecla = (t) => __pede("tecla", t), escreve = (t) => __pede("escreve", t);
 const clica = (el) => { el.scrollIntoView({ block: "center" }); const c = caixa(el); return __pede("clica", c.x + c.width / 2, c.y + c.height / 2); };
 const passa = (el) => { const c = caixa(el); return __pede("passa", c.x + c.width / 2, c.y + c.height / 2); };
-const contraste = (a, b) => { const l = (c) => { const [r, g, z] = c.match(/[\d.]+/g).slice(0, 3).map((p) => (p /= 255) <= 0.04045 ? p / 12.92 : ((p + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * z; }; const [x, y] = [l(a), l(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const contraste = (letra, fundo) => {
+  const cor = (c) => { const [r, g, b, a = 1] = c.match(/[\d.]+/g).map(Number); return [r, g, b, a]; };
+  const f = cor(fundo), [, , , a] = cor(letra), l = cor(letra).map((p, i) => p * a + f[i] * (1 - a));   // uma letra transparente mistura-se com o fundo
+  const luz = (c) => { const [r, g, b] = c.slice(0, 3).map((p) => (p /= 255) <= 0.04045 ? p / 12.92 : ((p + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const [x, y] = [luz(l), luz(f)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05);
+};
 const papel = (el) => { el.setAttribute("data-papel", ""); return __pede("papel").then((r) => { el.removeAttribute("data-papel"); return r; }); };
 """
 

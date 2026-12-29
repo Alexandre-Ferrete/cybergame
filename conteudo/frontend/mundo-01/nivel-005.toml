@@ -66,7 +66,7 @@ mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
 FIM
 liga-site
 '''
-hints = ["A língua não vai no head: é um atributo de <html>, como no cartão do primeiro nível.", "As outras duas linhas estão no cartão «Mais duas linhas para o head».", "Carrega em Telemóvel, por cima da página, antes e depois de pores o viewport."]
+hints = ["A língua não vai no head: é um atributo de <html>, como no cartão do primeiro nível.", "As outras duas linhas estão no cartão «Mais duas linhas para o head».", "Carrega em Telemóvel, por cima da página, antes e depois de pores o viewport: sem ele, vês tudo encolhido."]
 example = '''
 O head de uma padaria:
 
@@ -113,7 +113,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Em ~/site/index.html, três coisas não se conseguem usar sem ver nem sem rato. «Marcar visita» tem de ser um botão a sério. A ligação do mapa tem de se ouvir como Mapa do museu. O campo de pesquisa tem de ter a etiqueta visível Procurar. O script não muda.
+Em ~/site/index.html, três coisas não se conseguem usar sem ver nem sem rato. «Marcar visita» tem de ser um botão a sério. A ligação do mapa tem de se ouvir como Mapa do museu. O campo de pesquisa tem de ter a etiqueta visível Procurar.
 '''
 setup = '''
 mkdir -p /home/ops/site/imagens; cat > /home/ops/site/imagens/mapa.svg <<'FIM'
@@ -171,15 +171,16 @@ teach = "A maior parte da acessibilidade é isto: usar a etiqueta certa e dar-lh
 name = "Marcar visita ouve-se como um botão"
 test = '''
 pagina <<'JS'
-const b = $$("body *").filter((x) => texto(x) === "Marcar visita").pop(), p = await papel(b); ve(p.role === "button" && p.name === "Marcar visita", JSON.stringify(p));
+const nome = (x) => texto(x) || x.value || "", b = $$("button, input, [role=button]").find((x) => nome(x) === "Marcar visita"); ve(b); const p = await papel(b); ve(p.role === "button" && p.name === "Marcar visita", JSON.stringify(p));
 JS
 '''
 [[exercises.goals]]
 name = "Só com o Tab e o Enter, marca-se a visita"
 test = '''
 pagina <<'JS'
-for (let i = 0; i < 8 && texto(document.activeElement) !== "Marcar visita"; i++) await tecla("Tab");
-ve(texto(document.activeElement) === "Marcar visita"); await tecla("Enter"); await pausa(50); ve(texto($("#recado")) === "Marcado. Traga lanterna.");
+const nome = (x) => texto(x) || x.value || "", b = $$("button, input, [role=button]").find((x) => nome(x) === "Marcar visita");
+ve(b); for (let i = 0; i < 8 && document.activeElement !== b; i++) await tecla("Tab");
+ve(document.activeElement === b); await tecla("Enter"); await pausa(50); ve(texto($("#recado")) === "Marcado. Traga lanterna.");
 JS
 '''
 [[exercises.goals]]
@@ -200,7 +201,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Faz ~/site/bule.html a partir de ~/notas.txt. Tem língua, título e um conteúdo principal com: o nome da peça como título da página; a imagem com descrição, numa figure com legenda; a história num parágrafo; os materiais numa lista; e uma ligação para index.html. valida ~/site/bule.html não pode encontrar problemas.
+Faz ~/site/bule.html a partir de ~/notas.txt. Tem língua, o nome da peça no separador e um conteúdo principal com: o nome da peça como título principal; a imagem com descrição, numa figure com legenda; a história num parágrafo; os materiais numa lista; e uma ligação para index.html. valida ~/site/bule.html não pode encontrar problemas.
 '''
 setup = '''
 museu /home/ops/site/imagens bule; cat > /home/ops/site/index.html <<'FIM'
@@ -247,14 +248,14 @@ example = '''
 explanation = "Uma página inteira, escrita por ti, que se vê, se ouve e se percorre com o teclado."
 teach = "Está feia, e está certa. Do aspeto trata o CSS, no capítulo seguinte, sem mexer numa única destas linhas."
 [[exercises.goals]]
-name = "Tem língua e título, e valida não encontra problemas"
+name = "Tem língua e o nome da peça no separador, e valida não encontra problemas"
 test = '''
 valida /home/ops/site/bule.html && pagina /bule.html <<'JS'
 ve(/^pt/i.test(document.documentElement.lang) && /bule/i.test(document.title));
 JS
 '''
 [[exercises.goals]]
-name = "O nome da peça é o título, no conteúdo principal"
+name = "O nome da peça é o título principal, no conteúdo principal"
 test = '''
 pagina /bule.html <<'JS'
 ve($$("main").length === 1 && $$("h1").length === 1 && texto($("main h1")) === "Bule de dois bicos");
@@ -264,14 +265,14 @@ JS
 name = "A imagem aparece, com descrição e legenda"
 test = '''
 pagina /bule.html <<'JS'
-const i = $("main figure img"); ve(i.naturalWidth > 0 && i.alt.trim().length >= 4 && !/\.svg/i.test(i.alt) && texto($("main figure figcaption")) === "Coimbra, 1931");
+const i = $("main figure img"); ve(i.naturalWidth > 0 && i.alt.trim().length >= 4 && !/\.svg/i.test(i.alt) && texto($("main figure figcaption")) .replace(/\.$/, "") === "Coimbra, 1931");
 JS
 '''
 [[exercises.goals]]
 name = "A história é um parágrafo, e os materiais uma lista de três"
 test = '''
 pagina /bule.html <<'JS'
-ve($$("main p").some((p) => /^Servia duas chávenas ao mesmo tempo, uma delas no colo\.?$/.test(texto(p))) && $$("main ul > li, main ol > li").map((l) => texto(l).toLowerCase()).join("|") === "barro|verniz|otimismo");
+ve($$("main p").some((p) => /^(História:\s*)?Servia duas chávenas ao mesmo tempo, uma delas no colo\.?$/.test(texto(p))) && $$("main ul > li, main ol > li").map((l) => texto(l).toLowerCase()).join("|") === "barro|verniz|otimismo");
 JS
 '''
 [[exercises.goals]]

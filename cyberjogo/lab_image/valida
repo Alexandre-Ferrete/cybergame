@@ -5,7 +5,7 @@ import sys
 from html.parser import HTMLParser
 
 VOID = set("area base br col embed hr img input link meta source track wbr".split())
-OPTIONAL = {"li": {"li"}, "p": {"p", "h1", "h2", "h3", "ul", "ol", "table", "section", "article", "form", "div"}, "tr": {"tr"}, "td": {"td", "th", "tr"},
+OPTIONAL = {"li": {"li"}, "p": {"p", "h1", "h2", "h3", "ul", "ol", "table", "section", "article", "form", "div", "h4", "h5", "h6", "figure", "nav", "header", "footer", "main", "aside", "blockquote", "pre", "dl", "fieldset", "address", "details", "hr"}, "tr": {"tr"}, "td": {"td", "th", "tr"},
             "th": {"td", "th", "tr"}, "option": {"option"}, "dt": {"dt", "dd"}, "dd": {"dt", "dd"}}
 
 
@@ -29,7 +29,7 @@ class Reader(HTMLParser):
                 self.ids.add(value)
         if self.open and tag in OPTIONAL.get(self.open[-1][0], ()):
             name, where = self.open.pop()
-            self.say(where, f"<{name}> ficou por fechar")
+            self.say(where, f"<{name}> ficou por fechar antes de <{tag}>, que não cabe lá dentro")
         if tag not in VOID:
             self.open.append((tag, line))
 
@@ -61,5 +61,5 @@ for name, where in reader.open:
     reader.say(where, f"<{name}> ficou por fechar")
 for line, what in sorted(reader.found):
     print(f"linha {line}: {what}")
-print(f"{len(reader.found)} problemas." if reader.found else "Está bem escrito.")
+print(f"{len(reader.found)} problema{'s' * (len(reader.found) > 1)}." if reader.found else "Está bem escrito.")
 sys.exit(bool(reader.found))
