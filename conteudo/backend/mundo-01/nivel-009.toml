@@ -1,0 +1,208 @@
+id = "m01-n009"
+world = 1
+number = 9
+title = "Do outro lado da rua"
+kind = "lesson"
+roadmap = "APIs"
+format = "case"
+ticket = 9
+minutes = 26
+hook = "O Simão mudou a página para outro endereço e tudo deixou de funcionar. No curl está ótimo. No browser há uma mensagem vermelha, comprida e muito ofendida."
+teaser = "Já toda a gente consegue falar contigo. Toda a gente ao mesmo tempo."
+reference = '''
+Origem: protocolo + nome + porta. https://palco.test e https://api.palco.test são origens diferentes.
+Um browser não deixa o JavaScript de uma página ler respostas de outra origem, a não ser que essa origem o autorize. O curl não tem essa regra.
+CORS: os cabeçalhos dessa autorização. É a API que os envia.
+Access-Control-Allow-Origin: https://palco.test autoriza essa página. * autoriza todas.
+Antes de um POST com JSON, de um PUT ou de um DELETE, o browser pergunta primeiro com OPTIONS. É o preflight.
+A resposta ao OPTIONS diz o que se aceita: Access-Control-Allow-Methods e Access-Control-Allow-Headers.
+O CORS não protege a tua API: quem a chama por fora do browser não quer saber dele. Serve para proteger quem navega.
+Outras maneiras de falar:
+Eventos (SSE): o servidor vai enviando avisos numa resposta que não acaba. text/event-stream, e cada aviso é data: texto e uma linha vazia.
+WebSocket: uma ligação aberta em que os dois lados falam quando querem. Conversas, jogos.
+GraphQL: quem pede escolhe os campos, num só endereço. gRPC: chamadas binárias e rápidas, entre servidores. SOAP: XML com contrato, comum em bancos e no Estado.
+Em Flask, yield dentro de uma função vai entregando aos bocados: Response(funcao(), mimetype="text/event-stream")
+'''
+
+[[links]]
+label = "MDN: CORS"
+url = "https://developer.mozilla.org/pt-BR/docs/Web/HTTP/Guides/CORS"
+
+[[links]]
+label = "MDN: eventos enviados pelo servidor (em inglês)"
+url = "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events"
+
+[[cards]]
+title = "A conversa antes do POST"
+text = '''
+browser:  OPTIONS /mesas
+          Origin: https://sala.test
+          Access-Control-Request-Method: POST
+
+API:      200
+          Access-Control-Allow-Origin: https://sala.test
+          Access-Control-Allow-Methods: GET, POST
+          Access-Control-Allow-Headers: Content-Type
+
+browser:  POST /mesas
+'''
+
+[[cards]]
+title = "Contar em voz alta"
+text = '''
+@app.get("/contagem")
+def contagem():
+    def conta():
+        for n in (3, 2, 1):
+            yield f"data: {n}\n\n"
+            time.sleep(1)
+    return Response(conta(), mimetype="text/event-stream")
+'''
+
+[guess]
+prompt = "O pedido funciona no curl e falha no browser. Quem está a dizer que não?"
+options = ["O browser", "A API"]
+consequences = ["Certo: a resposta até pode ter chegado. O browser é que não a mostra à página.", "A API respondeu como sempre. Foi o browser que fechou a porta."]
+best = 0
+teach = "O browser protege quem navega: uma página não pode ler, em teu nome, o que outra origem te responde."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A página do Simão vive em https://palco.test. Autoriza essa origem, e só essa, em todas as respostas. Os OPTIONS dela têm de autorizar GET e POST, e o cabeçalho Content-Type. Outras origens não recebem autorização.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+
+@app.get("/espetaculos")
+def espetaculos():
+    return jsonify([{"id": 1, "titulo": "O Rei vai a nado"}])
+
+
+@app.post("/reservas")
+def nova_reserva():
+    return jsonify(request.get_json()), 201
+FIM
+liga-api
+'''
+hints = ["@app.after_request corre em todas as respostas, incluindo os OPTIONS, que o Flask já responde sozinho.", "Dentro dela, põe os cabeçalhos em resposta.headers e acaba com return resposta.", "Allow-Origin pode ter sempre o valor https://palco.test: para outra origem, o browser vê que não é ela e recusa."]
+example = '''
+Um cabeçalho em todas as respostas:
+
+@app.after_request
+def assina(resposta):
+    resposta.headers["X-Teatro"] = "Palco Nenhum"
+    return resposta
+
+Fazer de browser:
+
+curl -i -X OPTIONS -H 'Origin: https://palco.test' \
+  -H 'Access-Control-Request-Method: POST' \
+  http://127.0.0.1:5000/reservas
+'''
+explanation = "A API diz que página pode ler as respostas, e o browser faz cumprir. Os OPTIONS dizem o que essa página pode enviar."
+teach = "Pôr * resolve o erro, e autoriza todas as páginas do mundo. Só serve para o que é mesmo público."
+[[exercises.goals]]
+name = "As respostas autorizam https://palco.test"
+test = '''
+prova <<'FIM'
+h = {"Origin": "https://palco.test"}
+for r in (c.get("/espetaculos", headers=h), c.post("/reservas", json={}, headers=h)):
+    assert r.status_code < 300 and r.headers.get("Access-Control-Allow-Origin") == "https://palco.test"
+FIM
+'''
+[[exercises.goals]]
+name = "O OPTIONS aceita GET, POST e Content-Type"
+test = '''
+prova <<'FIM'
+r = c.options("/reservas", headers={"Origin": "https://palco.test", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"})
+lista = lambda nome: {x.strip().lower() for x in r.headers.get(nome, "").split(",")}
+assert r.status_code < 300 and r.headers["Access-Control-Allow-Origin"] == "https://palco.test"
+assert {"get", "post"} <= lista("Access-Control-Allow-Methods") and "content-type" in lista("Access-Control-Allow-Headers")
+FIM
+'''
+[[exercises.goals]]
+name = "Nenhuma outra origem fica autorizada"
+test = '''
+prova <<'FIM'
+assert c.get("/espetaculos", headers={"Origin": "https://palco.test"}).headers.get("Access-Control-Allow-Origin")
+for o in ("https://outro.test", "https://palco.test.outro.test", "http://palco.test", "null"):
+    r = c.get("/espetaculos", headers={"Origin": o}); assert r.headers.get("Access-Control-Allow-Origin") in (None, "https://palco.test"), o
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+GET /fila devia avisar a página à medida que a fila anda. Só responde no fim, tudo junto. Faz dela um fluxo de eventos: text/event-stream, com cada número a sair logo, na forma data: 3 e uma linha vazia.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+import time
+
+from flask import Flask, Response, jsonify
+
+app = Flask(__name__)
+
+
+def pessoas_a_frente():
+    """Vai dando quantas pessoas faltam, à medida que são atendidas."""
+    for n in (4, 3, 2, 1, 0):
+        yield n
+        time.sleep(0.5)
+
+
+@app.get("/fila")
+def fila():
+    return jsonify(list(pessoas_a_frente()))
+FIM
+liga-api
+'''
+hints = ["list(...) espera por tudo antes de responder. É preciso entregar um de cada vez, com yield.", "Uma função dentro da rota: for n in pessoas_a_frente(): yield f\"data: {n}\\n\\n\"", "curl -N http://127.0.0.1:5000/fila mostra os avisos a chegar."]
+explanation = "A resposta fica aberta e cada yield envia um bocado. A página recebe o aviso quando ele acontece."
+teach = "Com eventos, o servidor fala e a página ouve. Se os dois precisarem de falar a qualquer momento, é um WebSocket."
+[[exercises.goals]]
+name = "A resposta é um text/event-stream"
+test = '''
+prova <<'FIM'
+assert c.get("/fila").mimetype == "text/event-stream"
+FIM
+'''
+[[exercises.goals]]
+name = "Cada número sai na forma data: N, com uma linha vazia"
+test = '''
+prova <<'FIM'
+assert [x.strip() for x in c.get("/fila").get_data(as_text=True).replace("\r\n", "\n").split("\n\n") if x.strip()] == [f"data: {n}" for n in (4, 3, 2, 1, 0)]
+FIM
+'''
+[[exercises.goals]]
+name = "O primeiro aviso chega logo, e não no fim"
+test = '''
+timeout 1.2 curl -sN http://127.0.0.1:5000/fila > /tmp/fila.$$; grep -q '^data: 4' /tmp/fila.$$ && ! grep -q '^data: 0' /tmp/fila.$$; r=$?; rm -f /tmp/fila.$$; exit $r
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "A aplicação do telemóvel pede vinte campos e só mostra dois. Outra página precisa de outros cinco. O que foi feito para isto?"
+options = ["GraphQL: quem pede escolhe os campos", "SOAP: um contrato em XML", "SSE: o servidor vai avisando"]
+answer = 0
+explanation = "Em GraphQL, o pedido diz que campos quer, e a resposta traz só esses."
+teach = "Paga-se de outra maneira: a cache HTTP serve pouco, e é preciso travar pedidos enormes. Numa API pequena, REST chega."
+
+[[exercises]]
+type = "choice"
+prompt = "Dois serviços nossos falam milhares de vezes por segundo, só entre servidores. Que tecnologia foi pensada para isso?"
+options = ["Páginas HTML", "gRPC", "Um email por pedido"]
+answer = 1
+explanation = "O gRPC usa mensagens binárias, pequenas e com tipos definidos, sobre HTTP/2."
+teach = "Num browser é incómodo de usar. Por isso é comum ver REST por fora e gRPC por dentro."
+
+[[review]]
+prompt = "O browser recusa uma resposta por causa do CORS. Onde se corrige?"
+options = ["Na API, que envia a autorização", "No código da página", "No router"]
+answer = 0
+explanation = "É a origem que responde quem autoriza, com Access-Control-Allow-Origin. A página não pode autorizar-se a si própria."

@@ -1,0 +1,206 @@
+id = "m01-n002"
+world = 1
+number = 2
+title = "Correu tudo bem, disse ele"
+kind = "lesson"
+roadmap = "APIs"
+format = "case"
+ticket = 2
+minutes = 20
+hook = "O servidor responde sempre 200. Mesmo quando não há lugares, quando falta metade do pedido ou quando cai. A Graça já vendeu quatro bilhetes para a mesma cadeira."
+teaser = "Já não mente. Falta não fazer estragos."
+reference = '''
+O código diz ao programa o que aconteceu, antes de ele ler o resto.
+200 correu bem · 201 criei uma coisa nova · 204 correu bem e não há nada para mostrar
+400 o pedido está mal feito · 404 não existe · 409 choca com o estado atual (já vendido, repetido)
+500 o servidor falhou. A culpa é do teu lado, e nunca de quem pediu.
+Os 4xx pedem a quem chama que mude o pedido. Os 5xx pedem-te a ti que vejas o registo.
+201 costuma levar o cabeçalho Location, com a morada do que nasceu: Location: /reservas/7
+Em Flask: return jsonify(nova), 201, {"Location": "/reservas/7"}
+Ler o corpo: dados = request.get_json(). dados.get("x") dá None se faltar; dados["x"] rebenta.
+Validar: confirmar que os campos existem, são do tipo certo e fazem sentido, antes de mexer em alguma coisa.
+isinstance(n, int) diz se é um número inteiro.
+curl -i -X POST -H 'Content-Type: application/json' -d '{"espetaculo": 1, "lugares": 2}' http://127.0.0.1:5000/reservas
+'''
+
+[[links]]
+label = "MDN: códigos de resposta HTTP"
+url = "https://developer.mozilla.org/pt-BR/docs/Web/HTTP/Reference/Status"
+
+[[cards]]
+title = "Nasceu uma coisa"
+text = '''
+@app.post("/mesas")
+def nova_mesa():
+    dados = request.get_json()
+    mesa = {"id": len(MESAS) + 1, "nome": dados["nome"]}
+    MESAS[mesa["id"]] = mesa
+    return jsonify(mesa), 201, {"Location": f"/mesas/{mesa['id']}"}
+'''
+
+[[cards]]
+title = "Confirmar antes de mexer"
+text = '''
+pessoas = dados.get("pessoas")
+if not isinstance(pessoas, int) or pessoas < 1:
+    return jsonify({"erro": "pessoas: um inteiro, 1 ou mais"}), 400
+if pessoas > livres:
+    return jsonify({"erro": "não cabem"}), 409
+'''
+
+[guess]
+prompt = "Pedem dois lugares e só há um. Que código respondes?"
+options = ["500, porque não deu", "409, porque choca com o que há"]
+consequences = ["Um 500 diz que o servidor avariou. E não avariou: está cheio.", "Certo: o pedido está bem feito, o momento é que não."]
+best = 1
+teach = "Um 5xx acorda alguém de madrugada. Guarda-o para quando a culpa é do servidor."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+POST /reservas cria a reserva, mas responde 200 e «feito». O Simão não sabe que número mostrar. Responde 201, com a reserva em JSON e o cabeçalho Location a apontar para ela. GET /reservas/<id> já funciona.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+RESERVAS = {1: {"id": 1, "espetaculo": 2, "lugares": 4}}
+
+
+@app.post("/reservas")
+def nova_reserva():
+    dados = request.get_json()
+    reserva = {"id": max(RESERVAS) + 1, "espetaculo": dados["espetaculo"], "lugares": dados["lugares"]}
+    RESERVAS[reserva["id"]] = reserva
+    return "feito"
+
+
+@app.get("/reservas/<int:id>")
+def reserva(id):
+    if id not in RESERVAS:
+        return jsonify({"erro": "reserva desconhecida"}), 404
+    return jsonify(RESERVAS[id])
+FIM
+liga-api
+'''
+hints = ["Só muda a última linha da função.", "return aceita três coisas: o corpo, o código e os cabeçalhos, num dicionário.", "O caminho leva o número novo: f\"/reservas/{reserva['id']}\""]
+explanation = "201 diz que nasceu uma coisa, o corpo mostra-a e Location diz onde mora."
+teach = "Sem isso, quem chama tem de adivinhar o número, ou pedir a lista toda e procurar."
+[[exercises.goals]]
+name = "Uma reserva nova responde 201"
+test = '''
+prova <<'FIM'
+assert c.post("/reservas", json={"espetaculo": 1, "lugares": 2}).status_code == 201
+FIM
+'''
+[[exercises.goals]]
+name = "A resposta traz a reserva criada, com o id"
+test = '''
+prova <<'FIM'
+r = J(c.post("/reservas", json={"espetaculo": 1, "lugares": 3})); assert r == {"id": 2, "espetaculo": 1, "lugares": 3}
+FIM
+'''
+[[exercises.goals]]
+name = "Location leva à reserva que nasceu"
+test = '''
+prova <<'FIM'
+c.post("/reservas", json={"espetaculo": 1, "lugares": 1})
+r = c.post("/reservas", json={"espetaculo": 3, "lugares": 5})
+assert J(c.get(r.headers["Location"])) == {"id": 3, "espetaculo": 3, "lugares": 5}
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+POST /reservas aceita tudo, ou rebenta. lugares tem de ser um inteiro, 1 ou mais: se faltar ou não for, 400. Se o espetaculo não existir, 404. Se não houver lugares que cheguem, 409. Leva sempre a chave erro, e uma recusa não tira lugares.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+LIVRES = {1: 40, 2: 3}        # espetáculo -> lugares livres
+RESERVAS = []
+
+
+@app.get("/livres/<int:id>")
+def livres(id):
+    return jsonify({"livres": LIVRES[id]})
+
+
+@app.post("/reservas")
+def nova_reserva():
+    dados = request.get_json()
+    LIVRES[dados["espetaculo"]] -= dados["lugares"]
+    reserva = {"id": len(RESERVAS) + 1, "espetaculo": dados["espetaculo"], "lugares": dados["lugares"]}
+    RESERVAS.append(reserva)
+    return jsonify(reserva), 201
+FIM
+liga-api
+'''
+hints = ["Todas as perguntas vêm antes da linha que tira lugares.", "dados.get(\"lugares\") não rebenta se faltar. isinstance(lugares, int) diz se é inteiro.", "Primeiro o 400, depois o 404 (espetaculo not in LIVRES), depois o 409."]
+example = '''
+Um caso parecido, com mesas:
+
+pessoas = dados.get("pessoas")
+if not isinstance(pessoas, int) or pessoas < 1:
+    return jsonify({"erro": "pessoas inválido"}), 400
+if dados.get("mesa") not in MESAS:
+    return jsonify({"erro": "mesa desconhecida"}), 404
+if pessoas > MESAS[dados["mesa"]]:
+    return jsonify({"erro": "não cabem"}), 409
+'''
+explanation = "Confirma-se tudo antes de mexer. Cada recusa tem o seu código, e quem chama sabe se corrige o pedido ou escolhe outro espetáculo."
+teach = "Nunca confies no que vem de fora, nem quando o formulário já confirma: há quem não passe pelo formulário."
+[[exercises.goals]]
+name = "Lugares em falta, em texto, a zero ou negativos dão 400"
+test = '''
+prova <<'FIM'
+for corpo in ({"espetaculo": 1}, {"espetaculo": 1, "lugares": "dois"}, {"espetaculo": 1, "lugares": 0}, {"espetaculo": 1, "lugares": -3}, {"espetaculo": 1, "lugares": 1.5}):
+    r = c.post("/reservas", json=corpo); assert r.status_code == 400 and J(r)["erro"], corpo
+FIM
+'''
+[[exercises.goals]]
+name = "Um espetáculo que não existe dá 404"
+test = '''
+prova <<'FIM'
+r = c.post("/reservas", json={"espetaculo": 9, "lugares": 1}); assert r.status_code == 404 and J(r)["erro"]
+FIM
+'''
+[[exercises.goals]]
+name = "Lugares a mais dão 409, e os últimos ainda se vendem"
+test = '''
+prova <<'FIM'
+r = c.post("/reservas", json={"espetaculo": 2, "lugares": 4}); assert r.status_code == 409 and J(r)["erro"]
+assert c.post("/reservas", json={"espetaculo": 2, "lugares": 3}).status_code == 201
+assert c.post("/reservas", json={"espetaculo": 2, "lugares": 1}).status_code == 409
+FIM
+'''
+[[exercises.goals]]
+name = "Uma recusa não tira lugares, e uma reserva boa tira"
+test = '''
+prova <<'FIM'
+for corpo in ({"espetaculo": 2, "lugares": 4}, {"espetaculo": 1, "lugares": -3}, {"espetaculo": 1}):
+    c.post("/reservas", json=corpo)
+assert J(c.get("/livres/1")) == {"livres": 40} and J(c.get("/livres/2")) == {"livres": 3}
+c.post("/reservas", json={"espetaculo": 1, "lugares": 2}); assert J(c.get("/livres/1")) == {"livres": 38}
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "De manhã há 300 respostas 500 no registo da API. Quem tem de fazer alguma coisa?"
+options = ["Quem faz os pedidos, que estão mal feitos", "Nós: o servidor falhou a tratá-los", "Ninguém: 500 é normal de noite"]
+answer = 1
+explanation = "Um 5xx quer dizer que o servidor não conseguiu cumprir. Mesmo que o pedido fosse estranho, devia ter respondido 400."
+teach = "Por isso os alertas olham para os 5xx, e não para os 4xx."
+
+[[review]]
+prompt = "Um pedido POST criou um cliente novo. Que código combina melhor?"
+options = ["204", "201", "409"]
+answer = 1
+explanation = "201 quer dizer criado. 204 é para quando não há nada a mostrar, e 409 para um conflito."

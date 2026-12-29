@@ -1,0 +1,228 @@
+id = "m01-n008"
+world = 1
+number = 8
+title = "Os testes passam todos"
+kind = "lesson"
+roadmap = "APIs"
+format = "case"
+ticket = 8
+minutes = 26
+hook = "Os testes estão verdes há dois anos. Descobriu-se hoje porquê: não testam nada. O Simão tinha escrito assert True, com um comentário a dizer «confiar»."
+teaser = "Já sabes se funciona. E se quem pede estiver noutro sítio?"
+reference = '''
+Um teste chama o código com um caso conhecido e confirma o resultado. Vale pelo que apanha quando alguém estraga o código.
+pytest: corre as funções que começam por test_, nos ficheiros que começam por test_. assert confirma. pytest -q corre tudo.
+Unitário: uma função sozinha. Rápido, e diz logo onde está o problema.
+Integração: várias peças juntas, como a rota, o código e a base de dados.
+Funcional, ou de ponta a ponta: o sistema como o utilizador o vê. Lento, e poucos.
+Casos que apanham mais: os limites (9, 10 e 11 quando a regra começa aos 10), o zero, o vazio e as regras em conflito.
+Cada teste começa do mesmo ponto e não depende dos outros. Se só passa por uma certa ordem, está estragado.
+Fixture: uma função com @pytest.fixture que prepara algo de novo para cada teste. O teste recebe-a pelo nome.
+app.test_client() faz pedidos à API sem ligar nenhum servidor.
+TDD: escreve-se primeiro o teste, que falha, e depois o código que o faz passar.
+Comparar números com vírgula: pytest.approx(27.0)
+'''
+
+[[links]]
+label = "pytest: como começar (em inglês)"
+url = "https://docs.pytest.org/en/stable/getting-started.html"
+
+[[cards]]
+title = "Testar os limites"
+text = '''
+# A regra: portes grátis a partir de 50 euros.
+
+from loja import portes
+
+def test_abaixo_do_limite_paga():
+    assert portes(49) == 5
+
+def test_no_limite_nao_paga():
+    assert portes(50) == 0
+'''
+
+[[cards]]
+title = "Tudo novo para cada teste"
+text = '''
+import pytest
+import app as api
+
+@pytest.fixture
+def cliente():
+    api.MESAS.clear()
+    api.MESAS.update({1: 4, 2: 2})
+    return api.app.test_client()
+
+def test_lista(cliente):
+    assert cliente.get("/mesas").status_code == 200
+'''
+
+[guess]
+prompt = "Todos os testes passam. O que é que isso prova?"
+options = ["Que não há erros", "Que os casos testados funcionam"]
+consequences = ["Prova que ninguém os encontrou. Não é o mesmo.", "Certo, e só esses. Falta saber quais são."]
+best = 1
+teach = "Para saber se um teste serve, estraga o código de propósito. Se ele continuar verde, não estava a olhar."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/api/precos.py está certo, e as regras estão lá escritas. O teste em ~/api/test_precos.py não apanha nada. Escreve testes que passem com este código e falhem se alguém partir uma regra. Corre-os com: cd ~/api; pytest -q
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/precos.py <<'FIM'
+"""Quanto se paga por um grupo de bilhetes.
+
+- O total é o preço vezes os lugares.
+- Estudante: menos 25%.
+- Grupo de 10 ou mais lugares: menos 10%.
+- Os descontos não se somam: fica só o maior.
+"""
+
+
+def total(preco, lugares, estudante=False):
+    desconto = 0
+    if lugares >= 10:
+        desconto = 0.10
+    if estudante:
+        desconto = 0.25
+    return round(preco * lugares * (1 - desconto), 2)
+FIM
+cat > /home/ops/api/test_precos.py <<'FIM'
+from precos import total
+
+
+def test_precos():
+    total(10, 2)
+    assert True        # confiar
+FIM
+chown -R ops:ops /home/ops
+cat > /usr/local/sbin/estraga <<'FIM'
+#!/bin/bash
+# estraga DE PARA: os testes do jogador dão por uma regra partida? Trabalha numa cópia.
+t=$(mktemp -d); cp /home/ops/api/*.py "$t"; cd "$t"; chmod -R a+rX .
+[ -z "$1" ] || python3 - "$1" "$2" <<'PY' || exit 1
+import sys
+s = open("precos.py").read() if "desconto = 0.10" in open("precos.py").read() else sys.exit(1)
+n = s.replace(sys.argv[1], sys.argv[2]); assert n != s; open("precos.py", "w").write(n)
+PY
+timeout 20 runuser -u ops -- python3 -B -m pytest -q -p no:cacheprovider test_precos.py >/dev/null 2>&1; r=$?; rm -rf "$t"; exit $r
+FIM
+chmod 755 /usr/local/sbin/estraga
+'''
+hints = ["Calcula à mão o que cada regra devia dar, e escreve assert total(...) == esse valor.", "A regra do grupo começa aos 10: testa com 10 lugares, e com 9.", "E um estudante num grupo de 10? O desconto é 25%, e não 35%."]
+explanation = "Um caso por regra, um no limite e um onde duas regras se encontram. Agora, quem partir uma sabe-o logo."
+teach = "Um teste sem assert só prova que o código não rebenta. O valor está em dizer qual devia ser o resultado."
+[[exercises.goals]]
+name = "Os testes passam com o código certo"
+test = '''
+estraga && grep -q "assert total\|== total\|approx" /home/ops/api/test_precos.py
+'''
+[[exercises.goals]]
+name = "Falham se o desconto de estudante desaparecer"
+test = '''
+estraga "" "" && { estraga "desconto = 0.25" "desconto = 0"; [ $? = 1 ]; }
+'''
+[[exercises.goals]]
+name = "Falham se o desconto de grupo só começar aos 11"
+test = '''
+estraga "" "" && { estraga ">= 10" "> 10"; [ $? = 1 ]; }
+'''
+[[exercises.goals]]
+name = "Falham se o desconto de grupo começar aos 9"
+test = '''
+estraga "" "" && { estraga ">= 10" ">= 9"; [ $? = 1 ]; }
+'''
+[[exercises.goals]]
+name = "Falham se os descontos passarem a somar-se"
+test = '''
+estraga "" "" && { estraga "desconto = 0.25" "desconto += 0.25"; [ $? = 1 ]; }
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Os dois testes de ~/api/test_app.py passam sozinhos, mas não juntos: o primeiro estraga os dados do segundo. Corrige só o ficheiro de testes, para cada um começar do zero e passarem por qualquer ordem. Não tires nenhum.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+LIVRES = {1: 40, 2: 3}
+
+
+@app.get("/livres")
+def livres():
+    return jsonify({str(i): n for i, n in LIVRES.items()})
+
+
+@app.post("/reservas")
+def nova_reserva():
+    dados = request.get_json()
+    LIVRES[dados["espetaculo"]] -= dados["lugares"]
+    return jsonify(dados), 201
+FIM
+cat > /home/ops/api/test_app.py <<'FIM'
+import app as api
+
+cliente = api.app.test_client()
+
+
+def test_reservar_tira_lugares():
+    cliente.post("/reservas", json={"espetaculo": 1, "lugares": 2})
+    assert cliente.get("/livres").get_json()["1"] == 38
+
+
+def test_lista_de_livres():
+    assert cliente.get("/livres").get_json() == {"1": 40, "2": 3}
+FIM
+chown -R ops:ops /home/ops; cp /home/ops/api/app.py /root/app.py
+cat > /usr/local/sbin/corre-testes <<'FIM'
+#!/bin/bash
+# corre-testes [-m] TESTE...: numa cópia, por esta ordem. Com -m, a reserva não tira lugares.
+t=$(mktemp -d); cp /home/ops/api/*.py "$t"; cp /root/app.py "$t"; cd "$t"
+[ "$1" = -m ] && { shift; sed -i 's/ -= dados\["lugares"\]/ -= 0/' app.py; }
+chmod -R a+rX .; a=(); for n in "$@"; do a+=("test_app.py::$n"); done
+timeout 20 runuser -u ops -- python3 -B -m pytest -q -p no:cacheprovider "${a[@]:-test_app.py}" >/dev/null 2>&1; r=$?; rm -rf "$t"; exit $r
+FIM
+chmod 755 /usr/local/sbin/corre-testes
+'''
+hints = ["O que muda entre um teste e o outro é o dicionário LIVRES, da app.", "Uma fixture corre antes de cada teste: repõe LIVRES e devolve um cliente novo.", "api.LIVRES.clear() e api.LIVRES.update({1: 40, 2: 3}). Cada teste passa a receber a fixture: def test_x(cliente):"]
+explanation = "A fixture põe tudo no mesmo ponto antes de cada teste. A ordem deixou de contar."
+teach = "Com uma base de dados é a mesma ideia: uma vazia para cada teste, ou uma transação que se desfaz no fim."
+[[exercises.goals]]
+name = "Os dois testes passam juntos"
+test = '''
+corre-testes
+'''
+[[exercises.goals]]
+name = "Passam por qualquer ordem, e repetidos"
+test = '''
+corre-testes test_lista_de_livres test_reservar_tira_lugares && corre-testes test_reservar_tira_lugares test_lista_de_livres
+'''
+[[exercises.goals]]
+name = "Cada um passa sozinho"
+test = '''
+corre-testes test_lista_de_livres && corre-testes test_reservar_tira_lugares
+'''
+[[exercises.goals]]
+name = "O das reservas ainda apanha uma reserva que não tira lugares, e app.py está igual"
+test = '''
+corre-testes test_reservar_tira_lugares && ! corre-testes -m test_reservar_tira_lugares && cmp -s /root/app.py /home/ops/api/app.py
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Queres muitos testes, rápidos, que digam logo que regra se partiu. De que tipo são a maioria?"
+options = ["De ponta a ponta, num browser", "Unitários", "Manuais, antes de publicar"]
+answer = 1
+explanation = "Os unitários correm em milésimos de segundo e apontam para uma função. Por isso são a base."
+teach = "Os outros também fazem falta: peças boas podem encaixar mal. Mas são mais lentos, e chegam menos."
+
+[[review]]
+prompt = "Um teste passa sozinho e falha quando corre com os outros. O que é mais provável?"
+options = ["Partilha dados que outro teste mudou", "O computador é lento", "Faltam testes"]
+answer = 0
+explanation = "Cada teste deve preparar o que precisa. Se depende do que ficou de outro, a ordem decide o resultado."

@@ -254,7 +254,8 @@ class TestModuleDependencies(unittest.TestCase):
 
 
 # Corre dentro do contentor dos exercícios, com as bibliotecas que o Dockerfile lá instala, e nunca no computador do jogador.
-INSIDE_THE_LAB = {PACKAGE / "lab_image" / "nuvem.py": {"boto3", "botocore", "moto", "werkzeug"}}
+INSIDE_THE_LAB = {PACKAGE / "lab_image" / "nuvem.py": {"boto3", "botocore", "moto", "werkzeug"},
+                  PACKAGE / "lab_image" / "corre.py": {"app", "werkzeug"}, PACKAGE / "lab_image" / "prova.py": {"app"}}
 
 
 class TestLibraries(unittest.TestCase):

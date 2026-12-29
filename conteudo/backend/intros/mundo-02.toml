@@ -1,0 +1,115 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m02-n011"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma ficha"
+text = "{\"nome\": \"Gaspar\", \"patas\": 4}"
+items = [
+  { label = "\"nome\"", note = "a chave" },
+  { label = "\"Gaspar\"", note = "o valor: um texto" },
+  { label = "4", note = "outro valor: um número" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Lista ou dicionário"
+text = "Depende de como vais procurar."
+items = [
+  { label = "[\"pão\", \"leite\"]", note = "pela ordem: a primeira, a segunda" },
+  { label = "{\"pão\": 2, \"leite\": 1}", note = "pelo nome" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Uma função"
+text = "Como uma máquina de sumos."
+items = [
+  { label = "Laranjas", note = "entram pelos parâmetros" },
+  { label = "dobro(n)", note = "faz sempre o mesmo" },
+  { label = "return", note = "entrega o sumo" },
+]
+
+[[intros]]
+level = "m02-n012"
+[[intros.scenes]]
+kind = "flow"
+title = "Um ciclo"
+text = "A mesma pergunta, uma vez por cada um."
+items = [
+  { label = "Próximo da lista", note = "há mais algum?" },
+  { label = "if", note = "interessa-me?" },
+  { label = "Somar", note = "se sim" },
+  { label = "Fim da lista", note = "return" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Dentro ou fora"
+text = "Quatro espaços mudam tudo."
+items = [
+  { label = "return dentro do for", note = "acaba à primeira volta" },
+  { label = "return fora do for", note = "espera por todas" },
+]
+
+[[intros]]
+level = "m02-n013"
+[[intros.scenes]]
+kind = "parts"
+title = "Ler um erro do fim"
+text = "ZeroDivisionError: division by zero"
+items = [
+  { label = "ZeroDivisionError", note = "que tipo de erro" },
+  { label = "division by zero", note = "o que o causou" },
+  { label = "line 4, in media", note = "onde, na linha de cima" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "try e except"
+text = "Tentar com rede por baixo."
+items = [
+  { label = "try", note = "experimenta" },
+  { label = "Correu bem", note = "o except não faz nada" },
+  { label = "Rebentou", note = "o except trata disso" },
+  { label = "Segue", note = "o programa não para" },
+]
+
+[[intros]]
+level = "m02-n014"
+[[intros.scenes]]
+kind = "flow"
+title = "Uma ficha pela rede"
+text = "Só viaja texto."
+items = [
+  { label = "Ficha", note = "num programa em Python" },
+  { label = "dumps", note = "passa a texto" },
+  { label = "Rede", note = "o texto viaja" },
+  { label = "loads", note = "volta a ser ficha" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Parecidos, mas não iguais"
+text = "A mesma coisa, em duas línguas."
+items = [
+  { label = "Python", note = "True, False, None" },
+  { label = "JSON", note = "true, false, null" },
+]
+
+[[intros]]
+level = "m02-n015"
+[[intros.scenes]]
+kind = "flow"
+title = "Fechar as contas"
+text = "Três passos, sempre por esta ordem."
+items = [
+  { label = "Ler", note = "o que chegou?" },
+  { label = "Confirmar", note = "presta?" },
+  { label = "Contar", note = "e dizer o que ficou de fora" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Uma conta por nome"
+text = "gatos = {\"preto\": 2, \"malhado\": 1}"
+items = [
+  { label = "preto", note = "o nome é a chave" },
+  { label = "2", note = "a conta até agora" },
+  { label = "gatos.get(\"branco\", 0)", note = "ainda nenhum: 0" },
+]

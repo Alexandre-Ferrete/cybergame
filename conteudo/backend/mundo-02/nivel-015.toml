@@ -1,0 +1,124 @@
+id = "m02-n015"
+world = 2
+number = 15
+title = "Boss: o fecho da bilheteira"
+kind = "zone_boss"
+roadmap = "Pick a Language"
+format = "case"
+ticket = 15
+minutes = 22
+hook = "Meia-noite. A Graça quer as contas do dia antes de apagar as luzes. As vendas estão num ficheiro que três pessoas escreveram, todas com pressa e uma com luvas."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta listas, fichas, condições, erros e JSON.
+
+Lê primeiro um exemplo do que chega. O que pode vir mal? O que faz o programa a uma linha que não presta?
+
+Não há limite de tempo.
+'''
+
+[guess]
+prompt = "Uma das trezentas linhas está estragada. O que deve fazer o programa?"
+options = ["Parar, e não fechar as contas", "Pô-la de lado, e dizer qual foi"]
+consequences = ["A Graça fica às escuras por causa de uma vírgula.", "Certo: 299 contas feitas e uma para uma pessoa ver."]
+best = 1
+teach = "Ignorar em silêncio também não serve: alguém tem de saber que faltou uma."
+
+[boss]
+tool = "Lanterna do ponto"
+flag = "FLAG{contas_certas_luzes_apagadas}"
+emblem = ["...####...", "...####...", "..######..", "....##....", "....##....", "....##....", "...####...", "...####..."]
+
+[[exercises]]
+type = "choice"
+prompt = "O programa parou a meio das vendas. Qual foi a venda que o derrubou?"
+evidence = '''
+venda 211: {'titulo': 'Otelo', 'lugares': '2'}
+venda 212: {'titulo': 'Medeia', 'lugares': 'dois'}
+Traceback (most recent call last):
+  File "fecho.py", line 18, in <module>
+    total += int(venda["lugares"])
+ValueError: invalid literal for int() with base 10: 'dois'
+'''
+options = ["A 211, porque o 2 está entre aspas", "A 212, porque «dois» não é um número", "Nenhuma: faltou memória"]
+answer = 1
+explanation = "int(\"2\") funciona e dá 2. int(\"dois\") não, e a última linha mostra o texto que o fez tropeçar."
+teach = "A mensagem quase sempre mostra o valor culpado. Procura-o nos dados."
+
+[[exercises]]
+type = "choice"
+prompt = "Esta função devia somar os lugares todos, mas dá sempre só os da primeira venda. Onde está o erro?"
+evidence = '''
+1  def soma(vendas):
+2      total = 0
+3      for venda in vendas:
+4          total += venda["lugares"]
+5          return total
+'''
+options = ["Na linha 2: devia começar em 1", "Na linha 4: devia ser total = venda[\"lugares\"]", "Na linha 5: está recuada demais"]
+answer = 2
+explanation = "O return está dentro do ciclo e acaba a função na primeira volta. Encostado ao for, espera pelo fim."
+teach = "Em Python o recuo não é decoração: muda o que o programa faz."
+
+[[exercises]]
+type = "choice"
+prompt = "Queres contar os lugares por peça. Que forma é a mais prática para guardar as contas?"
+options = ["Um dicionário: {\"Otelo\": 5, \"Medeia\": 2}", "Uma lista: [5, 2]", "Um texto: \"5 e 2\""]
+answer = 0
+explanation = "O título é a chave, e a conta é o valor. Vai-se direto à peça, sem procurar."
+teach = "contas[t] = contas.get(t, 0) + n junta a uma conta que pode ainda não existir."
+
+[[exercises]]
+type = "code"
+prompt = '''
+Faz fecho(texto). O texto é JSON: uma lista de vendas com titulo e lugares.
+
+Devolve uma ficha com duas chaves. contas: um dicionário com o total de lugares de cada título. estragadas: quantas vendas ficaram de fora.
+
+Uma venda fica de fora se não tiver titulo, se não tiver lugares ou se os lugares não forem um inteiro de 1 para cima. Os lugares podem vir em número, 2, ou em texto, "2": os dois contam.
+'''
+function = "fecho"
+starter = '''
+import json
+
+
+def fecho(texto):
+    contas = {}
+    estragadas = 0
+    # por exemplo '[{"titulo": "Otelo", "lugares": 2}, {"titulo": "Otelo"}]'
+    # dá {"contas": {"Otelo": 2}, "estragadas": 1}
+    return {"contas": contas, "estragadas": estragadas}
+'''
+hints = ["Por partes: loads, um for, e só depois os casos maus. Corre as verificações a cada passo.", "int(venda[\"lugares\"]) rebenta com KeyError se faltar e com ValueError se for «dois». except (KeyError, ValueError): apanha os dois.", "continue salta para a venda seguinte. Para somar: contas[titulo] = contas.get(titulo, 0) + lugares"]
+explanation = "Cada venda é lida com cuidado. As boas juntam-se à conta da sua peça, as más contam-se e o programa chega ao fim."
+teach = "Ler o que vem de fora, confirmar, fazer a conta e responder: é o dia a dia de um backend."
+[[exercises.checks]]
+name = "Duas peças"
+args = ['[{"titulo": "Otelo", "lugares": 2}, {"titulo": "Medeia", "lugares": 1}]']
+expected = { contas = { Otelo = 2, Medeia = 1 }, estragadas = 0 }
+[[exercises.checks]]
+name = "A mesma peça várias vezes"
+args = ['[{"titulo": "Otelo", "lugares": 2}, {"titulo": "Medeia", "lugares": 1}, {"titulo": "Otelo", "lugares": 3}]']
+expected = { contas = { Otelo = 5, Medeia = 1 }, estragadas = 0 }
+[[exercises.checks]]
+name = "Lugares em texto também contam"
+args = ['[{"titulo": "Otelo", "lugares": "4"}, {"titulo": "Otelo", "lugares": 1}]']
+expected = { contas = { Otelo = 5 }, estragadas = 0 }
+[[exercises.checks]]
+name = "Falta o título, ou faltam os lugares"
+args = ['[{"lugares": 2}, {"titulo": "Otelo"}, {"titulo": "Otelo", "lugares": 1}]']
+expected = { contas = { Otelo = 1 }, estragadas = 2 }
+[[exercises.checks]]
+name = "Lugares por extenso"
+args = ['[{"titulo": "Medeia", "lugares": "dois"}, {"titulo": "Medeia", "lugares": 2}]']
+expected = { contas = { Medeia = 2 }, estragadas = 1 }
+[[exercises.checks]]
+name = "Zero e negativos"
+args = ['[{"titulo": "Medeia", "lugares": 0}, {"titulo": "Otelo", "lugares": -3}]']
+expected = { contas = {}, estragadas = 2 }
+[[exercises.checks]]
+name = "Dia sem vendas"
+args = ['[]']
+expected = { contas = {}, estragadas = 0 }

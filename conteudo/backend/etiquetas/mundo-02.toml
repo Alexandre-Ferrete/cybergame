@@ -1,0 +1,125 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m02-n011"
+[[levels.exercises]]
+id = "bk2-ficha"
+type = "choice"
+skill = "compreender"
+topics = ["listas e dicionários"]
+[[levels.exercises]]
+id = "bk2-etiqueta"
+type = "code"
+skill = "aplicar"
+topics = ["listas e dicionários"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk2-posicao"
+type = "choice"
+skill = "compreender"
+topics = ["listas e dicionários"]
+[[levels.exercises]]
+id = "bk2-total"
+type = "code"
+skill = "aplicar"
+topics = ["listas e dicionários"]
+tools = ["python:escrever"]
+
+[[levels]]
+id = "m02-n012"
+[[levels.exercises]]
+id = "bk2-conta"
+type = "choice"
+skill = "compreender"
+topics = ["ciclos e condições"]
+[[levels.exercises]]
+id = "bk2-pagos"
+type = "code"
+skill = "aplicar"
+topics = ["ciclos e condições", "listas e dicionários"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk2-procura"
+type = "code"
+skill = "aplicar"
+topics = ["ciclos e condições", "listas e dicionários"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk2-e-ou"
+type = "choice"
+skill = "compreender"
+topics = ["ciclos e condições"]
+
+[[levels]]
+id = "m02-n013"
+[[levels.exercises]]
+id = "bk2-traceback"
+type = "choice"
+skill = "analisar"
+topics = ["erros em Python"]
+[[levels.exercises]]
+id = "bk2-lugares"
+type = "code"
+skill = "aplicar"
+topics = ["erros em Python"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk2-sem-preco"
+type = "code"
+skill = "aplicar"
+topics = ["erros em Python", "listas e dicionários"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk2-calado"
+type = "choice"
+skill = "compreender"
+topics = ["erros em Python"]
+
+[[levels]]
+id = "m02-n014"
+[[levels.exercises]]
+id = "bk2-dumps"
+type = "choice"
+skill = "compreender"
+topics = ["texto e JSON"]
+[[levels.exercises]]
+id = "bk2-vendidos"
+type = "code"
+skill = "aplicar"
+topics = ["texto e JSON", "ciclos e condições"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk2-linha"
+type = "code"
+skill = "aplicar"
+topics = ["texto e JSON"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk2-centimos"
+type = "choice"
+skill = "compreender"
+topics = ["texto e JSON"]
+
+[[levels]]
+id = "m02-n015"
+[[levels.exercises]]
+id = "bk2-culpada"
+type = "choice"
+skill = "analisar"
+topics = ["erros em Python"]
+[[levels.exercises]]
+id = "bk2-recuo"
+type = "choice"
+skill = "analisar"
+topics = ["ciclos e condições"]
+[[levels.exercises]]
+id = "bk2-forma"
+type = "choice"
+skill = "compreender"
+topics = ["listas e dicionários"]
+[[levels.exercises]]
+id = "bk2-fecho"
+type = "code"
+skill = "aplicar"
+topics = ["texto e JSON", "ciclos e condições", "erros em Python", "listas e dicionários"]
+tools = ["python:escrever"]

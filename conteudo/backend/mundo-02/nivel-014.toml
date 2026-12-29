@@ -1,0 +1,137 @@
+id = "m02-n014"
+world = 2
+number = 14
+title = "A língua das máquinas"
+kind = "lesson"
+roadmap = "Pick a Language"
+format = "case"
+ticket = 14
+minutes = 15
+hook = "A bilheteira de Braga manda as vendas por email, num texto comprido cheio de chavetas. O Simão pensou que era poesia experimental e respondeu com aplausos."
+teaser = "Sabes ler, escolher, contar e apanhar quem cai. A Graça já convocou o ensaio."
+reference = '''
+JSON: texto que quase todos os programas sabem ler. Parece Python: {"titulo": "Otelo", "preco": 9}
+import json traz a ferramenta. Fica no topo do ficheiro.
+json.loads(texto) faz do texto uma ficha ou uma lista. json.dumps(coisa) faz o contrário.
+Diferenças: em JSON é true, false e null. Em Python é True, False e None.
+Um texto em JSON não é uma ficha enquanto não passar por loads: "{...}"["titulo"] rebenta.
+texto.strip() tira os espaços das pontas. texto.split(";") corta o texto em bocados, numa lista.
+texto.lower() passa tudo a minúsculas. ", ".join(lista) cola os bocados com vírgulas.
+partes = "Otelo;9".split(";") dá ["Otelo", "9"]. O 9 ainda é texto: int(partes[1]).
+Dinheiro guarda-se em cêntimos inteiros: em Python, 0.1 + 0.2 dá 0.30000000000000004.
+'''
+
+[[links]]
+label = "Python: o módulo json"
+url = "https://docs.python.org/pt-br/3/library/json.html"
+
+[[cards]]
+title = "De texto a ficha"
+text = '''
+import json
+
+texto = '{"nome": "Laranja", "fatias": 8}'
+bolo = json.loads(texto)
+
+bolo["fatias"]                       dá  8
+json.dumps({"pronto": True})         dá  '{"pronto": true}'
+'''
+
+[[cards]]
+title = "De uma linha a uma ficha"
+text = '''
+def le_bolo(linha):
+    partes = linha.split(";")
+    return {"nome": partes[0].strip(), "fatias": int(partes[1])}
+
+le_bolo("Laranja ; 8")   dá  {"nome": "Laranja", "fatias": 8}
+'''
+
+[guess]
+prompt = "Chega um texto que começa por {. Já é uma ficha?"
+options = ["Ainda não: é só texto", "Sim, tem chavetas"]
+consequences = ["Certo: uma fotografia de um bolo também não se come.", "Pede-lhe uma chave e vês o que ele te responde."]
+best = 0
+teach = "Entre programas só viaja texto. Cada um escreve-o com dumps e lê-o com loads, na sua linguagem."
+
+[[exercises]]
+type = "choice"
+prompt = "Que texto é que json.dumps escreve para esta ficha?"
+evidence = '''
+{"titulo": "Otelo", "esgotado": False, "nota": None}
+'''
+options = ["{\"titulo\": \"Otelo\", \"esgotado\": False, \"nota\": None}", "{\"titulo\": \"Otelo\", \"esgotado\": false, \"nota\": null}", "titulo=Otelo&esgotado=não"]
+answer = 1
+explanation = "JSON tem as suas palavras: false e null, em minúsculas."
+teach = "Não o escrevas à mão, a colar aspas. dumps nunca se esquece de uma."
+
+[[exercises]]
+type = "code"
+prompt = '''
+Braga manda as vendas em JSON: uma lista de fichas com titulo e lugares. Faz vendidos(texto): devolve a soma dos lugares de todas as vendas.
+'''
+function = "vendidos"
+starter = '''
+import json
+
+
+def vendidos(texto):
+    # por exemplo '[{"titulo": "Otelo", "lugares": 2}]'
+    return 0
+'''
+hints = ["Primeiro: vendas = json.loads(texto). A partir daí, é uma lista como as outras.", "Um total a zero, um for, e soma venda[\"lugares\"]."]
+explanation = "loads abre o envelope. Lá dentro está uma lista, e com listas já sabes trabalhar."
+teach = "É isto que o servidor faz sempre que recebe um pedido com JSON."
+[[exercises.checks]]
+name = "Uma venda"
+args = ['[{"titulo": "Otelo", "lugares": 2}]']
+expected = 2
+[[exercises.checks]]
+name = "Três vendas"
+args = ['[{"titulo": "Otelo", "lugares": 2}, {"titulo": "Medeia", "lugares": 5}, {"titulo": "Otelo", "lugares": 1}]']
+expected = 8
+[[exercises.checks]]
+name = "Nenhuma venda"
+args = ['[]']
+expected = 0
+
+[[exercises]]
+type = "code"
+prompt = '''
+Faro ainda manda linhas como « Otelo ; 12 ; Cave ». Faz le_linha(linha): devolve uma ficha com titulo, preco (um número) e sala, sem espaços nas pontas.
+'''
+function = "le_linha"
+starter = '''
+def le_linha(linha):
+    # " Otelo ; 12 ; Cave " dá {"titulo": "Otelo", "preco": 12, "sala": "Cave"}
+    return {}
+'''
+hints = ["linha.split(\";\") dá uma lista com três bocados.", "Cada bocado passa por .strip(). O preço passa também por int(...), que ignora os espaços."]
+explanation = "Corta-se, limpa-se e dá-se um nome a cada bocado. O preço passa a ser um número a sério."
+teach = "Dar nomes logo à entrada poupa muita gente a perguntar, daqui a um ano, o que era o partes[2]."
+[[exercises.checks]]
+name = "Com espaços"
+args = [" Otelo ; 12 ; Cave "]
+expected = { titulo = "Otelo", preco = 12, sala = "Cave" }
+[[exercises.checks]]
+name = "Sem espaços"
+args = ["Medeia;9;Grande"]
+expected = { titulo = "Medeia", preco = 9, sala = "Grande" }
+[[exercises.checks]]
+name = "Um título com várias palavras"
+args = ["O Rei vai a nado;0;Jardim de Inverno"]
+expected = { titulo = "O Rei vai a nado", preco = 0, sala = "Jardim de Inverno" }
+
+[[exercises]]
+type = "choice"
+prompt = "Um bilhete custa 12 euros e 50. Qual é a melhor maneira de o guardar?"
+options = ["12.5", "\"12,50 €\"", "1250, em cêntimos"]
+answer = 2
+explanation = "Um inteiro soma-se sem surpresas. Os números com vírgula têm pequenos erros, e o texto não se soma."
+teach = "O símbolo e a vírgula põem-se só na hora de mostrar."
+
+[[review]]
+prompt = "Recebeste o texto '{\"idade\": 30}'. O que fazes para poder ler a idade?"
+options = ["json.loads(texto)[\"idade\"]", "texto[\"idade\"]", "json.dumps(texto)"]
+answer = 0
+explanation = "loads transforma o texto numa ficha. Antes disso é só texto, e não tem chaves."

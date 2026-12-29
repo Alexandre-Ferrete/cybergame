@@ -1,0 +1,244 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m01-n001"
+[[intros.scenes]]
+kind = "flow"
+title = "Quem fala com quem"
+text = "Tu escreves a peça do meio."
+items = [
+  { label = "Página", note = "pede" },
+  { label = "API", note = "decide e responde" },
+  { label = "Dados", note = "guardam-se cá atrás" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Pedir à mão"
+text = "O curl faz o papel da página."
+items = [
+  { label = "curl http://127.0.0.1:7000/livros/3", note = "há este livro?", output = "{\"id\": 3, \"titulo\": \"Os Maias\"}" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Ler o JSON"
+text = "{\"id\": 3, \"paginas\": [1, 2], \"novo\": true}"
+items = [
+  { label = "{ }", note = "um objeto: chaves e valores" },
+  { label = "[ ]", note = "uma lista" },
+  { label = "true", note = "sim, sem aspas" },
+]
+
+[[intros]]
+level = "m01-n002"
+[[intros.scenes]]
+kind = "parts"
+title = "Três famílias"
+text = "O primeiro algarismo diz quase tudo."
+items = [
+  { label = "2xx", note = "correu bem" },
+  { label = "4xx", note = "o pedido tem de mudar" },
+  { label = "5xx", note = "a culpa é do servidor" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "A mesma recusa"
+text = "Alguém pede um livro que não há."
+items = [
+  { label = "200, «ups»", note = "o programa julga que correu bem" },
+  { label = "404, com o motivo", note = "o programa sabe o que fazer" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "A ordem das perguntas"
+text = "Só no fim é que se mexe em alguma coisa."
+items = [
+  { label = "Está bem feito?", note = "se não, 400" },
+  { label = "Existe?", note = "se não, 404" },
+  { label = "Pode ser agora?", note = "se não, 409" },
+  { label = "Fazer", note = "201" },
+]
+
+[[intros]]
+level = "m01-n003"
+[[intros.scenes]]
+kind = "parts"
+title = "O verbo é uma promessa"
+text = "O caminho diz a coisa, o verbo diz a ação."
+items = [
+  { label = "GET", note = "só lê" },
+  { label = "POST", note = "cria" },
+  { label = "PUT e PATCH", note = "mudam tudo, ou um bocado" },
+  { label = "DELETE", note = "apaga" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Carregar duas vezes"
+text = "O que acontece à segunda?"
+items = [
+  { label = "DELETE /livros/3", note = "continua apagado" },
+  { label = "POST /livros", note = "há dois livros" },
+]
+
+[[intros]]
+level = "m01-n004"
+[[intros.scenes]]
+kind = "compare"
+title = "Dois marcadores de livro"
+text = "Voltas amanhã, e alguém acrescentou folhas no início."
+items = [
+  { label = "«Ia na página 40»", note = "já não é a mesma página" },
+  { label = "«Ia no capítulo do baile»", note = "está onde estava" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Os pormenores do pedido"
+text = "Vão depois do ponto de interrogação."
+items = [
+  { label = "curl 'http://127.0.0.1:7000/livros?limite=2&salto=4'", note = "dois livros, a partir do quinto", output = "[{\"id\": 5}, {\"id\": 6}]" },
+]
+
+[[intros]]
+level = "m01-n005"
+[[intros.scenes]]
+kind = "flow"
+title = "O pedido que chegou duas vezes"
+text = "Visto de fora, a primeira vez falhou."
+items = [
+  { label = "Pedido", note = "chega bem" },
+  { label = "Servidor", note = "faz o trabalho" },
+  { label = "Resposta", note = "perde-se no caminho" },
+  { label = "Pedido outra vez", note = "e agora?" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "O que o servidor escreveu"
+text = "A última linha diz o quê, as de cima dizem onde."
+items = [
+  { label = "tail -3 servidor.log", note = "o erro mais recente", output = "  File \"app.py\", line 12, in livro\n    return LIVROS[id]\nKeyError: 9" },
+]
+
+[[intros]]
+level = "m01-n006"
+[[intros.scenes]]
+kind = "compare"
+title = "Combinado de boca"
+text = "Seis meses depois."
+items = [
+  { label = "«Eu disse-te no corredor»", note = "ninguém se lembra" },
+  { label = "Um ficheiro", note = "lê-se, e uma máquina também" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Um caminho em OpenAPI"
+text = "/livros > get > responses > \"200\""
+items = [
+  { label = "/livros", note = "o caminho" },
+  { label = "get", note = "o verbo" },
+  { label = "responses", note = "o que pode sair" },
+  { label = "\"200\"", note = "um código, entre aspas" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Mudar sem partir"
+text = "Quem já usa a API não vai mexer no programa."
+items = [
+  { label = "Juntar um campo", note = "ninguém dá por isso" },
+  { label = "Tirar um campo", note = "alguém fica às escuras" },
+]
+
+[[intros]]
+level = "m01-n007"
+[[intros.scenes]]
+kind = "flow"
+title = "Uma cache pelo caminho"
+text = "Fica com uma cópia, se a deixares."
+items = [
+  { label = "Página", note = "pede" },
+  { label = "Cache", note = "já tem? responde ela" },
+  { label = "API", note = "só trabalha se for preciso" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "De quem é a resposta?"
+text = "A cache não sabe. Dizes-lho tu."
+items = [
+  { label = "O cartaz", note = "é igual para todos" },
+  { label = "A minha conta", note = "é só minha" },
+]
+
+[[intros]]
+level = "m01-n008"
+[[intros.scenes]]
+kind = "compare"
+title = "Dois testes verdes"
+text = "Alguém estraga o código. O que acontece?"
+items = [
+  { label = "Testava a sério", note = "fica vermelho" },
+  { label = "Só fazia de conta", note = "continua verde" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Quando um teste falha"
+text = "Diz o que esperava e o que recebeu."
+items = [
+  { label = "pytest -q", note = "estraguei os portes", output = ">       assert portes(50) == 0\nE       assert 5 == 0\n1 failed, 1 passed" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Muitos, alguns, poucos"
+text = "A forma de uma pirâmide."
+items = [
+  { label = "Unitários", note = "muitos, e num instante" },
+  { label = "Integração", note = "alguns" },
+  { label = "De ponta a ponta", note = "poucos, e lentos" },
+]
+
+[[intros]]
+level = "m01-n009"
+[[intros.scenes]]
+kind = "parts"
+title = "O que é uma origem"
+text = "https://loja.test:443/livros"
+items = [
+  { label = "https", note = "o protocolo" },
+  { label = "loja.test", note = "o nome" },
+  { label = "443", note = "a porta" },
+  { label = "/livros", note = "já não conta" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "O browser pergunta primeiro"
+text = "Antes de um pedido que pode mudar coisas."
+items = [
+  { label = "OPTIONS", note = "esta página pode?" },
+  { label = "API", note = "pode, com estes verbos" },
+  { label = "POST", note = "só agora" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Quem fala?"
+text = "Nem tudo é pergunta e resposta."
+items = [
+  { label = "Eventos", note = "o servidor fala, a página ouve" },
+  { label = "WebSocket", note = "falam os dois" },
+]
+
+[[intros]]
+level = "m01-n010"
+[[intros.scenes]]
+kind = "compare"
+title = "À espera de quem não vem"
+text = "Dez pessoas na fila, e o balcão ao lado não responde."
+items = [
+  { label = "Sem limite", note = "param as dez" },
+  { label = "Com limite", note = "uma ouve um não, nove seguem" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Aceitar agora, fazer depois"
+text = "Como a senha do talho."
+items = [
+  { label = "202", note = "fica aqui a tua senha" },
+  { label = "Trabalho", note = "acontece lá atrás" },
+  { label = "GET", note = "já está?" },
+]

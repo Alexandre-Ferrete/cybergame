@@ -1,0 +1,261 @@
+id = "m01-n010"
+world = 1
+number = 10
+title = "Boss: quinhentas pessoas na fila"
+kind = "zone_boss"
+roadmap = "APIs"
+format = "case"
+ticket = 10
+minutes = 35
+hook = "Os bilhetes do Rei abriram às dez. Às dez e um havia quinhentas pessoas, três programas a fazer batota e um serviço de pagamentos a dormir a sesta."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta tudo o que viste neste capítulo, com pressa à mistura.
+
+Quem está a pedir demais? O que acontece se quem te devia responder não responde? Quem é que tem mesmo de esperar?
+
+Não há limite de tempo.
+'''
+
+[guess]
+prompt = "O serviço de pagamentos não responde. O que fazes ao pedido de quem está a comprar?"
+options = ["Espero o tempo que for preciso", "Espero um pouco e digo que não dá"]
+consequences = ["Daqui a nada estão todos à espera, incluindo quem só queria ver o cartaz.", "Certo: um não rápido é melhor do que um talvez para sempre."]
+best = 1
+teach = "Cada pedido à espera ocupa lugar. Sem um limite, a avaria de um serviço passa para todos os que dependem dele."
+
+[boss]
+tool = "Chave da catraca"
+flag = "FLAG{um_de_cada_vez}"
+emblem = ["...####...", "..#....#..", "..#....#..", "...####...", "....##....", "....##....", "....####..", "....###..."]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Um programa faz centenas de POST /reservas por segundo. O cabeçalho X-Cliente diz quem pede. Aceita no máximo 5 de cada cliente em 2 segundos. Aos outros responde 429, com Retry-After em segundos, e sem reservar. Os outros clientes não são afetados.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+import time
+
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+RESERVAS = []
+
+
+@app.get("/reservas")
+def reservas():
+    return jsonify(RESERVAS)
+
+
+@app.post("/reservas")
+def nova_reserva():
+    cliente = request.headers["X-Cliente"]
+    reserva = {"id": len(RESERVAS) + 1, "cliente": cliente}
+    RESERVAS.append(reserva)
+    return jsonify(reserva), 201
+FIM
+liga-api
+'''
+hints = ["Guarda, por cliente, a hora dos pedidos aceites. time.monotonic() dá segundos.", "Em cada pedido, deita fora os que já têm mais de 2 segundos e conta os que sobram.", "return jsonify({\"erro\": \"devagar\"}), 429, {\"Retry-After\": \"2\"}"]
+example = '''
+Guardar horas por pessoa, e limpar as velhas:
+
+VISITAS = {}
+
+agora = time.monotonic()
+recentes = [t for t in VISITAS.get(nome, []) if agora - t < 60]
+if len(recentes) >= 3:
+    ...                       # já veio três vezes neste minuto
+VISITAS[nome] = recentes + [agora]
+'''
+explanation = "Cada cliente tem a sua conta, e ela esvazia com o tempo. 429 diz «demasiados pedidos», e Retry-After diz quando voltar."
+teach = "Com vários servidores, a conta tem de estar num sítio comum a todos. É um dos usos mais frequentes do Redis."
+[[exercises.goals]]
+name = "Os cinco primeiros passam, e o sexto leva 429 com Retry-After"
+test = '''
+prova <<'FIM'
+r = [c.post("/reservas", headers={"X-Cliente": "robô".encode().decode("latin-1")}) for _ in range(9)]
+assert [x.status_code for x in r] == [201] * 5 + [429] * 4 and all(1 <= int(x.headers["Retry-After"]) <= 2 for x in r[5:])
+FIM
+'''
+[[exercises.goals]]
+name = "Um pedido recusado não reserva"
+test = '''
+prova <<'FIM'
+for _ in range(20): c.post("/reservas", headers={"X-Cliente": "a"})
+assert len(J(c.get("/reservas"))) == 5
+FIM
+'''
+[[exercises.goals]]
+name = "Os outros clientes continuam a reservar"
+test = '''
+prova <<'FIM'
+r = [c.post("/reservas", headers={"X-Cliente": "a"}) for _ in range(6)]; assert r[-1].status_code == 429
+assert [c.post("/reservas", headers={"X-Cliente": x}).status_code for x in "bcdefg"] == [201] * 6
+FIM
+'''
+[[exercises.goals]]
+name = "Passados os 2 segundos, o cliente volta a poder"
+test = '''
+prova <<'FIM'
+import time
+for _ in range(8): ultimo = c.post("/reservas", headers={"X-Cliente": "a"})
+assert ultimo.status_code == 429; time.sleep(2.2)
+assert [c.post("/reservas", headers={"X-Cliente": "a"}).status_code for _ in range(6)] == [201] * 5 + [429]
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+POST /compras chama o serviço de pagamentos em PAGAMENTOS, que às vezes nunca responde. Espera no máximo 2 segundos. Se não responder, ou estiver em baixo, devolve 503 com a chave erro e não registes a compra.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+import urllib.request
+
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+PAGAMENTOS = "http://127.0.0.1:7001/paga"
+COMPRAS = []
+
+
+@app.get("/compras")
+def compras():
+    return jsonify(COMPRAS)
+
+
+@app.post("/compras")
+def nova_compra():
+    dados = request.get_json()
+    with urllib.request.urlopen(PAGAMENTOS) as resposta:
+        recibo = resposta.read().decode()
+    compra = {"id": len(COMPRAS) + 1, "espetaculo": dados["espetaculo"], "recibo": recibo}
+    COMPRAS.append(compra)
+    return jsonify(compra), 201
+FIM
+mkdir -p /srv; cat > /srv/pagamentos.py <<'FIM'
+import http.server, sys, time
+espera = float(sys.argv[2])
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        time.sleep(espera)
+        try: self.send_response(200); self.end_headers(); self.wfile.write(b"R-2207")
+        except OSError: pass
+http.server.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+FIM
+for a in "7001 300" "7002 0" "7003 0.8"; do setsid python3 /srv/pagamentos.py $a </dev/null >/dev/null 2>&1 & done
+for p in 7001 7002 7003; do for i in $(seq 100); do ss -ltnH "sport = :$p" | grep -q . && break; sleep 0.05; done; done
+liga-api
+'''
+hints = ["urlopen aceita timeout=2, em segundos.", "Quando desiste, ou quando não consegue ligar, lança um erro. Apanha-o com try / except.", "except OSError apanha os dois casos: tempo esgotado e serviço em baixo."]
+explanation = "Dois segundos e um não claro. Quem compra pode tentar outra vez, e os outros pedidos não ficam presos."
+teach = "503 quer dizer «agora não consigo». O pagamento pode ter chegado ao outro lado: por isso a repetição leva uma Idempotency-Key."
+[[exercises.goals]]
+name = "Com o serviço parado, responde 503 em menos de 4 segundos"
+test = '''
+prova <<'FIM'
+import time
+t = time.time(); r = c.post("/compras", json={"espetaculo": 1}); assert r.status_code == 503 and J(r)["erro"] and time.time() - t < 4
+assert J(c.get("/compras")) == []
+FIM
+'''
+[[exercises.goals]]
+name = "Com o serviço em baixo, também, e sem registar a compra"
+test = '''
+prova <<'FIM'
+m.PAGAMENTOS = "http://127.0.0.1:7999/paga"
+r = c.post("/compras", json={"espetaculo": 1}); assert r.status_code == 503 and J(r)["erro"] and J(c.get("/compras")) == []
+FIM
+'''
+[[exercises.goals]]
+name = "Quando o serviço responde, mesmo devagar, a compra faz-se"
+test = '''
+prova <<'FIM'
+for porta in (7002, 7003):
+    m.PAGAMENTOS = f"http://127.0.0.1:{porta}/paga"
+    r = c.post("/compras", json={"espetaculo": 1}); assert r.status_code == 201 and J(r)["recibo"] == "R-2207"
+assert len(J(c.get("/compras"))) == 2
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+POST /mapas demora 3 segundos a desenhar a sala, e a página fica parada. Responde logo 202, com Location /mapas/<id>, e desenha em segundo plano. GET /mapas/<id> diz {"estado": "a fazer"} e, no fim, {"estado": "feito", "mapa": ...}. Um id desconhecido dá 404.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+import threading
+import time
+
+from flask import Flask, jsonify
+
+app = Flask(__name__)
+
+MAPAS = {}
+
+
+def desenha():
+    """Demora, e não há maneira de a apressar."""
+    time.sleep(3)
+    return "AAAA BBBB CCCC"
+
+
+@app.post("/mapas")
+def novo_mapa():
+    return jsonify({"estado": "feito", "mapa": desenha()})
+FIM
+liga-api
+'''
+hints = ["Primeiro cria-se a entrada em MAPAS com o estado «a fazer», e só depois se começa a desenhar.", "threading.Thread(target=trabalha, args=(id,)).start() corre trabalha(id) sem esperar por ela.", "trabalha(id) chama desenha() e, no fim, troca MAPAS[id] pelo resultado."]
+example = '''
+Começar um trabalho sem esperar por ele:
+
+BOLOS = {}
+
+def coze(id):
+    BOLOS[id] = {"estado": "pronto", "bolo": forno()}
+
+BOLOS[1] = {"estado": "no forno"}
+threading.Thread(target=coze, args=(1,)).start()
+print("já posso atender outra pessoa")
+'''
+explanation = "202 quer dizer «aceitei, ainda não fiz». A página recebe uma morada e vai lá ver, sem ficar parada."
+teach = "Numa aplicação a sério, o trabalho vai para uma fila, como o RabbitMQ. Assim não se perde se o servidor reiniciar."
+[[exercises.goals]]
+name = "POST /mapas responde 202 em menos de 1 segundo, com Location"
+test = '''
+prova <<'FIM'
+import time
+t = time.time(); r = c.post("/mapas"); assert r.status_code == 202 and time.time() - t < 1 and "/mapas/" in r.headers["Location"]
+FIM
+'''
+[[exercises.goals]]
+name = "Location diz «a fazer» e, no fim, «feito», com o mapa"
+test = '''
+prova <<'FIM'
+import time
+onde = c.post("/mapas").headers["Location"]; assert J(c.get(onde)) == {"estado": "a fazer"}
+for _ in range(50):
+    time.sleep(0.1); r = J(c.get(onde))
+    if r["estado"] == "feito": break
+assert r == {"estado": "feito", "mapa": "AAAA BBBB CCCC"}
+FIM
+'''
+[[exercises.goals]]
+name = "Dois pedidos têm moradas diferentes, e uma desconhecida dá 404"
+test = '''
+prova <<'FIM'
+a, b = (c.post("/mapas").headers["Location"] for _ in range(2)); assert a != b and J(c.get(b)) == {"estado": "a fazer"}
+assert c.get("/mapas/9999").status_code == 404
+FIM
+'''

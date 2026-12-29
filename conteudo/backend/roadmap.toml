@@ -1,0 +1,116 @@
+# Tópicos do roadmap de Backend do roadmap.sh (cópia de 4 de dezembro de 2026) e os temas do jogo que os
+# ensinam. Lista vazia: ainda não está no jogo. Ver docs/roadmap.md.
+# Ferramentas alternativas entre si estão numa só linha: aprende-se uma a fundo.
+
+[[seccoes]]
+nome = "A internet e o básico"
+[seccoes.topicos]
+"Como funciona a internet" = ["base:pedido e resposta", "base:o que é um servidor", "base:endereços IP"]
+"HTTP" = ["base:HTTP", "verbos HTTP", "códigos de resposta"]
+"Domínios e DNS" = ["base:DNS", "base:tipos de registo DNS"]
+"Browsers e o básico de frontend" = ["frontend e backend"]
+"Alojamento" = ["base:modelos de serviço", "base:PaaS"]
+"Uma linguagem de backend: Python (ou Java, JavaScript, Go, PHP, Ruby, C#, Rust)" = ["listas e dicionários", "ciclos e condições", "erros em Python", "texto e JSON"]
+
+[[seccoes]]
+nome = "Controlo de versões"
+[seccoes.topicos]
+"Git" = []
+"Alojar repositórios: GitHub (ou GitLab, Bitbucket)" = []
+"Revisão de código" = []
+
+[[seccoes]]
+nome = "APIs"
+[seccoes.topicos]
+"O que é uma API, e REST" = ["APIs REST", "verbos HTTP", "códigos de resposta", "paginação"]
+"APIs em JSON" = ["JSON", "validação"]
+"Descrever a API: OpenAPI" = ["contratos de API", "versões de API"]
+"GraphQL" = ["GraphQL"]
+"gRPC" = ["gRPC"]
+"SOAP" = []
+"Padrões de integração" = ["chamar outro serviço", "repetir sem estragar", "trabalho em segundo plano"]
+
+[[seccoes]]
+nome = "Bases de dados"
+[seccoes.topicos]
+"Bases de dados relacionais: PostgreSQL (ou MySQL, MariaDB, SQLite, SQL Server, Oracle)" = []
+"Transações e ACID" = []
+"Normalização" = []
+"Índices" = []
+"Problema N+1" = []
+"ORM" = []
+"Migrações" = []
+"Desempenho das perguntas" = []
+"Modos de falhar" = []
+"Réplicas" = []
+"Sharding" = []
+"Teorema CAP" = []
+"NoSQL: MongoDB, Redis, Cassandra, Neo4j e outras" = []
+"Motores de pesquisa: Elasticsearch ou Solr" = []
+
+[[seccoes]]
+nome = "Cache"
+[seccoes.topicos]
+"Cache HTTP" = ["cache HTTP", "base:servidor de cache"]
+"Cache no servidor: Redis ou Memcached" = []
+
+[[seccoes]]
+nome = "Segurança"
+[seccoes.topicos]
+"HTTPS, SSL e TLS" = ["base:HTTPS e certificados", "base:TLS"]
+"CORS" = ["CORS"]
+"CSP" = []
+"Riscos da OWASP" = []
+"Segurança do servidor" = ["base:firewall", "base:atualizações", "base:privilégio mínimo"]
+"Autenticação: sessões, tokens, OAuth, OpenID, SAML" = []
+"Guardar palavras-passe" = []
+
+[[seccoes]]
+nome = "Testes e entrega"
+[seccoes.topicos]
+"Testes unitários" = ["testes unitários"]
+"Testes de integração" = ["testes de integração"]
+"Testes funcionais" = []
+"CI/CD" = []
+"Refactoring" = []
+
+[[seccoes]]
+nome = "Arquitetura"
+[seccoes.topicos]
+"Monólito e microsserviços" = []
+"SOA" = []
+"Serverless" = ["base:serverless"]
+"Service mesh" = []
+"Twelve-factor apps" = []
+"Filas de mensagens: RabbitMQ ou Kafka" = ["base:filas de mensagens"]
+"Contentores: Docker (ou LXC)" = []
+
+[[seccoes]]
+nome = "Tempo real"
+[seccoes.topicos]
+"Eventos do servidor (SSE)" = ["eventos do servidor"]
+"WebSockets" = []
+"Long e short polling" = []
+
+[[seccoes]]
+nome = "À frente da aplicação"
+[seccoes.topicos]
+"Servidor web: Nginx (ou Apache, Caddy, IIS)" = ["base:servidor web", "base:proxy inverso"]
+
+[[seccoes]]
+nome = "Aguentar mais gente"
+[seccoes.topicos]
+"Limitar pedidos (throttling)" = ["limite de pedidos"]
+"Backpressure" = []
+"Adiar trabalho (loadshifting)" = ["trabalho em segundo plano"]
+"Circuit breaker" = []
+"Degradar sem cair" = ["chamar outro serviço"]
+"Instrumentar, monitorizar e telemetria" = ["base:métricas", "base:registos", "base:rastos", "base:alertas"]
+
+[[seccoes]]
+nome = "IA no backend"
+[seccoes.topicos]
+"Programar com ajuda de IA" = []
+"Usar modelos de linguagem numa aplicação" = []
+"Embeddings, vetores e RAG" = []
+"Agentes e MCP" = []

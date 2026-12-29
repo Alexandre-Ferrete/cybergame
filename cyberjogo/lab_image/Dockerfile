@@ -120,3 +120,11 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
 COPY --from=plataforma /d/bin/consul /d/bin/envoy /usr/local/bin/
 COPY --from=plataforma /d/bin/vault /usr/local/lib/cofre/vault
 RUN printf '#!/bin/sh\nexport VAULT_ADDR="${VAULT_ADDR:-http://127.0.0.1:8200}"\nexec /usr/local/lib/cofre/vault "$@"\n' > /usr/local/bin/vault && chmod 755 /usr/local/bin/vault
+
+# Back end: APIs e bases de dados
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      postgresql python3-flask python3-psycopg2 python3-pytest redis-server \
+    && rm -rf /var/lib/apt/lists/*
+COPY corre.py prova.py /usr/local/lib/
+COPY --chmod=755 liga-api /usr/local/bin/liga-api
+RUN printf '#!/bin/sh\nexec python3 -B /usr/local/lib/prova.py\n' > /usr/local/sbin/prova && chmod 755 /usr/local/sbin/prova

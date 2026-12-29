@@ -1,0 +1,154 @@
+id = "m02-n012"
+world = 2
+number = 12
+title = "Uma de cada vez"
+kind = "lesson"
+roadmap = "Pick a Language"
+format = "case"
+ticket = 12
+minutes = 16
+hook = "São trezentas reservas e a Graça quer saber quantas estão pagas. A Ermelinda contou-as com o dedo. Deu três resultados, todos convictos."
+teaser = "Corre tudo bem até alguém escrever «doze» no campo do preço."
+reference = '''
+for reserva in reservas: repete o que está recuado por baixo, uma vez por cada elemento da lista.
+if condicao: faz o que está recuado só se for verdade. else: faz o resto dos casos.
+Comparar: == igual, != diferente, < menor, <= menor ou igual, > e >=.
+Juntar condições: and (as duas), or (pelo menos uma), not (o contrário).
+Contar: começa em 0 antes do ciclo, e soma lá dentro. total += 2 é o mesmo que total = total + 2.
+Escolher: lista nova vazia, [], e nova.append(x) para lhe juntar um elemento.
+return acaba a função logo ali, mesmo a meio de um ciclo.
+O return do resultado fica fora do ciclo, encostado ao for. Lá dentro, acabava na primeira volta.
+in pergunta se está lá: "Cave" in salas dá True ou False.
+None quer dizer nada, nenhum. É o que uma função devolve se não disser outra coisa.
+'''
+
+[[links]]
+label = "Tutorial de Python: if e for"
+url = "https://docs.python.org/pt-br/3/tutorial/controlflow.html"
+
+[[cards]]
+title = "Contar e escolher"
+text = '''
+def fatias(bolos):                 def grandes(bolos):
+    total = 0                          escolhidos = []
+    for bolo in bolos:                 for bolo in bolos:
+        total += bolo["fatias"]            if bolo["fatias"] > 8:
+    return total                               escolhidos.append(bolo)
+                                       return escolhidos
+'''
+
+[[cards]]
+title = "Procurar um"
+text = '''
+def procura(bolos, nome):
+    for bolo in bolos:
+        if bolo["nome"] == nome:
+            return bolo
+    return None
+
+Encontrou: acaba logo. Chegou ao fim: não havia.
+'''
+
+[guess]
+prompt = "Um return dentro do ciclo, sem if nenhum. Quantas reservas vê o programa?"
+options = ["Todas", "Só a primeira"]
+consequences = ["Era o plano. Ele foi-se embora na primeira.", "Certo: return acaba a função naquele instante."]
+best = 1
+teach = "O recuo decide quando o return acontece. É o erro mais comum de quem começa, e de quem já começou há muito."
+
+[[exercises]]
+type = "choice"
+prompt = "O que devolve esta função com a lista [3, 10, 5]?"
+evidence = '''
+def conta(lista):
+    total = 0
+    for n in lista:
+        if n > 4:
+            total += 1
+    return total
+'''
+options = ["2", "15", "18"]
+answer = 0
+explanation = "Soma 1 por cada número maior do que 4. São dois: o 10 e o 5."
+teach = "Com total += n somava os próprios números, e dava 15."
+
+[[exercises]]
+type = "code"
+prompt = '''
+Faz lugares_pagos(reservas). Cada reserva é uma ficha com lugares e paga. Devolve a soma dos lugares das reservas pagas.
+'''
+function = "lugares_pagos"
+starter = '''
+def lugares_pagos(reservas):
+    # por exemplo [{"lugares": 2, "paga": True}, {"lugares": 3, "paga": False}]
+    total = 0
+    return total
+'''
+hints = ["Um for para passar por todas e, lá dentro, um if.", "reserva[\"paga\"] já é True ou False: chega escrever if reserva[\"paga\"]:", "Soma reserva[\"lugares\"], e não 1."]
+explanation = "O ciclo passa por todas, a condição escolhe, e o total cresce só com as pagas."
+teach = "O total nasce fora do ciclo. Lá dentro, voltava a zero em cada volta."
+[[exercises.checks]]
+name = "Uma paga e outra não"
+args = [[{ lugares = 2, paga = true }, { lugares = 3, paga = false }]]
+expected = 2
+[[exercises.checks]]
+name = "A primeira não está paga"
+args = [[{ lugares = 4, paga = false }, { lugares = 1, paga = true }, { lugares = 5, paga = true }]]
+expected = 6
+[[exercises.checks]]
+name = "Nenhuma paga"
+args = [[{ lugares = 2, paga = false }]]
+expected = 0
+[[exercises.checks]]
+name = "Nenhuma reserva"
+args = [[]]
+expected = 0
+
+[[exercises]]
+type = "code"
+prompt = '''
+Faz procura(pecas, id): devolve o titulo da peça que tem esse id, ou o texto "desconhecida" se não houver nenhuma. O id não é a posição na lista.
+'''
+function = "procura"
+starter = '''
+def procura(pecas, id):
+    # por exemplo procura([{"id": 7, "titulo": "Otelo"}], 7) dá "Otelo"
+    return "desconhecida"
+'''
+hints = ["O cartão «Procurar um» faz o mesmo, com o nome do bolo.", "O return do título fica dentro do if. O outro fica no fim, fora do ciclo."]
+explanation = "Encontrou, devolve e acaba. Se o ciclo chegar ao fim, não havia nenhuma."
+teach = "É assim que uma API responde «dá-me a peça 7»."
+[[exercises.checks]]
+name = "A que está no fim"
+args = [[{ id = 1, titulo = "Hamlet" }, { id = 7, titulo = "Otelo" }], 7]
+expected = "Otelo"
+[[exercises.checks]]
+name = "A primeira"
+args = [[{ id = 1, titulo = "Hamlet" }, { id = 7, titulo = "Otelo" }], 1]
+expected = "Hamlet"
+[[exercises.checks]]
+name = "A do meio"
+args = [[{ id = 4, titulo = "Hamlet" }, { id = 2, titulo = "Otelo" }, { id = 9, titulo = "Medeia" }], 2]
+expected = "Otelo"
+[[exercises.checks]]
+name = "Um id que não existe"
+args = [[{ id = 4, titulo = "Hamlet" }, { id = 2, titulo = "Otelo" }], 1]
+expected = "desconhecida"
+[[exercises.checks]]
+name = "Lista vazia"
+args = [[], 3]
+expected = "desconhecida"
+
+[[exercises]]
+type = "choice"
+prompt = "Uma sala é barata se custar menos de 10 e tiver lugares. Que condição o diz?"
+options = ["preco < 10 or livres > 0", "preco < 10 and livres > 0", "preco <= 10 and livres >= 0"]
+answer = 1
+explanation = "Têm de ser verdade as duas coisas: and. E livres > 0 quer dizer que há pelo menos um."
+teach = "Nos limites é que os erros se escondem: experimenta sempre com 10 e com 0."
+
+[[review]]
+prompt = "Num ciclo, onde se põe total = 0 para somar uma lista inteira?"
+options = ["Dentro do ciclo", "Antes do ciclo", "Depois do return"]
+answer = 1
+explanation = "Antes: só começa em zero uma vez. Dentro do ciclo, perdia a soma em cada volta."

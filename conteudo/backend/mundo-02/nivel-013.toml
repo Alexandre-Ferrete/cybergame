@@ -1,0 +1,142 @@
+id = "m02-n013"
+world = 2
+number = 13
+title = "Quando rebenta"
+kind = "lesson"
+roadmap = "Pick a Language"
+format = "case"
+ticket = 13
+minutes = 15
+hook = "O programa da bilheteira parou às 21h02, com a fila até à esquina. Deixou seis linhas em inglês no ecrã. O Simão tirou-lhes uma fotografia muito bonita."
+teaser = "Os programas falam entre si. E têm uma língua preferida."
+reference = '''
+Quando algo corre mal, o Python mostra um traceback: por onde ia, e o que falhou.
+Lê-se do fim: a última linha diz o quê. As de cima dizem o ficheiro, a linha e a função.
+KeyError: a ficha não tem essa chave. IndexError: a lista não tem essa posição.
+ValueError: o tipo está certo, o valor não. int("doze") dá este.
+TypeError: misturaste tipos. "2" + 1 dá este. NameError: esse nome não existe, muitas vezes por engano a escrever.
+int("12") faz do texto "12" o número 12. str(12) faz o contrário.
+try: experimenta. except ValueError: faz isto se rebentar com esse erro, e o programa segue.
+Apanha só o erro que esperas. Um except para tudo esconde os que não esperavas.
+ficha.get("preco") dá None se a chave não existir, em vez de rebentar. ficha.get("preco", 0) dá 0.
+isinstance(x, int) diz se x é um número inteiro.
+'''
+
+[[links]]
+label = "Tutorial de Python: erros e exceções"
+url = "https://docs.python.org/pt-br/3/tutorial/errors.html"
+
+[[cards]]
+title = "Experimentar com rede por baixo"
+text = '''
+def idade(texto):
+    try:
+        return int(texto)
+    except ValueError:
+        return -1
+
+idade("42")         dá  42
+idade("muita")      dá  -1
+'''
+
+[guess]
+prompt = "Seis linhas de erro no ecrã. Por qual começas?"
+options = ["Pela última", "Pela primeira"]
+consequences = ["Certo: é a que diz o que aconteceu.", "É o início da viagem. O acidente foi no fim."]
+best = 0
+teach = "A última linha diz o quê. Depois sobe-se, até encontrar um ficheiro que seja teu."
+
+[[exercises]]
+type = "choice"
+prompt = "O programa parou. O que aconteceu?"
+evidence = '''
+Traceback (most recent call last):
+  File "bilheteira.py", line 31, in <module>
+    print(total(peca, 2))
+  File "bilheteira.py", line 12, in total
+    return peca["preco"] * lugares
+KeyError: 'preco'
+'''
+options = ["O preço é zero", "A ficha da peça não tem a chave preco", "O ficheiro bilheteira.py não existe"]
+answer = 1
+explanation = "KeyError diz que a chave 'preco' não está na ficha. Aconteceu na linha 12, dentro de total."
+teach = "O erro está onde rebentou, mas a causa pode estar antes: quem criou aquela ficha sem preço?"
+
+[[exercises]]
+type = "code"
+prompt = '''
+O campo dos lugares chega sempre em texto. Faz le_lugares(texto): devolve o número, se for um inteiro de 1 para cima. Em todos os outros casos devolve 0, sem rebentar.
+'''
+function = "le_lugares"
+starter = '''
+def le_lugares(texto):
+    # "3" dá 3; "três", "" e "-2" dão 0
+    return int(texto)
+'''
+hints = ["int(texto) rebenta com ValueError quando não é um número. O cartão mostra como apanhar.", "Guarda o número numa variável. Depois do try, vê se é menor do que 1."]
+explanation = "Primeiro vê-se se é um número, depois se faz sentido. São duas perguntas diferentes."
+teach = "Tudo o que vem de fora pode vir mal. Quem confirma à entrada tem menos surpresas cá dentro."
+[[exercises.checks]]
+name = "Um número normal"
+args = ["3"]
+expected = 3
+[[exercises.checks]]
+name = "Por extenso"
+args = ["três"]
+expected = 0
+[[exercises.checks]]
+name = "Vazio"
+args = [""]
+expected = 0
+[[exercises.checks]]
+name = "Zero"
+args = ["0"]
+expected = 0
+[[exercises.checks]]
+name = "Negativo"
+args = ["-2"]
+expected = 0
+[[exercises.checks]]
+name = "Um lugar chega"
+args = ["1"]
+expected = 1
+
+[[exercises]]
+type = "code"
+prompt = '''
+Algumas fichas antigas não têm preco: essas peças eram gratuitas. Faz total(peca, lugares), que nesse caso devolve 0. Nas outras, preco vezes lugares.
+'''
+function = "total"
+starter = '''
+def total(peca, lugares):
+    return peca["preco"] * lugares
+'''
+hints = ["Um try não faz falta. Há uma maneira de ler uma chave que pode não estar lá.", "peca.get(\"preco\", 0)"]
+explanation = "get com um valor de reserva: se a chave falta, usa-se 0, e a conta dá 0."
+teach = "Usa ficha[\"chave\"] quando a chave tem de lá estar, e get quando pode faltar. O leitor percebe a diferença."
+[[exercises.checks]]
+name = "Com preço"
+args = [{ titulo = "Otelo", preco = 9 }, 2]
+expected = 18
+[[exercises.checks]]
+name = "Sem preço"
+args = [{ titulo = "Ensaio aberto" }, 2]
+expected = 0
+[[exercises.checks]]
+name = "Só um lugar"
+args = [{ preco = 7 }, 1]
+expected = 7
+
+[[exercises]]
+type = "choice"
+prompt = "Alguém embrulhou o programa todo num try, com um except que não faz nada. Nunca mais viu um erro. O que ganhou?"
+options = ["Um programa sem erros", "Um programa que falha calado", "Um programa mais rápido"]
+answer = 1
+explanation = "Os erros continuam lá. Só deixou de os ver, e os dados errados seguem viagem."
+teach = "Apanha o erro que sabes tratar, e deixa os outros aparecerem."
+
+[[review]]
+prompt = "O programa parou com ValueError ao fazer int(\"12 euros\"). Porquê?"
+options = ["O texto não é só um número", "Falta uma chave na ficha", "A lista está vazia"]
+answer = 0
+explanation = "int só aceita um texto que seja um número inteiro. Tens de tirar o que está a mais, ou recusar."

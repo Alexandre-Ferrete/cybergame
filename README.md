@@ -1,6 +1,6 @@
 # Cyberjogo
 
-Jogo local, em Python, para aprender por níveis, seguindo os roadmaps do roadmap.sh. É um só jogo com várias áreas: Cibersegurança e DevOps, e lugar guardado para Back end, Front end e AI Engineer. Cada área é feita de capítulos. Os comuns fazem-se uma só vez, contam em todas as áreas que os pedem e podem ser saltados. Um só jogador, sem ligação à internet.
+Jogo local, em Python, para aprender por níveis, seguindo os roadmaps do roadmap.sh. É um só jogo com várias áreas: Cibersegurança, DevOps e Back end, e lugar guardado para Front end e AI Engineer. Cada área é feita de capítulos. Os comuns fazem-se uma só vez, contam em todas as áreas que os pedem e podem ser saltados. Um só jogador, sem ligação à internet.
 
 Estado: Cibersegurança e DevOps têm o Mundo 1 completo, com 15 níveis em 3 zonas (12 lições, 2 bosses de zona e 1 boss de mundo), um raid e a revisão de turno. Os capítulos comuns são dez. O primeiro, "Do zero", é para quem nunca tocou na área: 8 lições curtas, sem instalar nada. Os outros nove (Linux, Redes, Servidores web e correio, Infraestrutura como código e Kubernetes, Observar e recuperar, Cloud e virtualização, Defesa e resposta, Normas, equipas e rumo, Plataformas e entrega) têm 90 níveis em 18 zonas, com 261 [máquinas ou redes verdadeiras](docs/laboratorio.md) para arranjar. O que cada roadmap já tem no jogo está em [docs/roadmap.md](docs/roadmap.md).
 
@@ -82,7 +82,7 @@ wsl --shutdown
 
 Confirma com `docker run --rm hello-world`. Se responder que não consegue ligar ao Docker, arranca-o com `sudo service docker start`. O Docker Desktop, com a integração com o WSL ligada, também serve, e já traz o buildx.
 
-No primeiro nível, o jogo pede para preparar a máquina: descarrega cerca de 600 MB e ocupa cerca de 2,4 GB. Volta a pedir quando uma versão nova do jogo muda a máquina, e apaga a anterior. Os níveis de Kubernetes precisam de 1 GB de memória livre.
+No primeiro nível, o jogo pede para preparar a máquina: descarrega cerca de 700 MB e ocupa cerca de 2,8 GB. Volta a pedir quando uma versão nova do jogo muda a máquina, e apaga a anterior. Os níveis de Kubernetes precisam de 1 GB de memória livre.
 
 ## Jogar no browser
 
@@ -298,8 +298,9 @@ cyberjogo/
 conteudo/
 ├── cyber/          # area.toml, narrativa.toml, mundo-01/, raids/, revisoes/, intros/ e etiquetas/
 ├── devops/         # o mesmo, para DevOps
+├── backend/        # o mesmo, para Back end, ainda sem raids/ e revisoes/
 ├── base/           # os capítulos comuns
-└── backend/, frontend/, ai-engineer/   # só area.toml: ainda sem conteúdo
+└── frontend/, ai-engineer/   # só area.toml: ainda sem conteúdo
 docs/               # requisitos, especificação da fase 2, direção de design e design do raid
 tests/
 ```

@@ -1,0 +1,187 @@
+id = "m01-n001"
+world = 1
+number = 1
+title = "A cozinha não tem ementa"
+kind = "lesson"
+roadmap = "APIs"
+format = "case"
+ticket = 1
+minutes = 18
+hook = "A Palco Nenhum vende bilhetes de teatro. O Simão já tem a página pronta, com um botão lindo. Carrega-se nele e não acontece nada. Falta o teu lado."
+teaser = "O servidor já responde. Nem sempre a verdade."
+reference = '''
+API: a porta por onde um programa pede coisas a outro. O frontend pede, o backend responde.
+JSON: a forma habitual da resposta. Objetos {"chave": valor}, listas [ ], textos entre aspas, números, true, false, null.
+Rota: o par verbo + caminho a que uma função responde. GET /espetaculos pede a lista. GET /espetaculos/2 pede um.
+Flask: a biblioteca de Python que esta máquina usa. @app.get("/caminho") por cima de uma função faz dela uma rota.
+return jsonify(coisa) responde com JSON e código 200. return jsonify(coisa), 404 responde com outro código.
+Pedaço variável: @app.get("/salas/<int:numero>") entrega o número à função, em def sala(numero).
+A ordem dos trabalhos: abre com nano ~/api/app.py, guarda, e pede com curl.
+Nesta máquina, guardar chega: o servidor volta a ler o ficheiro. Se houver um erro, aparece na resposta e em ~/servidor.log.
+curl -i http://127.0.0.1:5000/espetaculos mostra também o código e os cabeçalhos.
+'''
+
+[[links]]
+label = "Flask: início rápido"
+url = "https://flask.palletsprojects.com/en/stable/quickstart/"
+
+[[links]]
+label = "MDN: o que é o JSON"
+url = "https://developer.mozilla.org/pt-BR/docs/Learn_web_development/Core/Scripting/JSON"
+
+[[cards]]
+title = "Uma rota inteira"
+text = '''
+SALAS = [{"numero": 1, "nome": "Grande"},
+         {"numero": 2, "nome": "Cave"}]
+
+@app.get("/salas")
+def salas():
+    return jsonify(SALAS)
+'''
+
+[[cards]]
+title = "Só uma, ou um não"
+text = '''
+@app.get("/salas/<int:numero>")
+def sala(numero):
+    for s in SALAS:
+        if s["numero"] == numero:
+            return jsonify(s)
+    return jsonify({"erro": "sala desconhecida"}), 404
+'''
+
+[guess]
+prompt = "O botão do Simão recebe um 404. O que lhe diz esse número?"
+options = ["Que o servidor está desligado", "Que ninguém responde a esse caminho"]
+consequences = ["Um servidor desligado não responde nada, nem 404.", "Certo: há alguém em casa, mas não naquela porta."]
+best = 1
+teach = "Um 404 é uma resposta: o servidor está de pé e não conhece o que lhe pediram."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A página do Simão pede GET /espetaculos e leva 404. Em ~/api/app.py, cria essa rota. Deve responder com a lista ESPETACULOS, em JSON. Experimenta com curl http://127.0.0.1:5000/espetaculos.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify
+
+app = Flask(__name__)
+
+ESPETACULOS = [
+    {"id": 1, "titulo": "O Rei vai a nado", "sala": "Grande", "preco": 12},
+    {"id": 2, "titulo": "Hamlet, mas depressa", "sala": "Cave", "preco": 8},
+    {"id": 3, "titulo": "À espera do eletricista", "sala": "Grande", "preco": 10},
+]
+
+
+@app.get("/")
+def inicio():
+    return "Palco Nenhum"
+FIM
+liga-api
+'''
+hints = ["A rota de / serve de modelo. Muda o caminho, o nome da função e o que ela devolve.", "Para responder com JSON: return jsonify(ESPETACULOS)"]
+example = '''
+Um caso parecido: GET /salas
+
+@app.get("/salas")
+def salas():
+    return jsonify(SALAS)
+
+curl http://127.0.0.1:5000/salas
+'''
+explanation = "Uma rota liga um pedido a uma função. O que ela devolve é a resposta, e jsonify escreve-a em JSON."
+teach = "O frontend não vê o teu código: só vê o caminho, o código da resposta e o JSON. É esse o acordo entre os dois."
+[[exercises.goals]]
+name = "GET /espetaculos responde com os três espetáculos"
+test = '''
+prova <<'FIM'
+r = c.get("/espetaculos"); assert r.status_code == 200 and J(r) == m.ESPETACULOS and len(J(r)) == 3
+FIM
+'''
+[[exercises.goals]]
+name = "A resposta vai em JSON"
+test = '''
+prova <<'FIM'
+assert c.get("/espetaculos").mimetype == "application/json"
+FIM
+'''
+[[exercises.goals]]
+name = "A página inicial continua a responder"
+test = '''
+prova <<'FIM'
+assert b"Palco Nenhum" in c.get("/").data
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+GET /espetaculos/2 devolve sempre o primeiro espetáculo, seja qual for o número. Corrige a rota: devolve o espetáculo com esse id. Se não existir, responde 404 com um JSON que tenha a chave erro.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify
+
+app = Flask(__name__)
+
+ESPETACULOS = [
+    {"id": 1, "titulo": "O Rei vai a nado", "sala": "Grande", "preco": 12},
+    {"id": 2, "titulo": "Hamlet, mas depressa", "sala": "Cave", "preco": 8},
+    {"id": 7, "titulo": "À espera do eletricista", "sala": "Grande", "preco": 10},
+]
+
+
+@app.get("/espetaculos")
+def espetaculos():
+    return jsonify(ESPETACULOS)
+
+
+@app.get("/espetaculos/<int:id>")
+def espetaculo(id):
+    return jsonify(ESPETACULOS[0])
+FIM
+liga-api
+'''
+hints = ["A função já recebe o id. Falta usá-lo.", "Percorre a lista com for e compara o id de cada um. O id não é a posição na lista: repara no 7.", "Se o ciclo acabar sem encontrar: return jsonify({\"erro\": \"...\"}), 404"]
+explanation = "O id vem no caminho, e a função procura-o. Se não há, 404 diz isso ao programa e o JSON diz porquê a quem o lê."
+teach = "Um 200 com o espetáculo errado é pior do que um erro: ninguém repara, e alguém compra o bilhete."
+[[exercises.goals]]
+name = "Cada id devolve o seu espetáculo"
+test = '''
+prova <<'FIM'
+for e in m.ESPETACULOS:
+    r = c.get(f"/espetaculos/{e['id']}"); assert r.status_code == 200 and J(r) == e
+FIM
+'''
+[[exercises.goals]]
+name = "Um id que não existe dá 404, com a chave erro"
+test = '''
+prova <<'FIM'
+for i in (0, 3, 99):
+    r = c.get(f"/espetaculos/{i}"); assert r.status_code == 404 and J(r)["erro"]
+FIM
+'''
+[[exercises.goals]]
+name = "A lista continua como estava"
+test = '''
+prova <<'FIM'
+assert [e["id"] for e in J(c.get("/espetaculos"))] == [1, 2, 7]
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O Simão quer mostrar o preço com desconto. Onde é que essa conta deve ser feita?"
+options = ["Só no browser, que é mais rápido", "No backend, que é quem cobra", "Em cada página, à mão"]
+answer = 1
+explanation = "O que corre no browser pode ser alterado por quem o usa. O valor que conta é o que o backend calcula."
+teach = "O frontend pode mostrar a conta antes, por simpatia. Na hora de cobrar, faz-se outra vez."
+
+[[review]]
+prompt = "Na rota GET /livros/<int:id>, o que é o id?"
+options = ["A posição do livro na lista", "O número que veio no caminho do pedido", "O número de livros"]
+answer = 1
+explanation = "O que está entre < e > vem do caminho e chega à função. Procura-se por ele; não é uma posição."

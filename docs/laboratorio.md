@@ -49,6 +49,20 @@ A API, o scheduler e os controladores são os do k3s. Os nós são `lab_image/no
 
 Cada imagem é uma entrada: `{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catálogo {versao}"}}`. Pode ter `needs` (variáveis sem as quais termina), `calls` (a variável com o endereço que chama), `memory` (MiB de que precisa), `start` (segundos até responder), `health` (caminho da sonda, `/saude` se não disseres), `crash` (termina com esta mensagem) e `once` (faz o trabalho em N segundos e acaba bem).
 
+## Com uma API
+
+O `setup` escreve `~/api/app.py` (Flask) e acaba com `liga-api`, que entrega a pasta ao jogador e a serve em `http://127.0.0.1:5000`. Guardar o ficheiro chega: o servidor volta a lê-lo. Um erro aparece na resposta e em `~/servidor.log`.
+
+Um objetivo prova a API numa cópia, para os dados do jogador não mudarem:
+
+```bash
+prova <<'FIM'
+r = c.get("/espetaculos"); assert r.status_code == 200 and J(r) == m.ESPETACULOS
+FIM
+```
+
+`m` é o `app.py` acabado de importar, `c` um cliente e `J` o JSON de uma resposta. Corre como `ops`.
+
 ## Regras para escrever um
 
 - Tem de vir avariado: pelo menos um objetivo falha à partida.

@@ -1,0 +1,237 @@
+id = "m01-n006"
+world = 1
+number = 6
+title = "Fica escrito"
+kind = "lesson"
+roadmap = "APIs"
+format = "case"
+ticket = 6
+minutes = 24
+hook = "O Simão pergunta que campos levam as reservas. Tu respondes. Amanhã pergunta outra vez. A catraca também tem dúvidas, mas manifesta-as fechando-se com gente dentro."
+teaser = "Está tudo escrito. Agora perguntam o mesmo oito vezes por minuto."
+reference = '''
+OpenAPI: um ficheiro que descreve a API: caminhos, verbos, o que entra e o que sai. Lê-se, e gera documentação, testes e clientes.
+Está em YAML: a posição na linha conta. Dois espaços por nível, e nunca tabulações.
+paths: caminho: verbo: responses: código: description. A descrição é obrigatória em cada resposta, e o código vai entre aspas.
+requestBody diz o que o pedido leva: content: application/json: schema:
+schema: type: object, properties (cada campo e o seu type) e required (a lista dos obrigatórios).
+Tipos: integer, number, string, boolean, array, object.
+Mudança que parte quem usa: tirar ou renomear um campo, mudar-lhe o tipo, exigir um campo novo no pedido.
+Mudança que não parte: um campo novo na resposta, um campo opcional no pedido, um caminho novo.
+Versões: /v1/... fica como está para quem já a usa, e o que é diferente nasce em /v2/...
+Uma versão velha não se desliga de repente: avisa-se, espera-se e vê-se no registo se ainda alguém a usa.
+Nesta máquina, confere lê ~/api/openapi.yaml e diz se está bem escrito.
+'''
+
+[[links]]
+label = "OpenAPI: guia de iniciação (em inglês)"
+url = "https://learn.openapis.org/specification/"
+
+[[cards]]
+title = "Um POST descrito"
+text = '''
+  /mesas:
+    post:
+      summary: Junta uma mesa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nome, pessoas]
+              properties:
+                nome: {type: string}
+                pessoas: {type: integer}
+      responses:
+        "201": {description: Mesa criada}
+        "400": {description: Pedido mal feito}
+'''
+
+[[cards]]
+title = "Duas versões, os mesmos dados"
+text = '''
+@app.get("/v1/mesas")
+def mesas_v1():                    # nome: "Porta"
+    return jsonify([{"id": m["id"], "nome": m["nome"]} for m in MESAS])
+
+@app.get("/v2/mesas")
+def mesas_v2():                    # nome: {"pt": "Porta"}
+    return jsonify([{"id": m["id"], "nome": {"pt": m["nome"]}} for m in MESAS])
+'''
+
+[guess]
+prompt = "Queres mudar o preço de número para um objeto com a moeda. Quem dá por isso?"
+options = ["Ninguém: continua a ser o preço", "Todos os programas que já o leem"]
+consequences = ["Explica isso a quem faz contas com ele.", "Certo: esperam um número e recebem outra coisa."]
+best = 1
+teach = "Uma API publicada é uma promessa. Quem a usa não sabe que mudaste de ideias."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Falta descrever POST /reservas em ~/api/openapi.yaml. Leva em JSON espetaculo e lugares, inteiros e obrigatórios. Responde 201, 400, 404 ou 409. GET /espetaculos já lá está e serve de modelo. confere diz-te se o ficheiro está bem escrito.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+LIVRES = {1: 40, 2: 3}
+
+
+@app.get("/espetaculos")
+def espetaculos():
+    return jsonify([{"id": i, "livres": n} for i, n in LIVRES.items()])
+
+
+@app.post("/reservas")
+def nova_reserva():
+    dados = request.get_json()
+    lugares = dados.get("lugares")
+    if not isinstance(lugares, int) or lugares < 1:
+        return jsonify({"erro": "lugares inválido"}), 400
+    if dados.get("espetaculo") not in LIVRES:
+        return jsonify({"erro": "espetáculo desconhecido"}), 404
+    if lugares > LIVRES[dados["espetaculo"]]:
+        return jsonify({"erro": "não há lugares"}), 409
+    LIVRES[dados["espetaculo"]] -= lugares
+    return jsonify({"espetaculo": dados["espetaculo"], "lugares": lugares}), 201
+FIM
+cat > /home/ops/api/openapi.yaml <<'FIM'
+openapi: 3.0.3
+info:
+  title: Palco Nenhum
+  version: "1.0"
+paths:
+  /espetaculos:
+    get:
+      summary: Os espetáculos e os lugares livres
+      responses:
+        "200":
+          description: A lista
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: {type: integer}
+                    livres: {type: integer}
+FIM
+cat > /usr/local/bin/confere <<'FIM'
+#!/usr/bin/python3
+"""Diz se ~/api/openapi.yaml está bem escrito. Não diz se está completo."""
+import sys, yaml
+def fim(texto): print("confere: " + texto); sys.exit(1)
+try: d = yaml.safe_load(open("/home/ops/api/openapi.yaml", encoding="utf-8"))
+except yaml.YAMLError as e: fim("YAML mal escrito, " + str(getattr(e, "problem", e)) + (f", linha {e.problem_mark.line + 1}" if getattr(e, "problem_mark", None) else ""))
+if not isinstance(d, dict) or not str(d.get("openapi", "")).startswith("3."): fim("falta openapi: 3.x no início")
+if not isinstance(d.get("paths"), dict): fim("falta paths")
+for caminho, verbos in d["paths"].items():
+    if not str(caminho).startswith("/"): fim(f"o caminho {caminho} tem de começar por /")
+    if not isinstance(verbos, dict): fim(f"{caminho} não tem nenhum verbo")
+    for verbo, op in verbos.items():
+        onde = f"{verbo} {caminho}"
+        if verbo not in ("get", "post", "put", "patch", "delete"): fim(f"{onde}: esse verbo não existe")
+        if not isinstance(op, dict) or not isinstance(op.get("responses"), dict): fim(f"{onde}: falta responses")
+        for codigo, r in op["responses"].items():
+            if not isinstance(codigo, str): fim(f"{onde}: o código {codigo} vai entre aspas")
+            if not isinstance(r, dict) or not r.get("description"): fim(f"{onde}: a resposta {codigo} não tem description")
+        corpo = op.get("requestBody")
+        if corpo is not None and not (isinstance(corpo, dict) and isinstance(corpo.get("content"), dict)): fim(f"{onde}: requestBody precisa de content")
+print("confere: bem escrito. Descreve: " + ", ".join(f"{v.upper()} {c}" for c, vs in d["paths"].items() for v in vs))
+FIM
+chmod 755 /usr/local/bin/confere
+liga-api
+'''
+hints = ["/reservas fica alinhado com /espetaculos, dentro de paths, e post fica dentro dele.", "O corpo do pedido: requestBody, content, application/json, schema. O cartão «Um POST descrito» tem a forma.", "required: [espetaculo, lugares] vai dentro do schema, ao lado de properties."]
+explanation = "Agora está escrito o que entra, o que é obrigatório e tudo o que pode sair, incluindo as recusas."
+teach = "As respostas de erro também fazem parte do contrato: quem chama tem de saber o que pode correr mal."
+[[exercises.goals]]
+name = "O ficheiro está bem escrito e descreve POST /reservas"
+test = '''
+confere | grep -q "POST /reservas"
+'''
+[[exercises.goals]]
+name = "O corpo tem espetaculo e lugares, inteiros e obrigatórios"
+test = '''
+python3 - <<'FIM'
+import yaml
+s = yaml.safe_load(open("/home/ops/api/openapi.yaml"))["paths"]["/reservas"]["post"]["requestBody"]["content"]["application/json"]["schema"]
+assert s["type"] == "object" and set(s["required"]) == {"espetaculo", "lugares"} and all(s["properties"][x]["type"] == "integer" for x in ("espetaculo", "lugares"))
+FIM
+'''
+[[exercises.goals]]
+name = "Estão lá as respostas 201, 400, 404 e 409"
+test = '''
+python3 - <<'FIM'
+import yaml
+assert set(yaml.safe_load(open("/home/ops/api/openapi.yaml"))["paths"]["/reservas"]["post"]["responses"]) >= {"201", "400", "404", "409"}
+FIM
+'''
+[[exercises.goals]]
+name = "GET /espetaculos continua descrito"
+test = '''
+confere | grep -q "GET /espetaculos"
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Alguém mudou o preço para um objeto com a moeda, e a catraca deixou de o ler. Ela pede /espetaculos e quer um número. /espetaculos e /v1/espetaculos voltam ao número. /v2/espetaculos fica com o objeto, para o Simão.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify
+
+app = Flask(__name__)
+
+ESPETACULOS = [
+    {"id": 1, "titulo": "O Rei vai a nado", "preco": 12},
+    {"id": 2, "titulo": "Hamlet, mas depressa", "preco": 8},
+]
+
+
+@app.get("/espetaculos")
+def espetaculos():
+    # Dantes: "preco": 12
+    return jsonify([{**e, "preco": {"valor": e["preco"], "moeda": "EUR"}} for e in ESPETACULOS])
+FIM
+liga-api
+'''
+hints = ["Duas funções: uma responde com ESPETACULOS como está, a outra com o objeto.", "Uma função pode ter duas linhas @app.get(...) por cima, uma para cada caminho."]
+explanation = "Quem já usava não deu por nada, e quem precisa da moeda tem onde a ir buscar."
+teach = "Os dados são os mesmos, e só a forma muda. Mantém as duas versões até o registo mostrar que ninguém pede a velha."
+[[exercises.goals]]
+name = "/espetaculos e /v1/espetaculos dão o preço em número"
+test = '''
+prova <<'FIM'
+for p in ("/espetaculos", "/v1/espetaculos"):
+    assert J(c.get(p)) == [{"id": 1, "titulo": "O Rei vai a nado", "preco": 12}, {"id": 2, "titulo": "Hamlet, mas depressa", "preco": 8}], p
+FIM
+'''
+[[exercises.goals]]
+name = "/v2/espetaculos dá o preço com valor e moeda"
+test = '''
+prova <<'FIM'
+assert [e["preco"] for e in J(c.get("/v2/espetaculos"))] == [{"valor": 12, "moeda": "EUR"}, {"valor": 8, "moeda": "EUR"}]
+assert [(e["id"], e["titulo"]) for e in J(c.get("/v2/espetaculos"))] == [(1, "O Rei vai a nado"), (2, "Hamlet, mas depressa")]
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Qual destas mudanças podes fazer em /v1 sem partir quem já a usa?"
+options = ["Acrescentar um campo à resposta", "Passar o campo preco a chamar-se valor", "Exigir um campo novo no pedido"]
+answer = 0
+explanation = "Quem lê a resposta ignora o que não conhece. As outras duas deixam os programas antigos sem o que esperam."
+teach = "Na dúvida, imagina um programa escrito há um ano que ninguém vai atualizar. Ainda funciona?"
+
+[[review]]
+prompt = "Para que serve descrever a API num ficheiro OpenAPI?"
+options = ["Para a tornar mais rápida", "Para pessoas e ferramentas saberem o que ela aceita e responde", "Para guardar os dados dela"]
+answer = 1
+explanation = "É o contrato por escrito. Dele saem documentação, testes e até código de quem a usa."

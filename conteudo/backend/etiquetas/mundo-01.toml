@@ -1,0 +1,208 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m01-n001"
+[[levels.exercises]]
+id = "bk1-rota-lista"
+type = "lab"
+skill = "aplicar"
+topics = ["APIs REST", "JSON"]
+tools = ["flask:escrever", "curl:usar"]
+[[levels.exercises]]
+id = "bk1-rota-um"
+type = "lab"
+skill = "aplicar"
+topics = ["APIs REST", "códigos de resposta"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk1-onde-calcular"
+type = "choice"
+skill = "compreender"
+topics = ["frontend e backend"]
+
+[[levels]]
+id = "m01-n002"
+[[levels.exercises]]
+id = "bk1-criado"
+type = "lab"
+skill = "aplicar"
+topics = ["códigos de resposta"]
+tools = ["flask:escrever", "curl:usar"]
+[[levels.exercises]]
+id = "bk1-validar"
+type = "lab"
+skill = "aplicar"
+topics = ["validação", "códigos de resposta"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk1-quinhentos"
+type = "choice"
+skill = "compreender"
+topics = ["códigos de resposta"]
+
+[[levels]]
+id = "m01-n003"
+[[levels.exercises]]
+id = "bk1-delete"
+type = "lab"
+skill = "aplicar"
+topics = ["verbos HTTP"]
+tools = ["flask:escrever", "curl:usar"]
+[[levels.exercises]]
+id = "bk1-put-patch"
+type = "lab"
+skill = "aplicar"
+topics = ["verbos HTTP", "validação"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk1-repetir"
+type = "choice"
+skill = "compreender"
+topics = ["repetir sem estragar"]
+
+[[levels]]
+id = "m01-n004"
+[[levels.exercises]]
+id = "bk1-salto"
+type = "lab"
+skill = "aplicar"
+topics = ["paginação", "validação"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk1-marcador"
+type = "lab"
+skill = "aplicar"
+topics = ["paginação"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk1-filtro"
+type = "choice"
+skill = "aplicar"
+topics = ["APIs REST"]
+
+[[levels]]
+id = "m01-n005"
+[[levels.exercises]]
+id = "bk1-total-500"
+type = "lab"
+skill = "analisar"
+topics = ["erros e registos", "validação"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk1-chave"
+type = "lab"
+skill = "aplicar"
+topics = ["repetir sem estragar"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk1-catraca"
+type = "lab"
+skill = "aplicar"
+topics = ["JSON", "contratos de API"]
+tools = ["flask:escrever"]
+
+[[levels]]
+id = "m01-n006"
+[[levels.exercises]]
+id = "bk1-openapi"
+type = "lab"
+skill = "aplicar"
+topics = ["contratos de API"]
+tools = ["openapi:escrever"]
+[[levels.exercises]]
+id = "bk1-versoes"
+type = "lab"
+skill = "aplicar"
+topics = ["versões de API"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk1-compativel"
+type = "choice"
+skill = "analisar"
+topics = ["versões de API"]
+
+[[levels]]
+id = "m01-n007"
+[[levels.exercises]]
+id = "bk1-etag"
+type = "lab"
+skill = "aplicar"
+topics = ["cache HTTP"]
+tools = ["flask:escrever", "curl:usar"]
+[[levels.exercises]]
+id = "bk1-privada"
+type = "lab"
+skill = "analisar"
+topics = ["cache HTTP"]
+tools = ["flask:escrever", "nginx:ler"]
+[[levels.exercises]]
+id = "bk1-max-age"
+type = "choice"
+skill = "analisar"
+topics = ["cache HTTP"]
+
+[[levels]]
+id = "m01-n008"
+[[levels.exercises]]
+id = "bk1-regras"
+type = "lab"
+skill = "aplicar"
+topics = ["testes unitários"]
+tools = ["pytest:escrever"]
+[[levels.exercises]]
+id = "bk1-isolados"
+type = "lab"
+skill = "analisar"
+topics = ["testes de integração"]
+tools = ["pytest:escrever"]
+[[levels.exercises]]
+id = "bk1-piramide"
+type = "choice"
+skill = "compreender"
+topics = ["testes unitários", "testes de integração"]
+
+[[levels]]
+id = "m01-n009"
+[[levels.exercises]]
+id = "bk1-cors"
+type = "lab"
+skill = "aplicar"
+topics = ["CORS"]
+tools = ["flask:escrever", "curl:usar"]
+[[levels.exercises]]
+id = "bk1-eventos"
+type = "lab"
+skill = "aplicar"
+topics = ["eventos do servidor"]
+tools = ["flask:escrever", "curl:usar"]
+[[levels.exercises]]
+id = "bk1-graphql"
+type = "choice"
+skill = "compreender"
+topics = ["GraphQL"]
+[[levels.exercises]]
+id = "bk1-grpc"
+type = "choice"
+skill = "compreender"
+topics = ["gRPC"]
+
+[[levels]]
+id = "m01-n010"
+[[levels.exercises]]
+id = "bk1-limite"
+type = "lab"
+skill = "aplicar"
+topics = ["limite de pedidos"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk1-espera"
+type = "lab"
+skill = "aplicar"
+topics = ["chamar outro serviço"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk1-segundo-plano"
+type = "lab"
+skill = "aplicar"
+topics = ["trabalho em segundo plano"]
+tools = ["flask:escrever"]

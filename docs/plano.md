@@ -2,7 +2,7 @@
 
 Meta: cerca de 90% do que se consegue ensinar de cada roadmap dentro do jogo. O que exige uma conta paga, uma licença ou um produto fechado fica em `roadmap.toml` como "ainda não está no jogo", a não ser que a ideia principal se ensine sem ele.
 
-Todos os capítulos novos vão para `conteudo/base/` (a biblioteca de capítulos), mesmo os que só uma área pede: as máquinas obrigam ao browser, e assim outra área pode vir a pedi-los.
+Um capítulo que mais do que uma área peça vai para `conteudo/base/` (a biblioteca de capítulos). Os que são só de uma área ficam na pasta dela, com as personagens dela.
 
 | Mundo | Capítulo | Áreas | Estado |
 | --- | --- | --- | --- |
@@ -15,6 +15,10 @@ Todos os capítulos novos vão para `conteudo/base/` (a biblioteca de capítulos
 | 7 | Defesa e resposta | cyber | feito |
 | 8 | Normas, equipas e rumo | cyber | feito |
 | 9 | Plataformas e entrega | devops | feito |
+| 10 | Do zero | todas | feito |
+| backend 2 | Python | backend | feito |
+| backend 1 | APIs | backend | feito |
+| — | Bases de dados; Redis; arquitetura e carga | backend | por fazer. A máquina já traz o PostgreSQL e o Redis |
 | — | Contentores e entrega contínua | devops | os contentores, o CI e o CD estão no capítulo próprio de DevOps; para backend ainda não há |
 | — | Criptografia e autenticação; ataques | cyber | por decidir: o assistente que escreve o jogo não os escreveu |
 

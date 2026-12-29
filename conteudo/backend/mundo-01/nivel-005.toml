@@ -1,0 +1,235 @@
+id = "m01-n005"
+world = 1
+number = 5
+title = "Boss: noite de estreia"
+kind = "zone_boss"
+roadmap = "APIs"
+format = "case"
+ticket = 5
+minutes = 30
+hook = "Sala cheia, luzes baixas e o Simão a correr pelo corredor. Há gente com dois bilhetes pagos, gente sem nenhum e uma catraca que se recusa a colaborar."
+teaser = "A cortina subiu. Agora querem saber o que combinámos."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta rotas, códigos, verbos e validação.
+
+O que diz o registo? O que acontece se o mesmo pedido chegar duas vezes? O que espera quem está do outro lado?
+
+Não há limite de tempo.
+'''
+
+[guess]
+prompt = "Alguns pedidos dão erro 500 e outros não. Por onde começas?"
+options = ["Pelo registo do servidor", "Por voltar a ligar o servidor"]
+consequences = ["Certo: ele escreveu exatamente onde tropeçou.", "Pode calar o erro durante uma hora. E apaga a pista."]
+best = 0
+teach = "Num 500, o servidor sabe o que lhe aconteceu, e escreveu-o. A última linha do erro costuma dizer quase tudo."
+
+[boss]
+tool = "Binóculos de camarote"
+flag = "FLAG{o_espetaculo_continua}"
+emblem = [".###..###.", "#...##...#", "#...##...#", ".###..###.", "..######..", "...####...", "....##....", "....##...."]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Alguns pedidos a /espetaculos/<id>/total?lugares=N dão 500. Os erros estão em ~/servidor.log. Corrige: um espetáculo sem preço é gratuito, e o total é 0. Se lugares faltar ou não for um inteiro, 1 ou mais, responde 400.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+ESPETACULOS = {
+    1: {"id": 1, "titulo": "O Rei vai a nado", "preco": 12},
+    2: {"id": 2, "titulo": "Hamlet, mas depressa", "preco": 8},
+    3: {"id": 3, "titulo": "Ensaio aberto", "preco": None},
+}
+
+
+@app.get("/espetaculos/<int:id>/total")
+def total(id):
+    if id not in ESPETACULOS:
+        return jsonify({"erro": "espetáculo desconhecido"}), 404
+    lugares = int(request.args.get("lugares"))
+    return jsonify({"total": ESPETACULOS[id]["preco"] * lugares})
+FIM
+liga-api
+for q in "1/total?lugares=2" "3/total?lugares=2" "2/total?lugares=1" "2/total" "3/total?lugares=4" "1/total?lugares=dois"; do curl -s -o /dev/null "http://127.0.0.1:5000/espetaculos/$q"; done
+'''
+hints = ["less ~/servidor.log. A última linha de cada erro diz o que falhou, e as de cima dizem onde.", "Há dois problemas: um preço que é None, e um lugares que falta ou não é um número.", "ESPETACULOS[id][\"preco\"] or 0 dá 0 quando não há preço."]
+explanation = "None vezes dois não existe, e int(None) também não. O registo mostrava os dois, com a linha."
+teach = "«Às vezes falha» quer dizer «falha com certos dados». Descobre o que esses pedidos têm em comum."
+[[exercises.goals]]
+name = "Um espetáculo sem preço dá total 0"
+test = '''
+prova <<'FIM'
+r = c.get("/espetaculos/3/total?lugares=4"); assert r.status_code == 200 and J(r) == {"total": 0}
+FIM
+'''
+[[exercises.goals]]
+name = "Lugares em falta ou sem sentido dão 400"
+test = '''
+prova <<'FIM'
+for q in ("", "?lugares=", "?lugares=dois", "?lugares=0", "?lugares=-2"):
+    assert c.get("/espetaculos/1/total" + q).status_code == 400, q
+    assert c.get("/espetaculos/3/total" + q).status_code == 400, q
+FIM
+'''
+[[exercises.goals]]
+name = "Os outros totais e o 404 continuam certos"
+test = '''
+prova <<'FIM'
+assert J(c.get("/espetaculos/1/total?lugares=3")) == {"total": 36} and J(c.get("/espetaculos/2/total?lugares=1")) == {"total": 8}
+assert c.get("/espetaculos/9/total?lugares=1").status_code == 404
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Quando a rede falha, a página repete o POST /compras, e há quem pague duas vezes. Ela já envia o cabeçalho Idempotency-Key, igual em cada repetição. Com uma chave já vista, não compres outra vez: responde com a primeira compra. Sem chave, tudo como dantes.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+COMPRAS = []
+
+
+@app.get("/compras")
+def compras():
+    return jsonify(COMPRAS)
+
+
+@app.post("/compras")
+def nova_compra():
+    dados = request.get_json()
+    compra = {"id": len(COMPRAS) + 1, "espetaculo": dados["espetaculo"], "lugares": dados["lugares"]}
+    COMPRAS.append(compra)
+    return jsonify(compra), 201
+FIM
+liga-api
+'''
+hints = ["chave = request.headers.get(\"Idempotency-Key\") lê o cabeçalho, ou dá None.", "Guarda as compras por chave num dicionário, ao lado de COMPRAS. Antes de comprar, vê se a chave já lá está.", "Sem chave não guardes nada: None não pode contar como uma chave igual para todos."]
+example = '''
+A ideia, com cartas:
+
+VISTAS = {}
+...
+chave = request.headers.get("Idempotency-Key")
+if chave in VISTAS:
+    return jsonify(VISTAS[chave]), 201
+...                      # aqui escreve-se a carta
+if chave:
+    VISTAS[chave] = carta
+'''
+explanation = "A chave identifica a intenção: comprar uma vez. Repetir o pedido com a mesma chave dá a mesma resposta, e não outra compra."
+teach = "A rede falha sempre no pior sítio: depois de o servidor trabalhar e antes de a resposta chegar."
+[[exercises.goals]]
+name = "A mesma chave duas vezes faz uma só compra"
+test = '''
+prova <<'FIM'
+h = {"Idempotency-Key": "a1"}; corpo = {"espetaculo": 1, "lugares": 2}
+a, b = c.post("/compras", json=corpo, headers=h), c.post("/compras", json=corpo, headers=h)
+assert a.status_code < 300 and b.status_code < 300 and J(a) == J(b) and len(J(c.get("/compras"))) == 1
+FIM
+'''
+[[exercises.goals]]
+name = "Chaves diferentes fazem compras diferentes"
+test = '''
+prova <<'FIM'
+r = [J(c.post("/compras", json={"espetaculo": 1, "lugares": 2}, headers={"Idempotency-Key": k})) for k in ("a", "b", "a", "c", "b")]
+assert [x["id"] for x in r] == [1, 2, 1, 3, 2] and len(J(c.get("/compras"))) == 3
+FIM
+'''
+[[exercises.goals]]
+name = "Sem chave, cada pedido é uma compra"
+test = '''
+prova <<'FIM'
+r = [c.post("/compras", json={"espetaculo": 1, "lugares": 1}) for _ in range(3)]
+assert [x.status_code for x in r] == [201] * 3 and len(J(c.get("/compras"))) == 3
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A catraca não abre com a resposta de GET /bilhetes/<id>. O que ela espera está em ~/catraca.txt. Faz a API responder assim, sem mudar os dados guardados.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify
+
+app = Flask(__name__)
+
+BILHETES = {
+    1: {"numero": 1, "peca": "O Rei vai a nado", "quando": "14/03/2026 21:30", "preco": "12,50 €", "usado": "não"},
+    2: {"numero": 2, "peca": "Ensaio aberto", "quando": "02/11/2026 09:05", "preco": "0,00 €", "usado": "sim"},
+}
+
+
+@app.get("/bilhetes/<int:id>")
+def bilhete(id):
+    if id not in BILHETES:
+        return jsonify({"erro": "bilhete desconhecido"}), 404
+    return jsonify(BILHETES[id])
+FIM
+cat > /home/ops/catraca.txt <<'FIM'
+CATRACA K-9. LEIO ISTO E MAIS NADA:
+
+  id         número inteiro
+  titulo     texto
+  inicio     data e hora em ISO 8601: ano-mês-diaThora:minuto:segundo
+  centimos   número inteiro (12,50 euros são 1250)
+  usado      true ou false, sem aspas
+
+EXEMPLO:
+
+  {"id": 7, "titulo": "Otelo", "inicio": "2026-01-31T18:00:00",
+   "centimos": 900, "usado": false}
+FIM
+liga-api
+'''
+hints = ["Constrói um dicionário novo na resposta. O guardado fica como está.", "datetime.strptime(texto, \"%d/%m/%Y %H:%M\").isoformat() lê a data e escreve-a em ISO.", "Os cêntimos: tira o que não é algarismo a \"12,50 €\" e faz int(...). E usado é uma comparação: b[\"usado\"] == \"sim\"."]
+example = '''
+Ler e escrever datas:
+
+from datetime import datetime
+
+d = datetime.strptime("31/01/2026 18:00", "%d/%m/%Y %H:%M")
+d.isoformat()      dá  2026-01-31T18:00:00
+
+Só os algarismos de um texto:
+
+"".join(x for x in "9,00 €" if x.isdigit())      dá  900
+'''
+explanation = "O que guardas e o que mostras são coisas diferentes. A resposta é um acordo, e traduz-se à saída."
+teach = "Dinheiro em cêntimos inteiros, datas em ISO 8601, sim e não em true e false: assim ninguém tem de adivinhar."
+[[exercises.goals]]
+name = "O bilhete 1 sai como a catraca o quer"
+test = '''
+prova <<'FIM'
+r = J(c.get("/bilhetes/1")); assert r == {"id": 1, "titulo": "O Rei vai a nado", "inicio": "2026-03-14T21:30:00", "centimos": 1250, "usado": False} and type(r["centimos"]) is int and r["usado"] is False
+FIM
+'''
+[[exercises.goals]]
+name = "O bilhete 2 também, já usado e gratuito"
+test = '''
+prova <<'FIM'
+r = J(c.get("/bilhetes/2")); assert r == {"id": 2, "titulo": "Ensaio aberto", "inicio": "2026-11-02T09:05:00", "centimos": 0, "usado": True} and type(r["centimos"]) is int and r["usado"] is True
+FIM
+'''
+[[exercises.goals]]
+name = "Os dados guardados e o 404 estão como estavam"
+test = '''
+prova <<'FIM'
+c.get("/bilhetes/1"); assert m.BILHETES[1] == {"numero": 1, "peca": "O Rei vai a nado", "quando": "14/03/2026 21:30", "preco": "12,50 €", "usado": "não"}
+assert c.get("/bilhetes/5").status_code == 404
+FIM
+'''

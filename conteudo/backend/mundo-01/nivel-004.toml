@@ -1,0 +1,183 @@
+id = "m01-n004"
+world = 1
+number = 4
+title = "A lista que não acabava"
+kind = "lesson"
+roadmap = "APIs"
+format = "case"
+ticket = 4
+minutes = 22
+hook = "O arquivo tem novecentos espetáculos, desde 1974. A página pede-os todos, sempre. O telemóvel da Graça aquece, e ela diz que no inverno até dá jeito."
+teaser = "Hoje é noite de estreia. Partam uma perna, dizem eles."
+reference = '''
+Uma lista que cresce não se entrega inteira: entrega-se por páginas.
+Os pormenores do pedido vão no fim do endereço: /espetaculos?limite=20&salto=40
+request.args.get("limite", "20") lê um deles, com um valor para quando falta. Chega sempre em texto.
+int("abc") rebenta com ValueError. Apanha-se com try / except ValueError, e responde-se 400.
+Um máximo: min(limite, 100) impede que alguém peça um milhão.
+Por salto: lista[salto:salto + limite]. É simples. Mas, se entrar uma coisa nova no início, tudo desliza e há repetidos.
+Por marcador (cursor): «dá-me as que vêm antes da número 480». Não desliza, porque parte de uma coisa e não de uma posição.
+Uma lista por páginas precisa de uma ordem fixa. Sem ela, cada página pode vir baralhada.
+No curl, o endereço vai entre plicas por causa do &: curl 'http://127.0.0.1:5000/espetaculos?limite=5&salto=10'
+'''
+
+[[links]]
+label = "Flask: ler os pormenores do pedido"
+url = "https://flask.palletsprojects.com/en/stable/quickstart/#the-request-object"
+
+[[cards]]
+title = "Um número que pode vir mal"
+text = '''
+try:
+    pagina = int(request.args.get("pagina", "1"))
+except ValueError:
+    return jsonify({"erro": "pagina tem de ser um número"}), 400
+if pagina < 1:
+    return jsonify({"erro": "pagina começa em 1"}), 400
+'''
+
+[[cards]]
+title = "Porque é que a página 2 repete"
+text = '''
+Mais recentes primeiro, de três em três: 9 8 7 | 6 5 4
+
+Vês a primeira página. Entretanto nasce a 10.
+Agora a lista é 10 9 8 | 7 6 5: a segunda página repete a 7.
+
+Se pedires «antes da 7», recebes 6 5 4, com 10 ou sem 10.
+'''
+
+[guess]
+prompt = "Alguém pede ?limite=1000000. O que faz uma API prudente?"
+options = ["Obedece: o cliente tem sempre razão", "Entrega o máximo que decidiu"]
+consequences = ["Um só pedido destes chega para ocupar o servidor.", "Certo: quem faz a API põe o teto."]
+best = 1
+teach = "Um limite sem máximo não é um limite. O teto protege toda a gente que está à espera."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+GET /espetaculos devolve os 900. Aceita limite (20 se faltar, e nunca mais de 100) e salto (0 se faltar). limite tem de ser 1 ou mais e salto 0 ou mais. Se não forem, ou não forem inteiros, responde 400.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+ESPETACULOS = [{"id": n, "titulo": f"Espetáculo {n}", "ano": 1974 + n // 18} for n in range(1, 901)]
+
+
+@app.get("/espetaculos")
+def espetaculos():
+    return jsonify(ESPETACULOS)
+FIM
+liga-api
+'''
+hints = ["request.args.get(\"limite\", \"20\") dá texto. int(...) faz dele um número, ou rebenta.", "Os dois int dentro do mesmo try. Depois, um if para os valores sem sentido.", "ESPETACULOS[salto:salto + min(limite, 100)]"]
+explanation = "Vinte de cada vez, cem no máximo. Quem quer mais, pede a página seguinte."
+teach = "Escolher um valor para quando falta é importante: quase ninguém o vai enviar."
+[[exercises.goals]]
+name = "Sem nada, vêm os primeiros 20"
+test = '''
+prova <<'FIM'
+assert [e["id"] for e in J(c.get("/espetaculos"))] == list(range(1, 21))
+FIM
+'''
+[[exercises.goals]]
+name = "limite e salto escolhem a página"
+test = '''
+prova <<'FIM'
+assert [e["id"] for e in J(c.get("/espetaculos?limite=5&salto=10"))] == [11, 12, 13, 14, 15]
+assert [e["id"] for e in J(c.get("/espetaculos?salto=895"))] == [896, 897, 898, 899, 900]
+assert J(c.get("/espetaculos?salto=5000")) == []
+FIM
+'''
+[[exercises.goals]]
+name = "Nunca vêm mais de 100"
+test = '''
+prova <<'FIM'
+assert len(J(c.get("/espetaculos?limite=100"))) == 100 and len(J(c.get("/espetaculos?limite=100000"))) == 100
+FIM
+'''
+[[exercises.goals]]
+name = "Valores sem sentido dão 400"
+test = '''
+prova <<'FIM'
+for q in ("limite=abc", "limite=0", "limite=-5", "salto=-1", "salto=xx", "limite="):
+    assert c.get("/espetaculos?" + q).status_code == 400, q
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+GET /vendas mostra as mais recentes primeiro. Quando entra uma venda, a segunda página repete linhas. Junta antes_de: com ele, vêm só vendas com id menor do que esse, também da mais recente para a mais antiga. Sem ele, tudo fica como está.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+VENDAS = [{"id": n, "lugares": 1 + n % 4} for n in range(1, 61)]      # as novas entram no fim
+
+
+@app.get("/vendas")
+def vendas():
+    limite = min(int(request.args.get("limite", "10")), 50)
+    recentes = sorted(VENDAS, key=lambda v: v["id"], reverse=True)
+    return jsonify(recentes[:limite])
+FIM
+liga-api
+'''
+hints = ["Primeiro escolhem-se as vendas com id menor, e só depois se corta pelo limite.", "Se antes_de vier: recentes = [v for v in recentes if v[\"id\"] < antes_de]"]
+example = '''
+Quem usa faz assim:
+
+GET /vendas?limite=10              ids 60 a 51
+GET /vendas?limite=10&antes_de=51  ids 50 a 41
+
+O marcador é o último id que já viu.
+'''
+explanation = "O marcador aponta para uma venda, e não para uma posição. As novas entram à frente e não empurram nada."
+teach = "Também é mais leve para uma base de dados: vai direita ao sítio, em vez de contar tudo o que salta."
+[[exercises.goals]]
+name = "antes_de devolve as vendas anteriores a essa"
+test = '''
+prova <<'FIM'
+assert [v["id"] for v in J(c.get("/vendas?limite=5&antes_de=30"))] == [29, 28, 27, 26, 25]
+assert J(c.get("/vendas?antes_de=1")) == [] and [v["id"] for v in J(c.get("/vendas?antes_de=3"))] == [2, 1]
+FIM
+'''
+[[exercises.goals]]
+name = "Uma venda nova a meio não repete nem salta linhas"
+test = '''
+prova <<'FIM'
+um = [v["id"] for v in J(c.get("/vendas"))]
+m.VENDAS.append({"id": 61, "lugares": 2})
+dois = [v["id"] for v in J(c.get(f"/vendas?antes_de={um[-1]}"))]
+assert um + dois == list(range(60, 40, -1))
+FIM
+'''
+[[exercises.goals]]
+name = "Sem antes_de, vêm as mais recentes, como dantes"
+test = '''
+prova <<'FIM'
+assert [v["id"] for v in J(c.get("/vendas"))] == list(range(60, 50, -1)) and len(J(c.get("/vendas?limite=500"))) == 50
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O Simão quer só os espetáculos da sala Cave. Qual é o melhor desenho?"
+options = ["GET /espetaculos?sala=Cave", "POST /procurarNaCave", "Enviar os 900 e escolher no browser"]
+answer = 0
+explanation = "É a mesma lista, com um filtro. Os filtros vão no fim do endereço, e um GET pode guardar-se e partilhar-se."
+teach = "Com filtro e páginas juntos, filtra-se primeiro e corta-se depois. Ao contrário, há páginas quase vazias."
+
+[[review]]
+prompt = "Uma lista por salto repete linhas entre a página 1 e a 2. Porquê?"
+options = ["Entraram coisas novas à frente", "O limite é pequeno demais", "O JSON tem um máximo"]
+answer = 0
+explanation = "O salto conta posições. Se entra uma coisa no início, tudo desce uma posição e a última volta a aparecer."

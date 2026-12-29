@@ -432,10 +432,9 @@ class TestSheet(CareerCase):
 
     def test_an_area_still_to_come_shows_what_already_counts(self):
         self.finish("base:2")
-        shown = [chapter.view() for chapter in chapters_of(AREAS["backend"], self.games)]
-        self.assertEqual([(chapter["name"], chapter["state"]) for chapter in shown[:3]],
-                         [("Do zero", "skipped"), ("Linux e terminal", "open"), ("Redes", "done")])
-        self.assertEqual({chapter["state"] for chapter in shown[3:]}, {"open"})
+        shown = [chapter.view() for chapter in chapters_of(AREAS["frontend"], self.games)]
+        self.assertEqual([(chapter["name"], chapter["state"]) for chapter in shown],
+                         [("Do zero", "skipped"), ("Redes", "done")])
 
 
 if __name__ == "__main__":

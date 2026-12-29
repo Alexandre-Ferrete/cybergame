@@ -1,5 +1,31 @@
-# Lugar guardado para a próxima área. Ver docs/areas.md.
 nome = "Back end"
 ordem = 3
-em_breve = true
-capitulos = ["base:10", "base:1", "base:2", "base:3", "base:5", "base:6"]
+capitulos = ["base:10", "base:1", "base:2", "base:3", "2", "1", "base:5", "base:6"]
+# Pasta do progresso, na pasta do utilizador. Mudá-la faz recomeçar a área.
+estado = ".backendjogo"
+
+[mundos]
+1 = "APIs"
+2 = "Python"
+
+# Textos do motor que esta área diz de outra maneira.
+[textos]
+"Contra" = "Avaria"
+"analista@soc:~$" = "ops@palco:~$"
+"Analista L1" = "Programador L1"
+"Analista L2" = "Programador L2"
+"Analista L3" = "Programador L3"
+"Incident Responder" = "Programador Sénior"
+"Arquiteto" = "Arquiteto de Software"
+"BLOQUEADO" = "ESTABILIZADO"
+"MITIGADO" = "RESOLVIDO"
+"FALHA DE SEGURANÇA" = "FALHA EM CENA"
+"Integridade do sistema" = "Saúde do serviço"
+"Sistema comprometido: perdeste o bónus. Se resolveres os tickets, o incidente fica contido na mesma." = "Serviço em baixo: perdeste o bónus. Se resolveres os tickets, o serviço volta na mesma."
+"Incidente contido" = "Avaria resolvida"
+"Vulnerabilidade exposta: a rever" = "Ponto fraco: a rever"
+"Vulnerabilidade exposta" = "Causa exposta"
+"Conter" = "Agir"
+"Auditoria surpresa" = "Ensaio geral"
+"O sistema aguenta" = "O serviço aguenta"
+"Sistema comprometido" = "Serviço em baixo"

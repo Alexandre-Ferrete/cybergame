@@ -1,0 +1,116 @@
+# Narrativa da interface web: personagens e falas curtas.
+# O humor fica aqui. Factos, logs e comandos vêm sempre dos ficheiros de conteudo/.
+# Nenhuma fala pode dar uma resposta nem afirmar nada técnico.
+
+[personagens.graca]
+nome = "Graça"
+papel = "Diretora do teatro"
+certo = ["Bravo. E olha que eu só digo isso a quem morre bem em cena.", "Isto foi limpo. Podes agradecer ao público.", "Vou pôr o teu nome no cartaz. Em letra pequena."]
+errado = ["Outra vez, do princípio. Com mais sentimento.", "Já vi estreias piores. Entrei em quase todas.", "Respira. A plateia ainda não percebeu."]
+
+[personagens.simao]
+nome = "Simão"
+papel = "Faz a página do teatro"
+certo = ["Funciona! Já posso mudar a cor do botão.", "Do meu lado está lindo. Obrigado pelo teu.", "Vou fingir que percebi tudo."]
+errado = ["Eu também punha isso. Por isso é que faço botões.", "Do meu lado aparece vermelho. Muito vermelho.", "Calma, tenho aqui uma animação que tapa isto."]
+
+[personagens.ermelinda]
+nome = "Ermelinda"
+papel = "Ponto do teatro"
+certo = ["(sussurrando) Era mesmo essa a deixa.", "(sussurrando) Não precisaste de mim. Que desilusão.", "(sussurrando) Muito bem. Agora a vénia."]
+errado = ["(sussurrando) Não era essa a fala.", "(sussurrando) Disfarça. Eu sopro-te o porquê.", "(sussurrando) Em 1987 esqueceram o texto todo. Sobrevivemos."]
+
+[personagens.catraca]
+nome = "Catraca K-9"
+papel = "Porteira automática"
+certo = ["BIP. PODE PASSAR.", "BIP. SATISFAÇÃO DETETADA.", "BIP. HOJE NÃO TRANCO NINGUÉM."]
+errado = ["BOP. RECUSADO. NADA PESSOAL.", "BOP. VOLTE UM PASSO ATRÁS.", "BOP. JÁ TRANQUEI UM BISPO POR MENOS."]
+
+[geral]
+hub_inicio = "Boas-vindas ao Palco Nenhum. Um ticket é um pedido de ajuda. O público só vê o palco: tu trabalhas atrás dele."
+hub_meio = "Sala calma. Alguém há de tossir."
+hub_fim = "Fila vazia. Cai o pano, apagam-se as luzes e tu vais jantar."
+
+[espacada.inicio]
+quem = "ermelinda"
+falas = [
+  "(sussurrando) Esta fala já a disseste. Lembras-te?",
+  "(sussurrando) Sem papel na mão. Eu estou aqui.",
+  "(sussurrando) Quem ensaia não treme. Treme menos.",
+  "(sussurrando) Se te falhar, melhor: fica a saber-se onde.",
+  "(sussurrando) Última. Depois podes esquecer. Não esqueças.",
+]
+[espacada.certo]
+quem = "ermelinda"
+falas = ["(sussurrando) Palavra por palavra.", "(sussurrando) Demoro mais a voltar a perguntar.", "(sussurrando) Ainda sabes o papel."]
+[espacada.errado]
+quem = "graca"
+falas = ["Uma branca. Acontece aos melhores e a mim.", "Voltamos a ensaiar esta em breve.", "Ninguém reparou. Quer dizer, eu reparei."]
+[espacada.maquina]
+quem = "simao"
+falas = ["Tenho aqui outra avariada. Desta vez não fui eu. Acho.", "Esta não traz pistas. Eu procurei."]
+[espacada.fim]
+quem = "graca"
+falas = ["Ensaio terminado. Antes aqui do que na estreia."]
+
+# Um bloco por nível: quem abre o turno, o que diz e quem envia os tickets.
+[niveis.m01-n001]
+quem = "graca"
+fala = "És tu quem vai para os bastidores? Ótimo. Cuidado com o alçapão, que hoje está de mau humor."
+elenco = ["ermelinda", "simao", "graca"]
+[niveis.m01-n002]
+quem = "ermelinda"
+fala = "(sussurrando) Na fila G estão quatro pessoas sentadas umas nas outras. Dizem que é teatro moderno."
+elenco = ["graca", "ermelinda", "simao"]
+[niveis.m01-n003]
+quem = "graca"
+fala = "Uma senhora ligou a chorar. Tinha vindo de autocarro, com chapéu novo, e o lugar era de outro."
+elenco = ["graca", "ermelinda", "simao"]
+[niveis.m01-n004]
+quem = "graca"
+fala = "Tenho meio século de cartazes no telemóvel. Já consigo estrelar um ovo em cima dele."
+elenco = ["graca", "simao", "ermelinda"]
+[niveis.m01-n005]
+quem = "simao"
+fala = "Não entres em pânico. Eu entro pelos dois, já estou treinado."
+elenco = ["ermelinda", "simao", "graca"]
+[niveis.m01-n006]
+quem = "catraca"
+fala = "BOP. ESTÃO TRINTA E DUAS PESSOAS E UM BISPO NO MEU INTERIOR. AGUARDO INSTRUÇÕES."
+elenco = ["graca", "ermelinda", "catraca"]
+[niveis.m01-n007]
+quem = "simao"
+fala = "O ecrã do átrio é a minha obra-prima. Pisca, roda e sabe sempre que dia é."
+elenco = ["simao", "graca", "ermelinda"]
+[niveis.m01-n008]
+quem = "simao"
+fala = "Os testes passam todos, há dois anos. Eu sei, porque nunca mais lhes mexi."
+elenco = ["graca", "simao", "ermelinda"]
+[niveis.m01-n009]
+quem = "simao"
+fala = "Só mudei a página de morada. Uma mudança pequena. Levou as cortinas e tudo."
+elenco = ["graca", "ermelinda", "simao", "catraca"]
+[niveis.m01-n010]
+quem = "graca"
+fala = "Quinhentas pessoas à porta! A última vez que vi tanta gente aqui, estava o teatro a arder."
+elenco = ["catraca", "ermelinda", "simao"]
+[niveis.m02-n011]
+quem = "ermelinda"
+fala = "(sussurrando) Vou uma semana para as termas. Deixo-te a memória do teatro. Cabe numa caixa de sapatos."
+elenco = ["graca", "ermelinda", "graca", "simao"]
+[niveis.m02-n012]
+quem = "graca"
+fala = "Trezentas reservas. Eu contava-as, mas da última vez cheguei às quarenta e adormeci."
+elenco = ["simao", "graca", "ermelinda", "graca"]
+[niveis.m02-n013]
+quem = "simao"
+fala = "Tirei a fotografia ao erro. Ficou tão bem enquadrada que a pus na página."
+elenco = ["catraca", "simao", "graca", "ermelinda"]
+[niveis.m02-n014]
+quem = "simao"
+fala = "O poema de Braga tem um ritmo estranho. Repete muito a palavra «lugares»."
+elenco = ["simao", "graca", "ermelinda", "graca"]
+[niveis.m02-n015]
+quem = "graca"
+fala = "Ninguém sai antes das contas. Eu fecho a porta. A Catraca ajuda, quer queira quer não."
+elenco = ["simao", "ermelinda", "simao", "graca"]

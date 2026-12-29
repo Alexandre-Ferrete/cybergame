@@ -1,0 +1,190 @@
+id = "m01-n007"
+world = 1
+number = 7
+title = "Já te disse isso"
+kind = "lesson"
+roadmap = "APIs"
+format = "case"
+ticket = 7
+minutes = 24
+hook = "O ecrã do átrio pede o cartaz de dez em dez segundos. O cartaz muda à quinta-feira. A rede geme, e o Simão diz que é tempo real."
+teaser = "Já não repete. Falta saber se o que diz está certo."
+reference = '''
+Cache: guardar uma resposta para não a voltar a pedir. No browser, ou pelo caminho, num servidor à frente do teu.
+Cache-Control é o cabeçalho com que o servidor diz o que se pode fazer com a resposta.
+public, max-age=60: qualquer cache a pode guardar, e serve durante 60 segundos.
+private: só o browser de quem pediu a pode guardar. É o mínimo para tudo o que é de uma pessoa.
+no-store: ninguém a guarda. no-cache engana: pode guardar-se, mas pergunta-se sempre antes de usar.
+ETag: uma etiqueta que muda quando o conteúdo muda. O browser devolve-a em If-None-Match, e se for a mesma respondes 304, sem corpo.
+Em Flask: r = jsonify(x); r.add_etag(); return r.make_conditional(request) trata do ETag e do 304.
+r.headers["Cache-Control"] = "private" muda um cabeçalho de uma resposta.
+@app.after_request corre depois de todas as rotas, e pode mudar todas as respostas.
+curl -i -H 'If-None-Match: "abc"' URL faz a pergunta à mão. A etiqueta leva as aspas.
+O difícil é saber quando deitar fora o que se guardou. Um max-age curto é a resposta mais simples.
+'''
+
+[[links]]
+label = "MDN: cache HTTP"
+url = "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching"
+
+[[cards]]
+title = "Mudou alguma coisa?"
+text = '''
+Primeira vez:   GET /mesas
+                200, ETag: "f3a9", e 40 KB
+
+Segunda vez:    GET /mesas, If-None-Match: "f3a9"
+                304, e zero KB
+'''
+
+[[cards]]
+title = "Uma resposta com etiqueta"
+text = '''
+@app.get("/mesas")
+def mesas():
+    r = jsonify(MESAS)
+    r.add_etag()
+    return r.make_conditional(request)
+'''
+
+[guess]
+prompt = "Uma cache à frente da API guarda a conta da Lurdes. Quem a vê a seguir?"
+options = ["Só a Lurdes", "Quem a pedir, seja quem for"]
+consequences = ["Era o que ela achava. A cache só conhece o endereço.", "Certo: para a cache, é o mesmo endereço, logo a mesma resposta."]
+best = 1
+teach = "Uma cache partilhada não sabe quem está a pedir. És tu que lhe dizes o que é de todos e o que é de um só."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+GET /cartaz manda sempre tudo, mesmo quando nada mudou. Dá-lhe um ETag. Se o pedido trouxer If-None-Match com essa etiqueta, responde 304 sem corpo. Se o cartaz mudar, a etiqueta também muda.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+CARTAZ = {"semana": 11, "pecas": [{"titulo": f"Peça {n}", "resumo": "Uma comédia triste. " * 20} for n in range(40)]}
+
+
+@app.get("/cartaz")
+def cartaz():
+    return jsonify(CARTAZ)
+FIM
+liga-api
+'''
+hints = ["Guarda a resposta numa variável, em vez de a devolveres logo.", "r.add_etag() calcula a etiqueta a partir do conteúdo. r.make_conditional(request) compara-a e trata do 304."]
+explanation = "A etiqueta sai do conteúdo: conteúdo igual, etiqueta igual, e a resposta passa de 18 KB a quase nada."
+teach = "O pedido continua a chegar ao servidor. Para ele nem sequer sair do browser, serve o max-age."
+[[exercises.goals]]
+name = "O cartaz leva um ETag, e continua completo"
+test = '''
+prova <<'FIM'
+r = c.get("/cartaz"); assert r.status_code == 200 and r.headers.get("ETag") and J(r) == m.CARTAZ
+assert c.get("/cartaz").headers["ETag"] == r.headers["ETag"]
+FIM
+'''
+[[exercises.goals]]
+name = "Com a etiqueta atual, a resposta é 304 e sem corpo"
+test = '''
+prova <<'FIM'
+r = c.get("/cartaz", headers={"If-None-Match": c.get("/cartaz").headers["ETag"]}); assert r.status_code == 304 and not r.data
+FIM
+'''
+[[exercises.goals]]
+name = "Se o cartaz mudar, a etiqueta velha já não serve"
+test = '''
+prova <<'FIM'
+velha = c.get("/cartaz").headers["ETag"]; m.CARTAZ["semana"] = 12
+r = c.get("/cartaz", headers={"If-None-Match": velha}); assert r.status_code == 200 and J(r)["semana"] == 12 and r.headers["ETag"] != velha
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+À frente da API, na porta 8080, há um nginx com cache. O Xavier abriu /conta e viu a conta da Lurdes. A culpa é do cabeçalho que a API põe em tudo. Protege /conta, e deixa /espetaculos em cache como está.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+CONTAS = {"lurdes": {"nome": "Lurdes", "saldo": 40}, "xavier": {"nome": "Xavier", "saldo": 5}}
+
+
+@app.get("/espetaculos")
+def espetaculos():
+    return jsonify([{"id": 1, "titulo": "O Rei vai a nado"}])
+
+
+@app.get("/conta")
+def conta():
+    # A entrada do teatro diz quem é a pessoa neste cabeçalho.
+    return jsonify(CONTAS[request.headers["X-Cliente"]])
+
+
+@app.after_request
+def cache(resposta):
+    resposta.headers["Cache-Control"] = "public, max-age=30"
+    return resposta
+FIM
+cat > /etc/nginx/nginx.conf <<'FIM'
+user www-data;
+worker_processes 1;
+events {}
+http {
+    access_log off;
+    proxy_cache_path /var/cache/nginx keys_zone=loja:1m;
+    server {
+        listen 127.0.0.1:8080;
+        location / {
+            proxy_pass http://127.0.0.1:5000;
+            proxy_cache loja;
+            add_header X-Cache $upstream_cache_status;
+        }
+    }
+}
+FIM
+mkdir -p /var/cache/nginx; nginx
+liga-api
+curl -s -o /dev/null -H 'X-Cliente: lurdes' http://127.0.0.1:8080/conta
+'''
+hints = ["curl -i -H 'X-Cliente: xavier' http://127.0.0.1:8080/conta. O cabeçalho X-Cache diz HIT quando veio da cache.", "after_request corre em todas as respostas. request.path diz em que caminho estás.", "/conta quer private ou no-store. O que já ficou guardado sai sozinho ao fim de 30 segundos."]
+explanation = "public numa resposta pessoal é dar licença à cache para a mostrar a toda a gente. private tira-lha."
+teach = "O mais seguro é o contrário do que estava: por omissão, no-store. Só o que é mesmo de todos ganha public."
+[[exercises.goals]]
+name = "Pela porta 8080, cada pessoa vê a sua conta"
+test = '''
+n=$RANDOM$RANDOM; pede() { curl -s -H "X-Cliente: $1" "http://127.0.0.1:8080/conta?v=$n"; }
+pede lurdes | grep -q Lurdes && pede xavier | grep -q Xavier && pede lurdes | grep -q Lurdes
+'''
+[[exercises.goals]]
+name = "/conta diz que não pode ir para uma cache partilhada"
+test = '''
+prova <<'FIM'
+v = c.get("/conta", headers={"X-Cliente": "lurdes"}).headers["Cache-Control"].replace(" ", "").split(",")
+assert ("private" in v or "no-store" in v) and "public" not in v
+FIM
+'''
+[[exercises.goals]]
+name = "/espetaculos continua a sair da cache"
+test = '''
+n=$RANDOM$RANDOM; curl -s -o /dev/null "http://127.0.0.1:8080/espetaculos?v=$n"; curl -si "http://127.0.0.1:8080/espetaculos?v=$n" | grep -qi '^x-cache: HIT'
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O preço mudou às 15h00 e há quem veja o antigo até às 15h05. O que explica isto?"
+options = ["Uma resposta com max-age=300, ainda válida", "O servidor não gravou o preço", "Um ETag repetido"]
+answer = 0
+explanation = "Quem guardou a resposta às 15h00 tem licença para a usar durante 300 segundos, sem perguntar."
+teach = "Por isso o preço que conta é o que o backend confirma na compra, e não o que o ecrã mostrou."
+
+[[review]]
+prompt = "Uma resposta com dados de uma só pessoa. Que Cache-Control é seguro?"
+options = ["public, max-age=60", "no-store", "max-age=3600"]
+answer = 1
+explanation = "no-store manda não guardar em lado nenhum. Sem private nem no-store, uma cache partilhada podia mostrá-la a outra pessoa."

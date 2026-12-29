@@ -1,0 +1,6 @@
+#!/bin/bash
+# Entrega ~/api ao jogador e põe-na a servir na porta 5000. Só para a preparação da máquina.
+chown -R ops:ops /home/ops
+setsid runuser -u ops -- python3 -B /usr/local/lib/corre.py </dev/null >>/home/ops/servidor.log 2>&1 &
+for _ in $(seq 100); do ss -ltnH "sport = :5000" | grep -q . && exit 0; sleep 0.05; done
+exit 1

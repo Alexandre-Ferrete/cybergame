@@ -1,0 +1,128 @@
+id = "m02-n011"
+world = 2
+number = 11
+title = "Caixas, listas e fichas"
+kind = "lesson"
+roadmap = "Pick a Language"
+format = "case"
+ticket = 11
+minutes = 14
+hook = "O teatro guarda tudo em papéis: a sala, os preços, quem pagou. A Ermelinda sabe de cor onde está cada um. A Ermelinda vai de férias na sexta."
+teaser = "Já sabes ler uma ficha. E se forem trezentas?"
+reference = '''
+Python: a linguagem que vais usar nos bastidores. Lê-se de cima para baixo.
+Texto vai entre aspas: "Cave". Número não leva aspas: 12. Sim e não: True e False.
+nome = "Cave" guarda um valor numa variável. nome == "Cave" pergunta se são iguais.
+Lista: vários valores por ordem. salas = ["Grande", "Cave"]. A primeira é salas[0]. len(salas) diz quantas são.
+Dicionário: uma ficha com chaves. peca = {"titulo": "Otelo", "preco": 9}. peca["preco"] dá 9.
+Função: instruções com nome. def dobro(n): e, por baixo, recuado, return n * 2.
+Os parâmetros são o que a função recebe. return é o que ela devolve a quem a chamou.
+O recuo (4 espaços) diz o que está dentro da função.
+dobro(4) chama a função. O resultado é 8.
+f"Sala {nome}" mete o valor de nome dentro do texto.
+'''
+
+[[links]]
+label = "Tutorial de Python, em português"
+url = "https://docs.python.org/pt-br/3/tutorial/introduction.html"
+
+[[cards]]
+title = "Uma função e uma ficha"
+text = '''
+bolo = {"nome": "Laranja", "fatias": 8}
+
+def etiqueta(bolo):
+    return f"{bolo['nome']}: {bolo['fatias']} fatias"
+
+etiqueta(bolo)      dá  "Laranja: 8 fatias"
+'''
+
+[guess]
+prompt = "Em Python, a primeira sala de uma lista é salas[0]. Porque é zero?"
+options = ["Conta quantos passos se dão desde o início", "É um engano que ficou"]
+consequences = ["Certo: para chegar à primeira não se dá passo nenhum.", "Um engano com muitos anos e muitos adeptos."]
+best = 0
+teach = "O número é a distância ao início. A segunda sala é salas[1]."
+
+[[exercises]]
+type = "choice"
+prompt = "Que valor tem preco, no fim?"
+evidence = '''
+peca = {"titulo": "Otelo", "preco": 9}
+preco = peca["preco"] + 1
+'''
+options = ["9", "10", "\"preco1\""]
+answer = 1
+explanation = "peca[\"preco\"] vai à ficha buscar 9. Soma-se 1 e guarda-se 10."
+teach = "A ficha não muda: continua a dizer 9."
+
+[[exercises]]
+type = "code"
+prompt = '''
+Falta a etiqueta que vai para a porta da sala. Completa etiqueta(peca): recebe uma ficha com titulo e sala, e devolve um texto como «Otelo, na sala Cave».
+'''
+function = "etiqueta"
+starter = '''
+def etiqueta(peca):
+    # peca é uma ficha, por exemplo {"titulo": "Otelo", "sala": "Cave"}
+    return ""
+'''
+hints = ["peca[\"titulo\"] dá o título e peca[\"sala\"] dá a sala.", "O cartão «Uma função e uma ficha» junta duas chaves num texto, com f\"...\".", "Dentro de f\"...\", usa plicas nas chaves: {peca['titulo']}"]
+explanation = "A função vai buscar duas chaves à ficha e devolve um texto só."
+teach = "return entrega o resultado a quem chamou. Sem ele, a função trabalha e não entrega nada."
+[[exercises.checks]]
+name = "Otelo na Cave"
+args = [{ titulo = "Otelo", sala = "Cave" }]
+expected = "Otelo, na sala Cave"
+[[exercises.checks]]
+name = "Outra peça, noutra sala"
+args = [{ titulo = "O Rei vai a nado", sala = "Grande" }]
+expected = "O Rei vai a nado, na sala Grande"
+[[exercises.checks]]
+name = "Uma ficha com mais chaves"
+args = [{ preco = 8, sala = "Cave", titulo = "Hamlet, mas depressa" }]
+expected = "Hamlet, mas depressa, na sala Cave"
+
+[[exercises]]
+type = "choice"
+prompt = "Há três salas na lista. Qual destas linhas dá a última?"
+evidence = '''
+salas = ["Grande", "Cave", "Jardim"]
+'''
+options = ["salas[3]", "salas[2]", "salas[\"última\"]"]
+answer = 1
+explanation = "Conta-se a partir do zero: Grande é 0, Cave é 1 e Jardim é 2."
+teach = "salas[3] dá um IndexError: não há nada nessa posição. salas[-1] também dá a última."
+
+[[exercises]]
+type = "code"
+prompt = '''
+Faz total(peca, lugares): devolve quanto se paga por esses lugares, a partir do preco que está na ficha.
+'''
+function = "total"
+starter = '''
+def total(peca, lugares):
+    # peca é uma ficha com a chave "preco"; lugares é um número
+    return 0
+'''
+hints = ["O preço está na ficha: peca[\"preco\"].", "Multiplicar escreve-se com *"]
+explanation = "O preço vem da ficha, os lugares vêm de quem chama, e a função junta os dois."
+teach = "Esta função é o coração de uma bilheteira. No capítulo a seguir, uma página pede-lhe o resultado pela rede."
+[[exercises.checks]]
+name = "Dois lugares a 9"
+args = [{ titulo = "Otelo", preco = 9 }, 2]
+expected = 18
+[[exercises.checks]]
+name = "Cinco lugares a 12"
+args = [{ titulo = "O Rei vai a nado", preco = 12 }, 5]
+expected = 60
+[[exercises.checks]]
+name = "Uma peça gratuita"
+args = [{ titulo = "Ensaio aberto", preco = 0 }, 3]
+expected = 0
+
+[[review]]
+prompt = "carro = {\"cor\": \"azul\", \"portas\": 5}. O que dá carro[\"portas\"]?"
+options = ["portas", "5", "azul"]
+answer = 1
+explanation = "Entre parênteses retos vai a chave, e o dicionário devolve o valor dela."
