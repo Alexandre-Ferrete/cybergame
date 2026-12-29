@@ -1,0 +1,90 @@
+"""A página do jogador ao vivo, ao lado do terminal, nos exercícios de Front end.
+
+O que o jogador escreve corre no browser dele, por isso nunca é servido pela porta do jogo: tem outra
+porta, também só em 127.0.0.1. Para o browser são dois sítios diferentes, e a página não chega ao token
+nem aos pedidos do jogo. A CSP não a deixa falar com mais ninguém. Cada pedido vai buscar o que o
+servidor de dentro da máquina responder; a máquina continua sem rede.
+"""
+
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from ..lab import LabError
+
+HOST = "127.0.0.1"
+MAX_BODY = 100_000
+SANDBOX = "allow-scripts allow-same-origin allow-forms allow-modals"
+CSP = ("default-src 'self' 'unsafe-inline' data: blob:; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; "
+       f"frame-ancestors http://127.0.0.1:* http://localhost:*; sandbox {SANDBOX}")
+CLOSED = "<!DOCTYPE html><meta charset=utf-8><title>Página fechada</title><p>Esta página já não está aberta."
+
+
+class Preview:
+    def __init__(self) -> None:
+        self.machine = None
+        self._server: ThreadingHTTPServer | None = None
+        self._lock = threading.Lock()
+
+    def show(self, machine) -> str:
+        """Passa a mostrar a página desta máquina e devolve o endereço."""
+        with self._lock:
+            self.machine = machine
+            if self._server is None:
+                self._server = ThreadingHTTPServer((HOST, 0), _handler(self))
+                self._server.daemon_threads = True
+                threading.Thread(target=self._server.serve_forever, daemon=True).start()
+            return f"http://{HOST}:{self._server.server_port}/"
+
+    def hide(self, machine) -> None:
+        """Se for esta a que se mostra, fecha a porta."""
+        with self._lock:
+            if self.machine is not machine:
+                return
+            self.machine, server, self._server = None, self._server, None
+        if server is not None:
+            server.shutdown()
+            server.server_close()
+
+
+def _handler(preview: Preview) -> type[BaseHTTPRequestHandler]:
+    class Handler(BaseHTTPRequestHandler):
+        timeout = 10
+
+        def _answer(self, status: int, kind: str, body: bytes, location: str = "") -> None:
+            self.send_response(status)
+            for name, value in (("Content-Type", kind), ("Content-Length", str(len(body))), ("Content-Security-Policy", CSP),
+                                ("X-Content-Type-Options", "nosniff"), ("Cache-Control", "no-store"), ("Referrer-Policy", "same-origin"),
+                                *((("Location", location),) if location else ())):
+                self.send_header(name, value)
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(body)
+
+        def do_GET(self) -> None:
+            own = f"{HOST}:{self.server.server_address[1]}"
+            origin = self.headers.get("Origin")
+            if self.headers.get("Host") != own or origin not in (None, f"http://{own}"):
+                return self._answer(403, "text/plain; charset=utf-8", "Origem não aceite.".encode())
+            size = self.headers.get("Content-Length") or "0"
+            if not (size.isascii() and size.isdigit()) or int(size) > MAX_BODY:
+                return self._answer(413, "text/plain; charset=utf-8", "Pedido demasiado grande.".encode())
+            body = self.rfile.read(int(size))
+            machine = preview.machine
+            if machine is None or not self.path.startswith("/"):
+                return self._answer(404, "text/html; charset=utf-8", CLOSED.encode())
+            try:
+                found = machine.fetch(self.command, self.path, body, self.headers.get("Content-Type", ""))
+            except LabError as exc:
+                return self._answer(502, "text/plain; charset=utf-8", str(exc).encode())
+            self._answer(*found)
+
+        do_HEAD = do_POST = do_PUT = do_DELETE = do_PATCH = do_GET
+
+        def log_message(self, *args) -> None:
+            pass
+
+    return Handler
+
+
+# Há um só ecrã, por isso há uma só página à vista.
+PREVIEW = Preview()

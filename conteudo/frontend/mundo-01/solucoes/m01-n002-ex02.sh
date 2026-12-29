@@ -1,0 +1,1 @@
+sed -i -E 's#<img src="imagens/Guarda.*>#<img src="imagens/guarda-chuva.svg" alt="Guarda-chuva com uma janela">#; s#<img src="colher.svg">#<img src="imagens/colher.svg" alt="Colher com três furos">#; s#<img src="C:.*>#<img src="imagens/risca.svg" alt="">#' ~/site/index.html

@@ -1,0 +1,283 @@
+id = "m01-n005"
+world = 1
+number = 5
+title = "Boss: a visita às escuras"
+kind = "zone_boss"
+roadmap = "Accessibility"
+format = "case"
+ticket = 5
+minutes = 34
+hook = "Amanhã vem um grupo de vinte pessoas cegas. A Perpétua mandou limpar os vidros. O Firmino perguntou se alguém tinha experimentado o site de olhos fechados."
+teaser = "Vem aí uma visita que não vai ver a página. Vai ouvi-la."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Apaga as luzes e percorre a página só com a tecla Tab.
+
+Chegas a tudo o que se pode carregar?
+O que é que se ouve em cada sítio?
+Num telemóvel, lê-se sem alargar com os dedos?
+
+Não há limite de tempo.
+'''
+
+[[cards]]
+title = "Mais duas linhas para o head"
+text = '''
+<meta name="viewport" content="width=device-width, initial-scale=1">
+  o telemóvel usa a sua largura, e não finge ser um computador
+
+<meta name="description" content="Pão de fermentação lenta em Évora.">
+  o resumo que pode aparecer nos resultados de pesquisa
+'''
+
+[guess]
+prompt = "Um div com onclick parece um botão. Chega-se lá com a tecla Tab?"
+options = ["Sim, se tiver onclick", "Não"]
+consequences = ["O Tab passou por ele e nem lhe acenou.", "Certo: para o teclado, é um bocado de parede."]
+best = 1
+teach = "Um button recebe o Tab, o Enter e o Espaço, e diz-se «botão». Vem tudo incluído."
+
+[boss]
+tool = "Lanterna de olhos fechados"
+flag = "FLAG{quem_ouve_tambem_visita}"
+emblem = ["...####...", ".########.", "##......##", "#..####..#", "#..####..#", "##......##", ".########.", "...####..."]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Completa o head de ~/site/index.html: a língua da página é o português; o título diz de que museu se trata, o Museu do Quase; há uma descrição com 50 a 160 letras; e num telemóvel a página usa a largura do ecrã.
+'''
+setup = '''
+mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Documento sem título 3</title>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Trezentos inventos que quase mudaram o mundo.</p>
+  <p>Aberto de terça a domingo.</p>
+</body>
+</html>
+FIM
+liga-site
+'''
+hints = ["A língua não vai no head: é um atributo de <html>, como no cartão do primeiro nível.", "As outras duas linhas estão no cartão «Mais duas linhas para o head».", "Carrega em Telemóvel, por cima da página, antes e depois de pores o viewport."]
+example = '''
+O head de uma padaria:
+
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Padaria Lua, em Évora</title>
+  <meta name="description"
+        content="Pão de fermentação lenta, cozido em forno de lenha.">
+</head>
+'''
+explanation = "Sem lang, o leitor de ecrã pode ler português com sotaque inglês. É tão mau como soa."
+teach = "Nada disto se vê na página, e tudo isto se nota. O head é a parte que fala com as máquinas."
+[[exercises.goals]]
+name = "A língua da página é o português"
+test = '''
+pagina <<'JS'
+ve(/^pt(-[a-z]{2})?$/i.test(document.documentElement.lang));
+JS
+'''
+[[exercises.goals]]
+name = "O título fala do Museu do Quase"
+test = '''
+pagina <<'JS'
+ve(/museu do quase/i.test(document.title) && !/sem título/i.test(document.title));
+JS
+'''
+[[exercises.goals]]
+name = "Há uma descrição com 50 a 160 letras"
+test = '''
+pagina <<'JS'
+const d = $("head meta[name=description i]").content.trim(); ve(d.length >= 50 && d.length <= 160, d.length);
+JS
+'''
+[[exercises.goals]]
+name = "Num telemóvel, usa a largura do ecrã"
+test = '''
+pagina --largura 390 <<'JS'
+ve(innerWidth === 390, innerWidth);
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site/index.html, três coisas não se conseguem usar sem ver nem sem rato. «Marcar visita» tem de ser um botão a sério. A ligação do mapa tem de se ouvir como Mapa do museu. O campo de pesquisa tem de ter a etiqueta visível Procurar. O script não muda.
+'''
+setup = '''
+mkdir -p /home/ops/site/imagens; cat > /home/ops/site/imagens/mapa.svg <<'FIM'
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M4 10l13-5 14 5 13-5v33l-13 5-14-5-13 5z" fill="#fde68a" stroke="#b45309" stroke-width="3"/><path d="M17 5v33M31 10v33" stroke="#b45309" stroke-width="3"/></svg>
+FIM
+echo '<!DOCTYPE html><html lang="pt"><meta charset="utf-8"><title>Mapa</title><h1>Mapa do museu</h1>' > /home/ops/site/mapa.html
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+
+  <a href="mapa.html"><img src="imagens/mapa.svg"></a>
+
+  <form>
+    <input type="search" name="q" placeholder="Procurar">
+  </form>
+
+  <div class="botao" onclick="marca()">Marcar visita</div>
+  <p id="recado"></p>
+
+  <script>
+    function marca() {
+      document.querySelector("#recado").textContent = "Marcado. Traga lanterna.";
+    }
+  </script>
+</body>
+</html>
+FIM
+liga-site
+'''
+hints = ["O botão é só trocar a etiqueta: <button onclick=\"marca()\">, com o type que não envia formulários.", "A ligação só tem uma imagem. O que se ouve é o alt dela.", "O campo é como no nível anterior: <label for=\"q\">Procurar</label> e id=\"q\" no input."]
+example = '''
+Uma campainha, antes e depois:
+
+<div onclick="toca()">Tocar</div>
+<button type="button" onclick="toca()">Tocar</button>
+
+Um ícone que é uma ligação:
+
+<a href="carrinho.html"><img src="carrinho.svg" alt="Carrinho"></a>
+
+Um campo com etiqueta:
+
+<label for="cidade">Cidade</label>
+<input id="cidade" name="cidade" type="text">
+'''
+explanation = "O leitor de ecrã diz o papel e o nome: «Marcar visita, botão». Antes, dizia um texto solto e seguia."
+teach = "A maior parte da acessibilidade é isto: usar a etiqueta certa e dar-lhe um nome."
+[[exercises.goals]]
+name = "Marcar visita ouve-se como um botão"
+test = '''
+pagina <<'JS'
+const b = $$("body *").filter((x) => texto(x) === "Marcar visita").pop(), p = await papel(b); ve(p.role === "button" && p.name === "Marcar visita", JSON.stringify(p));
+JS
+'''
+[[exercises.goals]]
+name = "Só com o Tab e o Enter, marca-se a visita"
+test = '''
+pagina <<'JS'
+for (let i = 0; i < 8 && texto(document.activeElement) !== "Marcar visita"; i++) await tecla("Tab");
+ve(texto(document.activeElement) === "Marcar visita"); await tecla("Enter"); await pausa(50); ve(texto($("#recado")) === "Marcado. Traga lanterna.");
+JS
+'''
+[[exercises.goals]]
+name = "A ligação ouve-se como Mapa do museu"
+test = '''
+pagina <<'JS'
+const p = await papel($("a[href='mapa.html']")); ve(p.role === "link" && p.name.trim().toLowerCase() === "mapa do museu", JSON.stringify(p)); ve($("a img").naturalWidth > 0);
+JS
+'''
+[[exercises.goals]]
+name = "O campo de pesquisa tem a etiqueta visível Procurar"
+test = '''
+pagina <<'JS'
+const i = $("input[name=q]"), l = i.labels[0]; ve(visivel(l) && texto(l).replace(/[:\s]+$/, "") === "Procurar" && (await papel(i)).name.startsWith("Procurar"));
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Faz ~/site/bule.html a partir de ~/notas.txt. Tem língua, título e um conteúdo principal com: o nome da peça como título da página; a imagem com descrição, numa figure com legenda; a história num parágrafo; os materiais numa lista; e uma ligação para index.html. valida ~/site/bule.html não pode encontrar problemas.
+'''
+setup = '''
+museu /home/ops/site/imagens bule; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p><a href="bule.html">Bule de dois bicos</a></p>
+</body>
+</html>
+FIM
+cat > /home/ops/notas.txt <<'FIM'
+Notas da Zeferina
+
+Nome:       Bule de dois bicos
+Imagem:     imagens/bule.svg
+Legenda:    Coimbra, 1931
+História:   Servia duas chávenas ao mesmo tempo, uma delas no colo.
+Materiais:  barro, verniz, otimismo
+FIM
+chown ops:ops /home/ops/notas.txt
+liga-site
+'''
+hints = ["cp ~/site/index.html ~/site/bule.html dá-te uma página para começar. Muda-lhe o título.", "Dentro de <main>: h1, figure, p, ul e a ligação. A figure leva a img e um <figcaption>.", "Três <li>: barro, verniz e otimismo. A ligação pode dizer Voltar à entrada."]
+example = '''
+<main>
+  <h1>Broa de milho</h1>
+  <figure>
+    <img src="fotos/broa.jpg" alt="Broa cortada ao meio">
+    <figcaption>Avintes, 1890</figcaption>
+  </figure>
+  <p>Dura uma semana, e às vezes duas.</p>
+  <ul>
+    <li>milho</li>
+    <li>centeio</li>
+  </ul>
+  <p><a href="index.html">Voltar à padaria</a></p>
+</main>
+'''
+explanation = "Uma página inteira, escrita por ti, que se vê, se ouve e se percorre com o teclado."
+teach = "Está feia, e está certa. Do aspeto trata o CSS, no capítulo seguinte, sem mexer numa única destas linhas."
+[[exercises.goals]]
+name = "Tem língua e título, e valida não encontra problemas"
+test = '''
+valida /home/ops/site/bule.html && pagina /bule.html <<'JS'
+ve(/^pt/i.test(document.documentElement.lang) && /bule/i.test(document.title));
+JS
+'''
+[[exercises.goals]]
+name = "O nome da peça é o título, no conteúdo principal"
+test = '''
+pagina /bule.html <<'JS'
+ve($$("main").length === 1 && $$("h1").length === 1 && texto($("main h1")) === "Bule de dois bicos");
+JS
+'''
+[[exercises.goals]]
+name = "A imagem aparece, com descrição e legenda"
+test = '''
+pagina /bule.html <<'JS'
+const i = $("main figure img"); ve(i.naturalWidth > 0 && i.alt.trim().length >= 4 && !/\.svg/i.test(i.alt) && texto($("main figure figcaption")) === "Coimbra, 1931");
+JS
+'''
+[[exercises.goals]]
+name = "A história é um parágrafo, e os materiais uma lista de três"
+test = '''
+pagina /bule.html <<'JS'
+ve($$("main p").some((p) => /^Servia duas chávenas ao mesmo tempo, uma delas no colo\.?$/.test(texto(p))) && $$("main ul > li, main ol > li").map((l) => texto(l).toLowerCase()).join("|") === "barro|verniz|otimismo");
+JS
+'''
+[[exercises.goals]]
+name = "Há uma ligação para a entrada"
+test = '''
+pagina /bule.html <<'JS'
+const a = $$("main a[href]").find((x) => /\/(index\.html)?$/.test(new URL(x.href).pathname)); ve(a && texto(a).length > 2);
+JS
+'''

@@ -282,7 +282,7 @@ class TestRunStateCheck(CliCase):
         serve.assert_not_called()
 
     def test_prg04_a_folder_in_place_of_the_state_is_refused_and_kept(self):
-        for area in ("base", "cyber", "devops", "backend"):
+        for area in ("base", "cyber", "devops", "backend", "frontend"):
             with self.subTest(area):
                 root = self.root / area
                 work = root / area / "progresso.json" / "trabalho"
@@ -307,7 +307,7 @@ class TestRunStateCheck(CliCase):
                 code, stderr, serve, load = self.run_cli(folder)
                 self.assertEqual((code, stderr), (0, ""))
                 serve.assert_called_once()
-                self.assertEqual(load.call_count, 4)
+                self.assertEqual(load.call_count, 5)
 
     def test_prg04_a_folder_without_write_access_is_refused_and_the_state_is_kept(self):
         # [v3] Sem depender das permissões reais.

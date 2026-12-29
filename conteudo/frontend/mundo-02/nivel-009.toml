@@ -1,0 +1,300 @@
+id = "m02-n009"
+world = 2
+number = 9
+title = "O telemóvel do Firmino"
+kind = "lesson"
+roadmap = "CSS"
+format = "case"
+ticket = 9
+minutes = 24
+hook = "O Firmino faz a ronda com um telemóvel de 2014. Mostrou o site à Perpétua. Ela viu três letras, meia colher e um dedo."
+teaser = "No computador está lindo. Falta experimentar no bolso."
+reference = '''
+Design responsivo: a mesma página, arrumada à medida do ecrã.
+Sem <meta name="viewport" ...> o telemóvel finge que é um computador, e nada disto resulta.
+Regra só para certos ecrãs: @media (min-width: 600px) { ... }
+Começa pelo ecrã pequeno, sem @media. Depois junta o que muda quando há espaço.
+min-width: 600px vale a partir de 600. As regras de dentro têm o peso de sempre: põe-nas no fim.
+max-width: 100% numa imagem não a deixa passar da caixa. height: auto mantém-lhe a forma.
+rem é o tamanho de letra que a pessoa escolheu, normalmente 16 px. 1.5rem são 24 px.
+Letras em rem crescem quando a pessoa pede letras maiores. Em px, nem sempre.
+Variáveis: :root { --tinta: #1c1917; } guarda, e color: var(--tinta) usa.
+@media (prefers-color-scheme: dark) { ... } vale para quem escolheu o modo escuro.
+Por cima da página, os botões Telemóvel e Modo escuro deixam-te experimentar os dois.
+'''
+
+[[links]]
+label = "MDN: design responsivo"
+url = "https://developer.mozilla.org/pt-BR/docs/Learn_web_development/Core/CSS_layout/Responsive_Design"
+
+[[cards]]
+title = "Primeiro o pequeno"
+text = '''
+.receitas {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 700px) {
+  .receitas {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+Ecrã de 699:  uma coluna
+Ecrã de 700:  duas
+'''
+
+[[cards]]
+title = "Duas roupas"
+text = '''
+:root {
+  --parede: #ffffff;
+  --letra: #14532d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --parede: #052e16;
+    --letra: #dcfce7;
+  }
+}
+
+body { background-color: var(--parede); color: var(--letra); }
+'''
+
+[guess]
+prompt = "Uma imagem de 800 px, num telemóvel de 390. O que acontece à página?"
+options = ["A imagem encolhe sozinha", "A página fica mais larga do que o ecrã"]
+consequences = ["Só se lhe pedires. Uma imagem é teimosa.", "Certo: e toda a gente tem de andar para o lado."]
+best = 1
+teach = "Basta uma coisa larga para estragar a página inteira. Costuma ser uma imagem ou uma tabela."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site/estilo.css, a vitrina tem sempre três colunas. Passa a ter uma em ecrãs até 479 px, duas dos 480 aos 759, e três a partir dos 760. As colunas são iguais, e continuam 16 px entre as peças.
+'''
+setup = '''
+museu /home/ops/site/imagens guarda-chuva colher bule sapato relogio escada; { cat <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vitrina</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <main class="vitrina">
+FIM
+for p in "guarda-chuva:Guarda-chuva com janela" "colher:Colher com furos" "bule:Bule de dois bicos" "sapato:Sapato sem par" "relogio:Relógio sem um ponteiro" "escada:Escada de dois degraus"; do echo "    <article class=\"peca\"><img src=\"imagens/${p%%:*}.svg\" alt=\"\"><h2>${p#*:}</h2></article>"; done
+printf '  </main>\n</body>\n</html>\n'; } > /home/ops/site/index.html
+cat > /home/ops/site/estilo.css <<'FIM'
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 16px;
+}
+
+.peca {
+  background-color: #fffbeb;
+  border: 1px solid #fcd34d;
+  padding: 12px;
+}
+
+.peca img {
+  width: 90px;
+  height: auto;
+}
+
+.peca h2 {
+  font-size: 1rem;
+  margin: 8px 0 0;
+}
+
+.vitrina {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, 1fr);
+}
+FIM
+liga-site
+'''
+hints = ["Fora de qualquer @media fica o caso do ecrã pequeno: uma coluna.", "Depois, dois blocos: @media (min-width: 480px) e @media (min-width: 760px), por esta ordem.", "@media (min-width: 480px) { .vitrina { grid-template-columns: repeat(2, 1fr); } }"]
+explanation = "A partir dos 760 valem as duas regras. Ganha a de baixo, porque o peso é igual."
+teach = "Os números certos não são os dos telemóveis da moda. São aqueles em que a tua página começa a ficar apertada."
+[[exercises.goals]]
+name = "Até 479 px, uma coluna"
+test = '''
+pagina <<'JS'
+for (const n of [340, 390, 479]) { await largura(n); ve(new Set($$(".peca").map((p) => Math.round(caixa(p).left))).size === 1 && caixa($(".peca")).width > n - 60, n); }
+JS
+'''
+[[exercises.goals]]
+name = "Dos 480 aos 759 px, duas colunas iguais"
+test = '''
+pagina <<'JS'
+for (const n of [480, 620, 759]) { await largura(n); const c = $$(".peca").map(caixa); ve(new Set(c.map((p) => Math.round(p.left))).size === 2 && c[2].top > c[0].top && Math.abs(c[0].width - c[1].width) < 1, n); }
+JS
+'''
+[[exercises.goals]]
+name = "A partir dos 760 px, três colunas iguais"
+test = '''
+pagina <<'JS'
+for (const n of [760, 1000, 1400]) { await largura(n); const c = $$(".peca").map(caixa); ve(new Set(c.map((p) => Math.round(p.left))).size === 3 && Math.abs(c[0].width - c[2].width) < 1, n); }
+JS
+'''
+[[exercises.goals]]
+name = "Há 16 px entre as peças, e não se anda para o lado"
+test = '''
+pagina <<'JS'
+for (const n of [390, 600, 1000]) { await largura(n); const c = $$(".peca").map(caixa), k = n < 480 ? 1 : n < 760 ? 2 : 3; ve(document.documentElement.scrollWidth <= n && Math.abs(c[k].top - Math.max(...c.slice(0, k).map((x) => x.bottom)) - 16) < 1 && (k === 1 || Math.abs(c[1].left - c[0].right - 16) < 1), n); }
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+No telemóvel, esta página obriga a andar para o lado. Em ~/site/estilo.css, faz com que a imagem e o cartão nunca passem do ecrã. Com espaço, a imagem tem os seus 640 px e o cartão 500, e a imagem nunca fica esticada nem espalmada.
+'''
+setup = '''
+mkdir -p /home/ops/site/imagens; cat > /home/ops/site/imagens/fachada.svg <<'FIM'
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320"><rect width="640" height="320" fill="#bae6fd"/><rect y="270" width="640" height="50" fill="#a8a29e"/><path d="M140 110h360l-180-70z" fill="#9a3412"/><rect x="160" y="110" width="320" height="160" fill="#fed7aa"/><rect x="190" y="150" width="50" height="60" fill="#fef9c3" stroke="#9a3412" stroke-width="6"/><rect x="400" y="150" width="50" height="60" fill="#fef9c3" stroke="#9a3412" stroke-width="6"/><path d="M290 270v-90h60v90" fill="none" stroke="#9a3412" stroke-width="6" stroke-dasharray="12 8"/><circle cx="560" cy="60" r="28" fill="#fde047"/></svg>
+FIM
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Como chegar</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Como chegar</h1>
+  <img src="imagens/fachada.svg" alt="Fachada do museu, com a porta desenhada a tracejado" width="640" height="320">
+  <div class="cartao"><p>É a casa cuja porta ainda não foi feita. Entre pela janela da esquerda.</p></div>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 16px;
+}
+
+.cartao {
+  width: 500px;
+  padding: 4px 16px;
+  background-color: #fffbeb;
+  border: 1px solid #fcd34d;
+}
+FIM
+liga-site
+'''
+hints = ["São dois culpados. Trata de um de cada vez, com Telemóvel ligado por cima da página.", "Uma largura fixa não encolhe. Uma largura máxima encolhe.", "img { max-width: 100%; height: auto; } e, em .cartao, max-width: 500px em vez de width. Sem o height: auto, a imagem fica alta e magra."]
+explanation = "O HTML diz 640 por 320. Com a largura limitada, a altura tinha de deixar de ser 320."
+teach = "Os números no HTML continuam úteis: o browser guarda o lugar da imagem antes de ela chegar."
+[[exercises.goals]]
+name = "Em ecrãs estreitos, não se anda para o lado"
+test = '''
+pagina <<'JS'
+for (const n of [340, 390, 520]) { await largura(n); ve(document.documentElement.scrollWidth <= n && caixa($("img")).right <= n && caixa($(".cartao")).right <= n, n); }
+JS
+'''
+[[exercises.goals]]
+name = "A imagem mantém a forma em todos os tamanhos"
+test = '''
+pagina <<'JS'
+for (const n of [340, 390, 1000]) { await largura(n); const c = caixa($("img")); ve(c.width > 250 && Math.abs(c.width / c.height - 2) < 0.03 && estilo($("img"), "object-fit") === "fill", n + ": " + c.width + "x" + c.height); }
+JS
+'''
+[[exercises.goals]]
+name = "Com espaço, a imagem tem 640 px e o cartão 500"
+test = '''
+pagina <<'JS'
+ve(caixa($("img")).width === 640 && caixa($(".cartao")).width === 500, caixa($(".cartao")).width);
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site/estilo.css, dá um modo escuro à página. No claro fica como está. No escuro, o fundo passa a #1c1917, o texto a #f5f5f4 e as ligações a #fcd34d. Guarda as três cores em variáveis e usa-as nas regras que já existem.
+'''
+setup = '''
+mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ronda da noite</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Ronda da noite</h1>
+  <p>O Firmino pede letras claras: às três da manhã, a página branca acorda as peças.</p>
+  <p><a href="#planta">Ver a planta das salas</a></p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+  background-color: #ffffff;
+  color: #1c1917;
+}
+
+a {
+  color: #9a3412;
+}
+FIM
+liga-site
+'''
+hints = ["O botão Modo escuro, por cima da página, mostra-te o que falta. Primeiro, :root com três variáveis e as cores de agora. As regras passam a usar var(--nome).", "Depois, @media (prefers-color-scheme: dark), e lá dentro outra vez :root, com as mesmas três e outras cores.", "O cartão «Duas roupas» tem o esqueleto. Aqui há mais uma: a das ligações."]
+explanation = "As regras não sabem que há dois modos. Só perguntam a cor à variável."
+teach = "Um tema novo passa a ser três linhas. Sem variáveis, eram todas as regras outra vez."
+[[exercises.goals]]
+name = "No claro, as cores são as de antes"
+test = '''
+pagina <<'JS'
+await escuro(false); ve(estilo(document.body, "background-color") === "rgb(255, 255, 255)" && estilo($("p"), "color") === "rgb(28, 25, 23)" && estilo($("a"), "color") === "rgb(154, 52, 18)");
+JS
+'''
+[[exercises.goals]]
+name = "No escuro, mudam as três"
+test = '''
+pagina <<'JS'
+await escuro(); ve(estilo(document.body, "background-color") === "rgb(28, 25, 23)" && estilo($("p"), "color") === "rgb(245, 245, 244)" && estilo($("a"), "color") === "rgb(252, 211, 77)");
+JS
+'''
+[[exercises.goals]]
+name = "As cores vêm de variáveis"
+test = '''
+pagina <<'JS'
+const r = [...document.styleSheets].flatMap((f) => [...f.cssRules]).filter((x) => x.selectorText); ve(r.filter((x) => /var\(--/.test(x.cssText) && !/^:root|^html$/.test(x.selectorText)).length >= 2, "falta var()");
+await escuro(false); const h = document.documentElement, nomes = r.flatMap((x) => [...x.style]).filter((n) => n.startsWith("--")); ve(new Set(nomes).size >= 3);
+JS
+'''
+
+[[review]]
+prompt = "@media (min-width: 600px) aplica-se a que ecrãs?"
+options = ["Aos de 600 px ou mais", "Aos de menos de 600 px", "Só aos de 600 px"]
+answer = 0
+explanation = "min-width é o mínimo para a regra valer. Começa-se pelo pequeno e junta-se à medida que há espaço."
+
+[[review]]
+prompt = "Porque é que se usa rem no tamanho das letras?"
+options = ["Porque é mais rápido", "Porque os px já não funcionam", "Porque respeita o tamanho que a pessoa escolheu"]
+answer = 2
+explanation = "Quem aumenta a letra no browser aumenta o rem. Uma página toda em px pode não lhe ligar."

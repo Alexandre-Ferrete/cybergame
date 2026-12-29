@@ -1,0 +1,20 @@
+#!/usr/bin/python3
+"""contraste '#777777' '#ffffff': quanto se distingue uma cor da outra, de 1 a 21. Texto normal pede 4,5."""
+
+import sys
+
+
+def light(color):
+    color = color.lstrip("#")
+    color = "".join(c * 2 for c in color) if len(color) == 3 else color
+    parts = [int(color[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    r, g, b = (p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+try:
+    dark, bright = sorted(light(color) for color in sys.argv[1:3])
+    found = (bright + 0.05) / (dark + 0.05)
+except ValueError:
+    sys.exit("Usa duas cores com plicas, assim: contraste '#777777' '#ffffff'")
+print(f"{found:.2f}".replace(".", ",") + ("  chega para texto normal" if found >= 4.5 else "  é pouco: texto normal pede 4,5"))

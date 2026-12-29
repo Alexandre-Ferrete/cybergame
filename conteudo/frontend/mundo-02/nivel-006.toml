@@ -1,0 +1,274 @@
+id = "m02-n006"
+world = 2
+number = 6
+title = "O pintor e a lista"
+kind = "lesson"
+roadmap = "CSS"
+format = "case"
+ticket = 6
+minutes = 24
+hook = "A Perpétua quer o site da cor das cortinas. O Firmino pintou o ecrã com um marcador. Ficou bonito até alguém mudar de página."
+teaser = "A página está certa e está cinzenta. Chega o CSS."
+reference = '''
+CSS: regras que dizem que aspeto têm as coisas. Uma regra tem um seletor e, entre chavetas, propriedades.
+O ficheiro liga-se no head: <link rel="stylesheet" href="estilo.css">
+p apanha todos os parágrafos. .aviso apanha quem tem class="aviso". #topo apanha quem tem id="topo".
+nav a apanha as ligações que estão dentro do nav.
+color é a cor do texto. background-color é a do fundo. font-weight: bold é negrito.
+Cores: por nome (white) ou em hexadecimal (#7c2d12).
+Muito do que se diz a uma caixa passa para o que está lá dentro: a cor e a letra passam, a borda não.
+Se duas regras discordam, ganha a mais específica: um id vale mais do que classes, e uma classe mais do que etiquetas.
+Se empatarem, ganha a que vem depois.
+!important passa à frente de tudo. Resolve hoje, e amanhã precisas de outro.
+Contraste: texto normal pede pelo menos 4,5 em relação ao fundo. contraste '#777777' '#ffffff' faz a conta.
+'''
+
+[[links]]
+label = "MDN: primeiros passos com CSS"
+url = "https://developer.mozilla.org/pt-BR/docs/Learn_web_development/Core/Styling_basics"
+
+[[cards]]
+title = "Uma folha de estilos"
+text = '''
+/* padaria.css */
+h1 {
+  color: #14532d;
+}
+
+.promocao {
+  background-color: #dcfce7;
+  font-weight: bold;
+}
+
+No HTML:  <p class="promocao">Leve 3, pague 3.</p>
+'''
+
+[[cards]]
+title = "Quem ganha?"
+text = '''
+#loja p     { color: green; }     um id e uma etiqueta
+.promocao   { color: red; }       uma classe
+p           { color: black; }     uma etiqueta
+
+<div id="loja"> <p class="promocao">Broa</p> </div>
+
+Fica verde: o id pesa mais, mesmo vindo primeiro.
+'''
+
+[guess]
+prompt = "Uma regra diz verde a todos os p. Outra diz vermelho a .aviso. O aviso fica como?"
+options = ["Vermelho", "Verde"]
+consequences = ["Certo: uma classe é mais específica do que uma etiqueta.", "A regra geral perdeu para quem o chamou pelo nome."]
+best = 0
+teach = "A regra geral trata de quase todos. As classes tratam das exceções."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O estilo está em ~/site/css/estilo.css, mas a página não o encontra. Liga-o bem em ~/site/index.html. Depois, em estilo.css: o título principal fica com a cor #7c2d12; e quem tem a classe aviso fica com o fundo #fef3c7 e a negrito.
+'''
+setup = '''
+mkdir -p /home/ops/site/css; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Trezentos inventos que quase mudaram o mundo.</p>
+  <p class="aviso">Hoje fecha às 16h. Quase de certeza.</p>
+  <p>Rua do Engano, 3</p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/css/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+FIM
+liga-site
+'''
+hints = ["O caminho parte da pasta da página. O ficheiro está dentro de css.", "nano ~/site/css/estilo.css. Uma regra para h1, com color, e outra para .aviso, com duas linhas.", ".aviso { background-color: #fef3c7; font-weight: bold; }"]
+explanation = "Quando a letra mudou, soubeste que a folha estava ligada. É sempre o primeiro sítio para onde olhar."
+teach = "O mesmo ficheiro serve todas as páginas. Muda-se a cor das cortinas num só sítio."
+[[exercises.goals]]
+name = "A folha de estilos está ligada à página"
+test = '''
+pagina <<'JS'
+ve([...document.styleSheets].some((f) => f.href && f.href.endsWith("/css/estilo.css")) && estilo(document.body, "margin-left") === "24px");
+JS
+'''
+[[exercises.goals]]
+name = "O título principal tem a cor pedida"
+test = '''
+pagina <<'JS'
+ve(estilo($("h1"), "color") === "rgb(124, 45, 18)");
+JS
+'''
+[[exercises.goals]]
+name = "O aviso tem o fundo pedido e está a negrito"
+test = '''
+pagina <<'JS'
+ve(estilo($(".aviso"), "background-color") === "rgb(254, 243, 199)" && Number(estilo($(".aviso"), "font-weight")) >= 600);
+JS
+'''
+[[exercises.goals]]
+name = "Os outros parágrafos não mudam, e uma classe aviso nova também fica assim"
+test = '''
+pagina <<'JS'
+const p = $$("p").filter((x) => !x.matches(".aviso")); ve(p.length === 2 && p.every((x) => estilo(x, "background-color") === "rgba(0, 0, 0, 0)" && Number(estilo(x, "font-weight")) < 600));
+const n = document.createElement("p"); n.className = "aviso"; document.body.append(n); ve(estilo(n, "background-color") === "rgb(254, 243, 199)");
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O botão Comprar bilhete devia ter letras brancas em fundo #b45309, e continua cinzento. Vê porquê e corrige só ~/site/estilo.css, sem !important. As outras ligações do menu continuam cinzentas (#57534e), sem fundo.
+'''
+setup = '''
+mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <nav id="menu">
+    <a href="#salas">Salas</a>
+    <a href="#horario">Horário</a>
+    <a href="#bilhete" class="comprar">Comprar bilhete</a>
+  </nav>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+#menu a {
+  color: #57534e;
+  background-color: transparent;
+  padding: 8px 12px;
+}
+
+.comprar {
+  color: white;
+  background-color: #b45309;
+}
+FIM
+cp /home/ops/site/index.html /root/index.html
+liga-site
+'''
+hints = ["As duas regras falam da mesma ligação. Qual tem um id no seletor?", "Ou dás mais peso à regra do botão, ou tiras peso à do menu.", "#menu .comprar pesa um id e uma classe: ganha a #menu a. Ou nav a, na primeira, em vez de #menu a."]
+explanation = "Vir depois só desempata. Aqui não havia empate: o id do menu ganhava sempre."
+teach = "Muita gente evita ids nos estilos por isto mesmo. Com classes, os pesos ficam parecidos e manda a ordem."
+[[exercises.goals]]
+name = "O botão tem letras brancas e o fundo pedido"
+test = '''
+pagina <<'JS'
+ve(estilo($(".comprar"), "color") === "rgb(255, 255, 255)" && estilo($(".comprar"), "background-color") === "rgb(180, 83, 9)");
+JS
+'''
+[[exercises.goals]]
+name = "As outras ligações do menu continuam cinzentas"
+test = '''
+pagina <<'JS'
+ve($$("nav a:not(.comprar)").length === 2 && $$("nav a:not(.comprar)").every((a) => estilo(a, "color") === "rgb(87, 83, 78)" && estilo(a, "background-color") === "rgba(0, 0, 0, 0)"));
+JS
+'''
+[[exercises.goals]]
+name = "Sem !important, e sem mexer no HTML"
+test = '''
+! grep -qi '!important' /home/ops/site/estilo.css && cmp -s /root/index.html /home/ops/site/index.html
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+As legendas e o rodapé mal se leem. Em ~/site/estilo.css, escurece-lhes a letra até terem um contraste de 4,5 ou mais com o fundo. Os fundos não mudam, e o tamanho das letras também não. O comando contraste faz a conta.
+'''
+setup = '''
+museu /home/ops/site/imagens bule; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Bule de dois bicos</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Bule de dois bicos</h1>
+  <img src="imagens/bule.svg" alt="Bule vermelho com dois bicos">
+  <p class="legenda">Coimbra, 1931. Cuidado: ainda pinga.</p>
+  <footer>Rua do Engano, 3. Toque duas vezes.</footer>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+  background-color: #ffffff;
+}
+
+.legenda {
+  color: #c4bfba;
+  font-size: 14px;
+}
+
+footer {
+  color: #fcd34d;
+  background-color: #fef3c7;
+  padding: 12px;
+  font-size: 14px;
+}
+FIM
+liga-site
+'''
+hints = ["contraste '#c4bfba' '#ffffff' diz quanto falta à legenda. As plicas são precisas, por causa do #.", "O rodapé compara-se com o seu próprio fundo, #fef3c7, e não com o branco.", "Tons escuros da mesma família resultam: #57534e na legenda e #78350f no rodapé."]
+explanation = "Quem desenhou via bem, em casa, à noite. Quem visita está ao sol, com o ecrã a meio brilho."
+teach = "Texto grande, a partir de 24 px, contenta-se com 3. Um botão desligado não precisa de cumprir."
+[[exercises.goals]]
+name = "A legenda lê-se bem"
+test = '''
+pagina <<'JS'
+ve(contraste(estilo($(".legenda"), "color"), "rgb(255, 255, 255)") >= 4.5 && estilo($(".legenda"), "opacity") === "1");
+JS
+'''
+[[exercises.goals]]
+name = "O rodapé lê-se bem"
+test = '''
+pagina <<'JS'
+ve(contraste(estilo($("footer"), "color"), "rgb(254, 243, 199)") >= 4.5 && estilo($("footer"), "opacity") === "1");
+JS
+'''
+[[exercises.goals]]
+name = "Os fundos e os tamanhos ficaram iguais"
+test = '''
+pagina <<'JS'
+ve(estilo(document.body, "background-color") === "rgb(255, 255, 255)" && estilo($(".legenda"), "background-color") === "rgba(0, 0, 0, 0)" && estilo($("footer"), "background-color") === "rgb(254, 243, 199)");
+ve(estilo($(".legenda"), "font-size") === "14px" && estilo($("footer"), "font-size") === "14px");
+JS
+'''
+
+[[review]]
+prompt = "#menu a diz cinzento. Mais abaixo, .comprar diz branco. A ligação .comprar do menu fica como?"
+options = ["Branca, porque vem depois", "Cinzenta, porque um id pesa mais", "Fica a meio"]
+answer = 1
+explanation = "A ordem só conta quando o peso é igual. Um id no seletor pesa mais do que qualquer número de classes."
+
+[[review]]
+prompt = "Para que serve medir o contraste?"
+options = ["Para as cores combinarem", "Para o texto se conseguir ler", "Para a página ser mais rápida"]
+answer = 1
+explanation = "4,5 é o mínimo recomendado para texto normal. Abaixo disso, muita gente deixa de o conseguir ler."

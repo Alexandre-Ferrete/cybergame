@@ -524,6 +524,9 @@ class WebGame:
     def lab_resize(self, attempt_id: str, columns: int, rows: int) -> dict:
         return self.lab.resize(self._lab_ticket(attempt_id)[1], columns, rows)
 
+    def lab_page(self, attempt_id: str) -> dict:
+        return self.lab.page(*self._lab_ticket(attempt_id)[1:])
+
     def lab_check(self, attempt_id: str) -> dict:
         """Vê, dentro da máquina, que objetivos estão cumpridos. Verificar não custa nada."""
         attempt, ticket, exercise = self._lab_ticket(attempt_id)
@@ -758,6 +761,7 @@ class WebGame:
             ticket["mission"] = {"target": exercise.target, "paste": bool(exercise.patterns)}
         elif exercise.type == "lab":
             ticket["goals"] = [goal.name for goal in exercise.goals]
+            ticket["page"] = exercise.page
         elif exercise.type == "code":
             path = self._code_path(attempt, index, exercise)
             if attempt.file_text is None:

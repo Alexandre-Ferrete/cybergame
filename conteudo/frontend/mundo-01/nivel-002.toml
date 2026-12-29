@@ -1,0 +1,207 @@
+id = "m01-n002"
+world = 1
+number = 2
+title = "A porta para a outra sala"
+kind = "lesson"
+roadmap = "HTML"
+format = "case"
+ticket = 2
+minutes = 22
+hook = "A Zeferina pôs no site fotografias das peças. No computador dela aparecem todas. No dos outros aparecem três quadradinhos partidos e um silêncio embaraçado."
+teaser = "Uma página sozinha não é um site. Faltam ligações e imagens."
+reference = '''
+Ligação: <a href="horario.html">Horário</a>. O href diz para onde vai.
+Caminho relativo: parte da pasta onde está a página. horario.html está ao lado, imagens/bule.svg está dentro de imagens.
+../ sobe uma pasta. Dentro de visita/, ../index.html é a página de entrada.
+Um endereço completo, com https://, sai do site.
+O texto da ligação tem de fazer sentido sozinho: «Horário», e não «clique aqui».
+Lista: <ul> com um <li> por cada item. <ol> é a lista numerada.
+Imagem: <img src="imagens/bule.svg" alt="Bule com dois bicos">. Não tem fecho.
+alt: o que se diz a quem não vê a imagem. Também aparece quando ela falha.
+Uma imagem só de enfeite leva alt="". Sem alt nenhum, o leitor de ecrã lê o nome do ficheiro.
+Num servidor Linux, Bule.svg e bule.svg são ficheiros diferentes. Em muitos computadores não são.
+'''
+
+[[links]]
+label = "MDN: ligações"
+url = "https://developer.mozilla.org/pt-BR/docs/Web/HTML/Reference/Elements/a"
+
+[[cards]]
+title = "Um menu"
+text = '''
+padaria/
+  index.html
+  bolos/queque.html
+
+Em index.html:
+<ul>
+  <li><a href="bolos/queque.html">Queque</a></li>
+  <li><a href="https://pt.wikipedia.org">Wikipédia</a></li>
+</ul>
+
+Em bolos/queque.html, para voltar:
+<a href="../index.html">Entrada</a>
+'''
+
+[[cards]]
+title = "Imagens"
+text = '''
+<img src="fotos/broa.jpg" alt="Broa de milho cortada ao meio">
+
+<img src="fotos/florzinha.png" alt="">     só enfeite
+
+ls ~/site/fotos     mostra os nomes verdadeiros
+'''
+
+[guess]
+prompt = "O ficheiro é bule.svg e a página pede Bule.svg. E agora?"
+options = ["Aparece na mesma", "Depende do computador"]
+consequences = ["No portátil dela sim. No servidor é que não.", "Certo: o servidor Linux acha que são dois bules."]
+best = 1
+teach = "Escreve sempre os nomes em minúsculas e sem espaços. Poupa-te esta conversa."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site/index.html, faz do menu uma lista com três ligações, sem mudar os nomes: Salas e Horário vão para as páginas que estão na pasta visita, e Mapa vai para https://www.openstreetmap.org. Em visita/salas.html, faz de Entrada uma ligação de volta ao início.
+'''
+setup = '''
+mkdir -p /home/ops/site/visita; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+
+  Salas
+  Horário
+  Mapa
+</body>
+</html>
+FIM
+for p in Salas:salas Horário:horario; do cat > /home/ops/site/visita/${p#*:}.html <<FIM
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>${p%:*}</title>
+</head>
+<body>
+  <p>Entrada</p>
+  <h1>${p%:*}</h1>
+</body>
+</html>
+FIM
+done
+liga-site
+'''
+hints = ["ls ~/site/visita mostra como se chamam os dois ficheiros.", "Um <ul>, e lá dentro três linhas como <li><a href=\"visita/salas.html\">Salas</a></li>.", "Para voltar, a página está uma pasta acima: ../index.html. A página ao lado deixa carregar nas ligações."]
+explanation = "Os caminhos partem sempre da página em que estás. A mesma entrada é index.html de um lado e ../index.html do outro."
+teach = "Um menu é uma lista de ligações. O leitor de ecrã diz logo «lista, três itens»."
+[[exercises.goals]]
+name = "O menu é uma lista com as três ligações"
+test = '''
+pagina <<'JS'
+ve($$("ul > li, ol > li").map(texto).join("|") === "Salas|Horário|Mapa" && $$("li a[href]").map(texto).join("|") === "Salas|Horário|Mapa");
+JS
+'''
+[[exercises.goals]]
+name = "Salas e Horário abrem as páginas certas"
+test = '''
+pagina <<'JS'
+for (const nome of ["Salas", "Horário"]) {
+  const a = $$("a").find((x) => texto(x) === nome), r = await fetch(a.href);
+  ve(r.ok && (await r.text()).includes("<h1>" + nome + "</h1>"), nome);
+}
+JS
+'''
+[[exercises.goals]]
+name = "Mapa sai para o OpenStreetMap"
+test = '''
+pagina <<'JS'
+ve(new URL($$("a").find((x) => texto(x) === "Mapa").href).host.replace("www.", "") === "openstreetmap.org");
+JS
+'''
+[[exercises.goals]]
+name = "De Salas volta-se à entrada"
+test = '''
+pagina /visita/salas.html <<'JS'
+const a = $$("a").find((x) => texto(x) === "Entrada"), r = await fetch(a.href);
+ve(r.ok && (await r.text()).includes("<h1>Museu do Quase</h1>"));
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site/index.html, nenhuma das três imagens aparece. Os ficheiros estão em ~/site/imagens, com os nomes certos: não lhes mexas. Acerta os caminhos. Descreve as duas peças no texto alternativo. A risca é só enfeite: o dela fica vazio.
+'''
+setup = '''
+museu /home/ops/site/imagens guarda-chuva colher risca; mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Peças do mês</title>
+</head>
+<body>
+  <h1>Peças do mês</h1>
+  <img src="imagens/Guarda-Chuva.svg">
+  <p>Vê-se quem vem lá.</p>
+  <img src="colher.svg">
+  <p>Perfeita para não comer sopa.</p>
+  <img src="C:\Zeferina\site\imagens\risca.svg">
+</body>
+</html>
+FIM
+liga-site
+'''
+hints = ["ls ~/site/imagens mostra os nomes. Compara-os letra a letra com os da página.", "O caminho parte da pasta da página: imagens/colher.svg.", "alt=\"Guarda-chuva com uma janela\" é uma boa descrição. A risca leva alt=\"\", que não é o mesmo que não ter alt."]
+explanation = "Um só caminho tinha a pasta, e esse tinha maiúsculas a mais. O último apontava para o computador da Zeferina."
+teach = "No alt escreve o que a imagem acrescenta. «Imagem de» não faz falta: o leitor de ecrã já o diz."
+[[exercises.goals]]
+name = "As três imagens aparecem"
+test = '''
+pagina <<'JS'
+ve($$("img").length === 3 && $$("img").every((i) => i.naturalWidth > 0));
+JS
+'''
+[[exercises.goals]]
+name = "As duas peças têm uma descrição"
+test = '''
+pagina <<'JS'
+for (const nome of ["guarda-chuva", "colher"]) {
+  const a = ($$("img").find((i) => i.src.includes(nome)).getAttribute("alt") || "").trim();
+  ve(a.length >= 5 && !/\.svg/i.test(a), nome);
+}
+JS
+'''
+[[exercises.goals]]
+name = "A risca tem o texto alternativo vazio"
+test = '''
+pagina <<'JS'
+ve($$("img").find((i) => i.src.includes("risca")).getAttribute("alt") === "");
+JS
+'''
+[[exercises.goals]]
+name = "Os ficheiros das imagens não mudaram de nome"
+test = '''
+[ "$(ls /home/ops/site/imagens | tr '\n' ' ')" = "colher.svg guarda-chuva.svg risca.svg " ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Um leitor de ecrã sabe ler só as ligações da página, seguidas. Qual ajuda mais?"
+options = ["«Horário de verão»", "«Clique aqui»", "«Saber mais»"]
+answer = 0
+explanation = "Fora do contexto, as outras duas não dizem para onde vão. Dez «saber mais» seguidos também não."
+teach = "Faz a prova: lê só as ligações, em voz alta. Percebes para onde vai cada uma?"
+
+[[review]]
+prompt = "Estás em loja/index.html. Como chegas a imagens/bule.svg, que está fora da pasta loja?"
+options = ["imagens/bule.svg", "../imagens/bule.svg", "loja/imagens/bule.svg"]
+answer = 1
+explanation = "../ sobe uma pasta. A partir daí, imagens/ está ao lado de loja/."

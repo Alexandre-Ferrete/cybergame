@@ -22,6 +22,7 @@ HOSTNAME = "servidor"
 LIFETIME = "4h"                    # se o jogo morrer sem arrumar, a máquina acaba sozinha
 START_TIMEOUT = 40
 GOAL_TIMEOUT = 10
+SITE = "http://127.0.0.1:8000"     # dentro da máquina (lab_image/sitio.py)
 KEEP = 200_000                     # caracteres de terminal guardados para quem recarrega a página
 LIMITS = ("--memory", "384m", "--cpus", "1", "--pids-limit", "200", "--cap-drop", "ALL",
           *(part for cap in ("AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "SETGID", "SETUID",
@@ -199,6 +200,30 @@ class Machine:
         if not self.alive():
             raise LabError("A máquina desligou-se. Recomeça-a para continuares.")
         return found
+
+    def fetch(self, method: str, path: str, body: bytes = b"", kind: str = "") -> tuple[int, str, bytes, str]:
+        """O que o servidor de dentro responde na porta do site: código, tipo, corpo e destino, se reencaminhar."""
+        head = ("--head",) if method == "HEAD" else ("-X", method, *(("--data-binary", "@-") if body else ()))
+        try:
+            done = subprocess.run(
+                ["docker", "exec", "-i", "-u", USER, self.name, "curl", "-s", "-g", "--path-as-is", "--max-time", "5", "-o", "-", "-H", f"Content-Type: {kind}",
+                 *head, "-w", "\n%{http_code} %{content_type}\n%header{location}", "--url", SITE + path],
+                input=body, capture_output=True, timeout=GOAL_TIMEOUT, check=False)
+        except (OSError, subprocess.TimeoutExpired):
+            raise LabError("A máquina não respondeu.") from None
+        if done.returncode:
+            raise LabError("O servidor da página não respondeu.")
+        content, status, location = done.stdout.rsplit(b"\n", 2)
+        code, _, found = status.decode("latin-1").partition(" ")
+        location = location.decode("latin-1").removeprefix(SITE)
+        return int(code), found or "application/octet-stream", b"" if method == "HEAD" else content, location if location.startswith("/") else ""
+
+    def page_stamp(self) -> str:
+        """Muda quando algum ficheiro do site muda: é a deixa para mostrar a página outra vez."""
+        try:
+            return self.run("find ~/site -type f -not -path '*/node_modules/*' -printf '%T@ %s %P\\n' 2>/dev/null | sort | md5sum | cut -c1-32", USER).stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            raise LabError("A máquina não respondeu.") from None
 
     def alive(self) -> bool:
         try:

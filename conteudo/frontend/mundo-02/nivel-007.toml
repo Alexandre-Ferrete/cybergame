@@ -1,0 +1,218 @@
+id = "m02-n007"
+world = 2
+number = 7
+title = "A ficha que não cabe"
+kind = "lesson"
+roadmap = "CSS"
+format = "case"
+ticket = 7
+minutes = 22
+hook = "O Firmino mediu a vitrina: trezentos. Encomendou fichas de trezentos. Chegaram com moldura. Está uma lá dentro, e outra a segurar a porta."
+teaser = "Trezentos mais a moldura já não são trezentos."
+reference = '''
+Tudo numa página é uma caixa: conteúdo, padding, border e margin, de dentro para fora.
+padding: espaço entre o conteúdo e a borda. Fica com a cor de fundo da caixa.
+border: 5px solid #b45309 dá a espessura, o traço e a cor.
+margin: espaço para fora, até às outras caixas. Não tem cor.
+Por omissão, width só conta o conteúdo. O padding e a border somam-se por fora.
+box-sizing: border-box faz o width contar com os dois. Muita gente liga-o para tudo.
+*, *::before, *::after { box-sizing: border-box; } aplica-o a todas as caixas.
+width: 600px é sempre 600. max-width: 600px é até 600, e encolhe se não houver espaço.
+margin: 0 auto põe metade do espaço que sobra de cada lado, se a caixa tiver uma largura limite.
+Um bloco, como div ou p, ocupa a linha toda. Um elemento em linha, como a ou strong, só o seu texto.
+padding: 10px 20px é em cima e em baixo 10, e aos lados 20.
+Entre dois blocos, as margens de cima e de baixo não se somam: fica a maior.
+'''
+
+[[links]]
+label = "MDN: o modelo de caixa"
+url = "https://developer.mozilla.org/pt-BR/docs/Learn_web_development/Core/Styling_basics/Box_model"
+
+[[cards]]
+title = "De dentro para fora"
+text = '''
++---------------- margin ----------------+
+|  +------------- border -------------+  |
+|  |  +---------- padding ---------+  |  |
+|  |  |          conteúdo          |  |  |
+|  |  +----------------------------+  |  |
+|  +----------------------------------+  |
++----------------------------------------+
+
+width: 200px; padding: 10px; border: 2px solid;
+
+content-box (o normal):   200 + 20 + 4 = 224
+border-box:               200, com tudo lá dentro
+'''
+
+[[cards]]
+title = "Uma coluna ao centro"
+text = '''
+.receita {
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+Ecrã de 900:  500 de coluna, 200 de cada lado
+Ecrã de 320:  320 de coluna, e nada de lado
+'''
+
+[guess]
+prompt = "width: 100px, com 10px de padding de cada lado. Que largura ocupa a caixa?"
+options = ["100px", "120px"]
+consequences = ["Era o que toda a gente queria. Só com border-box.", "Certo: o padding soma-se por fora do width."]
+best = 1
+teach = "É por isso que coisas com 100% de largura saem para fora mal ganham uma moldura."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O painel tem 300 px, e as fichas saem dele. Em ~/site/estilo.css, faz com que caibam, à largura toda do painel. Continuam com 20 px de espaço interior e a borda de 5 px, e o painel continua com 300.
+'''
+setup = '''
+mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Vitrina</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <div class="painel">
+    <article class="ficha"><h2>Botas de papel</h2><p>Leves. Durante um minuto.</p></article>
+    <article class="ficha"><h2>Colher com furos</h2><p>Para dietas de sopa.</p></article>
+  </div>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+h2 {
+  font-size: 18px;
+  margin: 0;
+}
+
+.painel {
+  width: 300px;
+  background-color: #fde68a;
+}
+
+.ficha {
+  width: 100%;
+  padding: 20px;
+  border: 5px solid #b45309;
+  background-color: #fffbeb;
+}
+FIM
+liga-site
+'''
+hints = ["100% de 300 são 300. E depois ainda somam 40 de padding e 10 de borda.", "Há uma propriedade que faz o width contar com o padding e a borda.", "Em .ficha: box-sizing: border-box; Ou tira o width: um article já ocupa a linha toda."]
+explanation = "A ficha tinha 350 de largura, e o painel 300. Agora a moldura conta por dentro."
+teach = "Quase todos os sites ligam border-box para tudo, na primeira regra da folha. Poupa esta conta para sempre."
+[[exercises.goals]]
+name = "As fichas ocupam exatamente a largura do painel"
+test = '''
+pagina <<'JS'
+const p = caixa($(".painel")); ve($$(".ficha").length === 2 && $$(".ficha").every((f) => Math.abs(caixa(f).left - p.left) < 1 && Math.abs(caixa(f).right - p.right) < 1), caixa($(".ficha")).width);
+JS
+'''
+[[exercises.goals]]
+name = "Continuam com 20 px por dentro e 5 px de borda"
+test = '''
+pagina <<'JS'
+for (const f of $$(".ficha")) for (const l of ["top", "right", "bottom", "left"]) ve(estilo(f, "padding-" + l) === "20px" && estilo(f, "border-" + l + "-width") === "5px", l);
+JS
+'''
+[[exercises.goals]]
+name = "O painel continua com 300 px"
+test = '''
+pagina <<'JS'
+ve(caixa($(".painel")).width === 300);
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O texto vai de uma ponta à outra do ecrã. Em ~/site/estilo.css, faz do main uma coluna ao centro com 600 px no máximo, que encolhe em ecrãs estreitos sem obrigar a andar para o lado. Entre os cartões ficam 24 px.
+'''
+setup = '''
+mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>História do museu</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <main>
+    <section class="cartao"><h2>1924</h2><p>Abre o museu. Falta a porta, que ficou quase pronta, e os visitantes entram pela janela durante onze meses.</p></section>
+    <section class="cartao"><h2>1951</h2><p>Chega o bule de dois bicos. Chegam também as primeiras queixas, quase todas de calças.</p></section>
+    <section class="cartao"><h2>1987</h2><p>O museu quase ganha um prémio. A carta está exposta na sala três, ao lado do lugar para a taça.</p></section>
+  </main>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 0;
+}
+
+.cartao {
+  background-color: #fffbeb;
+  border: 1px solid #fcd34d;
+  padding: 4px 20px;
+}
+FIM
+liga-site
+'''
+hints = ["Falta uma regra para main. Uma largura máxima deixa-a encolher, e uma largura fixa não.", "main { max-width: 600px; margin: 0 auto; }", "Entre os cartões: margin-bottom: 24px em .cartao."]
+explanation = "Linhas de ponta a ponta cansam: os olhos perdem-se no caminho de volta. Até 75 letras lê-se bem."
+teach = "max-width e margin: 0 auto fazem a coluna de quase todos os blogues que já leste."
+[[exercises.goals]]
+name = "Num ecrã largo, tem 600 px e está ao centro"
+test = '''
+pagina <<'JS'
+for (const n of [1000, 1300]) { await largura(n); const c = caixa($("main")); ve(c.width === 600 && Math.abs(c.left - (n - c.right)) <= 1, n + ": " + c.width); }
+JS
+'''
+[[exercises.goals]]
+name = "Num ecrã estreito, encolhe e não obriga a andar para o lado"
+test = '''
+pagina --largura 390 <<'JS'
+const c = caixa($("main")); ve(c.width > 300 && c.left >= 0 && c.right <= 390 && document.documentElement.scrollWidth <= 390, c.width);
+JS
+'''
+[[exercises.goals]]
+name = "Há 24 px entre os cartões"
+test = '''
+pagina <<'JS'
+const c = $$(".cartao").map(caixa); ve(c.length === 3 && [1, 2].every((i) => Math.abs(c[i].top - c[i - 1].bottom - 24) < 0.6), c[1].top - c[0].bottom);
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Queres mais fundo amarelo à volta do texto de um aviso. O que aumentas?"
+options = ["O margin", "O border", "O padding"]
+answer = 2
+explanation = "O padding fica por dentro da borda e leva a cor de fundo. O margin fica por fora, sem cor."
+teach = "Na dúvida, põe uma cor de fundo. Vê-se logo o que é dentro e o que é fora."
+
+[[review]]
+prompt = "Um bloco tem margin-bottom: 30px, e o de baixo margin-top: 20px. Quanto fica entre eles?"
+options = ["50px", "30px", "20px"]
+answer = 1
+explanation = "As margens de cima e de baixo não se somam entre dois blocos seguidos: fica a maior."

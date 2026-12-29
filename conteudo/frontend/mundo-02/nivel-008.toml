@@ -1,0 +1,253 @@
+id = "m02-n008"
+world = 2
+number = 8
+title = "Arrumar a prateleira"
+kind = "lesson"
+roadmap = "CSS"
+format = "case"
+ticket = 8
+minutes = 22
+hook = "Há seis peças e uma prateleira. A Zeferina alinhou-as com espaços e muita fé. Mudou uma letra num nome, e o bule foi parar à casa de banho."
+teaser = "As caixas já cabem. Agora têm de se pôr em fila."
+reference = '''
+display: flex põe os filhos em fila. Escreve-se na caixa de fora, e não em cada filho.
+justify-content reparte o espaço ao longo da fila: flex-start, center, space-between.
+align-items alinha no outro sentido: center põe-nos ao meio, stretch estica-os.
+gap: 16px é o espaço entre os filhos, sem sobrar nas pontas.
+flex-wrap: wrap deixa a fila partir-se quando não cabe.
+flex: 1 num filho dá-lhe o espaço que sobra.
+display: grid arruma em linhas e colunas ao mesmo tempo.
+grid-template-columns: 200px 1fr faz duas colunas: uma fixa, e outra com o que sobrar.
+1fr é uma parte do espaço livre. repeat(3, 1fr) são três partes iguais.
+Uma só fila, ou uma só coluna: flex. Linhas e colunas alinhadas entre si: grid.
+Os espaços e os float já serviram para isto. Hoje não é preciso.
+'''
+
+[[links]]
+label = "MDN: flexbox"
+url = "https://developer.mozilla.org/pt-BR/docs/Learn_web_development/Core/CSS_layout/Flexbox"
+
+[[links]]
+label = "MDN: grid"
+url = "https://developer.mozilla.org/pt-BR/docs/Learn_web_development/Core/CSS_layout/Grids"
+
+[[cards]]
+title = "Uma fila"
+text = '''
+.balcao {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+|      [pão]  [bolo]  [café]      |
+
+com space-between:
+|[pão]         [bolo]       [café]|
+'''
+
+[[cards]]
+title = "Uma grelha"
+text = '''
+.montra {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+[1] [2] [3] [4]
+[5] [6] [7]          a linha nova começa sozinha
+'''
+
+[guess]
+prompt = "Queres três ligações lado a lado. Onde escreves display: flex?"
+options = ["Em cada ligação", "Na caixa que as tem dentro"]
+consequences = ["Cada uma ficou muito organizada, sozinha.", "Certo: é a prateleira que arruma, e não os frascos."]
+best = 1
+teach = "Quando o flex parece não fazer nada, quase sempre está escrito na caixa errada."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site/estilo.css, põe o nome do museu encostado à esquerda e o menu encostado à direita, na mesma linha e alinhados ao meio. As três ligações ficam lado a lado, com 16 px entre elas. O HTML não muda.
+'''
+setup = '''
+mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <h1>Museu do Quase</h1>
+    <ul class="menu">
+      <li><a href="#salas">Salas</a></li>
+      <li><a href="#horario">Horário</a></li>
+      <li><a href="#bilhetes">Bilhetes</a></li>
+    </ul>
+  </header>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 0;
+}
+
+.topo {
+  background-color: #fef3c7;
+  padding: 20px;
+}
+
+h1 {
+  margin: 0;
+}
+
+.menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+FIM
+cp /home/ops/site/index.html /root/index.html
+liga-site
+'''
+hints = ["São duas filas: o topo, com o título e o menu; e o menu, com as três ligações.", "Em .topo: display: flex, e o espaço que sobra vai para o meio. align-items trata do alinhamento.", ".topo { display: flex; justify-content: space-between; align-items: center; } e .menu { display: flex; gap: 16px; }"]
+explanation = "Uma fila dentro de outra fila. Quase todos os topos de sites são isto."
+teach = "Se o nome do museu crescer, nada se desalinha. Com espaços, tinhas de os contar outra vez."
+[[exercises.goals]]
+name = "O nome está à esquerda e o menu à direita"
+test = '''
+pagina <<'JS'
+for (const n of [800, 1100]) { await largura(n); ve(Math.abs(caixa($("h1")).left - 20) < 1 && Math.abs(caixa($(".menu li:last-child")).right - (n - 20)) < 1, n + ": " + caixa($(".menu li:last-child")).right); }
+JS
+'''
+[[exercises.goals]]
+name = "Estão na mesma linha, alinhados ao meio"
+test = '''
+pagina <<'JS'
+const m = (el) => (caixa(el).top + caixa(el).bottom) / 2; ve($$(".menu a").every((a) => Math.abs(m($("h1")) - m(a)) < 2), m($("h1")) + " " + m($(".menu a")));
+JS
+'''
+[[exercises.goals]]
+name = "As ligações estão lado a lado, com 16 px entre elas"
+test = '''
+pagina <<'JS'
+const c = $$(".menu li").map(caixa); ve([1, 2].every((i) => c[i].top === c[0].top && Math.abs(c[i].left - c[i - 1].right - 16) < 0.6), c[1].left - c[0].right);
+JS
+'''
+[[exercises.goals]]
+name = "O HTML não mudou"
+test = '''
+cmp -s /root/index.html /home/ops/site/index.html
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site/estilo.css, arruma as seis peças em três colunas iguais, com 20 px entre elas, na horizontal e na vertical. Ocupam a largura toda da vitrina, e as três de cada linha têm a mesma altura.
+'''
+setup = '''
+museu /home/ops/site/imagens guarda-chuva colher bule sapato relogio escada; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Vitrina</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <main class="vitrina">
+    <article class="peca"><img src="imagens/guarda-chuva.svg" alt="Guarda-chuva com uma janela"><h2>Guarda-chuva com janela</h2></article>
+    <article class="peca"><img src="imagens/colher.svg" alt="Colher com três furos"><h2>Colher</h2></article>
+    <article class="peca"><img src="imagens/bule.svg" alt="Bule com dois bicos"><h2>Bule de dois bicos, com nódoa de origem e carta de desculpas</h2></article>
+    <article class="peca"><img src="imagens/sapato.svg" alt="Sapato verde, sem par"><h2>Sapato sem par</h2></article>
+    <article class="peca"><img src="imagens/relogio.svg" alt="Relógio só com um ponteiro"><h2>Relógio</h2></article>
+    <article class="peca"><img src="imagens/escada.svg" alt="Escada com dois degraus"><h2>Escada de dois degraus</h2></article>
+  </main>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+.peca {
+  background-color: #fffbeb;
+  border: 1px solid #fcd34d;
+  padding: 12px;
+}
+
+.peca img {
+  width: 90px;
+  height: auto;
+}
+
+.peca h2 {
+  font-size: 16px;
+  margin: 8px 0 0;
+}
+FIM
+liga-site
+'''
+hints = ["A regra é para a caixa de fora, .vitrina, que ainda não tem nenhuma.", "Três partes iguais escrevem-se repeat(3, 1fr).", ".vitrina { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }"]
+explanation = "Três linhas de CSS. A grelha estica as peças de cada linha até à altura da maior."
+teach = "Junta uma sétima peça ao HTML, se quiseres. Vai sozinha para a linha seguinte."
+[[exercises.goals]]
+name = "Há três colunas iguais e duas linhas"
+test = '''
+pagina <<'JS'
+const c = $$(".peca").map(caixa); ve(c.length === 6 && [0, 1, 2].every((i) => Math.abs(c[i].top - c[0].top) < 1 && Math.abs(c[i + 3].left - c[i].left) < 1) && c[3].top > c[0].bottom && c[0].left < c[1].left && c[1].left < c[2].left);
+ve(c.every((x) => Math.abs(x.width - c[0].width) < 1), "larguras diferentes");
+JS
+'''
+[[exercises.goals]]
+name = "Há 20 px entre as peças, para o lado e para baixo"
+test = '''
+pagina <<'JS'
+const c = $$(".peca").map(caixa); ve(Math.abs(c[1].left - c[0].right - 20) < 1 && Math.abs(c[2].left - c[1].right - 20) < 1 && Math.abs(c[3].top - Math.max(c[0].bottom, c[1].bottom, c[2].bottom) - 20) < 1);
+JS
+'''
+[[exercises.goals]]
+name = "Ocupam a largura toda da vitrina"
+test = '''
+pagina <<'JS'
+for (const n of [800, 1100]) { await largura(n); const v = caixa($(".vitrina")), c = $$(".peca").map(caixa); ve(Math.abs(c[0].left - v.left) < 1 && Math.abs(c[2].right - v.right) < 1.5 && v.width > n - 80, n); }
+JS
+'''
+[[exercises.goals]]
+name = "As três de cada linha têm a mesma altura"
+test = '''
+pagina <<'JS'
+const c = $$(".peca").map(caixa); ve([0, 3].every((l) => [1, 2].every((i) => Math.abs(c[l + i].height - c[l].height) < 1)));
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Um calendário: sete colunas de dias, cinco linhas de semanas, tudo alinhado. O que usas?"
+options = ["display: grid", "display: flex", "Espaços e paciência"]
+answer = 0
+explanation = "Há linhas e colunas que têm de bater certo ao mesmo tempo. É para isso que existe a grelha."
+teach = "Misturam-se à vontade: uma grelha de cartões, e dentro de cada cartão uma fila com flex."
+
+[[review]]
+prompt = "Numa caixa com display: flex, o que faz justify-content: space-between?"
+options = ["Põe os filhos todos ao centro", "Põe o espaço que sobra entre os filhos", "Dá-lhes a mesma altura"]
+answer = 1
+explanation = "O primeiro encosta a uma ponta, o último à outra, e o espaço reparte-se pelo meio."

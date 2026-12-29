@@ -1,0 +1,202 @@
+id = "m01-n003"
+world = 1
+number = 3
+title = "Cada coisa na sua sala"
+kind = "lesson"
+roadmap = "HTML"
+format = "case"
+ticket = 3
+minutes = 22
+hook = "A página do museu é feita de caixas iguais, umas dentro das outras. O Firmino pediu ao telemóvel que lhe lesse só o menu. O telemóvel perguntou qual das caixas."
+teaser = "Uma página cheia de caixas iguais. Vamos dar-lhes nome."
+reference = '''
+<div> é uma caixa sem significado. Serve quando nenhuma outra serve.
+<header> é o topo, <nav> o menu principal, <main> o conteúdo desta página, <footer> o fundo.
+<main> há só um. O que se repete em todas as páginas fica fora dele.
+<article> faz sentido sozinho, como uma peça ou uma notícia. <section> é uma parte com título.
+Quem usa um leitor de ecrã salta diretamente para o main ou para o nav.
+Tabela: serve para dados com linhas e colunas, e não para arrumar a página.
+<table> tem linhas <tr>. Cada célula é <td>, ou <th> se for cabeçalho.
+<caption> é a legenda da tabela, e vem logo a seguir a <table>.
+<th scope="col"> é o cabeçalho de uma coluna, e <th scope="row"> o de uma linha.
+<a> leva a outro sítio. <button> faz alguma coisa aqui.
+'''
+
+[[links]]
+label = "MDN: elementos de HTML"
+url = "https://developer.mozilla.org/pt-BR/docs/Web/HTML/Reference/Elements"
+
+[[cards]]
+title = "As partes de uma página"
+text = '''
+<body>
+  <header>
+    <h1>Padaria Lua</h1>
+  </header>
+  <nav> ...ligações... </nav>
+  <main>
+    <article> <h2>Broa</h2> ... </article>
+    <article> <h2>Queque</h2> ... </article>
+  </main>
+  <footer>Rua da Lua, 9</footer>
+</body>
+'''
+
+[[cards]]
+title = "Uma tabela"
+text = '''
+<table>
+  <caption>Preços</caption>
+  <tr> <th scope="col">Pão</th>  <th scope="col">Preço</th> </tr>
+  <tr> <td>Broa</td>             <td>2 €</td> </tr>
+  <tr> <td>Papo-seco</td>        <td>0,20 €</td> </tr>
+</table>
+'''
+
+[guess]
+prompt = "Trocas um div por um main. O que muda no aspeto?"
+options = ["Nada", "Fica centrado"]
+consequences = ["Certo: muda para quem ouve, e para quem lê o código.", "Isso é trabalho do CSS. O main só diz o que é."]
+best = 0
+teach = "Num ecrã parecem iguais. Num leitor de ecrã, uma tem porta com nome e a outra é parede."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site/index.html, troca os quatro div do corpo por etiquetas que digam o que são: o topo, o menu, o conteúdo principal e o fundo. Cada peça passa a ser um article, com o seu título e o seu texto lá dentro.
+'''
+setup = '''
+mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+</head>
+<body>
+  <div class="topo">
+    <h1>Museu do Quase</h1>
+  </div>
+  <div class="menu">
+    <a href="#pecas">Peças</a>
+    <a href="#morada">Morada</a>
+  </div>
+  <div class="conteudo" id="pecas">
+    <h2>Relógio sem um ponteiro</h2>
+    <p>Certo nas horas. Nos minutos, confie em si.</p>
+
+    <h2>Escada de dois degraus</h2>
+    <p>Para chegar quase lá acima.</p>
+  </div>
+  <div class="fundo" id="morada">
+    <p>Rua do Engano, 3</p>
+  </div>
+</body>
+</html>
+FIM
+liga-site
+'''
+hints = ["São header, nav, main e footer, por esta ordem. A etiqueta de fecho também muda.", "Podes deixar as classes e os ids: o main fica <main id=\"pecas\">, e os links continuam a funcionar.", "Um <article> abre antes do h2 da peça e fecha depois do parágrafo dela."]
+explanation = "A página parece a mesma. Agora «ir para o menu» e «saltar para o conteúdo» passaram a existir."
+teach = "Se deres por ti a escrever class=\"menu\" num div, pergunta se não há já uma etiqueta com esse nome."
+[[exercises.goals]]
+name = "O topo, o menu e o fundo têm a etiqueta certa"
+test = '''
+pagina <<'JS'
+ve(texto($("body > header h1")) === "Museu do Quase" && $$("nav a").length === 2 && texto($("body > footer")) === "Rua do Engano, 3");
+JS
+'''
+[[exercises.goals]]
+name = "Há um só conteúdo principal, com as peças"
+test = '''
+pagina <<'JS'
+ve($$("main").length === 1 && $$("main h2").length === 2 && !$("main header h1, main nav, main footer"));
+JS
+'''
+[[exercises.goals]]
+name = "Cada peça é um article com o seu título e o seu texto"
+test = '''
+pagina <<'JS'
+ve($$("main article").map(texto).join("|") === "Relógio sem um ponteiro Certo nas horas. Nos minutos, confie em si.|Escada de dois degraus Para chegar quase lá acima." && $$("main article > h2, main article > header > h2").length === 2);
+JS
+'''
+[[exercises.goals]]
+name = "Já não há div, e valida não encontra problemas"
+test = '''
+valida && pagina <<'JS'
+ve(!$("div"));
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site/index.html, o horário está escrito à máquina, com espaços. Faz dele uma tabela com a legenda Horário, uma linha de cabeçalhos (Dia, Abre, Fecha) e uma linha por cada um dos três dias.
+'''
+setup = '''
+mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Horário</title>
+  <style>table { border-collapse: collapse } th, td { border: 1px solid #a8a29e; padding: 6px 14px }</style>
+</head>
+<body>
+  <h1>Visitar o museu</h1>
+<pre>
+Dia        Abre    Fecha
+Terça      10h     18h
+Sábado     10h     20h
+Domingo    11h     17h
+</pre>
+</body>
+</html>
+FIM
+liga-site
+'''
+hints = ["Começa por <table>, logo a seguir <caption>Horário</caption>, e depois as linhas <tr>.", "A primeira linha tem três <th>. As outras têm <td>.", "O <pre> sai: era ele que guardava os espaços. <tr><td>Terça</td><td>10h</td><td>18h</td></tr>"]
+explanation = "Agora, ao chegar a 20h, o leitor de ecrã pode dizer «Sábado, Fecha». Com espaços, dizia um número solto."
+teach = "Os espaços só batem certo com aquela letra e aquela largura. Num telemóvel, desfaziam-se."
+[[exercises.goals]]
+name = "A tabela tem a legenda Horário"
+test = '''
+pagina <<'JS'
+ve(texto($("table > caption")) === "Horário");
+JS
+'''
+[[exercises.goals]]
+name = "Os três cabeçalhos são células de cabeçalho"
+test = '''
+pagina <<'JS'
+const l = $("table").rows[0]; ve([...l.cells].map((c) => c.tagName + texto(c)).join("|") === "THDia|THAbre|THFecha");
+JS
+'''
+[[exercises.goals]]
+name = "Há uma linha por dia, com as horas certas"
+test = '''
+pagina <<'JS'
+ve([...$("table").rows].slice(1).map((l) => [...l.cells].map(texto).join(" ")).join("|") === "Terça 10h 18h|Sábado 10h 20h|Domingo 11h 17h");
+JS
+'''
+[[exercises.goals]]
+name = "O texto antigo saiu, e valida não encontra problemas"
+test = '''
+valida && pagina <<'JS'
+ve(!$("pre") && $$("table").length === 1);
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "«Ver o horário» abre outra página. «Aumentar as letras» muda esta. Que etiquetas usas?"
+options = ["Dois button", "Dois a", "a para a primeira, button para a segunda"]
+answer = 2
+explanation = "Ir a outro sítio é uma ligação. Fazer alguma coisa aqui é um botão."
+teach = "Com as certas, o teclado funciona de graça, e abrir num separador novo também."
+
+[[review]]
+prompt = "Quando é que se usa um div?"
+options = ["Sempre que se quer uma caixa", "Nunca", "Quando nenhuma etiqueta com significado serve"]
+answer = 2
+explanation = "Serve para agrupar coisas por causa do aspeto. Se a caixa for um menu ou um artigo, há etiquetas para isso."

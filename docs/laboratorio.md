@@ -92,6 +92,16 @@ Um objetivo experimenta numa cópia, com `copia-redis <<'FIM'`, ou em servidores
 
 `simula` experimenta o `~/desenho.toml` do jogador contra o `/srv/pedido.toml` do exercício: `leituras`, `escritas`, `pico`, `orcamento`, `cenarios` e, se houver, `parados`. Nos objetivos, `simula --prova NOME` sai com 0 se o desenho aguentar esse cenário, ou se couber no orçamento (`custo`). Os números das peças são inventados e estão no próprio `simula`: ao mudá-los, confirma que cada exercício ainda tem solução.
 
+## Com uma página
+
+`liga-site`, na última linha da preparação, entrega `~/site` ao jogador e serve-o em `127.0.0.1:8000`, dentro da máquina. É essa linha que faz aparecer a página ao vivo por cima do terminal.
+
+Nos objetivos, `pagina [CAMINHO] [--largura N]` abre a página num Chrome verdadeiro, sem janela, e corre o JavaScript que receber. Sai com 0 se ele chegar ao fim. Ajudas: `$`, `$$`, `ve(condição, "porquê")`, `texto`, `estilo`, `caixa`, `visivel`, `papel` (o que um leitor de ecrã diz), `largura`, `escuro`, `tecla`, `escreve`, `clica`, `passa`, `contraste` e `pausa`. Mede o que se vê, e não como foi escrito: `estilo` e `caixa` em vez de procurar no ficheiro. Com menos de 600 de largura, comporta-se como um telemóvel.
+
+O jogador tem `valida [ficheiro]`, que mostra as etiquetas mal fechadas, e `contraste COR COR`. `museu PASTA nome...` põe lá os desenhos.
+
+A página do jogador é código dele a correr no browser dele. Por isso vem de outra porta (`cyberjogo/web/preview.py`), também só em `127.0.0.1`: para o browser é outro sítio, sem acesso ao jogo nem ao seu token, e a CSP não a deixa falar com mais ninguém. A porta fecha com a máquina.
+
 ## Regras para escrever um
 
 - Tem de vir avariado: pelo menos um objetivo falha à partida.

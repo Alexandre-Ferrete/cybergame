@@ -295,6 +295,10 @@ class SpacedDesk:
         _lesson, lab, ticket, _exercise = self._lab(attempt_id)
         return lab.resize(ticket, columns, rows)
 
+    def lab_page(self, attempt_id: str) -> dict:
+        _lesson, lab, ticket, exercise = self._lab(attempt_id)
+        return lab.page(ticket, exercise)
+
     def lab_check(self, attempt_id: str) -> dict:
         lesson, lab, ticket, exercise = self._lab(attempt_id)
         found = lab.check(ticket, exercise)
@@ -330,7 +334,7 @@ class SpacedDesk:
             return {**view, "lesson": lesson.name(), "speaker": narrative.spaced_line("maquina", index),
                     "ticket": {**self._sender(lesson, index), "type": "lab", "prompt": exercise.prompt.strip(),
                                "evidence": exercise.evidence.strip("\n"), "goals": [goal.name for goal in exercise.goals],
-                               "channel": "Máquina avariada"}}
+                               "page": exercise.page, "channel": "Máquina avariada"}}
         if self.phase == "done":
             return {**view, "speaker": narrative.spaced_line("fim", len(self.answers)),
                     "result": {"answers": self.answers, "won": self.won, "machines": self._owed(),

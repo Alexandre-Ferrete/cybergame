@@ -1,0 +1,1 @@
+sed -i 's#<img src="imagens/mapa.svg">#<img src="imagens/mapa.svg" alt="Mapa do museu">#; s#<input type="search" name="q" placeholder="Procurar">#<label for="q">Procurar</label> <input id="q" type="search" name="q">#; s#<div class="botao" onclick="marca()">Marcar visita</div>#<button type="button" class="botao" onclick="marca()">Marcar visita</button>#' ~/site/index.html

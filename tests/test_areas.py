@@ -40,7 +40,7 @@ class TestAreas(unittest.TestCase):
 
     def test_order_and_room_for_more(self):
         self.assertEqual([(area.id, area.soon) for area in AREAS],
-                         [("base", False), ("cyber", False), ("devops", False), ("backend", False), ("frontend", True),
+                         [("base", False), ("cyber", False), ("devops", False), ("backend", False), ("frontend", False),
                           ("ai-engineer", True)])
         self.assertEqual([area.id for area in AREAS if area.common], ["base"])
 
@@ -109,14 +109,14 @@ class TestCommand(unittest.TestCase):
 
     def test_validate_covers_every_area(self):
         code, out, _err = self.run_cli("--validar")
-        self.assertEqual((code, out.count("Conteúdo válido: 15 níveis."), out.count("Conteúdo válido: 55 níveis.")), (0, 2, 1))
+        self.assertEqual((code, out.count("Conteúdo válido: 15 níveis."), out.count("Conteúdo válido: 55 níveis."), out.count("Conteúdo válido: 10 níveis.")), (0, 2, 1, 1))
         self.assertEqual(self.run_cli("--validar", "--area", "devops")[1].count("Conteúdo válido"), 1)
 
     def test_unknown_or_empty_areas_are_refused(self):
-        for name in ("outra", "frontend"):
+        for name in ("outra", "ai-engineer"):
             code, _out, err = self.run_cli("--area", name, "--validar")
             self.assertEqual(code, 2)
-            self.assertIn("cyber, devops, backend", err)
+            self.assertIn("cyber, devops, backend, frontend", err)
 
     def test_options_of_one_area_do_not_go_with_playing(self):
         for extra in (("--area", "cyber"), ("--estado", "x"), ("--conteudo", "x")):
@@ -144,8 +144,8 @@ class TestCommand(unittest.TestCase):
             _found, seats, port, maps = serve.call_args.args
             games = seats.games
             self.assertEqual({name: game.state_path for name, game in games.items()},
-                             {name: Path(folder) / name / "progresso.json" for name in ("base", "cyber", "devops", "backend")})
-            self.assertEqual(set(maps) & {"cyber", "devops", "backend"}, {"cyber", "devops", "backend"})
+                             {name: Path(folder) / name / "progresso.json" for name in ("base", "cyber", "devops", "backend", "frontend")})
+            self.assertEqual(set(maps) & {"cyber", "devops", "backend", "frontend"}, {"cyber", "devops", "backend", "frontend"})
             self.assertEqual(port, server.DEFAULT_PORT)
 
 
@@ -158,7 +158,7 @@ class TestServer(unittest.TestCase):
         cls.addClassCleanup(folder.cleanup)
         cls.stopped = threading.Event()
         cls.games = {}
-        for area in AREAS[:4]:
+        for area in AREAS[:5]:
             levels = content.load_levels(area.folder)
             path = Path(folder.name) / area.id / "progresso.json"
             path.parent.mkdir()
@@ -195,7 +195,7 @@ class TestServer(unittest.TestCase):
             connection.close()
 
     def test_one_address_has_the_menu_and_every_area(self):
-        for path, script in (("/", "menu.js"), ("/jogo/cyber", "app.js"), ("/jogo/devops", "app.js"), ("/jogo/backend", "app.js")):
+        for path, script in (("/", "menu.js"), ("/jogo/cyber", "app.js"), ("/jogo/devops", "app.js"), ("/jogo/backend", "app.js"), ("/jogo/frontend", "app.js")):
             with self.subTest(path):
                 status, headers, text = self.ask("GET", path, X_Cyberjogo_Token=None)
                 self.assertEqual(status, 200)
@@ -208,7 +208,7 @@ class TestServer(unittest.TestCase):
                     self.assertEqual(self.ask("GET", link)[0], 200, link)
 
     def test_areas_without_a_game_have_no_page_and_no_api(self):
-        for path in ("/jogo/frontend", "/jogo/base", "/jogo/outra", "/jogo/%3Cscript%3E", "/api/frontend/hub",
+        for path in ("/jogo/ai-engineer", "/jogo/base", "/jogo/outra", "/jogo/%3Cscript%3E", "/api/ai-engineer/hub",
                      "/api/base/hub"):
             with self.subTest(path):
                 status, _headers, text = self.ask("GET", path)
@@ -218,7 +218,7 @@ class TestServer(unittest.TestCase):
     def test_the_sheet_has_every_area_in_order(self):
         found = json.loads(self.ask("GET", "/api/areas")[2])["areas"]
         self.assertEqual([area["id"] for area in found], ["cyber", "devops", "backend", "frontend", "ai-engineer"])
-        self.assertEqual([area["sheet"] is None for area in found], [False, False, False, True, True])
+        self.assertEqual([area["sheet"] is None for area in found], [False, False, False, False, True])
         self.assertEqual([len(area["chapters"]) for area in found], [len(area.chapters) for area in sorted((a for a in AREAS if not a.common), key=lambda a: a.order)])
         self.assertLessEqual({"rank", "xp", "xp_next", "next", "path", "enough", "knowledge", "tools", "reasoning",
                               "book"}, set(found[0]["sheet"]))

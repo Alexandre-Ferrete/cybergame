@@ -64,6 +64,22 @@ RUN --mount=type=secret,id=ca,required=false \
     && mkdir -p bin && unzip -q consul_*.zip consul -d bin && dpkg-deb -x bao_*.deb bao && install -m 755 "$(find bao -type f -name bao)" bin/vault \
     && install -m 755 envoy_$TARGETARCH bin/envoy
 
+# Front end: um browser a sério, que julga as páginas, e as letras que lhe faltavam
+FROM ubuntu:24.04 AS chrome
+ARG TARGETARCH
+WORKDIR /d
+RUN apt-get update -q && apt-get install -yq --no-install-recommends ca-certificates curl unzip >/dev/null
+RUN --mount=type=secret,id=ca,required=false \
+    if [ -s /run/secrets/ca ]; then export CURL_CA_BUNDLE=/run/secrets/ca; fi; \
+    case "$TARGETARCH" in amd64) p=linux64 ;; *) p=linux-arm64 ;; esac \
+    && curl -sSfLO https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.88/$p/chrome-headless-shell-$p.zip \
+    && printf '%s\n' \
+      '63401333cc587645bfaeea7f0c90958b327d249251e23954a47f30112ca23d5b  chrome-headless-shell-linux64.zip' \
+      '9f89b7ef6574e4bbf6ddda9f17f1fab5626e93d6f7d852653232d0d3554df975  chrome-headless-shell-linux-arm64.zip' \
+    | grep "$p.zip" | sha256sum -c && unzip -q *.zip && mv chrome-headless-shell-$p chrome \
+    && cd chrome && rm -rf hyphen-data libvk_swiftshader.so libvulkan.so.1 vk_swiftshader_icd.json \
+    && find locales -type f ! -name 'pt-PT*' ! -name 'en-US*' -delete
+
 # A máquina dos laboratórios. Muda este ficheiro e o jogo volta a construí-la.
 FROM ubuntu:24.04
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -148,3 +164,14 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
 
 # Back end: system design
 COPY --chmod=755 simula /usr/local/bin/simula
+
+# Front end: as páginas do jogador e o browser que as julga
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      fonts-liberation libasound2t64 libatk-bridge2.0-0t64 libatk1.0-0t64 libatspi2.0-0t64 libdbus-1-3 libexpat1 libgbm1 libglib2.0-0t64 \
+      libnspr4 libnss3 libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=chrome /d/chrome /opt/chrome
+COPY museu.py pagina.py sitio.py /usr/local/lib/
+COPY --chmod=755 contraste liga-site valida /usr/local/bin/
+RUN printf '#!/bin/sh\nexec python3 -B /usr/local/lib/pagina.py "$@"\n' > /usr/local/sbin/pagina && chmod 755 /usr/local/sbin/pagina \
+    && printf '#!/bin/sh\nexec python3 -B /usr/local/lib/museu.py "$@"\n' > /usr/local/sbin/museu && chmod 755 /usr/local/sbin/museu

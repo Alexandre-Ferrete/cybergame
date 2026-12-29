@@ -145,6 +145,9 @@ class FakeEngine:
             def check(self, goals):
                 return [lab.GoalResult(goal.name, i in engine.passed) for i, goal in enumerate(goals)]
 
+            def page_stamp(self):
+                return "marca"
+
             def close(self):
                 self.open = False
 

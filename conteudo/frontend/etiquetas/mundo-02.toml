@@ -1,0 +1,104 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m02-n006"
+[[levels.exercises]]
+id = "fe2-ligar"
+type = "lab"
+skill = "aplicar"
+topics = ["seletores de CSS", "cores"]
+tools = ["nano:escrever"]
+[[levels.exercises]]
+id = "fe2-quem-ganha"
+type = "lab"
+skill = "analisar"
+topics = ["especificidade"]
+tools = ["nano:escrever"]
+[[levels.exercises]]
+id = "fe2-contraste"
+type = "lab"
+skill = "aplicar"
+topics = ["contraste", "acessibilidade"]
+tools = ["contraste:usar"]
+
+[[levels]]
+id = "m02-n007"
+[[levels.exercises]]
+id = "fe2-caixa"
+type = "lab"
+skill = "analisar"
+topics = ["modelo de caixa"]
+tools = ["nano:escrever"]
+[[levels.exercises]]
+id = "fe2-coluna"
+type = "lab"
+skill = "aplicar"
+topics = ["modelo de caixa"]
+tools = ["nano:escrever"]
+[[levels.exercises]]
+id = "fe2-dentro-fora"
+type = "choice"
+skill = "compreender"
+topics = ["modelo de caixa"]
+
+[[levels]]
+id = "m02-n008"
+[[levels.exercises]]
+id = "fe2-topo"
+type = "lab"
+skill = "aplicar"
+topics = ["flexbox"]
+tools = ["nano:escrever"]
+[[levels.exercises]]
+id = "fe2-vitrina"
+type = "lab"
+skill = "aplicar"
+topics = ["grid"]
+tools = ["nano:escrever"]
+[[levels.exercises]]
+id = "fe2-qual"
+type = "choice"
+skill = "compreender"
+topics = ["flexbox", "grid"]
+
+[[levels]]
+id = "m02-n009"
+[[levels.exercises]]
+id = "fe2-colunas"
+type = "lab"
+skill = "aplicar"
+topics = ["design responsivo", "grid"]
+tools = ["nano:escrever"]
+[[levels.exercises]]
+id = "fe2-transborda"
+type = "lab"
+skill = "analisar"
+topics = ["design responsivo", "imagens"]
+tools = ["nano:escrever"]
+[[levels.exercises]]
+id = "fe2-escuro"
+type = "lab"
+skill = "aplicar"
+topics = ["variáveis de CSS", "cores"]
+tools = ["nano:escrever"]
+
+[[levels]]
+id = "m02-n010"
+[[levels.exercises]]
+id = "fe2-selo"
+type = "lab"
+skill = "analisar"
+topics = ["posicionamento"]
+tools = ["nano:escrever"]
+[[levels.exercises]]
+id = "fe2-foco"
+type = "lab"
+skill = "aplicar"
+topics = ["estados e foco", "acessibilidade"]
+tools = ["nano:escrever"]
+[[levels.exercises]]
+id = "fe2-cartaz"
+type = "lab"
+skill = "aplicar"
+topics = ["design responsivo", "grid", "modelo de caixa"]
+tools = ["nano:escrever"]

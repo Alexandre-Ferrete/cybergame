@@ -143,6 +143,11 @@ class Exercise:
     example: str = ""                # lab: um caso parecido, resolvido, depois da última pista
     files: dict[str, str] = field(default_factory=dict)  # shell: terminal a fingir que responde e deixa errar
 
+    @property
+    def page(self) -> bool:
+        """lab: a máquina serve um site (lab_image/liga-site), e o jogo mostra-o ao lado do terminal."""
+        return "liga-site" in self.setup
+
 
 @dataclass(frozen=True)
 class Level:

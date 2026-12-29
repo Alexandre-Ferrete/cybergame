@@ -1,0 +1,93 @@
+# Tópicos do roadmap de Frontend do roadmap.sh (cópia de 4 de dezembro de 2026) e os temas do jogo que os
+# ensinam. Lista vazia: ainda não está no jogo. Ver docs/roadmap.md.
+# Ferramentas alternativas entre si estão numa só linha: aprende-se uma a fundo.
+
+[[seccoes]]
+nome = "A internet"
+[seccoes.topicos]
+"Como funciona a internet" = ["base:pedido e resposta", "base:o que é um servidor", "base:endereços IP"]
+"O que é o HTTP" = ["base:HTTP"]
+"Nomes de domínio e DNS" = ["base:DNS", "base:tipos de registo DNS"]
+"O que é o alojamento" = []
+"Como funciona um browser" = []
+
+[[seccoes]]
+nome = "HTML"
+[seccoes.topicos]
+"O básico de HTML" = ["HTML", "títulos e parágrafos", "listas", "tabelas", "erros de HTML"]
+"Ligações e imagens" = ["ligações e caminhos", "imagens"]
+"HTML semântico" = ["HTML semântico"]
+"Formulários e validação" = ["formulários"]
+"Acessibilidade" = ["acessibilidade", "contraste", "estados e foco"]
+"O básico de SEO" = ["metadados"]
+
+[[seccoes]]
+nome = "CSS"
+[seccoes.topicos]
+"O básico de CSS" = ["seletores de CSS", "cores", "especificidade", "modelo de caixa", "variáveis de CSS"]
+"Fazer layouts" = ["flexbox", "grid", "posicionamento"]
+"Design responsivo" = ["design responsivo"]
+"Arquitetura de CSS: BEM" = []
+"Pré-processadores: Sass (ou PostCSS)" = []
+"Tailwind (ou outra biblioteca de CSS)" = []
+
+[[seccoes]]
+nome = "JavaScript"
+[seccoes.topicos]
+"O básico da linguagem" = []
+"Mexer na página (DOM)" = []
+"Pedir dados: fetch" = []
+"TypeScript" = []
+
+[[seccoes]]
+nome = "Controlo de versões"
+[seccoes.topicos]
+"Git" = []
+"Alojar repositórios: GitHub (ou GitLab, Bitbucket)" = []
+
+[[seccoes]]
+nome = "Ferramentas"
+[seccoes.topicos]
+"Gerir pacotes: npm (ou pnpm, yarn, Bun)" = []
+"Juntar módulos: Vite (ou esbuild, Rollup, Parcel, SWC)" = []
+"Linters e formatadores: ESLint, Prettier (ou Biome)" = []
+"Testes: Vitest, Playwright (ou Jest, Cypress)" = []
+
+[[seccoes]]
+nome = "Frameworks"
+[seccoes.topicos]
+"Uma framework: React (ou Vue, Angular, Svelte, Solid)" = []
+"SSR: Next.js (ou Nuxt, SvelteKit, Astro)" = []
+"Sites estáticos: Astro (ou Eleventy, VuePress)" = []
+"GraphQL no browser: Apollo (ou Relay)" = []
+
+[[seccoes]]
+nome = "Segurança"
+[seccoes.topicos]
+"HTTPS" = ["base:HTTPS e certificados"]
+"CORS" = []
+"Content Security Policy" = []
+"Riscos da OWASP" = []
+"Estratégias de autenticação" = []
+
+[[seccoes]]
+nome = "Desempenho e browser"
+[seccoes.topicos]
+"Medir: Lighthouse e DevTools" = []
+"Métricas e padrões de desempenho" = []
+"Web components" = []
+"APIs do browser: armazenamento, WebSockets, service workers" = []
+"PWA" = []
+
+[[seccoes]]
+nome = "Para lá do browser"
+[seccoes.topicos]
+"Aplicações móveis: React Native (ou Flutter, Ionic)" = []
+"Aplicações de computador: Electron (ou Tauri, Flutter)" = []
+"Publicar um site: Vercel (ou Netlify, Cloudflare, GitHub Pages)" = []
+
+[[seccoes]]
+nome = "IA no front end"
+[seccoes.topicos]
+"Programar com assistentes de IA" = []
+"Juntar IA a uma página" = []

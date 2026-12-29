@@ -1,0 +1,119 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m02-n006"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma regra"
+text = "h2 { color: green; }"
+items = [
+  { label = "h2", note = "a quem se aplica" },
+  { label = "color", note = "o que muda" },
+  { label = "green", note = "para quê" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Escolher a quem"
+text = "Do mais geral para o mais específico."
+items = [
+  { label = "p", note = "todos os parágrafos" },
+  { label = ".promocao", note = "quem tem essa classe" },
+  { label = "#loja", note = "quem tem esse id" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Duas regras, um parágrafo"
+text = "p diz preto, .promocao diz vermelho."
+items = [
+  { label = "p", note = "fala para todos" },
+  { label = ".promocao", note = "é mais específica: ganha" },
+]
+
+[[intros]]
+level = "m02-n007"
+[[intros.scenes]]
+kind = "flow"
+title = "De dentro para fora"
+text = "Tudo na página é uma caixa destas."
+items = [
+  { label = "Conteúdo", note = "o texto ou a imagem" },
+  { label = "padding", note = "espaço por dentro da borda" },
+  { label = "border", note = "a moldura" },
+  { label = "margin", note = "espaço até aos vizinhos" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "width: 200px"
+text = "Com 10 de padding e 2 de borda."
+items = [
+  { label = "content-box", note = "ocupa 224" },
+  { label = "border-box", note = "ocupa 200" },
+]
+
+[[intros]]
+level = "m02-n008"
+[[intros.scenes]]
+kind = "compare"
+title = "Duas maneiras de arrumar"
+text = "Escrevem-se na caixa de fora."
+items = [
+  { label = "flex", note = "uma fila, ou uma coluna" },
+  { label = "grid", note = "linhas e colunas ao mesmo tempo" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Quatro partes iguais"
+text = "grid-template-columns: repeat(4, 1fr);"
+items = [
+  { label = "repeat(4, ...)", note = "quatro vezes a mesma coisa" },
+  { label = "1fr", note = "uma parte do espaço livre" },
+  { label = "gap", note = "o espaço entre elas" },
+]
+
+[[intros]]
+level = "m02-n009"
+[[intros.scenes]]
+kind = "flow"
+title = "Começar pelo pequeno"
+text = "Cada passo junta só o que muda."
+items = [
+  { label = "Telemóvel", note = "sem @media: uma coluna" },
+  { label = "600 px ou mais", note = "há espaço para duas" },
+  { label = "900 px ou mais", note = "há espaço para quatro" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Uma imagem de 800 px"
+text = "Num ecrã de 390."
+items = [
+  { label = "Sem mais nada", note = "empurra a página para o lado" },
+  { label = "max-width: 100%", note = "fica com 390" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Uma variável"
+text = "A regra pergunta, e o modo responde."
+items = [
+  { label = "Modo claro", note = "--parede é branco" },
+  { label = "Modo escuro", note = "--parede é quase preto" },
+]
+
+[[intros]]
+level = "m02-n010"
+[[intros.scenes]]
+kind = "compare"
+title = "Colar ao canto"
+text = "A etiqueta do preço, na fotografia."
+items = [
+  { label = "Só absolute", note = "vai para o canto da página" },
+  { label = "absolute, dentro de relative", note = "fica no canto da fotografia" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Do guardanapo à página"
+text = "Uma pergunta de cada vez."
+items = [
+  { label = "Que caixas há?", note = "o HTML já as tem" },
+  { label = "Quem está ao lado de quem?", note = "flex ou grid" },
+  { label = "E num ecrã pequeno?", note = "@media" },
+]

@@ -8,6 +8,7 @@ import threading
 
 from .. import lab
 from .errors import GameError
+from .preview import PREVIEW
 
 READ_WAIT = 20                     # segundos que um pedido de leitura espera por texto novo
 MAX_INPUT = 20_000
@@ -15,7 +16,7 @@ WAITING = {
     "missing": "Este ticket faz-se numa máquina Linux verdadeira, e para isso o jogo precisa do Docker, que não está instalado.",
     "stopped": "O Docker está instalado mas desligado. Liga-o e tenta outra vez.",
     "denied": "O Docker está instalado, mas o teu utilizador ainda não o pode usar.",
-    "build": "Falta preparar a máquina. É só uma vez, precisa de internet e descarrega cerca de 700 MB.",
+    "build": "Falta preparar a máquina. É só uma vez, precisa de internet e descarrega cerca de 850 MB.",
     "buildx": "Ao Docker falta uma peça para preparar a máquina, o buildx. Num terminal do Ubuntu, corre: "
               "sudo apt install docker-buildx",
 }
@@ -24,6 +25,7 @@ WAITING = {
 class LabDesk:
     def __init__(self, engine=lab) -> None:
         self.engine = engine
+        self.preview = PREVIEW
         self.lock = threading.Lock()
         self.ticket: tuple | None = None       # (tentativa, exercício) a que a máquina pertence
         self.machine = None
@@ -88,8 +90,18 @@ class LabDesk:
                 raise GameError("Esta máquina já não está aberta.")
             return self._guarded(lambda: self.machine.check(exercise.goals))
 
+    def page(self, ticket: tuple, exercise) -> dict:
+        """Onde está a página do jogador, e uma marca que muda quando ele a muda."""
+        machine = self.machine
+        if self.ticket != ticket or machine is None:
+            raise GameError("Esta máquina já não está aberta.")
+        if not exercise.page:
+            raise GameError("Este ticket não tem página.", 404)
+        return {"address": self.preview.show(machine), "stamp": self._guarded(machine.page_stamp)}
+
     def _drop(self) -> None:
         if self.machine is not None:
+            self.preview.hide(self.machine)
             self.machine.close()
         self.machine = self.ticket = None
 

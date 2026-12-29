@@ -22,6 +22,41 @@
   };
 })();
 
+/** A página do jogador ao vivo. Vem de outra porta (web/preview.py): aqui só se sabe o endereço dela e quando mudou. */
+function pagePanel(attempt, here) {
+  const frame = h("iframe", { title: "A tua página", sandbox: "allow-scripts allow-same-origin allow-forms allow-modals", referrerpolicy: "no-referrer" });
+  const stage = h("div", { class: "page-stage" }, frame), note = h("span", { class: "muted small", role: "status" });
+  const apart = h("a", { class: "small", target: "_blank", rel: "noopener noreferrer" }, "Abrir à parte");
+  let address = "", stamp = "", running = false;
+  const show = () => { frame.src = apart.href = address; };
+  const sizes = [["Computador", ""], ["Telemóvel", "phone"]].map(([label, name]) => h("button", { class: "small", "aria-pressed": String(!name), onclick: (event) => {
+    stage.className = "page-stage " + name;
+    sizes.forEach((button) => button.setAttribute("aria-pressed", String(button === event.target)));
+  } }, label));
+  const dark = h("button", { class: "small", "aria-pressed": "false", onclick: () => {
+    dark.setAttribute("aria-pressed", String(frame.classList.toggle("dark")));
+  } }, "Modo escuro");
+  const watch = async () => {                 // vê se algum ficheiro mudou; guardar no nano chega para a página se atualizar
+    if (running) return;
+    running = true;
+    while (here()) {
+      if (!document.hidden) {
+        try {
+          const got = await api("lab/page", { attempt });
+          if (!here()) break;
+          if (got.stamp !== stamp || got.address !== address) { ({ stamp, address } = got); show(); }
+          note.textContent = "";
+        } catch (error) { note.textContent = "À espera da máquina…"; }
+      }
+      await new Promise((done) => setTimeout(done, 1500));
+    }
+    running = false;
+  };
+  return { watch, node: h("section", { class: "page-panel", "aria-label": "A tua página" },
+    h("div", { class: "row page-bar" }, h("h3", null, "A tua página"), sizes, dark, h("button", { class: "small", onclick: () => address && show() }, "Recarregar"),
+      apart, note), stage) };
+}
+
 function drawLab(body, data) {
   const attempt = data.attempt;
   const { hints, example, buttons } = practiceTools(body, data);
@@ -36,6 +71,7 @@ function drawLab(body, data) {
   let term = null, fit = null, alive = true, reading = 0, pending = "", sending = false;
   const here = () => alive && screen.isConnected;
 
+  const page = data.ticket.page ? pagePanel(attempt, here) : null;
   const ask4 = (path, more) => api("lab/" + path, { attempt, ...more });
   const send = async (text) => {              // um pedido de cada vez; o que se escreve entretanto segue junto
     pending += text;
@@ -93,6 +129,7 @@ function drawLab(body, data) {
     cover.hidden = true;
     term.reset();
     term.focus();
+    if (page) page.watch();
     read();
   };
 
@@ -125,7 +162,7 @@ function drawLab(body, data) {
     "Recomeçar", () => { paint(null); open(true); }) }, "Recomeçar");
   keys.F5 = check;
   keys.F6 = () => (document.activeElement && screen.contains(document.activeElement) ? run : term).focus();   // o Tab é da linha de comandos
-  body.append(h("div", { class: "lab" }, h("div", { class: "stack lab-main" }, h("div", { class: "lab-frame" }, screen, cover), example),
+  body.append(h("div", { class: "lab" }, h("div", { class: "stack lab-main" }, page && page.node, h("div", { class: "lab-frame" }, screen, cover), example),
     h("div", { class: "stack lab-side" }, h("h3", null, "Objetivos"), goals, h("div", { class: "row" }, run, again, buttons), status,
       h("p", { class: "muted small" }, h("kbd", null, "F6"), " leva-te do terminal para estes botões, e de volta."), hints)));
 

@@ -1,0 +1,1 @@
+sed -i 's#<html>#<html lang="pt">#; s#<title>.*#<title>Museu do Quase</title>\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <meta name="description" content="Trezentos inventos que quase mudaram o mundo, de terça a domingo.">#' ~/site/index.html

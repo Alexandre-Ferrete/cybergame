@@ -44,6 +44,7 @@ HERE = Path(__file__).resolve().parent
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
         "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; "
+        "frame-src http://127.0.0.1:*; "      # a página do jogador, noutra porta (preview.py)
         "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     ),
     "X-Content-Type-Options": "nosniff",
@@ -296,6 +297,10 @@ def game_routes(game: Career) -> APIRouter:
     @router.post("/lab/resize")
     def lab_resize(body: LabResizeBody) -> dict:
         return game.lab_resize(body.attempt, body.columns, body.rows)
+
+    @router.post("/lab/page")
+    def lab_page(body: AttemptBody) -> dict:
+        return game.lab_page(body.attempt)
 
     @router.post("/lab/check")
     def lab_check(body: AttemptBody) -> dict:

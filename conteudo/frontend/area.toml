@@ -1,5 +1,31 @@
-# Lugar guardado. Ver docs/areas.md.
 nome = "Front end"
 ordem = 4
-em_breve = true
-capitulos = ["base:10", "base:2"]
+capitulos = ["base:10", "1", "2", "base:2"]
+# Pasta do progresso, na pasta do utilizador. Mudá-la faz recomeçar a área.
+estado = ".frontendjogo"
+
+[mundos]
+1 = "HTML"
+2 = "CSS"
+
+# Textos do motor que esta área diz de outra maneira.
+[textos]
+"Contra" = "Avaria"
+"analista@soc:~$" = "ops@museu:~$"
+"Analista L1" = "Programador L1"
+"Analista L2" = "Programador L2"
+"Analista L3" = "Programador L3"
+"Incident Responder" = "Programador Sénior"
+"Arquiteto" = "Arquiteto de Software"
+"BLOQUEADO" = "ESTABILIZADO"
+"MITIGADO" = "RESOLVIDO"
+"FALHA DE SEGURANÇA" = "PEÇA PARTIDA"
+"Integridade do sistema" = "Saúde do serviço"
+"Sistema comprometido: perdeste o bónus. Se resolveres os tickets, o incidente fica contido na mesma." = "Serviço em baixo: perdeste o bónus. Se resolveres os tickets, o serviço volta na mesma."
+"Incidente contido" = "Avaria resolvida"
+"Vulnerabilidade exposta: a rever" = "Ponto fraco: a rever"
+"Vulnerabilidade exposta" = "Causa exposta"
+"Conter" = "Agir"
+"Auditoria surpresa" = "Visita de inspeção"
+"O sistema aguenta" = "O serviço aguenta"
+"Sistema comprometido" = "Serviço em baixo"

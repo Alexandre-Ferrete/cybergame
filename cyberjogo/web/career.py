@@ -312,7 +312,7 @@ def _for_attempt(name: str):
 
 
 for _name in ("advance", "guess", "answer", "mission", "hint", "skip", "reload_code", "save_code", "check_code",
-              "lab_open", "lab_prepare", "lab_read", "lab_write", "lab_resize", "lab_check"):
+              "lab_open", "lab_prepare", "lab_read", "lab_write", "lab_resize", "lab_page", "lab_check"):
     setattr(Career, _name, _for_attempt(_name))
 for _name in ("save_delivery", "deliver"):
     def _call(self, level_id: str, *args, _method=_name, **kwargs):

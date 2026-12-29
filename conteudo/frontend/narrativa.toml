@@ -1,0 +1,96 @@
+# Narrativa da interface web: personagens e falas curtas.
+# O humor fica aqui. Factos, logs e comandos vêm sempre dos ficheiros de conteudo/.
+# Nenhuma fala pode dar uma resposta nem afirmar nada técnico.
+
+[personagens.perpetua]
+nome = "Perpétua"
+papel = "Diretora do museu"
+certo = ["Isto quase parece um museu a sério.", "Vou mandar emoldurar. A moldura há de chegar.", "Excelente. Não toque em mais nada até eu o mostrar a alguém."]
+errado = ["Quase. Aqui, isso é um elogio.", "Já expusemos coisas piores. Com bilhete.", "Respire. O museu está torto há cem anos e ainda não caiu."]
+
+[personagens.firmino]
+nome = "Firmino"
+papel = "Guarda-noturno"
+certo = ["Vi no meu telemóvel. Até eu percebi.", "Está melhor do que a lanterna nova.", "Vou mostrar às peças. Elas não dormem."]
+errado = ["No meu também não dá. E o meu tem desculpa.", "Já vi disto numa noite de trovoada.", "Calma. Às três da manhã parece sempre pior."]
+
+[personagens.zeferina]
+nome = "Zeferina"
+papel = "Escreve as legendas"
+certo = ["Tenho uma legenda para isto. Seis páginas.", "Que maravilha. Vou acrescentar uma nota de rodapé.", "Está claro. Até me deu vontade de ser breve. Já passou."]
+errado = ["Eu explicava, mas depois fechávamos.", "Isto dava uma bela legenda: «Tentativa, autor vivo».", "Também eu já troquei uma vírgula por um bule."]
+
+[personagens.audio]
+nome = "Áudio-guia 2"
+papel = "Aparelho de visita"
+certo = ["PARABÉNS. PARA CONTINUAR, CONTINUE.", "RESPOSTA CERTA. FIM DA FAIXA QUATRO.", "OBRIGADO. DEVOLVA-ME NA SAÍDA."]
+errado = ["VIROU À ESQUERDA. A SALA ERA À DIREITA.", "FAIXA RISCADA. FAIXA RISCADA. FAIXA RISCADA.", "ESTÁ EM FRENTE A UMA PAREDE. É UMA BELA PAREDE."]
+
+[geral]
+hub_inicio = "Boas-vindas ao Museu do Quase. Um ticket é um pedido de ajuda. Tu tratas daquilo que o visitante vê, ouve e carrega."
+hub_meio = "Sala calma. Alguém há de tocar em alguma coisa."
+hub_fim = "Fila vazia. Apagam-se as vitrinas, e o Firmino acende a lanterna."
+
+[espacada.inicio]
+quem = "audio"
+falas = [
+  "ESTA SALA JÁ VISITOU. O QUE HAVIA À ESQUERDA?",
+  "FAIXA REPETIDA. DESTA VEZ, SEM MAPA.",
+  "RECUE DOIS PASSOS. OLHE OUTRA VEZ.",
+  "PERGUNTA DO MUSEU. NÃO HÁ PRÉMIO.",
+  "ÚLTIMA FAIXA. DEPOIS, A LOJA.",
+]
+[espacada.certo]
+quem = "audio"
+falas = ["MEMÓRIA EM BOM ESTADO.", "ESTA PEÇA VOLTA AO ARMÁRIO. POR MAIS TEMPO.", "VISITANTE ATENTO. RARO."]
+[espacada.errado]
+quem = "zeferina"
+falas = ["Esqueceu-se? Vou pôr uma legenda maior.", "Voltamos a esta sala em breve.", "Acontece. Eu esqueci-me de uma sala inteira."]
+[espacada.maquina]
+quem = "firmino"
+falas = ["Na ronda encontrei esta. Já estava assim. Juro.", "Outra partida. Não traz pistas: procurei com a lanterna."]
+[espacada.fim]
+quem = "perpetua"
+falas = ["Inspeção terminada. Quase tudo no sítio."]
+
+# Um bloco por nível: quem abre o turno, o que diz e quem envia os tickets.
+[niveis.m01-n001]
+quem = "perpetua"
+fala = "É do site? Ainda bem. Entre pela janela, que a porta fica pronta para o ano."
+elenco = ["perpetua", "zeferina", "firmino"]
+[niveis.m01-n002]
+quem = "zeferina"
+fala = "As fotografias estão lindas. Só eu é que as vejo, o que é uma pena para as outras pessoas."
+elenco = ["perpetua", "zeferina", "firmino"]
+[niveis.m01-n003]
+quem = "firmino"
+fala = "Perguntei ao telemóvel onde era o menu. Disse-me que havia caixas. Muitas. Fiquei com medo."
+elenco = ["firmino", "zeferina", "perpetua"]
+[niveis.m01-n004]
+quem = "perpetua"
+fala = "Temos vinte reservas para o dia «logo se vê». Mandei pôr mais cadeiras."
+elenco = ["perpetua", "firmino", "zeferina"]
+[niveis.m01-n005]
+quem = "audio"
+fala = "AMANHÃ SOU EU A FAZER A VISITA. O SITE NÃO ME DIZ NADA. LITERALMENTE."
+elenco = ["zeferina", "audio", "perpetua"]
+[niveis.m02-n006]
+quem = "perpetua"
+fala = "Quero o site da cor das cortinas. As cortinas ainda não chegaram, mas já lhe digo a cor."
+elenco = ["perpetua", "zeferina", "firmino"]
+[niveis.m02-n007]
+quem = "firmino"
+fala = "A ficha não cabia na vitrina. Pus a vitrina dentro da ficha. Também não ficou bem."
+elenco = ["firmino", "zeferina", "perpetua"]
+[niveis.m02-n008]
+quem = "zeferina"
+fala = "Alinhei tudo com a barra de espaços. Levei a tarde. Não espirre, por favor."
+elenco = ["perpetua", "zeferina", "firmino"]
+[niveis.m02-n009]
+quem = "firmino"
+fala = "No meu telemóvel vejo meia colher. É a metade sem furos, que é a menos interessante."
+elenco = ["zeferina", "perpetua", "firmino"]
+[niveis.m02-n010]
+quem = "perpetua"
+fala = "O cartaz está aqui, neste guardanapo. Isto é uma seta. Isto é molho."
+elenco = ["zeferina", "firmino", "perpetua"]

@@ -1,0 +1,357 @@
+id = "m02-n010"
+world = 2
+number = 10
+title = "Boss: o cartaz da inauguração"
+kind = "zone_boss"
+roadmap = "CSS"
+format = "case"
+ticket = 10
+minutes = 36
+hook = "Inauguração na sexta. A Perpétua desenhou o cartaz num guardanapo, com setas. O guardanapo esteve quase para ser exposto. Agora tem de ser uma página."
+teaser = "Um guardanapo, três setas e uma nódoa. Faz disso uma página."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+O guardanapo não diz pixéis. Diz: isto ao lado daquilo.
+
+Que caixa manda em cada fila?
+O que acontece quando o ecrã encolhe?
+E a quem anda só com o teclado?
+
+Não há limite de tempo.
+'''
+
+[[cards]]
+title = "Três coisas novas"
+text = '''
+Colar uma coisa ao canto de outra:
+  .foto  { position: relative; }           a de fora serve de medida
+  .preco { position: absolute; bottom: 4px; left: 4px; }
+
+Enquanto o rato está por cima:
+  .botao:hover { background-color: #166534; }
+
+Quando se lá chega com o teclado:
+  .botao:focus-visible { outline: 3px solid #166534; }
+'''
+
+[guess]
+prompt = "Um elemento com position: absolute e top: 0. Encosta ao topo de quê?"
+options = ["Da caixa onde está escrito", "Da caixa de fora que tenha position"]
+consequences = ["Se ela não tiver position, passa-lhe por cima e sobe.", "Certo: e, se nenhuma tiver, vai até ao topo da página."]
+best = 1
+teach = "Quando um canto foge para o canto da página, falta position: relative em quem devia segurá-lo."
+
+[boss]
+tool = "Fita-cola de alinhar"
+flag = "FLAG{do_guardanapo_ao_ecra}"
+emblem = ["##########", "#........#", "#.##..##.#", "#.##..##.#", "#........#", "#.######.#", "#........#", "##########"]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O selo NOVO fugiu das duas peças novas, e estão os dois no canto da página. Em ~/site/estilo.css, cola cada um ao canto superior direito da sua peça, a 8 px do topo e da direita, por dentro da borda. O HTML não muda.
+'''
+setup = '''
+museu /home/ops/site/imagens sapato relogio escada; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Novidades</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Chegaram agora</h1>
+  <main class="vitrina">
+    <article class="peca"><img src="imagens/sapato.svg" alt=""><h2>Sapato sem par</h2><span class="selo">NOVO</span></article>
+    <article class="peca"><img src="imagens/relogio.svg" alt=""><h2>Relógio sem um ponteiro</h2></article>
+    <article class="peca"><img src="imagens/escada.svg" alt=""><h2>Escada de dois degraus</h2><span class="selo">NOVO</span></article>
+  </main>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+.vitrina {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.peca {
+  background-color: #fffbeb;
+  border: 1px solid #fcd34d;
+  padding: 12px;
+}
+
+.peca h2 {
+  font-size: 1rem;
+}
+
+.selo {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background-color: #be123c;
+  color: white;
+  padding: 2px 8px;
+  font-size: 0.8rem;
+}
+FIM
+cp /home/ops/site/index.html /root/index.html
+liga-site
+'''
+hints = ["O selo já tem os 8 px. Está é a medi-los a partir da página.", "Falta dizer a cada peça que é ela que serve de medida.", "Uma linha em .peca: position: relative;"]
+example = '''
+O preço colado à fotografia do bolo:
+
+.bolo {
+  position: relative;
+}
+
+.preco {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+}
+
+Sem a primeira regra, o preço ia para o fundo da página.
+'''
+explanation = "Uma linha. O relative não mexe na peça: só a torna o ponto de partida dos filhos."
+teach = "O absolute tira o elemento da fila: os outros arrumam-se como se ele não existisse."
+[[exercises.goals]]
+name = "Cada selo está no canto superior direito da sua peça"
+test = '''
+pagina <<'JS'
+ve($$(".selo").length === 2);
+for (const s of $$(".selo")) { const a = caixa(s), b = caixa(s.closest(".peca")); ve(Math.abs(a.top - b.top - 9) <= 1.1 && Math.abs(b.right - a.right - 9) <= 1.1, (a.top - b.top) + " " + (b.right - a.right)); }
+JS
+'''
+[[exercises.goals]]
+name = "Continuam lá quando o ecrã muda e a página desce"
+test = '''
+pagina --largura 700 <<'JS'
+document.body.style.paddingBottom = "2000px"; scrollTo(0, 60);
+for (const s of $$(".selo")) { const a = caixa(s), b = caixa(s.closest(".peca")); ve(Math.abs(a.top - b.top - 9) <= 1.1 && Math.abs(b.right - a.right - 9) <= 1.1); }
+JS
+'''
+[[exercises.goals]]
+name = "As peças continuam na grelha, e o HTML não mudou"
+test = '''
+cmp -s /root/index.html /home/ops/site/index.html && pagina <<'JS'
+const c = $$(".peca").map(caixa); ve(c[0].top === c[2].top && Math.abs(c[1].left - c[0].right - 20) < 1);
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Com o rato, os botões não reagem. Com o teclado, ninguém sabe onde está. Em ~/site/estilo.css, faz o fundo dos botões mudar enquanto o rato está por cima, sem perder leitura (contraste de 4,5), e dá-lhes um contorno de 2 px ou mais quando se chega lá com o Tab.
+'''
+setup = '''
+mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Inauguração</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Inauguração, sexta às 18h</h1>
+  <button type="button" class="botao">Vou</button>
+  <button type="button" class="botao">Quase vou</button>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+* {
+  outline: none;
+}
+
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+.botao {
+  background-color: #b45309;
+  color: #ffffff;
+  border: 0;
+  padding: 10px 20px;
+  font-size: 1rem;
+}
+FIM
+liga-site
+'''
+hints = ["Alguém apagou o contorno de tudo, na primeira regra. Foi por ficar feio.", "São duas regras novas: .botao:hover e .botao:focus-visible. Estão no cartão «Três coisas novas».", "Um fundo mais escuro mantém a leitura: #7c2d12. No contorno: outline: 3px solid #1c1917; com outline-offset: 2px, vê-se melhor."]
+example = '''
+Uma ligação que reage:
+
+.receita {
+  color: #166534;
+}
+
+.receita:hover {
+  background-color: #dcfce7;
+}
+
+.receita:focus-visible {
+  outline: 2px dashed #166534;
+}
+'''
+explanation = "Quem anda com o teclado precisa do contorno como tu precisas da seta do rato."
+teach = "focus-visible mostra o contorno a quem usa o teclado, e não a quem carrega com o rato. Já não há desculpa para o apagar."
+[[exercises.goals]]
+name = "O fundo muda enquanto o rato está por cima, e volta"
+test = '''
+pagina <<'JS'
+for (const b of $$(".botao")) {
+  const antes = estilo(b, "background-color"); await passa(b); await pausa(700); const durante = estilo(b, "background-color");
+  await passa($("h1")); await pausa(700); ve(durante !== antes && estilo(b, "background-color") === antes, durante);
+}
+JS
+'''
+[[exercises.goals]]
+name = "O texto lê-se bem, com e sem o rato"
+test = '''
+pagina <<'JS'
+const b = $(".botao"), c = () => contraste(estilo(b, "color"), estilo(b, "background-color")); ve(c() >= 4.5, c()); await passa(b); await pausa(700); ve(/^rgb\(/.test(estilo(b, "background-color")) && c() >= 4.5, c());
+JS
+'''
+[[exercises.goals]]
+name = "Com o Tab, cada botão ganha um contorno de 2 px ou mais"
+test = '''
+pagina <<'JS'
+for (const b of $$(".botao")) { await tecla("Tab"); await pausa(400); ve(document.activeElement === b && !["none", "hidden"].includes(estilo(b, "outline-style")) && parseFloat(estilo(b, "outline-width")) >= 2 && !/rgba\(.*, 0\)|transparent/.test(estilo(b, "outline-color"))); }
+JS
+'''
+[[exercises.goals]]
+name = "Fora disso, os botões ficam como estavam"
+test = '''
+pagina <<'JS'
+ve($$(".botao").every((b) => estilo(b, "background-color") === "rgb(180, 83, 9)" && estilo(b, "outline-style") === "none"));
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Faz o cartaz em ~/site/estilo.css, sem mexer no HTML. Largura até 900 px, ao centro. A partir dos 700 px, a imagem fica à esquerda com 40% do cartaz, o texto ao lado, e 32 px entre os dois. Abaixo disso, a imagem fica em cima do texto e ninguém anda para o lado. O título tem 2rem ou mais.
+'''
+setup = '''
+museu /home/ops/site/imagens guarda-chuva; sed -i 's/width="160" height="160" viewBox/width="600" height="600" viewBox/' /home/ops/site/imagens/guarda-chuva.svg
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inauguração</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <main class="cartaz">
+    <img src="imagens/guarda-chuva.svg" alt="Guarda-chuva com uma janela">
+    <div class="texto">
+      <h1>Quase tudo sobre a chuva</h1>
+      <p>Sexta, às 18h. Traga guarda-chuva. Dos que quase funcionam.</p>
+      <p>Museu do Quase. Rua do Engano, 3.</p>
+    </div>
+  </main>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 16px;
+  background-color: #fffbeb;
+  color: #1c1917;
+}
+
+h1 {
+  font-size: 1rem;
+}
+FIM
+cp /home/ops/site/index.html /root/index.html
+liga-site
+'''
+hints = ["Começa pelo telemóvel: o cartaz com max-width e margin: 0 auto, e a imagem que não passa da largura.", "Depois @media (min-width: 700px), e .cartaz passa a grid, com duas colunas e gap: 32px.", "grid-template-columns: 40% 1fr dá a primeira a 40% do cartaz, e a segunda com o que sobra depois do gap."]
+example = '''
+Uma receita, com a fotografia ao lado:
+
+.receita {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.receita img {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (min-width: 600px) {
+  .receita {
+    display: grid;
+    grid-template-columns: 30% 1fr;
+    gap: 20px;
+  }
+}
+'''
+explanation = "Do guardanapo ao ecrã, e do ecrã ao bolso, com a mesma página."
+teach = "Primeiro o pequeno, depois o que muda com espaço. Quase todas as páginas que conheces começaram assim."
+[[exercises.goals]]
+name = "Num ecrã largo, tem 900 px e está ao centro"
+test = '''
+pagina <<'JS'
+for (const n of [1100, 1400]) { await largura(n); const c = caixa($(".cartaz")); ve(Math.abs(c.width - 900) < 1 && Math.abs(c.left - (n - c.right)) <= 1.5, n + ": " + c.width); }
+JS
+'''
+[[exercises.goals]]
+name = "A partir dos 700 px, a imagem tem 40% e o texto está ao lado"
+test = '''
+pagina <<'JS'
+for (const n of [700, 900, 1200]) { await largura(n); const c = caixa($(".cartaz")), i = caixa($("img")), t = caixa($(".texto")); ve(Math.abs(i.left - c.left) < 1.5 && Math.abs(i.width - c.width * 0.4) < 3 && t.left > i.right && t.top < i.bottom && t.bottom > i.top && t.right <= c.right + 1, n + ": " + i.width); }
+JS
+'''
+[[exercises.goals]]
+name = "Há 32 px entre a imagem e o texto"
+test = '''
+pagina <<'JS'
+for (const n of [760, 1200]) { await largura(n); ve(Math.abs(caixa($(".texto")).left - caixa($("img")).right - 32) < 3, caixa($(".texto")).left - caixa($("img")).right); }
+JS
+'''
+[[exercises.goals]]
+name = "Num ecrã estreito, a imagem fica em cima, sem andar para o lado"
+test = '''
+pagina <<'JS'
+for (const n of [360, 390, 699]) { await largura(n); const i = caixa($("img")), t = caixa($(".texto")); ve(i.bottom <= t.top + 1 && document.documentElement.scrollWidth <= n && i.width > 100 && t.width > n * 0.7, n); }
+JS
+'''
+[[exercises.goals]]
+name = "A imagem não fica deformada, e o título tem 2rem ou mais"
+test = '''
+pagina <<'JS'
+for (const n of [390, 1100]) { await largura(n); const i = caixa($("img")); ve(Math.abs(i.width / i.height - 1) < 0.02 && parseFloat(estilo($("h1"), "font-size")) >= 32, n); }
+JS
+'''
+[[exercises.goals]]
+name = "O HTML não mudou"
+test = '''
+cmp -s /root/index.html /home/ops/site/index.html
+'''

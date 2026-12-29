@@ -1,0 +1,194 @@
+id = "m01-n004"
+world = 1
+number = 4
+title = "O livro de visitas"
+kind = "lesson"
+roadmap = "HTML"
+format = "case"
+ticket = 4
+minutes = 24
+hook = "Chegou uma reserva em nome de «sexta-feira», com o email «somos quatro». Os campos não diziam o que queriam. As pessoas também não perguntaram."
+teaser = "Até aqui o museu falou. Agora vai ouvir."
+reference = '''
+<form action="/reservas" method="post"> junta os campos e diz para onde vão.
+Cada campo precisa de name: é o nome com que segue. Um campo sem name não é enviado.
+<label for="nome">Nome</label> liga-se ao campo com id="nome". Carregar na etiqueta põe o cursor no campo.
+placeholder é só um exemplo: desaparece quando se escreve, e não substitui a etiqueta.
+type escolhe o campo: text, email, number, date, tel, checkbox, radio.
+Com o tipo certo, o telemóvel mostra o teclado certo, e o browser confirma o formato.
+required obriga a preencher. min e max limitam um número.
+Botões de rádio com o mesmo name são um grupo: escolhe-se um. value é o que segue.
+<fieldset> junta campos, e <legend>, logo no início, é o título desse grupo.
+<button type="submit"> envia. Um type="button" não envia nada.
+O browser ajuda a preencher, mas não protege: qualquer pessoa consegue enviar o que quiser. O servidor confirma sempre.
+'''
+
+[[links]]
+label = "MDN: formulários"
+url = "https://developer.mozilla.org/pt-BR/docs/Learn_web_development/Extensions/Forms"
+
+[[cards]]
+title = "Um campo completo"
+text = '''
+<form action="/encomendas" method="post">
+  <label for="tel">Telefone</label>
+  <input id="tel" name="telefone" type="tel" required>
+
+  <label for="paes">Pães</label>
+  <input id="paes" name="paes" type="number" min="1" max="50">
+
+  <button type="submit">Encomendar</button>
+</form>
+'''
+
+[[cards]]
+title = "Escolher um"
+text = '''
+<fieldset>
+  <legend>Fatias</legend>
+  <label><input type="radio" name="corte" value="finas"> Finas</label>
+  <label><input type="radio" name="corte" value="grossas"> Grossas</label>
+</fieldset>
+
+Segue assim:  corte=finas
+'''
+
+[guess]
+prompt = "O campo tem um exemplo a cinzento e mais nada. Começas a escrever. E o exemplo?"
+options = ["Fica por cima", "Desaparece"]
+consequences = ["Isso só com uma etiqueta a sério.", "Certo: e agora, o que é que este campo queria mesmo?"]
+best = 1
+teach = "Uma etiqueta fica lá sempre. Também é ela que o leitor de ecrã diz."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site/index.html, dá a cada campo uma etiqueta visível e ligada a ele: Nome, Email e Pessoas. O segundo só aceita um email, e o terceiro um número de 1 a 10. Os três são obrigatórios, e seguem como nome, email e pessoas.
+'''
+setup = '''
+mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Reservar</title>
+</head>
+<body>
+  <h1>Reservar uma visita</h1>
+  <form action="obrigado.html">
+    <p><input type="text" placeholder="Nome"></p>
+    <p><input type="text" placeholder="Email"></p>
+    <p><input type="text" placeholder="Pessoas"></p>
+    <button type="submit">Reservar</button>
+  </form>
+</body>
+</html>
+FIM
+sed 's/<h1>.*/<h1>Obrigado. Quase de certeza que ficou marcado.<\/h1>/; /<form/,/<\/form>/d' /home/ops/site/index.html > /home/ops/site/obrigado.html
+liga-site
+'''
+hints = ["Cada campo precisa de quatro coisas: uma label, um id igual ao for dela, um name e required.", "O email é type=\"email\", e as pessoas type=\"number\" min=\"1\" max=\"10\".", "<label for=\"nome\">Nome</label> <input id=\"nome\" name=\"nome\" type=\"text\" required>"]
+explanation = "Experimenta reservar para 40 pessoas. O browser explica o problema antes de o formulário sair daqui."
+teach = "Os name seguem no endereço ou no corpo do pedido. São o contrato com quem está do outro lado."
+[[exercises.goals]]
+name = "Cada campo tem uma etiqueta visível, ligada a ele"
+test = '''
+pagina <<'JS'
+ve($$("form input").length === 3);
+for (const [i, nome] of ["Nome", "Email", "Pessoas"].entries()) {
+  const l = $$("form input")[i].labels[0]; ve(l && visivel(l) && texto(l).replace(/[:*\s]+$/, "") === nome, nome);
+}
+JS
+'''
+[[exercises.goals]]
+name = "O email e o número de pessoas só aceitam o que devem"
+test = '''
+pagina <<'JS'
+const [, e, p] = $$("form input"), bom = (el, v) => { el.value = v; return el.checkValidity(); };
+ve(bom(e, "rosa@exemplo.pt") && !bom(e, "somos quatro") && bom(p, "1") && bom(p, "10") && !bom(p, "0") && !bom(p, "11") && p.type === "number");
+JS
+'''
+[[exercises.goals]]
+name = "Nenhum dos três pode ficar vazio"
+test = '''
+pagina <<'JS'
+ve($$("form input").length === 3 && $$("form input").every((el) => { el.value = ""; return !el.checkValidity(); }));
+JS
+'''
+[[exercises.goals]]
+name = "Seguem como nome, email e pessoas"
+test = '''
+pagina <<'JS'
+["Rosa", "rosa@exemplo.pt", "4"].forEach((v, i) => { $$("form input")[i].value = v; });
+ve(JSON.stringify([...new FormData($("form"))]) === '[["nome","Rosa"],["email","rosa@exemplo.pt"],["pessoas","4"]]' && $("form").checkValidity());
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site/index.html, dá para escolher as três visitas ao mesmo tempo, e seguem todas como «on». Só se pode escolher uma, e segue como visita=livre, visita=guiada ou visita=noturna. Junta-as num grupo com o título Tipo de visita.
+'''
+setup = '''
+mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Tipo de visita</title>
+</head>
+<body>
+  <h1>Que visita quer fazer?</h1>
+  <form>
+    <p>Tipo de visita</p>
+    <label><input type="radio" name="livre"> Livre</label>
+    <label><input type="radio" name="guiada"> Guiada</label>
+    <label><input type="radio" name="noturna"> Noturna, com o Firmino</label>
+    <button type="submit">Continuar</button>
+  </form>
+</body>
+</html>
+FIM
+liga-site
+'''
+hints = ["Rádios com names diferentes são três grupos de um. Têm de ter todos o mesmo.", "O que segue é o value: name=\"visita\" value=\"livre\".", "<fieldset> à volta das três, e <legend>Tipo de visita</legend> logo no início dele, em vez do parágrafo."]
+explanation = "O name faz o grupo e o value faz a resposta. A legenda faz a pergunta."
+teach = "Sem legenda, o leitor de ecrã dizia «Livre, botão de rádio», e ninguém sabia livre de quê."
+[[exercises.goals]]
+name = "Só se consegue escolher uma"
+test = '''
+pagina <<'JS'
+const r = $$("input[type=radio]"); ve(r.length === 3);
+for (const x of r) { await clica(x); ve(r.filter((y) => y.checked).length === 1 && x.checked); }
+JS
+'''
+[[exercises.goals]]
+name = "Segue o nome da visita escolhida"
+test = '''
+pagina <<'JS'
+const v = []; for (const x of $$("input[type=radio]")) { x.checked = true; v.push(new URLSearchParams(new FormData($("form"))).toString()); }
+ve(v.join("|") === "visita=livre|visita=guiada|visita=noturna", v.join("|"));
+JS
+'''
+[[exercises.goals]]
+name = "Estão num grupo com o título Tipo de visita"
+test = '''
+pagina <<'JS'
+const f = $("fieldset"); ve(f.querySelectorAll("input[type=radio]").length === 3);
+ve((await papel(f)).name.replace(/[:?\s]+$/, "") === "Tipo de visita");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O campo tem max=\"10\", e chegou uma reserva para 400. Como foi possível?"
+options = ["O max tem um erro no Chrome", "Alguém enviou o pedido sem usar a página", "O campo não era obrigatório"]
+answer = 1
+explanation = "A página corre no computador de quem visita, e o pedido pode nem passar por ela."
+teach = "Na página, confirma-se para ajudar. No servidor, confirma-se para ter a certeza."
+
+[[review]]
+prompt = "Um campo está preenchido, mas não segue com o formulário. O que lhe falta?"
+options = ["O id", "O name", "O placeholder"]
+answer = 1
+explanation = "O id liga-o à etiqueta. O name é o nome com que o valor segue: sem ele, fica para trás."

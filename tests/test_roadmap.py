@@ -72,7 +72,7 @@ class TestFiles(unittest.TestCase):
 
     def test_the_real_maps_load_and_the_shared_area_counts_for_both(self):
         maps = cli.load_roadmaps(areas.load_areas(CONTENT))
-        for name, least in (("cyber", 240), ("devops", 60), ("backend", 60)):
+        for name, least in (("cyber", 240), ("devops", 60), ("backend", 60), ("frontend", 20)):
             topics = [topic for section in maps[name] for topic in section.topics]
             self.assertGreaterEqual(len(topics), least)
             self.assertTrue(any(area == "base" for topic in topics for area, _theme in topic.themes))

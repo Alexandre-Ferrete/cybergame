@@ -1,0 +1,128 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m01-n001"
+[[intros.scenes]]
+kind = "flow"
+title = "Do ficheiro ao ecrã"
+text = "Tu escreves o ficheiro. O browser desenha."
+items = [
+  { label = "index.html", note = "texto com etiquetas" },
+  { label = "Browser", note = "lê e percebe o que é o quê" },
+  { label = "Página", note = "o que a pessoa vê" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Uma etiqueta"
+text = "<h2>Pão</h2>"
+items = [
+  { label = "<h2>", note = "abre: aqui começa um título" },
+  { label = "Pão", note = "o que se vê" },
+  { label = "</h2>", note = "fecha, com uma barra" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Dois títulos"
+text = "No ecrã parecem iguais."
+items = [
+  { label = "Texto a negrito", note = "para quem ouve, é só texto" },
+  { label = "<h2>", note = "para todos, é um título" },
+]
+
+[[intros]]
+level = "m01-n002"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma ligação"
+text = "<a href=\"bolos.html\">Bolos</a>"
+items = [
+  { label = "a", note = "é uma ligação" },
+  { label = "href", note = "para onde vai" },
+  { label = "Bolos", note = "onde se carrega" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Seguir um caminho"
+text = "Parte da pasta onde está a página."
+items = [
+  { label = "padaria/index.html", note = "estás aqui" },
+  { label = "bolos/", note = "entra na pasta" },
+  { label = "queque.html", note = "chegou" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "A mesma fotografia"
+text = "E alguém que não a vê."
+items = [
+  { label = "Sem alt", note = "ouve o nome do ficheiro" },
+  { label = "alt=\"Broa partida ao meio\"", note = "ouve o que lá está" },
+]
+
+[[intros]]
+level = "m01-n003"
+[[intros.scenes]]
+kind = "compare"
+title = "A mesma página"
+text = "Por fora não se nota."
+items = [
+  { label = "Tudo em div", note = "caixas sem nome" },
+  { label = "header, nav, main, footer", note = "caixas com nome na porta" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Uma tabela"
+text = "Uma linha de cada vez."
+items = [
+  { label = "tr", note = "uma linha" },
+  { label = "th", note = "uma célula que é cabeçalho" },
+  { label = "td", note = "uma célula com um valor" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Carregar em quê?"
+text = "Depende do que acontece a seguir."
+items = [
+  { label = "a", note = "vai para outro sítio" },
+  { label = "button", note = "faz alguma coisa aqui" },
+]
+
+[[intros]]
+level = "m01-n004"
+[[intros.scenes]]
+kind = "flow"
+title = "O que segue"
+text = "O nome é o do campo, e não o da etiqueta."
+items = [
+  { label = "Telefone: 912000111", note = "o que a pessoa escreve" },
+  { label = "name=\"tel\"", note = "o nome do campo" },
+  { label = "tel=912000111", note = "o que chega ao outro lado" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Um campo inteiro"
+text = "<label for=\"t\">Telefone</label> <input id=\"t\" name=\"tel\" type=\"tel\">"
+items = [
+  { label = "label", note = "diz o que se pede" },
+  { label = "for e id", note = "ligam a etiqueta ao campo" },
+  { label = "type", note = "escolhe o teclado e confirma o formato" },
+]
+
+[[intros]]
+level = "m01-n005"
+[[intros.scenes]]
+kind = "flow"
+title = "Ouvir uma página"
+text = "É assim que um leitor de ecrã a percorre."
+items = [
+  { label = "Título", note = "de que página se trata" },
+  { label = "Títulos e partes", note = "salta de um para o outro" },
+  { label = "Botões e campos", note = "diz o que são e como se chamam" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "«Comprar»"
+text = "Só um deles recebe o teclado."
+items = [
+  { label = "<div onclick>", note = "um texto que por acaso reage" },
+  { label = "<button>", note = "diz-se botão, e o Enter funciona" },
+]

@@ -1,0 +1,235 @@
+id = "m01-n001"
+world = 1
+number = 1
+title = "Uma folha com nome"
+kind = "lesson"
+roadmap = "HTML"
+format = "case"
+ticket = 1
+minutes = 20
+hook = "O Museu do Quase guarda inventos que quase resultaram. O site também quase resulta: é uma linha de texto corrido, e no separador do browser não aparece nome nenhum."
+teaser = "O museu tem site. Falta-lhe nome, títulos e parágrafos."
+reference = '''
+HTML diz o que cada coisa é: um título, um parágrafo, uma imagem. As cores vêm depois, com o CSS.
+Uma etiqueta abre e fecha à volta do texto: <p>Aberto</p>
+<head> guarda o que é sobre a página. <title> é o nome que aparece no separador.
+<body> guarda o que se vê.
+<h1> é o título principal, e há um por página. <h2> divide-a em partes, e <h3> divide uma parte.
+Não se saltam níveis: depois de um h1 vem um h2, e não um h4. O tamanho das letras não conta.
+Várias mudanças de linha seguidas valem um espaço. Quem separa são as etiquetas.
+<em> dá ênfase. <strong> diz que é importante.
+O browser nunca se queixa de um erro: adivinha. valida ~/site/index.html mostra o que ele perdoou.
+nano ~/site/index.html abre a página. Ctrl+O e Enter guardam, Ctrl+X sai. A página ao lado muda sozinha.
+'''
+
+[[links]]
+label = "MDN: introdução ao HTML"
+url = "https://developer.mozilla.org/pt-BR/docs/Learn_web_development/Core/Structuring_content"
+
+[[cards]]
+title = "Uma página inteira"
+text = '''
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Padaria Lua</title>
+</head>
+<body>
+  <h1>Padaria Lua</h1>
+  <p>Pão às seis da manhã.</p>
+</body>
+</html>
+'''
+
+[[cards]]
+title = "Títulos dentro de títulos"
+text = '''
+<h1>Padaria Lua</h1>
+  <h2>Pão</h2>
+    <h3>Broa</h3>
+    <h3>Papo-seco</h3>
+  <h2>Bolos</h2>
+    <h3>Queque</h3>
+
+O recuo é só para se ler melhor: o browser não lhe liga.
+'''
+
+[guess]
+prompt = "Escreves três linhas seguidas, sem etiquetas. Como aparecem?"
+options = ["Em três linhas", "Tudo seguido, numa linha"]
+consequences = ["O browser não viu linhas nenhumas. Viu espaços.", "Certo: para ele, mudar de linha é só um espaço."]
+best = 1
+teach = "Por isso há etiquetas: são elas que dizem onde acaba uma coisa e começa a outra."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site/index.html está tudo corrido. Dá à página o nome Museu do Quase, que aparece no separador. No corpo, faz de Museu do Quase o título principal, e do horário e da morada dois parágrafos.
+'''
+setup = '''
+mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+</head>
+<body>
+
+Museu do Quase
+
+Aberto das 10h às 18h
+
+Rua do Engano, 3
+
+</body>
+</html>
+FIM
+liga-site
+'''
+hints = ["nano ~/site/index.html abre o ficheiro. Guarda com Ctrl+O e Enter, e olha para a página em cima.", "O nome do separador é um <title>, dentro do <head>. Abrir à parte deixa-te vê-lo.", "No corpo: <h1>Museu do Quase</h1>, e um <p> à volta de cada uma das outras linhas."]
+explanation = "O texto é o mesmo. Agora o browser, os motores de busca e os leitores de ecrã sabem o que cada linha é."
+teach = "O title não aparece na página, mas é o nome nos favoritos, no histórico e nos resultados de pesquisa."
+[[exercises.goals]]
+name = "O separador diz Museu do Quase"
+test = '''
+pagina <<'JS'
+ve(document.title.trim() === "Museu do Quase");
+JS
+'''
+[[exercises.goals]]
+name = "Há um só título principal, com o nome do museu"
+test = '''
+pagina <<'JS'
+ve($$("h1").length === 1 && texto($("h1")) === "Museu do Quase" && visivel($("h1")));
+JS
+'''
+[[exercises.goals]]
+name = "O horário e a morada são dois parágrafos"
+test = '''
+pagina <<'JS'
+ve($$("p").map(texto).filter(Boolean).join("|") === "Aberto das 10h às 18h|Rua do Engano, 3");
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/site/index.html, os títulos são parágrafos a negrito, e um leitor de ecrã não os encontra. Passa as duas salas a títulos de segundo nível, e as quatro peças a títulos de terceiro. O texto não muda.
+'''
+setup = '''
+mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Guia das salas</title>
+</head>
+<body>
+  <h1>Guia das salas</h1>
+
+  <p><b>Sala da Chuva</b></p>
+  <p><b>Guarda-chuva com janela</b></p>
+  <p>Vê-se quem vem lá. E entra água.</p>
+  <p><b>Botas de papel</b></p>
+  <p>Leves. Durante um minuto.</p>
+
+  <p><b>Sala da Mesa</b></p>
+  <p><b>Colher com furos</b></p>
+  <p>Para quem está de dieta de sopa.</p>
+  <p><b>Bule de dois bicos</b></p>
+  <p>Serve dois. Um deles, nas calças.</p>
+</body>
+</html>
+FIM
+liga-site
+'''
+hints = ["As salas são as que têm peças lá dentro: Sala da Chuva e Sala da Mesa.", "<p><b>Sala da Chuva</b></p> passa a <h2>Sala da Chuva</h2>. O b já não é preciso.", "As peças são <h3>. Dentro de cada sala vêm as suas duas."]
+explanation = "Quem ouve a página salta de título em título, como quem folheia. A negrito, só os olhos percebiam."
+teach = "Escolhe o nível pelo lugar que ocupa, e não pelo tamanho. O tamanho muda-se depois, no CSS."
+[[exercises.goals]]
+name = "As salas são títulos de segundo nível"
+test = '''
+pagina <<'JS'
+ve($$("h2").map(texto).join("|") === "Sala da Chuva|Sala da Mesa");
+JS
+'''
+[[exercises.goals]]
+name = "As peças são títulos de terceiro nível, cada uma na sua sala"
+test = '''
+pagina <<'JS'
+ve($$("h1,h2,h3,h4").map((t) => t.tagName + texto(t)).join("|") === "H1Guia das salas|H2Sala da Chuva|H3Guarda-chuva com janela|H3Botas de papel|H2Sala da Mesa|H3Colher com furos|H3Bule de dois bicos");
+JS
+'''
+[[exercises.goals]]
+name = "As quatro descrições continuam a ser parágrafos"
+test = '''
+pagina <<'JS'
+ve($$("p").map(texto).filter(Boolean).join("|") === "Vê-se quem vem lá. E entra água.|Leves. Durante um minuto.|Para quem está de dieta de sopa.|Serve dois. Um deles, nas calças.");
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Desde ontem, a página está quase toda em itálico e a negrito. valida mostra as etiquetas que ficaram mal fechadas. Corrige-as: só «quase» fica em itálico, e só «não tocar» a negrito. O texto não muda.
+'''
+setup = '''
+mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Regras da casa</title>
+</head>
+<body>
+  <h1>Regras da casa</h1>
+  <p>Tudo aqui <em>quase<em> resultou.</p>
+  <p>Pede-se para <strong>não tocar</strog> nas peças.</p>
+  <p>Se uma peça tocar em si, avise o Firmino.</p>
+</body>
+</html>
+FIM
+liga-site
+'''
+hints = ["Corre valida. Diz a linha onde a etiqueta foi aberta, e não a linha onde faltou fechá-la.", "Uma etiqueta de fecho tem uma barra: </em>. Sem ela, abriste outra.", "A outra tem o nome mal escrito no fecho: strog não é strong."]
+explanation = "O browser não avisou: tentou adivinhar, e o itálico escorreu pela página abaixo."
+teach = "Quando algo fica estranho a partir de um ponto, o erro costuma estar mesmo antes dele."
+[[exercises.goals]]
+name = "valida não encontra problemas"
+test = '''
+valida
+'''
+[[exercises.goals]]
+name = "Só «quase» está em itálico"
+test = '''
+pagina <<'JS'
+ve($$("em, i").map(texto).join("|") === "quase" && estilo($$("p")[1], "font-style") === "normal");
+JS
+'''
+[[exercises.goals]]
+name = "Só «não tocar» está a negrito"
+test = '''
+pagina <<'JS'
+ve($$("strong, b").map(texto).join("|") === "não tocar" && Number(estilo($$("p")[2], "font-weight")) < 600);
+JS
+'''
+[[exercises.goals]]
+name = "O texto está igual"
+test = '''
+pagina <<'JS'
+ve(texto(document.body) === "Regras da casa Tudo aqui quase resultou. Pede-se para não tocar nas peças. Se uma peça tocar em si, avise o Firmino.");
+JS
+'''
+
+[[review]]
+prompt = "Queres um título mais pequeno. O que fazes?"
+options = ["Uso um h4 em vez do h2", "Fico com o h2 e mudo o tamanho no CSS", "Uso um parágrafo a negrito"]
+answer = 1
+explanation = "O nível diz onde o título está na hierarquia. O aspeto é outro assunto, e trata-se noutro sítio."
+
+[[review]]
+prompt = "Onde aparece o que está no <title>?"
+options = ["No separador do browser", "No topo da página, em grande", "Em lado nenhum"]
+answer = 0
+explanation = "Aparece no separador, nos favoritos e nos resultados de pesquisa. O título que se vê na página é o h1."

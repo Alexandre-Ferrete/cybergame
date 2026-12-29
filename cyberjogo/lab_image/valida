@@ -1,0 +1,65 @@
+#!/usr/bin/python3
+"""valida [ficheiro.html]: o que o browser perdoa em silêncio. Etiquetas por fechar, fechadas a mais ou trocadas, e ids repetidos."""
+
+import sys
+from html.parser import HTMLParser
+
+VOID = set("area base br col embed hr img input link meta source track wbr".split())
+OPTIONAL = {"li": {"li"}, "p": {"p", "h1", "h2", "h3", "ul", "ol", "table", "section", "article", "form", "div"}, "tr": {"tr"}, "td": {"td", "th", "tr"},
+            "th": {"td", "th", "tr"}, "option": {"option"}, "dt": {"dt", "dd"}, "dd": {"dt", "dd"}}
+
+
+class Reader(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.open, self.found, self.ids, self.doctype = [], [], set(), False
+
+    def say(self, line, text):
+        self.found.append((line, text))
+
+    def handle_decl(self, decl):
+        self.doctype |= decl.lower() == "doctype html"
+
+    def handle_starttag(self, tag, attrs):
+        line = self.getpos()[0]
+        for name, value in attrs:
+            if name == "id":
+                if value in self.ids:
+                    self.say(line, f'o id "{value}" já existe noutro sítio')
+                self.ids.add(value)
+        if self.open and tag in OPTIONAL.get(self.open[-1][0], ()):
+            name, where = self.open.pop()
+            self.say(where, f"<{name}> ficou por fechar")
+        if tag not in VOID:
+            self.open.append((tag, line))
+
+    def handle_endtag(self, tag):
+        line = self.getpos()[0]
+        if tag in VOID:
+            return
+        if tag not in [name for name, _ in self.open]:
+            return self.say(line, f"</{tag}> fecha uma etiqueta que não está aberta")
+        while self.open[-1][0] != tag:
+            name, where = self.open.pop()
+            self.say(where, f"<{name}> ficou por fechar")
+        self.open.pop()
+
+
+path = sys.argv[1] if len(sys.argv) > 1 else "/home/ops/site/index.html"
+try:
+    text = open(path, encoding="utf-8").read()
+except OSError as problem:
+    sys.exit(f"Não consigo ler {path}: {problem.strerror}")
+reader = Reader()
+reader.feed(text)
+reader.close()
+if not reader.doctype:
+    reader.say(1, "falta <!DOCTYPE html> no princípio")
+if reader.rawdata.strip():
+    reader.say(reader.getpos()[0], "há um < que nunca fecha")
+for name, where in reader.open:
+    reader.say(where, f"<{name}> ficou por fechar")
+for line, what in sorted(reader.found):
+    print(f"linha {line}: {what}")
+print(f"{len(reader.found)} problemas." if reader.found else "Está bem escrito.")
+sys.exit(bool(reader.found))
