@@ -102,7 +102,7 @@ FIM
 for p in 6381 6382 6383; do mkdir -p /var/lib/g$p; redis-server --port $p --bind 127.0.0.1 --save "" --dir /var/lib/g$p --daemonize yes >/dev/null; done
 liga-api
 '''
-hints = ["Corre duas vezes python3 -c 'print(hash(\"Rosa\"))'. É o mesmo número? Para reiniciar a API e ver fichas a sumir: touch ~/api/app.py", "O manual tem uma conta que dá o mesmo em qualquer programa.", "import zlib no início, e na função: return zlib.crc32(nome.encode()) % len(gavetas)"]
+hints = ["Corre duas vezes python3 -c 'print(hash(\"Rosa\"))'. É o mesmo número? Cada arranque da API é um programa novo.", "O manual tem uma conta que dá o mesmo em qualquer programa.", "import zlib no início, e na função: return zlib.crc32(nome.encode()) % len(gavetas)"]
 explanation = "A regra passou a depender só do nome. Qualquer programa, em qualquer dia, chega à mesma gaveta."
 teach = "O hash de textos do Python muda a cada arranque de propósito, por segurança. O problema só se via ao reiniciar."
 [[exercises.goals]]
