@@ -7,17 +7,17 @@ roadmap = "Relational Databases"
 format = "case"
 ticket = 22
 minutes = 22
-hook = "Procurar uma reserva demora o tempo de um café. São trezentas mil, e a base lê-as todas, uma a uma, com muita paciência. A fila tem menos."
+hook = "Para achar uma reserva, a base lê trezentas mil, uma a uma. Com um pedido, mal se nota. Hoje há duzentos na fila, e o senhor Xavier é o último."
 teaser = "Já não vende lugares a dobrar. Mas encontrar um deles leva uma eternidade."
 reference = '''
 Sem ajuda, a base procura lendo a tabela inteira. Chama-se Seq Scan.
 Índice: uma lista ordenada à parte, que diz onde está cada valor. Como o índice remissivo no fim de um livro.
 CREATE INDEX ON reservas (email); cria um. A chave primária e o UNIQUE já trazem o seu.
-EXPLAIN antes de uma pergunta mostra o plano, sem a fazer. EXPLAIN ANALYZE faz a pergunta e mostra os tempos.
+EXPLAIN antes de uma pergunta mostra o plano, sem a fazer. EXPLAIN ANALYZE faz mesmo a pergunta e mostra os tempos. Com um DELETE, apaga mesmo.
 Index Scan e Bitmap Index Scan usam um índice. Seq Scan leu tudo.
 Numa tabela pequena, ou quando a resposta é quase tudo, o Seq Scan é o melhor caminho. A base sabe escolher.
 O índice está ordenado pela coluna, tal como ela é. Se a embrulhares numa função, como lower(email) ou extract(year FROM dia), já não serve.
-Em vez de calcular o ano de cada linha, pede-se um intervalo: dia >= '2025-01-01' AND dia < '2026-01-01'.
+Intervalo, em vez de calcular o ano de cada linha: dia >= '2025-01-01' AND dia < '2026-01-01'.
 Um índice em (sessao, nome) serve para procurar por sessao, ou por sessao e nome. Só por nome, pouco ajuda.
 Cada índice ocupa espaço e atrasa quem escreve: tem de ser atualizado a cada mudança.
 \d reservas mostra os índices de uma tabela.
@@ -50,7 +50,7 @@ teach = "Cria-se um índice por causa de uma pergunta que existe e que é lenta.
 [[exercises]]
 type = "lab"
 prompt = '''
-A pergunta de ~/lenta.sql lê a tabela inteira para encontrar um email. Vê o plano com EXPLAIN e faz com que a base use um índice. Não mudes a pergunta nem os dados.
+A pergunta de ~/lenta.sql lê a tabela inteira para encontrar um email. Vê o plano e o tempo com EXPLAIN ANALYZE, e faz com que a base use um índice. Não mudes a pergunta nem os dados.
 '''
 setup = '''
 cat > /home/ops/lenta.sql <<'FIM'
@@ -64,7 +64,7 @@ FIM
 cp /home/ops/lenta.sql /root/lenta.sql
 '''
 hints = ["psql palco e, lá dentro, EXPLAIN seguido da pergunta. O que diz a primeira linha?", "O índice faz-se sobre a coluna que está no WHERE.", "CREATE INDEX ON reservas (email);"]
-explanation = "Com o índice, a base vai direita à linha. Antes, lia trezentas mil para ficar com uma."
+explanation = "Com o índice, a base vai direita à linha. Antes, lia trezentas mil para ficar com uma. Compara os dois tempos."
 teach = "EXPLAIN antes e depois. Sem medir, um índice é só um palpite que ocupa espaço."
 [[exercises.goals]]
 name = "A base usa um índice para encontrar o email"

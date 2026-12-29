@@ -22,6 +22,9 @@ Uma regra quebrada lança psycopg2.errors.CheckViolation. A de um repetido é Un
 Ler, pensar e depois escrever deixa um buraco: entre as duas coisas, outro pedido pode ter lido o mesmo.
 Tapa-se numa só instrução: UPDATE ... SET livres = livres - 2 WHERE id = 4 AND livres >= 2. Se rowcount for 0, não deu.
 Ou com SELECT ... FOR UPDATE, que tranca a linha até ao fim da transação.
+Ligação: cada programa ligado à base tem a sua, com um número, o pid. A vista pg_stat_activity mostra-as todas, e o que fazem.
+idle in transaction: uma ligação que abriu uma transação e a deixou a meio. Segura o que trancou.
+SELECT pg_terminate_backend(pid); termina uma ligação, e desfaz a transação dela.
 '''
 
 [[links]]
@@ -144,7 +147,7 @@ FIM
 [[exercises]]
 type = "lab"
 prompt = '''
-Com a casa cheia de pedidos ao mesmo tempo, POST /reservas vende mais lugares do que há. Corrige: nunca passa da lotação, e quem não couber recebe 409. Não tires o espera(): é o que demora a confirmar o cartão.
+Com a casa cheia de pedidos ao mesmo tempo, POST /reservas vende mais lugares do que há. Corrige: nunca passa da lotação, e quem não couber recebe 409. O servidor a sério corre em vários processos: quem põe ordem tem de ser a base. Não tires o espera(): é o que demora a confirmar o cartão.
 '''
 setup = '''
 mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
@@ -187,7 +190,8 @@ def nova_reserva():
 FIM
 cat > /home/ops/ao-mesmo-tempo <<'FIM'
 #!/bin/bash
-# Dez pessoas pedem um lugar da sessão 4 no mesmo instante. Mostra as respostas e o que ficou na base.
+# Dez pessoas pedem um lugar da sessão 4 no mesmo instante. Começa sempre com a sessão 4 vazia. Mostra as respostas e o que ficou na base.
+psql -Xq palco -c 'DELETE FROM reservas WHERE sessao = 4' -c 'UPDATE sessoes SET livres = lotacao WHERE id = 4'
 for i in $(seq 10); do
   curl -s -o /dev/null -w '%{http_code} ' -H 'Content-Type: application/json' \
     -d "{\"sessao\": 4, \"nome\": \"Pessoa $i\", \"lugares\": 1}" http://127.0.0.1:5000/reservas &
@@ -212,8 +216,14 @@ test = '''
 copia-base <<'FIM'
 q "DELETE FROM reservas; UPDATE sessoes SET livres = lotacao"
 prova <<'PY'
-from concurrent.futures import ThreadPoolExecutor as T
-with T(10) as t: r = list(t.map(lambda n: m.app.test_client().post("/reservas", json={"sessao": 4, "nome": f"P{n}", "lugares": 1}).status_code, range(10)))
+import multiprocessing
+p = multiprocessing.get_context("fork"); f = p.Queue()
+def pede(n):
+    try: f.put(c.post("/reservas", json={"sessao": 4, "nome": f"P{n}", "lugares": 1}).status_code)
+    except Exception: f.put(500)
+t = [p.Process(target=pede, args=(n,)) for n in range(10)]
+for x in t: x.start()
+r = [f.get(timeout=8) for x in t]
 assert sorted(r) == [201] * 3 + [409] * 7, r
 PY
 [ "$(q "SELECT livres, (SELECT count(*) FROM reservas WHERE sessao = 4) FROM sessoes WHERE id = 4")" = "0|3" ]

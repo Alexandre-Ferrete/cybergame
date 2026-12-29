@@ -8,5 +8,5 @@ ficheiro() { runuser -u ops -- psql -XAtq -v ON_ERROR_STOP=1 -f - < "$1"; }
 export -f q ficheiro
 trap 'runuser -u postgres -- dropdb --if-exists --force "$BASE"' EXIT
 runuser -u postgres -- createdb -T template0 -O ops "$BASE"
-runuser -u postgres -- pg_dump --lock-wait-timeout=3s palco | runuser -u postgres -- psql -Xq -v ON_ERROR_STOP=1 >/dev/null || exit 1
+runuser -u postgres -- pg_dump --lock-wait-timeout=1s palco | runuser -u postgres -- psql -Xq -v ON_ERROR_STOP=1 >/dev/null || exit 1
 bash -e -s

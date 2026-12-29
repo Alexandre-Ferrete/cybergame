@@ -7,7 +7,7 @@ roadmap = "Relational Databases"
 format = "case"
 ticket = 19
 minutes = 24
-hook = "A Dona Lurdes mudou de telefone. Ela aparece em quarenta vendas, e o número velho em trinta e sete. Quando a peça foi cancelada, ligaram a um talho."
+hook = "O senhor Baltasar mudou de telefone. Aparece em quarenta vendas, e o número velho em trinta e sete. Quando a peça foi cancelada, ligaram a um talho."
 teaser = "A base já recusa disparates. Falta deixar de guardar a mesma coisa quarenta vezes."
 reference = '''
 Normalizar: guardar cada facto num só sítio, e apontar para ele de onde for preciso.
@@ -21,7 +21,7 @@ DISTINCT tira as linhas repetidas.
 Uma coluna nova: ALTER TABLE vendas ADD COLUMN cliente int REFERENCES clientes;
 Preenchê-la a partir de outra tabela: UPDATE vendas v SET cliente = c.id FROM clientes c WHERE c.telefone = v.telefone;
 Tirar uma coluna: ALTER TABLE vendas DROP COLUMN telefone; Não tem volta: confirma antes que está tudo no sítio novo.
-string_to_table('a, b', ', ') faz de um texto várias linhas, uma por bocado.
+string_to_table('a, b', ', ') faz de um texto várias linhas, uma por bocado. A seguir à vírgula do FROM, corre uma vez por cada linha da tabela.
 '''
 
 [[links]]
@@ -55,7 +55,7 @@ FROM receitas r,                 2       | ovos
 '''
 
 [guess]
-prompt = "O telefone da Lurdes está em quarenta linhas. Qual é o problema?"
+prompt = "O telefone do Baltasar está em quarenta linhas. Qual é o problema?"
 options = ["Ocupa muito espaço", "Um dia vão estar diferentes"]
 consequences = ["Quarenta números cabem num canto do disco.", "Certo: e nessa altura ninguém sabe qual é o bom."]
 best = 1
@@ -64,7 +64,7 @@ teach = "Um facto em dois sítios vai acabar por se contradizer. Guarda-se num, 
 [[exercises]]
 type = "lab"
 prompt = '''
-Em vendas, nome e telefone repetem-se. Cria clientes, com id, nome e telefone, e uma linha por pessoa. Em vendas, junta a coluna cliente, a apontar para clientes, e tira nome e telefone. Nenhuma venda se perde.
+Em vendas, nome e telefone repetem-se. Cria clientes, com id, nome e telefone, e uma linha por pessoa. Em vendas, junta a coluna cliente, a apontar para clientes, e tira nome e telefone. Nenhuma venda se perde. Nomes iguais com telefones diferentes são pessoas diferentes.
 '''
 setup = '''
 liga-base <<'FIM'
@@ -74,7 +74,7 @@ INSERT INTO vendas VALUES (1, 'Lurdes', '555 0101', 'Otelo', 2), (2, 'Xavier', '
 FIM
 '''
 hints = ["O cartão dos gatos e dos donos faz isto mesmo, passo a passo.", "Há duas Lurdes, com telefones diferentes: são duas pessoas. Liga pelas duas colunas, nome e telefone.", "Antes do DROP COLUMN, confirma: SELECT count(*) FROM vendas WHERE cliente IS NULL; tem de dar 0."]
-explanation = "Cada pessoa ficou numa linha, e as vendas apontam para ela. Se a Lurdes mudar de número, muda-se uma vez."
+explanation = "Cada pessoa ficou numa linha, e as vendas apontam para ela. Se o Baltasar mudar de número, muda-se uma vez."
 teach = "O nome não identifica ninguém: há sempre outra Lurdes. É para isso que serve o id."
 [[exercises.goals]]
 name = "clientes tem as quatro pessoas, sem repetidos"

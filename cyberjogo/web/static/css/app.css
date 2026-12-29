@@ -18,7 +18,7 @@ pre { margin: 0; font: .875rem/1.5 var(--mono); white-space: pre-wrap; overflow-
 pre.diagram { white-space: pre; overflow-x: auto; color: var(--info); line-height: 1.25; }
 a { color: var(--info); }
 code, .mono { font-family: var(--mono); }
-pre, code, input, textarea { font-variant-ligatures: none; }
+pre, code, input, textarea, .facts, .prose { font-variant-ligatures: none; }
 code { overflow-wrap: anywhere; }
 .muted { color: var(--muted); }
 .small { font-size: .85rem; }

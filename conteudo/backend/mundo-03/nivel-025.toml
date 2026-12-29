@@ -21,11 +21,11 @@ Não há limite de tempo.
 '''
 
 [guess]
-prompt = "Nada responde: todos os pedidos à tabela sessoes ficam pendurados. De que desconfias?"
+prompt = "Ler a tabela sessoes funciona, mas quem a quer mudar fica pendurado. De que desconfias?"
 options = ["De alguém que a trancou e não a largou", "De falta de memória no browser"]
 consequences = ["Certo: e a porta só abre quando essa pessoa sair.", "O browser está ótimo. Está só à espera, como todos."]
 best = 0
-teach = "Uma transação aberta segura o que trancou. Se quem a abriu foi jantar, esperam todos."
+teach = "Uma transação aberta segura as linhas que mudou. Se quem a abriu foi jantar, esperam todos os que as querem mudar."
 
 [boss]
 tool = "Chave-mestra da base"
@@ -35,7 +35,7 @@ emblem = ["..######..", ".#......#.", "..######..", ".#......#.", "..######..", 
 [[exercises]]
 type = "lab"
 prompt = '''
-Mudar a tabela sessoes fica pendurado para sempre. Alguém deixou uma transação aberta que a tranca. Descobre qual é a ligação e termina-a, só a ela: a ligação da bilheteira tem de continuar viva.
+Mudar as linhas de sessoes fica pendurado para sempre. Alguém deixou uma transação aberta que as tranca. Descobre qual é a ligação e termina-a, só a ela: a ligação da bilheteira tem de continuar viva.
 '''
 setup = '''
 liga-base <<'FIM'
@@ -57,7 +57,7 @@ runuser -u ops -- psql -XAtc "SELECT pid FROM pg_stat_activity WHERE application
 '''
 hints = ["A vista pg_stat_activity tem uma linha por ligação: SELECT pid, application_name, state, query FROM pg_stat_activity WHERE datname = 'palco';", "idle é estar à espera de trabalho, e não faz mal. idle in transaction é ter saído a meio de uma transação.", "SELECT pg_terminate_backend(pid); com o pid dessa linha."]
 explanation = "A ligação terminou, a transação foi desfeita e a tabela ficou livre. O que ela tinha mudado nunca chegou a contar."
-teach = "idle_in_transaction_session_timeout faz isto sozinho: a base desliga quem adormece a meio de uma transação."
+teach = "Se ligares a opção idle_in_transaction_session_timeout, a base desliga sozinha quem adormece a meio de uma transação."
 [[exercises.goals]]
 name = "A tabela sessoes já se deixa mudar"
 test = '''

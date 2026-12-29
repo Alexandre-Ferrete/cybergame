@@ -13,6 +13,7 @@ items = [
 ]
 [[intros.scenes]]
 kind = "terminal"
+prompt = "palco=>"
 title = "Perguntar"
 text = "Cada pergunta acaba em ponto e vírgula."
 items = [
@@ -55,7 +56,7 @@ title = "A última porta"
 text = "Os dados chegam por muitos lados."
 items = [
   { label = "API", note = "confirma e explica" },
-  { label = "Guiões e importações", note = "nem sempre" },
+  { label = "Scripts e importações", note = "nem sempre" },
   { label = "Base", note = "recusa sempre" },
 ]
 

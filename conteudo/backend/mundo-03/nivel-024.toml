@@ -17,9 +17,10 @@ Nesta máquina, ~/migra corre as de ~/migracoes que ainda não estão na tabela 
 Existem ferramentas prontas: Alembic, Flyway, Liquibase, e as que vêm com o Django ou o Rails.
 ALTER TABLE t ADD COLUMN c text NOT NULL DEFAULT 'x'; dá esse valor às linhas que já existem, e às novas que não o disserem.
 ALTER TABLE t ADD COLUMN c text NOT NULL; sem DEFAULT falha, se a tabela já tiver linhas: ficavam sem valor.
-No PostgreSQL, até CREATE TABLE e ALTER TABLE entram numa transação. BEGIN; no início do ficheiro e COMMIT; no fim: ou fica tudo, ou nada.
+No PostgreSQL, até CREATE TABLE e ALTER TABLE entram numa transação.
+Tudo ou nada: BEGIN; no início do ficheiro e COMMIT; no fim.
 Durante uma publicação, o programa velho e o novo usam a base ao mesmo tempo. A mudança tem de servir aos dois.
-Alargar e apertar: junta-se o novo, passa-se a escrever nos dois sítios, copiam-se os dados antigos, passa-se a ler do novo, e só no fim se tira o velho.
+Alargar e apertar: junta-se o novo, passa-se a escrever nos dois sítios, copiam-se os dados antigos, passa-se a ler do novo, deixa-se de escrever no velho, e só no fim se tira.
 '''
 
 [[links]]
@@ -151,7 +152,7 @@ runuser -u ops -- psql -Xq palco -c "INSERT INTO sessoes VALUES (3, '2026-03-14'
 install -o ops -g ops -m 644 /root/004_salas.sql /home/ops/migracoes/004_salas.sql; rm /root/004_salas.sql
 runuser -u ops -- env HOME=/home/ops /home/ops/migra >/dev/null 2>&1 || true
 '''
-hints = ["Corre ~/migra e lê o erro. É o de agora: a tabela salas ficou da primeira vez. Desfaz isso com DROP TABLE salas; e volta a correr, para veres o erro original.", "As sessões que já existem precisam de um valor para a coluna nova: DEFAULT 1.", "BEGIN; na primeira linha do ficheiro e COMMIT; na última."]
+hints = ["Corre ~/migra e lê o erro. É o de agora: a tabela salas ficou da primeira vez. Desfaz isso com DROP TABLE salas; e volta a correr, para veres o erro original. Essa corrida volta a criar salas: apaga-a outra vez antes de correres a versão corrigida.", "As sessões que já existem precisam de um valor para a coluna nova: DEFAULT 1.", "BEGIN; na primeira linha do ficheiro e COMMIT; na última."]
 explanation = "Com BEGIN e COMMIT, uma migração que falha não deixa restos. Corrige-se o ficheiro e corre-se outra vez."
 teach = "Esta 004 podia corrigir-se porque nunca chegou ao fim em lado nenhum. Se já tivesse corrido noutra base, vinha uma 005."
 [[exercises.goals]]
@@ -191,8 +192,8 @@ FIM
 [[exercises]]
 type = "order"
 prompt = "A coluna preco vai chamar-se centimos, e o site não pode parar. Põe os passos por ordem."
-items = ["Juntar a coluna centimos, vazia", "Publicar um programa que escreve nas duas", "Copiar os preços antigos para centimos", "Publicar um programa que só usa centimos", "Tirar a coluna preco"]
-explanation = "Em cada momento, o programa velho e o novo encontram o que precisam. Só se tira o velho quando já ninguém o usa."
+items = ["Juntar a coluna centimos, vazia", "Publicar um programa que escreve nas duas", "Copiar os preços antigos para centimos", "Publicar um programa que lê centimos, e ainda escreve nas duas", "Publicar um programa que só usa centimos", "Tirar a coluna preco"]
+explanation = "Em cada publicação, o programa velho e o novo encontram dados certos. Só se larga preco quando já ninguém o lê."
 teach = "Copiar antes de escrever nas duas deixava de fora os preços mudados pelo meio."
 
 [[review]]

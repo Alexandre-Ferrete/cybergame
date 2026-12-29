@@ -15,7 +15,8 @@ PostgreSQL é a que está nesta máquina. psql palco abre a conversa com a base 
 Dentro do psql: \d mostra as tabelas, \d pecas mostra as colunas de uma, \q sai.
 Cada pergunta acaba em ponto e vírgula. Se o psql ficar à espera, com palco->, falta o ponto e vírgula.
 SELECT titulo, preco FROM pecas; mostra essas colunas, pela ordem que pediste. * são todas.
-WHERE preco < 10 escolhe linhas. Texto leva plicas: WHERE sala = 'Cave'. Igual escreve-se com um só =.
+WHERE preco < 10 escolhe linhas. Igual escreve-se com um só =.
+Texto leva plicas: WHERE sala = 'Cave'.
 ORDER BY preco põe por ordem, do menor para o maior. DESC inverte. ORDER BY preco, titulo desempata pelo título.
 LIMIT 5 fica com as cinco primeiras. Sem ORDER BY, a ordem não é garantida.
 count(*) conta linhas. SELECT sala, count(*) FROM pecas GROUP BY sala; conta por sala.

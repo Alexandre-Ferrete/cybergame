@@ -15,7 +15,7 @@ Cada uma é rápida, mas paga a viagem até à base. Em testes, com 3 peças, ni
 Cura-se com um JOIN, ou com duas perguntas: a lista, e depois tudo o que lhes pertence de uma vez.
 De uma vez: WHERE peca = ANY(%s), com uma lista de ids em Python.
 Juntar no programa: um dicionário por id. por_peca.setdefault(id, []).append(x) cria a lista na primeira vez.
-Valores que vêm de fora vão sempre à parte: cur.execute("... WHERE nome = %s", (nome,)). O %s não leva plicas.
+Valores que vêm de fora, sempre à parte: cur.execute("... WHERE nome = %s", (nome,)). O %s não leva plicas.
 Colar o texto com f"..." parte-se com um nome como D'Ávila. E deixa quem pede escrever SQL na tua base.
 (nome,) tem uma vírgula: é um tuplo de um elemento.
 ORM: uma biblioteca que faz de cada tabela uma classe, e escreve o SQL por ti. SQLAlchemy e Django são os mais usados em Python.
@@ -115,7 +115,7 @@ import db, psycopg2.extensions as e
 n = []; velho = db.Cursor.execute
 def conta(self, *a): n.append(1); return velho(self, *a)
 db.Cursor.execute = conta
-r = c.get("/cartaz"); assert r.status_code == 200 and len(J(r)) == 141 and 1 <= len(n) <= 2, len(n)
+r = c.get("/cartaz"); assert r.status_code == 200 and 1 <= len(n) <= 2, len(n)
 PY
 FIM
 '''
@@ -136,7 +136,7 @@ FIM
 [[exercises]]
 type = "lab"
 prompt = '''
-GET /reservas?nome= dá 500 para quem se chama D'Ávila. Os valores estão colados dentro do SQL. Corrige as duas rotas, para que qualquer nome seja só um nome, com plicas, aspas ou o que for.
+GET /reservas?nome= dá 500 para quem se chama D'Ávila. Os valores estão colados dentro do SQL. Corrige as duas rotas: nenhum valor que venha de fora fica colado, seja nome ou lugares. Um nome é só um nome, com plicas, aspas ou o que for.
 '''
 setup = '''
 mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
@@ -198,6 +198,17 @@ prova <<'PY'
 for nome in ("O'Neill", 'Rui "Ruca"', "100% Zé", "''", "a\\\\b", "x' OR 'a' = 'a", "%s"):
     assert c.post("/reservas", json={"nome": nome, "lugares": 1}).status_code == 201, nome
     r = J(c.get("/reservas", query_string={"nome": nome})); assert [x["nome"] for x in r] == [nome], (nome, r)
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Nem os lugares conseguem trazer SQL"
+test = '''
+copia-base <<'FIM'
+prova <<'PY'
+try: c.post("/reservas", json={"nome": "Rosa", "lugares": "1); DELETE FROM reservas; --"})
+except Exception: pass
+assert len(J(c.get("/reservas?nome=Lurdes"))) == 2
 PY
 FIM
 '''

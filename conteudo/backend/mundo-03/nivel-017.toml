@@ -19,7 +19,8 @@ Podem juntar-se mais: a seguir a um JOIN vem outro JOIN, com o seu ON.
 JOIN só mostra o que tem par dos dois lados. LEFT JOIN mostra todas as linhas da esquerda, e põe NULL onde não há par.
 sum(coluna) soma, max e min escolhem, avg faz a média. Com GROUP BY, fazem-no por grupo.
 sum de coisa nenhuma dá NULL. coalesce(x, 0) dá 0 quando x é NULL.
-Com GROUP BY, o que mostras tem de estar no GROUP BY ou dentro de uma conta. GROUP BY p.id deixa mostrar todas as colunas de p.
+Com GROUP BY, o que mostras tem de estar no GROUP BY ou dentro de uma conta. GROUP BY p.id deixa mostrar todas as colunas de p, porque id é a chave primária.
+HAVING é o WHERE dos grupos: vem a seguir ao GROUP BY e escolhe os que já estão somados. HAVING sum(lugares) > 10
 '''
 
 [[links]]

@@ -16,6 +16,7 @@ DELETE FROM reservas WHERE id = 7; apaga as linhas que o WHERE escolher.
 Sem WHERE, UPDATE e DELETE mexem em todas as linhas.
 O hábito que salva: escreve primeiro o SELECT com o mesmo WHERE, e vê se são essas.
 Rede de segurança: BEGIN; antes de mexer. Olha para o resultado, e depois COMMIT; para guardar ou ROLLBACK; para desfazer.
+palco=*> com asterisco: há uma transação aberta. Falta o COMMIT; e até lá mais ninguém vê o que mudaste.
 Restrições: regras que a própria base faz cumprir, venha o pedido de onde vier.
 NOT NULL: não pode faltar. UNIQUE: não se repete. CHECK (preco >= 0): tem de ser verdade. REFERENCES pecas: tem de existir lá.
 Numa tabela que já existe:
@@ -53,7 +54,7 @@ ERROR:  new row for relation "bolos" violates check
 [guess]
 prompt = "A API já confirma que os lugares são mais do que zero. A base deve confirmar também?"
 options = ["Vale: nem tudo passa pela API", "Não: é trabalho a dobrar"]
-consequences = ["Certo: há guiões, importações e o Simão com o psql aberto.", "Foi assim que se vendeu um bilhete para menos três pessoas."]
+consequences = ["Certo: há scripts, importações e o Simão com o psql aberto.", "Foi assim que se vendeu um bilhete para menos três pessoas."]
 best = 0
 teach = "A API dá a resposta simpática. A base é a última porta, e por essa passam todos."
 
@@ -104,7 +105,7 @@ FIM
 '''
 hints = ["Três limpezas e três regras. Tenta pôr a regra: o erro diz-te o que a impede.", "DELETE FROM reservas WHERE nome IS NULL; e assim para as outras. Para a peça: WHERE peca NOT IN (SELECT id FROM pecas)", "ALTER COLUMN nome SET NOT NULL, ADD CHECK (lugares > 0), ADD FOREIGN KEY (peca) REFERENCES pecas"]
 explanation = "Limpa-se o que já está mal, e a regra impede que volte a acontecer."
-teach = "Uma regra na base vale para a API, para os guiões e para quem tem pressa às três da manhã."
+teach = "Uma regra na base vale para a API, para os scripts e para quem tem pressa às três da manhã."
 [[exercises.goals]]
 name = "Uma reserva sem nome é recusada"
 test = '''
