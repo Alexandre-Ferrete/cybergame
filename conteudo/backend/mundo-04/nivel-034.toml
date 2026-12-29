@@ -102,7 +102,7 @@ FIM
 for p in 6381 6382 6383; do mkdir -p /var/lib/g$p; redis-server --port $p --bind 127.0.0.1 --save "" --dir /var/lib/g$p --daemonize yes >/dev/null; done
 liga-api
 '''
-hints = ["Corre duas vezes: python3 -c 'print(hash(\"Rosa\") % 3)'. É sempre o mesmo número?", "O manual tem uma conta que dá o mesmo em qualquer programa.", "import zlib no início, e na função: return zlib.crc32(nome.encode()) % len(gavetas)"]
+hints = ["Corre duas vezes python3 -c 'print(hash(\"Rosa\"))'. É o mesmo número? Para reiniciar a API e ver fichas a sumir: touch ~/api/app.py", "O manual tem uma conta que dá o mesmo em qualquer programa.", "import zlib no início, e na função: return zlib.crc32(nome.encode()) % len(gavetas)"]
 explanation = "A regra passou a depender só do nome. Qualquer programa, em qualquer dia, chega à mesma gaveta."
 teach = "O hash de textos do Python muda a cada arranque de propósito, por segurança. O problema só se via ao reiniciar."
 [[exercises.goals]]
@@ -144,7 +144,7 @@ prompt = '''
 Quando perde a réplica, este principal continua a aceitar reservas que se podem perder com ele. O teatro prefere recusar. Configura o da porta 6379: só aceita escritas com pelo menos uma réplica ligada, que tenha dado sinal nos últimos 10 segundos. Tem de valer já e depois de reiniciar.
 '''
 setup = '''
-liga-redis "min-replicas-to-write 0" 'save ""' <<'FIM'
+liga-redis "min-replicas-to-write 0" "appendonly yes" 'save ""' <<'FIM'
 SET reserva:1 Rosa
 SET reserva:2 Abel
 FIM

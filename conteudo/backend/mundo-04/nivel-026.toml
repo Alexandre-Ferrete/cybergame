@@ -18,6 +18,8 @@ INCR visitas soma 1, e INCRBY visitas 5 soma 5. Se a chave não existir, começa
 Prazo: EXPIRE aviso 60 apaga a chave ao fim de 60 segundos. SET aviso "Olá" EX 60 faz as duas coisas.
 TTL aviso diz quantos segundos faltam. -1 é não ter prazo, e -2 é não existir.
 Um SET sem EX tira o prazo que a chave tinha.
+SET vez Ana NX EX 60 só guarda se a chave ainda não existir. Se existir, não faz nada, e responde (nil).
+Os acentos aparecem em código, como \xc3\xa1, que é um á. Está tudo bem: redis-cli --raw GET aviso mostra o texto normal.
 O Redis faz um comando de cada vez, até ao fim. Por isso, um INCR nunca se mistura com outro.
 Em Python: memoria.set("aviso", "Olá", ex=60), memoria.get("aviso"), memoria.incr("visitas"). get dá None se não existir.
 Memcached: parecido, mas só guarda textos, e nunca em disco.
@@ -63,7 +65,7 @@ SET teste:2 y
 SET teste:medeia "ensaio às 15"
 FIM
 '''
-hints = ["redis-cli abre a conversa. O texto tem espaços: precisa de aspas.", "SET com EX 3600 guarda e marca o prazo de uma vez.", "INCRBY bilhetes:hoje 5 e DEL teste:1 teste:2"]
+hints = ["redis-cli abre a conversa. O texto tem espaços: precisa de aspas. Se vires \\xc3\\xa1, é só o á escrito em código.", "SET com EX 3600 guarda e marca o prazo de uma vez.", "INCRBY bilhetes:hoje 5 e DEL teste:1 teste:2"]
 explanation = "O aviso apaga-se sozinho, e ninguém tem de se lembrar dele."
 teach = "INCRBY muda o número lá dentro. Ler, somar e voltar a guardar dava espaço a que outro se metesse pelo meio."
 [[exercises.goals]]
@@ -90,7 +92,7 @@ test = '''
 [[exercises]]
 type = "lab"
 prompt = '''
-POST /visitas/<pagina> conta uma visita, e perde algumas quando chegam muitas juntas. Corrige ~/api/app.py para contar todas. A resposta continua a trazer o total, e cada página tem a sua conta.
+POST /visitas/<pagina> conta uma visita, e perde algumas quando chegam muitas juntas. Corrige ~/api/app.py para contar todas. O servidor a sério corre em vários processos: quem conta tem de ser o Redis. A resposta continua a trazer o total, e cada página tem a sua conta.
 '''
 setup = '''
 mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'

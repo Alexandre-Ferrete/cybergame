@@ -227,7 +227,7 @@ EVAL "for i = 1, 40 do redis.call('SET', 'bilhetes:sessao:' .. i, i) end" 0
 SET caixa:total 512
 FIM
 '''
-hints = ["Não há comando para dar prazo a muitas chaves de uma vez. É preciso percorrê-las.", "redis-cli --scan --pattern 'cache:*' escreve os nomes, um por linha.", "Junta-lhe | while read chave; do redis-cli EXPIRE \"$chave\" 3600 > /dev/null; done"]
+hints = ["Não há comando para dar prazo a muitas chaves de uma vez. É preciso percorrê-las.", "redis-cli --scan --pattern 'cache:*' escreve os nomes, um por linha.", "Junta-lhe | while read chave; do redis-cli EXPIRE \"$chave\" 3600 > /dev/null; done. Demora uns 20 segundos, sem mostrar nada."]
 example = '''
 Uma linha de cada vez, num script:
 

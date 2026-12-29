@@ -23,8 +23,8 @@ Há caches em muitos sítios: no browser, na CDN, no servidor e dentro da própr
 '''
 
 [[links]]
-label = "Redis: como usar uma cache (em inglês)"
-url = "https://redis.io/docs/latest/develop/clients/client-side-caching/"
+label = "Boas práticas de cache (em inglês)"
+url = "https://aws.amazon.com/caching/best-practices/"
 
 [[cards]]
 title = "A receita, em Python"
@@ -135,7 +135,7 @@ FIM
 [[exercises]]
 type = "lab"
 prompt = '''
-PATCH /pecas/<id> muda o preço na base, mas GET /pecas/<id> continua a dar o antigo durante 10 minutos. Corrige: depois de mudar, vê-se logo o preço novo. A cache continua a servir quem só lê, e as outras peças não a perdem.
+PATCH /pecas/<id> muda o preço na base, mas GET /pecas/<id> continua a dar o antigo durante 10 minutos. Corrige: depois de mudar, vê-se logo o preço novo. Só se mexe na cache depois de a base ter guardado. A cache continua a servir quem só lê, e as outras peças não a perdem.
 '''
 setup = '''
 mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
@@ -204,6 +204,23 @@ assert J(c.get("/pecas/2"))["titulo"] == "Medeia"
 for p in (71, 72):
     assert c.patch("/pecas/2", json={"preco": p}).status_code == 200
     assert [J(c.get("/pecas/2")) for i in range(2)] == [{"id": 2, "titulo": "Medeia", "preco": p}] * 2
+PY
+FIM
+BASE
+'''
+[[exercises.goals]]
+name = "Só se mexe na cache depois de a base ter guardado"
+test = '''
+copia-base <<'BASE'
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import db, psycopg2, os
+c.get("/pecas/2"); vistos = []; velho = m.memoria.execute_command
+def ve(*a, **k):
+    with psycopg2.connect(dbname=os.environ["BASE"]) as b, b.cursor() as cur: cur.execute("SELECT preco FROM pecas WHERE id = 2"); vistos.append(cur.fetchone()[0])
+    return velho(*a, **k)
+m.memoria.execute_command = ve
+assert c.patch("/pecas/2", json={"preco": 73}).status_code == 200 and set(vistos) <= {73}, vistos
 PY
 FIM
 BASE

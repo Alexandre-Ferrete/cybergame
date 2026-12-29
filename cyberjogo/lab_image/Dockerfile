@@ -137,7 +137,7 @@ RUN pg_dropcluster 16 main; pg_createcluster --locale C.UTF-8 -e UTF8 16 main >/
 
 # Back end: Redis
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-redis \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* && sed -i 's/^\(\s*\)ulimit -n .*/\1ulimit -n ${ULIMIT} 2>\/dev\/null || true/' /etc/init.d/redis-server
 COPY atrasa.py /usr/local/lib/
 COPY --chmod=755 liga-redis /usr/local/bin/liga-redis
 COPY --chmod=755 copia-redis /usr/local/sbin/copia-redis

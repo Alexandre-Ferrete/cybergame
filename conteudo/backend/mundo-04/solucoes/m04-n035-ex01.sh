@@ -1,4 +1,5 @@
 redis-cli -p 6380 REPLICAOF NO ONE
+redis-cli -p 6380 CONFIG REWRITE
 sed -i 's/^PORTA = 6379/PORTA = 6380/' ~/api/db.py
 echo 'replicaof 127.0.0.1 6380' >> ~/velho.conf
 redis-server ~/velho.conf

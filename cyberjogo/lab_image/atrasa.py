@@ -1,4 +1,5 @@
-"""Liga a porta sys.argv[1] à sys.argv[2], e entrega as respostas sys.argv[3] segundos mais tarde: uma réplica atrasada."""
+"""Liga a porta sys.argv[1] à sys.argv[2], e entrega as respostas sys.argv[3] segundos mais tarde: uma réplica atrasada.
+Nos dois primeiros segundos de cada ligação não atrasa nada, para a réplica se ligar depressa."""
 
 import socket
 import sys
@@ -11,6 +12,7 @@ entra, sai, atraso = int(sys.argv[1]), int(sys.argv[2]), float(sys.argv[3])
 
 def passa(de, para, espera):
     fila = Queue()
+    inicio = time.monotonic()
 
     def entrega():
         while True:
@@ -29,7 +31,8 @@ def passa(de, para, espera):
             dados = de.recv(65536)
         except OSError:
             dados = b""
-        fila.put((time.monotonic() + espera, dados))
+        agora = time.monotonic()
+        fila.put((agora + (espera if agora - inicio > 2 else 0), dados))
         if not dados:
             return
 

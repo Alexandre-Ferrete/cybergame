@@ -37,7 +37,7 @@ emblem = ["..........", "#######...", "#.....###.", "#.....#..#", "#.....####", 
 [[exercises]]
 type = "lab"
 prompt = '''
-O principal, na 6379, morreu e perdeu o disco. A réplica, na 6380, tem as 300 reservas. Faz da 6380 o principal e muda PORTA em ~/api/db.py. Depois arranca de novo a 6379, com redis-server ~/velho.conf, já como réplica da 6380. Nenhuma reserva se pode perder.
+O principal, na 6379, morreu e perdeu o disco. A réplica, na 6380, tem as 300 reservas. Faz da 6380 o principal e muda PORTA em ~/api/db.py. Depois arranca de novo a 6379, com redis-server ~/velho.conf, já como réplica da 6380. Nenhuma reserva se perde, e ~/duplo.conf deixa de fazer da 6380 uma réplica.
 '''
 setup = '''
 mkdir -p /home/ops/api /home/ops/velho /home/ops/duplo
@@ -79,13 +79,18 @@ for i in $(seq 100); do [ "$(redis-cli -p 6380 DBSIZE 2>/dev/null)" = 300 ] && b
 redis-cli SHUTDOWN NOSAVE >/dev/null 2>&1
 liga-api
 '''
-hints = ["Enquanto a 6380 for réplica da 6379, copia o que lá houver. Se a 6379 voltar vazia, ela fica vazia também.", "Primeiro redis-cli -p 6380 REPLICAOF NO ONE. Depois PORTA = 6380 em db.py.", "Antes de arrancar a 6379, junta replicaof 127.0.0.1 6380 ao fim de ~/velho.conf"]
+hints = ["Enquanto a 6380 for réplica da 6379, copia o que lá houver. Se a 6379 voltar vazia, ela fica vazia também.", "Primeiro redis-cli -p 6380 REPLICAOF NO ONE. Depois PORTA = 6380 em db.py.", "Antes de arrancar a 6379, junta replicaof 127.0.0.1 6380 ao fim de ~/velho.conf. Na 6380, CONFIG REWRITE acerta ~/duplo.conf."]
 explanation = "Promoveste quem tinha os dados, mudaste para lá o programa, e o antigo voltou como duplo."
 teach = "O Redis Sentinel faz isto sozinho, em segundos. Convém tê-lo feito à mão uma vez, para saber o que ele anda a fazer."
 [[exercises.goals]]
 name = "A 6380 é o principal, e tem as 300 reservas"
 test = '''
 redis-cli -p 6380 INFO replication | tr -d '\r' | grep -qx role:master && [ "$(redis-cli -p 6380 EVAL_RO "local n = 0 for i = 1, 300 do if redis.call('GET', 'reserva:' .. i) == 'pessoa ' .. i then n = n + 1 end end return n" 0)" = 300 ]
+'''
+[[exercises.goals]]
+name = "Se a 6380 reiniciar com ~/duplo.conf, continua a não ser réplica"
+test = '''
+grep -q '^port 6380' /home/ops/duplo.conf && ! grep -qiE '^[[:space:]]*(replicaof|slaveof)[[:space:]]+[^n]' /home/ops/duplo.conf
 '''
 [[exercises.goals]]
 name = "A API encontra as reservas"
@@ -182,7 +187,7 @@ python3 /root/fichas.py valor 2>/dev/null
 [[exercises]]
 type = "lab"
 prompt = '''
-Quando a cache de GET /contas acaba, todos os pedidos fazem as contas ao mesmo tempo, e a base ajoelha. Corrige: com dez pedidos juntos, só um as faz, e os outros esperam e respondem o mesmo. Nenhuma chave pode ficar sem prazo.
+Quando a cache de GET /contas acaba, todos os pedidos fazem as contas ao mesmo tempo, e a base ajoelha. Corrige: com dez pedidos juntos, só um as faz, e os outros esperam e respondem o mesmo. O servidor a sério corre em vários processos: quem dá a vez é o Redis. Nenhuma chave pode ficar sem prazo.
 '''
 setup = '''
 mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
@@ -232,15 +237,17 @@ cp /home/ops/api/db.py /root/db.py
 liga-redis </dev/null
 liga-api
 '''
-hints = ["~/todos-juntos mostra o problema. É preciso que um só ganhe a vez, como na cadeira guardada.", "memoria.set(\"contas:vez\", \"1\", nx=True, ex=10) dá True a um só. É esse que faz as contas.", "Os outros esperam num ciclo: while guardadas is None: time.sleep(0.05) e volta a ler. Se a vez se perder, alguém tem de a apanhar: tenta ganhá-la dentro do mesmo ciclo."]
+hints = ["~/todos-juntos mostra o problema. É preciso que um só ganhe a vez, como na cadeira guardada.", "memoria.set(\"contas:vez\", \"1\", nx=True, ex=10) dá True a um só. É esse que faz as contas.", "Os outros esperam num ciclo: while guardadas is None: time.sleep(0.05) e volta a ler. Se a vez se perder, alguém tem de a apanhar: tenta ganhá-la dentro do mesmo ciclo. E quem a ganha volta a ler, antes de fazer as contas."]
 example = '''
 Uma só pessoa vai buscar gelo, as outras esperam:
 
 gelo = memoria.get("gelo")
 while gelo is None:
     if memoria.set("gelo:vez", "1", nx=True, ex=10):
-        gelo = vai_buscar()
-        memoria.set("gelo", gelo, ex=60)
+        gelo = memoria.get("gelo")          # já o trouxeram entretanto?
+        if gelo is None:
+            gelo = vai_buscar()
+            memoria.set("gelo", gelo, ex=60)
         memoria.delete("gelo:vez")
     else:
         time.sleep(0.05)
@@ -276,9 +283,9 @@ t = threading.Thread(target=pede); t.start(); vistas = set()
 while t.is_alive():
     for k in m.memoria.keys("*"):
         n = m.memoria.ttl(k); vistas.add(k)
-        if k != "vezes": assert n == -2 or 0 <= n <= 60, (k, n)
+        if k != "vezes": assert n == -2 or n >= 0, (k, n)
     time.sleep(0.02)
-t.join(); assert all(0 <= m.memoria.ttl(k) <= 60 for k in m.memoria.keys("*") if k != "vezes") and vistas
+t.join(); assert all(m.memoria.ttl(k) >= 0 for k in m.memoria.keys("*") if k != "vezes") and vistas
 PY
 FIM
 '''

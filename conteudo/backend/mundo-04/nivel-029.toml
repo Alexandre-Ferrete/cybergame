@@ -94,7 +94,7 @@ prompt = '''
 O Redis encheu os seus 8 MB e recusa tudo o que é novo. Põe-no a deitar fora as chaves com prazo usadas há mais tempo, e nunca as que não têm prazo, como bilhetes:hoje. O limite não muda, e tem de ficar assim depois de reiniciar.
 '''
 setup = '''
-liga-redis "maxmemory 8mb" "maxmemory-policy noeviction" 'save ""' <<'FIM'
+liga-redis "maxmemory 8mb" "maxmemory-policy noeviction" "appendonly yes" 'save ""' <<'FIM'
 SET bilhetes:hoje 41
 SET caixa:total 512
 EVAL "for i = 1, 20000 do local r = redis.pcall('SET', 'cache:pagina:' .. i, string.rep('x', 400), 'EX', 86400) if type(r) == 'table' and r.err then return i end end" 0

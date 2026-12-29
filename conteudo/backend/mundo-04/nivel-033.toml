@@ -137,6 +137,7 @@ FIM
 setsid python3 /usr/local/lib/atrasa.py 6399 6379 3 </dev/null >/dev/null 2>&1 &
 mkdir -p /var/lib/duplo; sleep 0.3
 redis-server --port 6380 --bind 127.0.0.1 --save "" --dir /var/lib/duplo --daemonize yes --replicaof 127.0.0.1 6399 >/dev/null
+for i in $(seq 100); do redis-cli -p 6380 INFO replication | grep -q master_link_status:up && break; sleep 0.05; done
 liga-api
 '''
 hints = ["Não se pode pedir à réplica que se despache. Pode escolher-se a quem perguntar.", "db.py dá-te os dois: principal e replica.", "Só na rota GET /reservas/<numero>: principal.get(...)"]
