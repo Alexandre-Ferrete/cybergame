@@ -1,0 +1,145 @@
+id = "m03-n020"
+world = 3
+number = 20
+title = "Boss: o inventário do sótão"
+kind = "zone_boss"
+roadmap = "Relational Databases"
+format = "case"
+ticket = 20
+minutes = 30
+hook = "O teatro faz cinquenta anos, e a Graça quer contas certas para o discurso. Estão no sótão, com reservas a dobrar, salas a transbordar e um pombo."
+teaser = "Cinquenta anos de dados, e nenhum foi arrumado. Leva uma lanterna."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta perguntas, JOIN, regras e arrumação.
+
+Que tabelas há, e quem aponta para quem? O que é uma linha a mais? O que falta numa resposta que parece completa?
+
+Não há limite de tempo.
+'''
+
+[guess]
+prompt = "A mesma reserva aparece duas vezes. Apagas a mais. E depois?"
+options = ["Impeço que volte a acontecer", "Está feito, vou almoçar"]
+consequences = ["Certo: senão amanhã há outra.", "À volta do almoço já são três."]
+best = 0
+teach = "Limpar resolve hoje. Uma regra na base resolve amanhã."
+
+[boss]
+tool = "Fichário sem fundo"
+flag = "FLAG{cada_coisa_no_seu_lugar}"
+emblem = ["##########", "#........#", "#...##...#", "#........#", "##########", "#...##...#", "#........#", "##########"]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Há reservas repetidas: o mesmo nome na mesma sessao. Fica só com a de menor id de cada uma. Depois põe a base a recusar que o mesmo nome reserve outra vez a mesma sessao. As outras reservas não se tocam.
+'''
+setup = '''
+liga-base <<'FIM'
+CREATE TABLE reservas (id int PRIMARY KEY, sessao int NOT NULL, nome text NOT NULL, lugares int NOT NULL);
+INSERT INTO reservas VALUES (1, 4, 'Lurdes', 2), (2, 4, 'Xavier', 1), (3, 4, 'Lurdes', 2), (4, 7, 'Lurdes', 2), (5, 7, 'Baltasar', 4),
+  (6, 4, 'Xavier', 3), (7, 4, 'Lurdes', 2), (8, 9, 'Noémia', 1), (9, 7, 'Baltasar', 4);
+FIM
+'''
+hints = ["SELECT sessao, nome, count(*), min(id) FROM reservas GROUP BY sessao, nome; mostra os grupos e quem fica.", "Apaga quem não é o primeiro do seu grupo: DELETE ... WHERE id NOT IN (SELECT min(id) ... )", "ALTER TABLE reservas ADD UNIQUE (sessao, nome);"]
+explanation = "min(id) por grupo diz quem fica. UNIQUE sobre as duas colunas impede o próximo repetido."
+teach = "UNIQUE (sessao, nome) deixa a Lurdes ir a outra sessão. UNIQUE (nome) não deixava."
+[[exercises.goals]]
+name = "Ficou a primeira de cada, e mais nenhuma"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT string_agg(id || nome || sessao || '-' || lugares, ',' ORDER BY id) FROM reservas" palco)" = "1Lurdes4-2,2Xavier4-1,4Lurdes7-2,5Baltasar7-4,8Noémia9-1" ]
+'''
+[[exercises.goals]]
+name = "Repetir o nome na mesma sessão é recusado"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO reservas VALUES (100, 9, 'Rosa', 1)"
+! q "INSERT INTO reservas VALUES (101, 9, 'Rosa', 2)" 2>/dev/null
+FIM
+'''
+[[exercises.goals]]
+name = "O mesmo nome noutra sessão é aceite"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO reservas VALUES (100, 50, 'Lurdes', 1), (101, 50, 'Xavier', 1), (102, 51, 'Lurdes', 1)"
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Escreve em ~/discurso.sql, para cada peça: titulo, lugares vendidos e receita, que é a soma de lugares vezes o preço pago em cada venda. Entram todas as peças, com 0 onde não houve vendas. Da maior receita para a menor; em empate, por titulo.
+'''
+setup = '''
+echo '-- Escreve aqui a pergunta' > /home/ops/discurso.sql
+liga-base <<'FIM'
+CREATE TABLE pecas (id int PRIMARY KEY, titulo text NOT NULL, preco int NOT NULL);
+CREATE TABLE vendas (id int PRIMARY KEY, peca int NOT NULL REFERENCES pecas, lugares int NOT NULL, preco_pago int NOT NULL);
+INSERT INTO pecas VALUES (1, 'O Rei vai a nado', 15), (2, 'Silêncio, em três atos', 10), (3, 'Otelo', 12), (4, 'Monólogo do contabilista', 8);
+INSERT INTO vendas VALUES (1, 1, 10, 12), (2, 1, 5, 15), (3, 3, 30, 9), (4, 1, 2, 10), (5, 3, 1, 12);
+FIM
+'''
+hints = ["O preço da peça é o de hoje. O que se pagou está em vendas.", "sum(v.lugares * v.preco_pago) faz a conta de cada venda e soma-as.", "LEFT JOIN para não perder peças, coalesce para trocar o vazio por 0, e ORDER BY receita DESC, titulo com AS receita na coluna."]
+explanation = "Cada venda conta com o preço do seu dia, e as peças que ninguém viu também entram, a zero."
+teach = "Com o preço de hoje, o teatro parecia mais rico. Os discursos já têm imaginação que chegue."
+[[exercises.goals]]
+name = "Cada peça com lugares e receita, por ordem"
+test = '''
+copia-base <<'FIM'
+[ "$(ficheiro /home/ops/discurso.sql)" = "$(q "SELECT p.titulo, coalesce(sum(v.lugares), 0), coalesce(sum(v.lugares * v.preco_pago), 0) AS r FROM pecas p LEFT JOIN vendas v ON v.peca = p.id GROUP BY p.id ORDER BY r DESC, p.titulo")" ]
+FIM
+'''
+[[exercises.goals]]
+name = "Continua certo depois de mais vendas e de mudar um preço"
+test = '''
+copia-base <<'FIM'
+q "UPDATE pecas SET preco = 99; INSERT INTO pecas VALUES (5, 'Antígona', 5); INSERT INTO vendas VALUES (6, 4, 100, 7), (7, 5, 1, 0)"
+[ "$(ficheiro /home/ops/discurso.sql)" = "$(q "SELECT p.titulo, coalesce(sum(v.lugares), 0), coalesce(sum(v.lugares * v.preco_pago), 0) AS r FROM pecas p LEFT JOIN vendas v ON v.peca = p.id GROUP BY p.id ORDER BY r DESC, p.titulo")" ]
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Há sessões com mais lugares reservados do que a sala tem. Escreve em ~/cheias.sql: o id da sessão, o nome da sala e quantos lugares estão a mais, só para essas sessões, por ordem de id.
+'''
+setup = '''
+echo '-- Escreve aqui a pergunta' > /home/ops/cheias.sql
+liga-base <<'FIM'
+CREATE TABLE salas (id int PRIMARY KEY, nome text NOT NULL, lotacao int NOT NULL);
+CREATE TABLE sessoes (id int PRIMARY KEY, sala int NOT NULL REFERENCES salas, dia date NOT NULL);
+CREATE TABLE reservas (id int PRIMARY KEY, sessao int NOT NULL REFERENCES sessoes, nome text NOT NULL, lugares int NOT NULL);
+INSERT INTO salas VALUES (1, 'Grande', 20), (2, 'Cave', 6);
+INSERT INTO sessoes VALUES (3, 1, '2026-03-14'), (4, 2, '2026-03-14'), (5, 2, '2026-03-15'), (6, 1, '2026-03-20'), (7, 2, '2026-03-21');
+INSERT INTO reservas VALUES (1, 4, 'Lurdes', 4), (2, 4, 'Xavier', 5), (3, 3, 'Baltasar', 20), (4, 5, 'Noémia', 6), (5, 7, 'Rosa', 6), (6, 7, 'Abel', 1), (7, 6, 'Quim', 2);
+FIM
+'''
+hints = ["WHERE escolhe linhas antes de as juntar em grupos. Para escolher grupos, já somados, há HAVING, a seguir ao GROUP BY.", "Junta as três tabelas e faz GROUP BY s.id, a.id, em que s é a sessão e a é a sala.", "HAVING sum(r.lugares) > a.lotacao"]
+example = '''
+HAVING escolhe grupos:
+
+SELECT sabor, sum(fatias)
+FROM bolos
+GROUP BY sabor
+HAVING sum(fatias) > 20;
+'''
+explanation = "Primeiro soma-se por sessão, depois compara-se com a lotação. HAVING é o WHERE dos grupos."
+teach = "Uma sala exatamente cheia não está a mais. O sinal é >, e não >=."
+[[exercises.goals]]
+name = "Só as sessões a transbordar, e por quanto"
+test = '''
+copia-base <<'FIM'
+[ "$(ficheiro /home/ops/cheias.sql)" = "$(q "SELECT s.id, a.nome, sum(r.lugares) - a.lotacao FROM sessoes s JOIN salas a ON a.id = s.sala JOIN reservas r ON r.sessao = s.id GROUP BY s.id, a.id HAVING sum(r.lugares) > a.lotacao ORDER BY s.id")" ]
+FIM
+'''
+[[exercises.goals]]
+name = "Continua certo com reservas novas"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO reservas VALUES (10, 3, 'Zé', 3), (11, 5, 'Zé', 1); DELETE FROM reservas WHERE id = 6"
+[ "$(ficheiro /home/ops/cheias.sql)" = "$(q "SELECT s.id, a.nome, sum(r.lugares) - a.lotacao FROM sessoes s JOIN salas a ON a.id = s.sala JOIN reservas r ON r.sessao = s.id GROUP BY s.id, a.id HAVING sum(r.lugares) > a.lotacao ORDER BY s.id")" ]
+FIM
+'''

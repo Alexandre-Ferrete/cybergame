@@ -1,0 +1,150 @@
+id = "m03-n018"
+world = 3
+number = 18
+title = "Escrever a caneta"
+kind = "lesson"
+roadmap = "Relational Databases"
+format = "case"
+ticket = 18
+minutes = 22
+hook = "O Simão quis corrigir o preço de uma peça e esqueceu-se de dizer qual. Agora custam todas quinze euros. O ensaio aberto, que era grátis, ofendeu-se."
+teaser = "Ler não estraga nada. A partir de agora, escreves."
+reference = '''
+INSERT INTO pecas (titulo, preco) VALUES ('Otelo', 9); junta uma linha.
+UPDATE pecas SET preco = 9 WHERE id = 3; muda as linhas que o WHERE escolher.
+DELETE FROM reservas WHERE id = 7; apaga as linhas que o WHERE escolher.
+Sem WHERE, UPDATE e DELETE mexem em todas as linhas.
+O hábito que salva: escreve primeiro o SELECT com o mesmo WHERE, e vê se são essas.
+Rede de segurança: BEGIN; antes de mexer. Olha para o resultado, e depois COMMIT; para guardar ou ROLLBACK; para desfazer.
+Restrições: regras que a própria base faz cumprir, venha o pedido de onde vier.
+NOT NULL: não pode faltar. UNIQUE: não se repete. CHECK (preco >= 0): tem de ser verdade. REFERENCES pecas: tem de existir lá.
+Numa tabela que já existe:
+ALTER TABLE t ALTER COLUMN c SET NOT NULL;
+ALTER TABLE t ADD CHECK (c > 0);
+ALTER TABLE t ADD FOREIGN KEY (c) REFERENCES outra;
+A base recusa uma regra que os dados de agora já não cumpram. Primeiro limpa-se, depois põe-se a regra.
+'''
+
+[[links]]
+label = "PostgreSQL: restrições (em inglês)"
+url = "https://www.postgresql.org/docs/16/ddl-constraints.html"
+
+[[cards]]
+title = "Com rede por baixo"
+text = '''
+BEGIN;
+UPDATE bolos SET fatias = 6 WHERE nome = 'Laranja';
+                               UPDATE 1    só um: é o que queria
+COMMIT;
+
+Se dissesse UPDATE 212, era ROLLBACK; e respirar fundo.
+'''
+
+[[cards]]
+title = "A regra e quem a quebra"
+text = '''
+ALTER TABLE bolos ADD CHECK (fatias > 0);
+
+INSERT INTO bolos (nome, fatias) VALUES ('Ar', 0);
+ERROR:  new row for relation "bolos" violates check
+        constraint "bolos_fatias_check"
+'''
+
+[guess]
+prompt = "A API já confirma que os lugares são mais do que zero. A base deve confirmar também?"
+options = ["Vale: nem tudo passa pela API", "Não: é trabalho a dobrar"]
+consequences = ["Certo: há guiões, importações e o Simão com o psql aberto.", "Foi assim que se vendeu um bilhete para menos três pessoas."]
+best = 0
+teach = "A API dá a resposta simpática. A base é a última porta, e por essa passam todos."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Na base palco, o Ensaio aberto volta a custar 0 e o Otelo passa a custar 9. Apaga as reservas de ensaio, que têm o nome TESTE. As outras peças e reservas ficam como estão.
+'''
+setup = '''
+liga-base <<'FIM'
+CREATE TABLE pecas (id int PRIMARY KEY, titulo text NOT NULL, preco int NOT NULL);
+CREATE TABLE reservas (id int PRIMARY KEY, peca int NOT NULL REFERENCES pecas, nome text NOT NULL, lugares int NOT NULL);
+INSERT INTO pecas VALUES (1, 'O Rei vai a nado', 15), (2, 'Medeia', 15), (3, 'Ensaio aberto', 15), (4, 'Otelo', 15);
+INSERT INTO reservas VALUES (1, 1, 'Lurdes', 2), (2, 3, 'TESTE', 99), (3, 1, 'Baltasar', 4), (4, 4, 'TESTE', 1), (5, 2, 'Teste Vieira', 2);
+FIM
+'''
+hints = ["Começa por ver: SELECT * FROM reservas WHERE nome = 'TESTE';", "Um UPDATE por peça, cada um com o seu WHERE.", "Há uma pessoa que se chama mesmo Teste Vieira. = 'TESTE' não a apanha."]
+explanation = "O WHERE é que diz em quem se mexe. O resto da instrução diz o que se faz."
+teach = "A base responde UPDATE 1 ou DELETE 2: o número de linhas em que mexeu. Lê-o sempre."
+[[exercises.goals]]
+name = "O Ensaio aberto custa 0 e o Otelo custa 9"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT string_agg(preco::text, ',' ORDER BY id) FROM pecas WHERE titulo IN ('Ensaio aberto', 'Otelo')" palco)" = "0,9" ]
+'''
+[[exercises.goals]]
+name = "As reservas TESTE desapareceram"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT count(*) FROM reservas WHERE nome = 'TESTE'" palco)" = 0 ]
+'''
+[[exercises.goals]]
+name = "As outras peças e reservas estão como estavam"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT (SELECT string_agg(id || titulo || preco, ',' ORDER BY id) FROM pecas WHERE id < 3), (SELECT string_agg(id || nome || lugares, ',' ORDER BY id) FROM reservas WHERE nome <> 'TESTE')" palco)" = "1O Rei vai a nado15,2Medeia15|1Lurdes2,3Baltasar4,5Teste Vieira2" ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A tabela reservas aceita disparates. Põe a base a recusar reservas sem nome, com menos de 1 lugar, ou para uma peca que não existe em pecas. As linhas que já quebram estas regras são lixo: apaga-as, e só essas.
+'''
+setup = '''
+liga-base <<'FIM'
+CREATE TABLE pecas (id int PRIMARY KEY, titulo text NOT NULL);
+CREATE TABLE reservas (id int PRIMARY KEY, peca int NOT NULL, nome text, lugares int NOT NULL);
+INSERT INTO pecas VALUES (1, 'O Rei vai a nado'), (2, 'Medeia');
+INSERT INTO reservas VALUES (1, 1, 'Lurdes', 2), (2, 2, NULL, 3), (3, 1, 'Baltasar', 4), (4, 2, 'Quim', -3), (5, 77, 'Rosa', 1), (6, 2, 'Noémia', 1), (7, 1, 'Abel', 0);
+FIM
+'''
+hints = ["Três limpezas e três regras. Tenta pôr a regra: o erro diz-te o que a impede.", "DELETE FROM reservas WHERE nome IS NULL; e assim para as outras. Para a peça: WHERE peca NOT IN (SELECT id FROM pecas)", "ALTER COLUMN nome SET NOT NULL, ADD CHECK (lugares > 0), ADD FOREIGN KEY (peca) REFERENCES pecas"]
+explanation = "Limpa-se o que já está mal, e a regra impede que volte a acontecer."
+teach = "Uma regra na base vale para a API, para os guiões e para quem tem pressa às três da manhã."
+[[exercises.goals]]
+name = "Uma reserva sem nome é recusada"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO reservas (id, peca, nome, lugares) VALUES (100, 1, 'Boa', 1)"
+! q "INSERT INTO reservas (id, peca, nome, lugares) VALUES (101, 1, NULL, 2)" 2>/dev/null
+FIM
+'''
+[[exercises.goals]]
+name = "Zero lugares, ou menos, são recusados"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO reservas (id, peca, nome, lugares) VALUES (100, 1, 'Boa', 1)"
+for n in 0 -2; do if q "INSERT INTO reservas (id, peca, nome, lugares) VALUES (10$((n + 5)), 1, 'Má', $n)" 2>/dev/null; then exit 1; fi; done
+FIM
+'''
+[[exercises.goals]]
+name = "Uma peça que não existe é recusada"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO reservas (id, peca, nome, lugares) VALUES (100, 2, 'Boa', 1)"
+! q "INSERT INTO reservas (id, peca, nome, lugares) VALUES (101, 55, 'Má', 2)" 2>/dev/null
+FIM
+'''
+[[exercises.goals]]
+name = "Ficaram as três reservas boas, e só essas"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT string_agg(id || nome || lugares || peca, ',' ORDER BY id) FROM reservas" palco)" = "1Lurdes21,3Baltasar41,6Noémia12" ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Vais apagar as reservas de 2019 na base a sério. O que fazes primeiro?"
+options = ["DELETE, e depois vejo quantas foram", "SELECT com o mesmo WHERE, e conto-as", "DELETE sem WHERE, que é mais rápido"]
+answer = 1
+explanation = "O SELECT mostra exatamente o que o DELETE vai apagar, e não custa nada."
+teach = "Depois, dentro de um BEGIN: se o número não bater certo, ROLLBACK."
+
+[[review]]
+prompt = "Correste UPDATE livros SET preco = 5; e ele respondeu UPDATE 900. O que aconteceu?"
+options = ["Mudou o preço de todos os livros", "Mudou o livro número 900", "Deu erro na linha 900"]
+answer = 0
+explanation = "Sem WHERE, o UPDATE mexe em todas as linhas. O número diz em quantas mexeu."

@@ -1,0 +1,148 @@
+id = "m03-n019"
+world = 3
+number = 19
+title = "Uma coisa, um sítio"
+kind = "lesson"
+roadmap = "Relational Databases"
+format = "case"
+ticket = 19
+minutes = 24
+hook = "A Dona Lurdes mudou de telefone. Ela aparece em quarenta vendas, e o número velho em trinta e sete. Quando a peça foi cancelada, ligaram a um talho."
+teaser = "A base já recusa disparates. Falta deixar de guardar a mesma coisa quarenta vezes."
+reference = '''
+Normalizar: guardar cada facto num só sítio, e apontar para ele de onde for preciso.
+Sinais de que falta: o mesmo dado repetido em muitas linhas, ou vários valores na mesma coluna, separados por vírgulas.
+Um para muitos: um cliente tem muitas vendas. A venda guarda o id do cliente.
+Muitos para muitos: uma peça tem vários atores, e um ator entra em várias peças. É preciso uma tabela no meio, com uma linha por par.
+PRIMARY KEY (peca, ator): nessa tabela, o par é que não se repete.
+id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY: a base inventa o número de cada linha nova.
+Encher uma tabela com uma pergunta: INSERT INTO clientes (nome) SELECT DISTINCT nome FROM vendas;
+DISTINCT tira as linhas repetidas.
+Uma coluna nova: ALTER TABLE vendas ADD COLUMN cliente int REFERENCES clientes;
+Preenchê-la a partir de outra tabela: UPDATE vendas v SET cliente = c.id FROM clientes c WHERE c.telefone = v.telefone;
+Tirar uma coluna: ALTER TABLE vendas DROP COLUMN telefone; Não tem volta: confirma antes que está tudo no sítio novo.
+string_to_table('a, b', ', ') faz de um texto várias linhas, uma por bocado.
+'''
+
+[[links]]
+label = "PostgreSQL: chaves e tabelas (em inglês)"
+url = "https://www.postgresql.org/docs/16/ddl-constraints.html#DDL-CONSTRAINTS-FK"
+
+[[cards]]
+title = "Tirar os donos de dentro dos gatos"
+text = '''
+gatos: nome, dono_nome, dono_rua
+
+CREATE TABLE donos (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    nome text, rua text);
+INSERT INTO donos (nome, rua)
+  SELECT DISTINCT dono_nome, dono_rua FROM gatos;
+ALTER TABLE gatos ADD COLUMN dono int REFERENCES donos;
+UPDATE gatos g SET dono = d.id
+  FROM donos d WHERE d.nome = g.dono_nome AND d.rua = g.dono_rua;
+ALTER TABLE gatos DROP COLUMN dono_nome, DROP COLUMN dono_rua;
+'''
+
+[[cards]]
+title = "Uma tabela no meio"
+text = '''
+receita 1: ovos, açúcar          leva
+receita 2: ovos, farinha         receita | ingrediente
+                                 1       | ovos
+SELECT r.id, i                   1       | açúcar
+FROM receitas r,                 2       | ovos
+     string_to_table(r.lista, ', ') i;   2 | farinha
+'''
+
+[guess]
+prompt = "O telefone da Lurdes está em quarenta linhas. Qual é o problema?"
+options = ["Ocupa muito espaço", "Um dia vão estar diferentes"]
+consequences = ["Quarenta números cabem num canto do disco.", "Certo: e nessa altura ninguém sabe qual é o bom."]
+best = 1
+teach = "Um facto em dois sítios vai acabar por se contradizer. Guarda-se num, e os outros apontam."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em vendas, nome e telefone repetem-se. Cria clientes, com id, nome e telefone, e uma linha por pessoa. Em vendas, junta a coluna cliente, a apontar para clientes, e tira nome e telefone. Nenhuma venda se perde.
+'''
+setup = '''
+liga-base <<'FIM'
+CREATE TABLE vendas (id int PRIMARY KEY, nome text NOT NULL, telefone text NOT NULL, peca text NOT NULL, lugares int NOT NULL);
+INSERT INTO vendas VALUES (1, 'Lurdes', '555 0101', 'Otelo', 2), (2, 'Xavier', '555 0102', 'Medeia', 1), (3, 'Lurdes', '555 0101', 'Medeia', 2),
+  (4, 'Lurdes', '555 0177', 'Otelo', 1), (5, 'Baltasar', '555 0103', 'Otelo', 4), (6, 'Xavier', '555 0102', 'Fausto', 3);
+FIM
+'''
+hints = ["O cartão dos gatos e dos donos faz isto mesmo, passo a passo.", "Há duas Lurdes, com telefones diferentes: são duas pessoas. Liga pelas duas colunas, nome e telefone.", "Antes do DROP COLUMN, confirma: SELECT count(*) FROM vendas WHERE cliente IS NULL; tem de dar 0."]
+explanation = "Cada pessoa ficou numa linha, e as vendas apontam para ela. Se a Lurdes mudar de número, muda-se uma vez."
+teach = "O nome não identifica ninguém: há sempre outra Lurdes. É para isso que serve o id."
+[[exercises.goals]]
+name = "clientes tem as quatro pessoas, sem repetidos"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT count(DISTINCT id), string_agg(nome || telefone, ',' ORDER BY telefone) FROM clientes" palco)" = "4|Lurdes555 0101,Xavier555 0102,Baltasar555 0103,Lurdes555 0177" ]
+'''
+[[exercises.goals]]
+name = "Cada venda continua a ser da mesma pessoa"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT string_agg(v.id || right(c.telefone, 2) || v.peca || v.lugares, ',' ORDER BY v.id) FROM vendas v JOIN clientes c ON c.id = v.cliente" palco)" = "101Otelo2,202Medeia1,301Medeia2,477Otelo1,503Otelo4,602Fausto3" ]
+'''
+[[exercises.goals]]
+name = "vendas já não tem nome nem telefone"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT count(*) FILTER (WHERE column_name IN ('nome', 'telefone')), count(*) FILTER (WHERE column_name = 'cliente') FROM information_schema.columns WHERE table_name = 'vendas'" palco)" = "0|1" ]
+'''
+[[exercises.goals]]
+name = "Uma venda para um cliente que não existe é recusada"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO vendas (id, peca, lugares, cliente) SELECT 100, 'Otelo', 1, min(id) FROM clientes"
+! q "INSERT INTO vendas (id, peca, lugares, cliente) VALUES (101, 'Otelo', 1, 9999)" 2>/dev/null
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+pecas.atores guarda vários nomes numa só coluna, separados por vírgula e espaço. Cria elenco, com as colunas peca e ator, e uma linha por ator em cada peça. O par não se pode repetir. No fim, tira a coluna atores.
+'''
+setup = '''
+liga-base <<'FIM'
+CREATE TABLE pecas (id int PRIMARY KEY, titulo text NOT NULL, atores text);
+INSERT INTO pecas VALUES (1, 'O Rei vai a nado', 'Ana, Rui, Noémia'), (2, 'Medeia', 'Noémia'), (3, 'Otelo', 'Rui, Mariana, Ana, Abel'), (4, 'Ensaio aberto', NULL);
+FIM
+'''
+hints = ["CREATE TABLE elenco (peca int REFERENCES pecas, ator text, PRIMARY KEY (peca, ator));", "O cartão «Uma tabela no meio» mostra a pergunta que faz uma linha por bocado.", "INSERT INTO elenco SELECT p.id, a FROM pecas p, string_to_table(p.atores, ', ') a;"]
+explanation = "Uma linha por par: esta peça, este ator. Agora pergunta-se nos dois sentidos."
+teach = "Com o texto, procurar «Ana» também encontrava a Mariana. Com uma linha por ator, só encontra a Ana."
+[[exercises.goals]]
+name = "elenco tem uma linha por ator e por peça"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT string_agg(peca || ator, ',' ORDER BY peca, ator) FROM elenco" palco)" = "1Ana,1Noémia,1Rui,2Noémia,3Abel,3Ana,3Mariana,3Rui" ]
+'''
+[[exercises.goals]]
+name = "O mesmo ator não entra duas vezes na mesma peça, mas entra noutras"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO elenco (peca, ator) VALUES (2, 'Ana')"
+! q "INSERT INTO elenco (peca, ator) VALUES (1, 'Ana')" 2>/dev/null
+FIM
+'''
+[[exercises.goals]]
+name = "pecas ficou sem a coluna atores, e com as quatro peças"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT count(*) FROM information_schema.columns WHERE table_name = 'pecas' AND column_name = 'atores'" palco)" = 0 ] && [ "$(runuser -u ops -- psql -XAtc "SELECT string_agg(titulo, ',' ORDER BY id) FROM pecas" palco)" = "O Rei vai a nado,Medeia,Otelo,Ensaio aberto" ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "A venda guarda o preço pago, e a peça também tem preço. É uma repetição a tirar?"
+options = ["Sim, basta o preço da peça", "Não: o que se pagou naquele dia não muda", "Sim, e calcula-se sempre pelo mais recente"]
+answer = 1
+explanation = "São dois factos diferentes: quanto custa hoje e quanto se pagou naquele dia."
+teach = "Se tirasses o preço da venda, subir um bilhete mudava as contas do ano passado."
+
+[[review]]
+prompt = "Alunos e disciplinas: cada aluno tem várias, cada disciplina tem vários. Como se guarda?"
+options = ["Uma lista de nomes na disciplina", "Uma tabela no meio, com uma linha por par", "Uma coluna por aluno"]
+answer = 1
+explanation = "Muitos para muitos pede uma tabela no meio, com o id de cada lado."

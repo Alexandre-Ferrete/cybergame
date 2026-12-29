@@ -1,0 +1,202 @@
+id = "m03-n025"
+world = 3
+number = 25
+title = "Boss: a noite dos cinquenta anos"
+kind = "zone_boss"
+roadmap = "Relational Databases"
+format = "case"
+ticket = 25
+minutes = 35
+hook = "Gala dos cinquenta anos. O ministro e uma tia do Simão têm a mesma cadeira, a bilheteira congelou, e alguém correu um DELETE «só para experimentar»."
+teaser = "Casa cheia, câmaras de televisão e um ministro. Seria uma pena se a base parasse."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta transações, regras, pedidos ao mesmo tempo e muita calma.
+
+Quem está à espera de quem? O que se perdeu, e o que já é novo? O que garante a base, que o programa não consegue garantir sozinho?
+
+Não há limite de tempo.
+'''
+
+[guess]
+prompt = "Nada responde: todos os pedidos à tabela sessoes ficam pendurados. De que desconfias?"
+options = ["De alguém que a trancou e não a largou", "De falta de memória no browser"]
+consequences = ["Certo: e a porta só abre quando essa pessoa sair.", "O browser está ótimo. Está só à espera, como todos."]
+best = 0
+teach = "Uma transação aberta segura o que trancou. Se quem a abriu foi jantar, esperam todos."
+
+[boss]
+tool = "Chave-mestra da base"
+flag = "FLAG{cinquenta_anos_sem_perder_linhas}"
+emblem = ["..######..", ".#......#.", "..######..", ".#......#.", "..######..", ".#......#.", "..######..", "....##...."]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Mudar a tabela sessoes fica pendurado para sempre. Alguém deixou uma transação aberta que a tranca. Descobre qual é a ligação e termina-a, só a ela: a ligação da bilheteira tem de continuar viva.
+'''
+setup = '''
+liga-base <<'FIM'
+CREATE TABLE sessoes (id int PRIMARY KEY, livres int NOT NULL);
+INSERT INTO sessoes VALUES (3, 10), (4, 5);
+FIM
+cat > /usr/local/lib/ligada.py <<'FIM'
+import psycopg2, sys, time
+nome, tranca = sys.argv[1], len(sys.argv) > 2
+base = psycopg2.connect(dbname="palco", application_name=nome); cur = base.cursor()
+if tranca: cur.execute("UPDATE sessoes SET livres = livres - 1")
+else: base.autocommit = True; cur.execute("SELECT count(*) FROM sessoes")
+while True: time.sleep(600)
+FIM
+setsid runuser -u ops -- python3 /usr/local/lib/ligada.py bilheteira </dev/null >/dev/null 2>&1 &
+setsid runuser -u ops -- python3 /usr/local/lib/ligada.py portatil-do-simao tranca </dev/null >/dev/null 2>&1 &
+for i in $(seq 100); do [ "$(runuser -u ops -- psql -XAtc "SELECT count(*) FROM pg_stat_activity WHERE application_name = 'bilheteira' AND state = 'idle' OR application_name = 'portatil-do-simao' AND state = 'idle in transaction'" palco)" = 2 ] && break; sleep 0.05; done
+runuser -u ops -- psql -XAtc "SELECT pid FROM pg_stat_activity WHERE application_name = 'bilheteira'" palco > /root/bilheteira
+'''
+hints = ["A vista pg_stat_activity tem uma linha por ligação: SELECT pid, application_name, state, query FROM pg_stat_activity WHERE datname = 'palco';", "idle é estar à espera de trabalho, e não faz mal. idle in transaction é ter saído a meio de uma transação.", "SELECT pg_terminate_backend(pid); com o pid dessa linha."]
+explanation = "A ligação terminou, a transação foi desfeita e a tabela ficou livre. O que ela tinha mudado nunca chegou a contar."
+teach = "idle_in_transaction_session_timeout faz isto sozinho: a base desliga quem adormece a meio de uma transação."
+[[exercises.goals]]
+name = "A tabela sessoes já se deixa mudar"
+test = '''
+[ "$(runuser -u ops -- psql -XAtq -v ON_ERROR_STOP=1 -c "SET lock_timeout = '1s'" -c "BEGIN" -c "SELECT id FROM sessoes ORDER BY id FOR UPDATE" -c "ROLLBACK" palco 2>/dev/null | tr '\n' ' ')" = "3 4 " ]
+'''
+[[exercises.goals]]
+name = "A ligação da bilheteira é a mesma de antes"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT pid FROM pg_stat_activity WHERE application_name = 'bilheteira'" palco)" = "$(cat /root/bilheteira)" ] && [ -s /root/bilheteira ]
+'''
+[[exercises.goals]]
+name = "Nada se perdeu em sessoes"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT string_agg(id || '-' || livres, ',' ORDER BY id) FROM sessoes" palco)" = "3-10,4-5" ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+POST /bilhetes vende a mesma cadeira duas vezes quando os pedidos chegam juntos. Faz a base recusar uma cadeira repetida na mesma sessao; dos que já estão repetidos, fica o de menor id. Na API, quem chegar depois recebe 409 com a chave erro.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
+import os
+
+import psycopg2
+
+
+def liga():
+    """Abre uma ligação à base palco."""
+    return psycopg2.connect(dbname=os.environ.get("BASE", "palco"))
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+import time
+
+import psycopg2
+from flask import Flask, jsonify, request
+
+from db import liga
+
+app = Flask(__name__)
+
+
+@app.post("/bilhetes")
+def novo_bilhete():
+    dados = request.get_json()          # {"sessao": 9, "cadeira": "A1", "nome": "Rosa"}
+    with liga() as base, base.cursor() as cur:
+        cur.execute("SELECT 1 FROM bilhetes WHERE sessao = %s AND cadeira = %s", (dados["sessao"], dados["cadeira"]))
+        if cur.fetchone():
+            return jsonify({"erro": "essa cadeira já está vendida"}), 409
+        time.sleep(0.1)                 # o cartão a confirmar
+        cur.execute("INSERT INTO bilhetes (sessao, cadeira, nome) VALUES (%s, %s, %s)",
+                    (dados["sessao"], dados["cadeira"], dados["nome"]))
+    return jsonify(dados), 201
+FIM
+liga-base <<'FIM'
+CREATE TABLE bilhetes (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, sessao int NOT NULL, cadeira text NOT NULL, nome text NOT NULL);
+INSERT INTO bilhetes (sessao, cadeira, nome) VALUES (9, 'A1', 'Ministro'), (9, 'A2', 'Lurdes'), (9, 'A1', 'Tia do Simão'), (8, 'A1', 'Xavier'), (9, 'B4', 'Rosa'), (9, 'B4', 'Abel');
+FIM
+liga-api
+'''
+hints = ["Primeiro a base: apaga os repetidos, fica min(id) por sessao e cadeira, e junta a regra UNIQUE.", "Dois pedidos podem passar os dois pelo SELECT. A regra é que trava o segundo, no INSERT, com um erro.", "Põe o with dentro de um try e responde 409 em except psycopg2.errors.UniqueViolation:"]
+explanation = "O programa pergunta por simpatia, a base decide de certeza. Quando ela recusa, a API traduz o erro num 409."
+teach = "Trancar não ajudava: não se tranca uma linha que ainda não existe. A regra vale também para essas."
+[[exercises.goals]]
+name = "Ficou o bilhete de menor id em cada cadeira"
+test = '''
+copia-base <<'FIM'
+[ "$(q "SELECT string_agg(id || nome, ',' ORDER BY id) FROM bilhetes WHERE id <= 6")" = "1Ministro,2Lurdes,4Xavier,5Rosa" ]
+FIM
+'''
+[[exercises.goals]]
+name = "A base recusa a mesma cadeira na mesma sessão, e aceita-a noutra"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO bilhetes (sessao, cadeira, nome) VALUES (70, 'A1', 'x'), (71, 'A1', 'x'), (70, 'A2', 'x')"
+! q "INSERT INTO bilhetes (sessao, cadeira, nome) VALUES (70, 'A1', 'y')" 2>/dev/null
+FIM
+'''
+[[exercises.goals]]
+name = "Seis pedidos juntos para uma cadeira: um 201 e cinco 409"
+test = '''
+copia-base <<'FIM'
+prova <<'PY'
+from concurrent.futures import ThreadPoolExecutor as T
+def pede(n):
+    r = m.app.test_client().post("/bilhetes", json={"sessao": 90, "cadeira": "C3", "nome": f"P{n}"}); return r.status_code, bool((J(r) or {}).get("erro"))
+with T(6) as t: r = sorted(t.map(pede, range(6)))
+assert r == [(201, False)] + [(409, True)] * 5, r
+PY
+[ "$(q "SELECT count(*) FROM bilhetes WHERE sessao = 90")" = 1 ]
+FIM
+'''
+[[exercises.goals]]
+name = "Cadeiras livres continuam a vender-se"
+test = '''
+copia-base <<'FIM'
+prova <<'PY'
+assert [c.post("/bilhetes", json={"sessao": 91, "cadeira": x, "nome": "Rosa"}).status_code for x in ("A1", "A2", "A1", "A3")] == [201, 201, 409, 201]
+PY
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Alguém apagou reservas a mais. A cópia desta manhã está em ~/manha.csv, com as colunas id, nome e lugares. Repõe as que faltam, sem tocar nas que lá estão: algumas já mudaram, e outras são novas. A reserva 5 foi mesmo cancelada pelo cliente: não volta.
+'''
+setup = '''
+cat > /home/ops/manha.csv <<'FIM'
+id,nome,lugares
+1,Lurdes,2
+2,Xavier,1
+3,"Ávila, Rui",3
+4,Noémia,2
+5,Baltasar,4
+6,Rosa,1
+7,Abel,6
+FIM
+liga-base <<'FIM'
+CREATE TABLE reservas (id int PRIMARY KEY, nome text NOT NULL, lugares int NOT NULL);
+INSERT INTO reservas VALUES (2, 'Xavier', 5), (6, 'Rosa', 1), (8, 'Quim', 2), (9, 'Carminho', 3);
+FIM
+'''
+hints = ["Carrega a cópia para uma tabela à parte e compara com calma: CREATE TABLE manha (LIKE reservas);", "No psql, numa só linha: \\copy manha FROM manha.csv CSV HEADER", "INSERT INTO reservas SELECT * FROM manha WHERE id <> 5 AND id NOT IN (SELECT id FROM reservas);"]
+explanation = "A cópia entra ao lado, e só passa o que falta. O que mudou desde a manhã fica como está."
+teach = "Repor a cópia por cima apagava o trabalho do dia. Repõe-se ao lado, compara-se e só depois se junta."
+[[exercises.goals]]
+name = "Voltaram as reservas 1, 3, 4 e 7"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT string_agg(id || nome || lugares, ';' ORDER BY id) FROM reservas WHERE id IN (1, 3, 4, 7)" palco)" = "1Lurdes2;3Ávila, Rui3;4Noémia2;7Abel6" ]
+'''
+[[exercises.goals]]
+name = "As que lá estavam continuam iguais"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT string_agg(id || nome || lugares, ';' ORDER BY id) FROM reservas WHERE id IN (2, 6, 8, 9)" palco)" = "2Xavier5;6Rosa1;8Quim2;9Carminho3" ]
+'''
+[[exercises.goals]]
+name = "A reserva 5 não voltou, e não há nenhuma a mais"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT count(*), count(*) FILTER (WHERE id = 5) FROM reservas" palco)" = "8|0" ]
+'''

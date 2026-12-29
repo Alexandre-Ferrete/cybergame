@@ -114,3 +114,43 @@ elenco = ["simao", "graca", "ermelinda", "graca"]
 quem = "graca"
 fala = "Ninguém sai antes das contas. Eu fecho a porta. A Catraca ajuda, quer queira quer não."
 elenco = ["simao", "ermelinda", "simao", "graca"]
+[niveis.m03-n016]
+quem = "graca"
+fala = "Comprámos uma base de dados. Veio sem livro de instruções e olha para mim de lado."
+elenco = ["graca", "ermelinda", "simao"]
+[niveis.m03-n017]
+quem = "catraca"
+fala = "BOP. SESSÃO QUATRO. NÃO SEI O QUE É. ELES TAMBÉM NÃO."
+elenco = ["catraca", "simao", "ermelinda"]
+[niveis.m03-n018]
+quem = "simao"
+fala = "Foi só uma linha. Uma linha pequenina. Ainda ouço os telefones."
+elenco = ["graca", "ermelinda", "simao"]
+[niveis.m03-n019]
+quem = "graca"
+fala = "O senhor do talho foi muito simpático. Vem cá sábado, e traz a família."
+elenco = ["ermelinda", "graca", "simao"]
+[niveis.m03-n020]
+quem = "ermelinda"
+fala = "(sussurrando) O pombo já lá estava quando eu entrei para a casa. Tratamo-nos por tu."
+elenco = ["graca", "simao", "ermelinda"]
+[niveis.m03-n021]
+quem = "ermelinda"
+fala = "(sussurrando) Está uma senhora no corredor há duas peças. Já me sabe o papel todo."
+elenco = ["graca", "ermelinda", "simao"]
+[niveis.m03-n022]
+quem = "graca"
+fala = "Pedi uma reserva, fui pôr batom, voltei, e a bolinha ainda estava a rodar."
+elenco = ["simao", "graca", "ermelinda"]
+[niveis.m03-n023]
+quem = "simao"
+fala = "No meu computador o cartaz abre num instante. Tenho lá três peças, para poupar."
+elenco = ["graca", "ermelinda", "simao"]
+[niveis.m03-n024]
+quem = "graca"
+fala = "Quero obras no teatro, mas sem pó, sem barulho e sem fechar. Não vejo qual é o problema."
+elenco = ["graca", "ermelinda", "simao"]
+[niveis.m03-n025]
+quem = "graca"
+fala = "O ministro está sentado ao colo de uma senhora. Sorriem os dois, mas não sei até quando."
+elenco = ["ermelinda", "catraca", "graca"]

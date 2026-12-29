@@ -1,0 +1,140 @@
+id = "m03-n016"
+world = 3
+number = 16
+title = "A gaveta que responde"
+kind = "lesson"
+roadmap = "Relational Databases"
+format = "case"
+ticket = 16
+minutes = 20
+hook = "O teatro trocou as gavetas por uma base de dados. Ninguém disse à Graça como se fala com ela. Já tentou por favor, com licença e um pontapé."
+teaser = "Até agora, os dados morriam quando o programa parava. Está na hora de os guardar."
+reference = '''
+Base de dados relacional: tabelas com colunas (o que se guarda) e linhas (cada coisa). Fala-se com ela em SQL.
+PostgreSQL é a que está nesta máquina. psql palco abre a conversa com a base palco.
+Dentro do psql: \d mostra as tabelas, \d pecas mostra as colunas de uma, \q sai.
+Cada pergunta acaba em ponto e vírgula. Se o psql ficar à espera, com palco->, falta o ponto e vírgula.
+SELECT titulo, preco FROM pecas; mostra essas colunas, pela ordem que pediste. * são todas.
+WHERE preco < 10 escolhe linhas. Texto leva plicas: WHERE sala = 'Cave'. Igual escreve-se com um só =.
+ORDER BY preco põe por ordem, do menor para o maior. DESC inverte. ORDER BY preco, titulo desempata pelo título.
+LIMIT 5 fica com as cinco primeiras. Sem ORDER BY, a ordem não é garantida.
+count(*) conta linhas. SELECT sala, count(*) FROM pecas GROUP BY sala; conta por sala.
+NULL quer dizer «não se sabe». Nada é igual a NULL: pergunta-se com IS NULL ou IS NOT NULL.
+Uma pergunta também se guarda num ficheiro: nano ~/x.sql para a escrever, psql palco -f ~/x.sql para a correr.
+'''
+
+[[links]]
+label = "Tutorial do PostgreSQL (em inglês)"
+url = "https://www.postgresql.org/docs/16/tutorial-sql.html"
+
+[[cards]]
+title = "Uma pergunta, de cima a baixo"
+text = '''
+SELECT nome, fatias        que colunas quero ver
+FROM bolos                 de que tabela
+WHERE fatias > 4           só estas linhas
+ORDER BY fatias DESC;      por esta ordem
+'''
+
+[[cards]]
+title = "Contar por grupos"
+text = '''
+SELECT sabor, count(*)
+FROM bolos
+GROUP BY sabor
+ORDER BY count(*) DESC, sabor;
+
+ sabor     | count
+ laranja   |     7
+ chocolate |     4
+'''
+
+[guess]
+prompt = "Perguntas à base onde o preço é igual a «não se sabe». O que responde?"
+options = ["As peças sem preço", "Nenhuma linha"]
+consequences = ["Era lógico. Por isso é que apanha toda a gente.", "Certo: se não se sabe, também não se sabe se é igual."]
+best = 1
+teach = "Com NULL usa-se IS NULL. Comparar com = nunca dá verdadeiro."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Escreve em ~/baratas.sql a pergunta à base palco: titulo e preco das peças que custam menos de 10, da mais barata para a mais cara. Se o preço for igual, por ordem de titulo. Corre-a com psql palco -f ~/baratas.sql.
+'''
+setup = '''
+echo '-- Escreve aqui a pergunta' > /home/ops/baratas.sql
+liga-base <<'FIM'
+CREATE TABLE pecas (id int PRIMARY KEY, titulo text NOT NULL, sala text NOT NULL, preco int);
+INSERT INTO pecas VALUES (1, 'O Rei vai a nado', 'Grande', 12), (2, 'Medeia', 'Cave', 8), (3, 'Hamlet, mas depressa', 'Cave', 8),
+  (4, 'Ensaio aberto', 'Jardim', 0), (5, 'Otelo', 'Grande', 10), (6, 'À espera do eletricista', 'Grande', 9);
+FIM
+'''
+hints = ["psql palco e depois \\d pecas mostra as colunas.", "SELECT com as duas colunas, FROM, WHERE e ORDER BY, por esta ordem.", "ORDER BY preco, titulo"]
+explanation = "Dizes o que queres, e não como lá chegar. A base descobre o caminho."
+teach = "Menos de 10 é < 10: o Otelo, a 10, fica de fora. Os limites merecem sempre um segundo olhar."
+[[exercises.goals]]
+name = "Saem as peças abaixo de 10, por preço e título"
+test = '''
+copia-base <<'FIM'
+[ "$(ficheiro /home/ops/baratas.sql)" = "$(q "SELECT titulo, preco FROM pecas WHERE preco < 10 ORDER BY preco, titulo")" ]
+FIM
+'''
+[[exercises.goals]]
+name = "Continua certo quando entram peças novas"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO pecas VALUES (7, 'Antígona', 'Cave', 3), (8, 'Zorro', 'Cave', 8), (9, 'Fausto', 'Grande', 30)"
+[ "$(ficheiro /home/ops/baratas.sql)" = "$(q "SELECT titulo, preco FROM pecas WHERE preco < 10 ORDER BY preco, titulo")" ]
+FIM
+'''
+[[exercises.goals]]
+name = "A tabela pecas está como estava"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT count(*), sum(preco), sum(id) FROM pecas" palco)" = "6|47|21" ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A Graça quer saber que salas trabalham mais. Escreve em ~/salas.sql: cada sala e quantas peças tem, da que tem mais para a que tem menos. Em caso de empate, por ordem de sala.
+'''
+setup = '''
+echo '-- Escreve aqui a pergunta' > /home/ops/salas.sql
+liga-base <<'FIM'
+CREATE TABLE pecas (id int PRIMARY KEY, titulo text NOT NULL, sala text NOT NULL, preco int);
+INSERT INTO pecas VALUES (1, 'O Rei vai a nado', 'Grande', 12), (2, 'Medeia', 'Cave', 8), (3, 'Hamlet, mas depressa', 'Cave', 8),
+  (4, 'Ensaio aberto', 'Jardim', 0), (5, 'Otelo', 'Grande', 10), (6, 'À espera do eletricista', 'Grande', 9), (7, 'Zorro', 'Arrecadação', 4);
+FIM
+'''
+hints = ["GROUP BY junta numa só linha todas as peças da mesma sala, e count(*) conta-as.", "ORDER BY pode ter duas partes, e o DESC vale só para a que está antes dele."]
+explanation = "GROUP BY faz um monte por sala, e count(*) diz a altura de cada monte."
+teach = "Contar na base é melhor do que trazer tudo e contar no programa: viajam quatro linhas, e não quatro mil."
+[[exercises.goals]]
+name = "Cada sala com as suas peças, por ordem"
+test = '''
+copia-base <<'FIM'
+[ "$(ficheiro /home/ops/salas.sql)" = "$(q "SELECT sala, count(*) FROM pecas GROUP BY sala ORDER BY count(*) DESC, sala")" ]
+FIM
+'''
+[[exercises.goals]]
+name = "Continua certo quando a Cave passa à frente"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO pecas VALUES (8, 'A', 'Cave', 3), (9, 'B', 'Cave', 8), (10, 'C', 'Terraço', 1); INSERT INTO pecas SELECT 100 + n, 'P', 'Sala ' || chr(90 - n), 1 FROM generate_series(1, 20) n"
+[ "$(ficheiro /home/ops/salas.sql)" = "$(q "SELECT sala, count(*) FROM pecas GROUP BY sala ORDER BY count(*) DESC, sala")" ]
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Algumas peças ainda não têm preço decidido. Que pergunta as encontra?"
+options = ["SELECT titulo FROM pecas WHERE preco = 0;", "SELECT titulo FROM pecas WHERE preco IS NULL;", "SELECT titulo FROM pecas WHERE preco = NULL;"]
+answer = 1
+explanation = "Zero é um preço: é gratuita. NULL é não se saber, e só IS NULL o encontra."
+teach = "preco = NULL não dá erro nenhum. Dá zero linhas, e isso engana mais do que um erro."
+
+[[review]]
+prompt = "Queres saber quantos clientes há por cidade. O que usas?"
+options = ["count(*) com GROUP BY cidade", "ORDER BY cidade LIMIT 1", "WHERE cidade = count(*)"]
+answer = 0
+explanation = "GROUP BY junta os da mesma cidade numa linha, e count(*) conta cada grupo."

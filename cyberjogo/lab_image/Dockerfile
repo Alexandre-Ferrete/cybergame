@@ -129,3 +129,8 @@ COPY corre.py prova.py /usr/local/lib/
 COPY --chmod=755 liga-api /usr/local/bin/liga-api
 RUN printf '#!/bin/sh\nexec python3 -B /usr/local/lib/prova.py\n' > /usr/local/sbin/prova && chmod 755 /usr/local/sbin/prova
 RUN printf 'set autoindent\nextendsyntax python tabgives "    "\n' >> /etc/nanorc
+COPY --chmod=755 liga-base /usr/local/bin/liga-base
+COPY --chmod=755 copia-base /usr/local/sbin/copia-base
+RUN pg_dropcluster 16 main; pg_createcluster --locale C.UTF-8 -e UTF8 16 main >/dev/null \
+    && printf 'shared_buffers = 32MB\nfsync = off\nautovacuum = off\njit = off\nmax_parallel_workers_per_gather = 0\ntimezone = UTC\n' >> /etc/postgresql/16/main/conf.d/jogo.conf \
+    && printf "\\\\set QUIET 1\n\\\\pset pager off\n\\\\pset null '(nada)'\n\\\\set QUIET 0\n" > /etc/postgresql-common/psqlrc

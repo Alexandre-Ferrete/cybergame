@@ -63,6 +63,21 @@ FIM
 
 `m` é o `app.py` acabado de importar, `c` um cliente e `J` o JSON de uma resposta. Corre como `ops`.
 
+## Com uma base de dados
+
+O `setup` chama `liga-base`, que arranca o PostgreSQL, cria a base `palco` e corre nela o SQL da entrada, como `ops`. Num exercício com API, `liga-base` vem antes de `liga-api`, e o `db.py` abre a base que a variável `BASE` disser, ou `palco`.
+
+Um objetivo experimenta numa cópia, que se apaga no fim:
+
+```bash
+copia-base <<'FIM'
+q "INSERT INTO pecas VALUES (7, 'Antígona', 3)"
+[ "$(ficheiro /home/ops/x.sql)" = "$(q "SELECT titulo FROM pecas ORDER BY titulo")" ]
+FIM
+```
+
+`q` responde a uma pergunta, uma linha por registo e `|` entre colunas; `ficheiro` corre um ficheiro. Um `prova` lá dentro usa a mesma cópia. Compara sempre com dados a mais: uma resposta escrita à mão tem de falhar. O script corre com `bash -e`, e aí um `! comando` só conta na última linha.
+
 ## Regras para escrever um
 
 - Tem de vir avariado: pelo menos um objetivo falha à partida.

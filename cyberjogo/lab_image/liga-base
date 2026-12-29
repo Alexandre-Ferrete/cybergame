@@ -1,0 +1,7 @@
+#!/bin/bash
+# Arranca o PostgreSQL e cria a base palco, do jogador, com o SQL que vier na entrada. Só para a preparação da máquina.
+set -e
+chown -R ops:ops /home/ops
+pg_ctlcluster 16 main start
+runuser -u postgres -- psql -Xq -c "CREATE ROLE ops LOGIN CREATEDB" -c "CREATE DATABASE palco OWNER ops"
+runuser -u ops -- psql -Xq -v ON_ERROR_STOP=1 -d palco -f - >/dev/null

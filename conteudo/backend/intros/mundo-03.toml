@@ -1,0 +1,200 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m03-n016"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma tabela"
+text = "bolos"
+items = [
+  { label = "coluna", note = "o que se guarda: nome, fatias" },
+  { label = "linha", note = "um bolo" },
+  { label = "id", note = "o número que o identifica" },
+]
+[[intros.scenes]]
+kind = "terminal"
+title = "Perguntar"
+text = "Cada pergunta acaba em ponto e vírgula."
+items = [
+  { label = "SELECT nome, fatias FROM bolos WHERE fatias > 6;", note = "os maiores", output = " nome    | fatias\n---------+--------\n Laranja |      8\n(1 row)" },
+]
+
+[[intros]]
+level = "m03-n017"
+[[intros.scenes]]
+kind = "flow"
+title = "Seguir as setas"
+text = "Cada tabela aponta para a seguinte."
+items = [
+  { label = "Gato", note = "dono = 2" },
+  { label = "Dono 2", note = "rua = 7" },
+  { label = "Rua 7", note = "Travessa do Forno" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Quem não tem par"
+text = "A Rosa não tem gatos."
+items = [
+  { label = "JOIN", note = "a Rosa não aparece" },
+  { label = "LEFT JOIN", note = "Rosa, 0 gatos" },
+]
+
+[[intros]]
+level = "m03-n018"
+[[intros.scenes]]
+kind = "compare"
+title = "Uma palavra a menos"
+text = "As duas são válidas."
+items = [
+  { label = "DELETE FROM bolos WHERE id = 3;", note = "apaga um" },
+  { label = "DELETE FROM bolos;", note = "apaga a pastelaria" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "A última porta"
+text = "Os dados chegam por muitos lados."
+items = [
+  { label = "API", note = "confirma e explica" },
+  { label = "Guiões e importações", note = "nem sempre" },
+  { label = "Base", note = "recusa sempre" },
+]
+
+[[intros]]
+level = "m03-n019"
+[[intros.scenes]]
+kind = "compare"
+title = "Onde mora o dono?"
+text = "O Abel mudou de casa e tem três gatos."
+items = [
+  { label = "Morada em cada gato", note = "três sítios a corrigir" },
+  { label = "Morada no dono", note = "um só" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Uma tabela no meio"
+text = "leva: receita 1, ovos"
+items = [
+  { label = "receita 1", note = "aponta para a receita" },
+  { label = "ovos", note = "aponta para o ingrediente" },
+  { label = "uma linha", note = "um par, e só um" },
+]
+
+[[intros]]
+level = "m03-n020"
+[[intros.scenes]]
+kind = "flow"
+title = "Arrumar um sótão"
+text = "A ordem poupa lágrimas."
+items = [
+  { label = "Ver", note = "o que há a dobrar?" },
+  { label = "Limpar", note = "fica só o que conta" },
+  { label = "Trancar", note = "para não voltar a acontecer" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "A ordem por dentro"
+text = "WHERE > GROUP BY > HAVING"
+items = [
+  { label = "WHERE", note = "escolhe linhas" },
+  { label = "GROUP BY", note = "junta-as em montes" },
+  { label = "HAVING", note = "escolhe montes" },
+]
+
+[[intros]]
+level = "m03-n021"
+[[intros.scenes]]
+kind = "flow"
+title = "Passar cinco moedas"
+text = "A luz falta entre os dois passos."
+items = [
+  { label = "Tirar do cofre 1", note = "feito" },
+  { label = "Falta a luz", note = "e agora?" },
+  { label = "ROLLBACK", note = "as moedas voltam ao cofre 1" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Dez pessoas, um lugar"
+text = "Quem decide a vez?"
+items = [
+  { label = "Ninguém", note = "vendem-se dez" },
+  { label = "A base", note = "um fica, nove ouvem que não" },
+]
+
+[[intros]]
+level = "m03-n022"
+[[intros.scenes]]
+kind = "compare"
+title = "Procurar «sardinha»"
+text = "Num livro de receitas com 900 páginas."
+items = [
+  { label = "Folhear tudo", note = "Seq Scan" },
+  { label = "Ir ao índice, no fim", note = "Index Scan" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "O preço de um índice"
+text = "Mais um caderno para manter."
+items = [
+  { label = "Ler", note = "muito mais rápido" },
+  { label = "Escrever", note = "um pouco mais lento" },
+  { label = "Espaço", note = "ocupa disco" },
+]
+
+[[intros]]
+level = "m03-n023"
+[[intros.scenes]]
+kind = "flow"
+title = "Ir às compras"
+text = "Vinte ingredientes."
+items = [
+  { label = "Uma viagem por cada", note = "vinte vezes à loja" },
+  { label = "Uma lista", note = "uma vez à loja" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "O nome é só um nome"
+text = "Chega o cliente L'Abbate."
+items = [
+  { label = "Colado no SQL", note = "a plica fecha o texto, e parte tudo" },
+  { label = "À parte, com %s", note = "é um nome como os outros" },
+]
+
+[[intros]]
+level = "m03-n024"
+[[intros.scenes]]
+kind = "flow"
+title = "Uma base, muitos ficheiros"
+text = "Por ordem, e cada um só uma vez."
+items = [
+  { label = "001", note = "criou os bolos" },
+  { label = "002", note = "juntou as fatias" },
+  { label = "003", note = "é a tua" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Mudar com gente dentro"
+text = "Durante a publicação há dois programas."
+items = [
+  { label = "Tirar o velho já", note = "o programa antigo cai" },
+  { label = "Juntar o novo primeiro", note = "os dois funcionam" },
+]
+
+[[intros]]
+level = "m03-n025"
+[[intros.scenes]]
+kind = "flow"
+title = "Quem espera por quem"
+text = "Um só pode parar a sala inteira."
+items = [
+  { label = "Alguém", note = "abriu e foi jantar" },
+  { label = "A tabela", note = "está trancada" },
+  { label = "Todos os outros", note = "à espera" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Repor uma cópia"
+text = "São seis da tarde, e a cópia é da manhã."
+items = [
+  { label = "Por cima", note = "perde-se o dia" },
+  { label = "Ao lado", note = "junta-se só o que falta" },
+]

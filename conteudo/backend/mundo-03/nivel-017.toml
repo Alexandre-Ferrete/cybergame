@@ -1,0 +1,154 @@
+id = "m03-n017"
+world = 3
+number = 17
+title = "Quem vem ver o quê"
+kind = "lesson"
+roadmap = "Relational Databases"
+format = "case"
+ticket = 17
+minutes = 22
+hook = "As reservas dizem «sessão 4». Ninguém no átrio sabe o que é a sessão 4. O senhor Xavier veio de fato para o que afinal era uma peça infantil."
+teaser = "Sabes perguntar a uma tabela. As boas perguntas precisam de duas."
+reference = '''
+Chave primária: a coluna que identifica cada linha, quase sempre id. Não se repete.
+Chave estrangeira: uma coluna que aponta para a chave de outra tabela. reservas.sessao aponta para sessoes.id.
+JOIN junta duas tabelas numa só resposta, pela condição do ON:
+SELECT r.nome, s.dia FROM reservas r JOIN sessoes s ON s.id = r.sessao;
+r e s são alcunhas, para não escreveres o nome todo. r.nome é o nome que está em reservas.
+Podem juntar-se mais: a seguir a um JOIN vem outro JOIN, com o seu ON.
+JOIN só mostra o que tem par dos dois lados. LEFT JOIN mostra todas as linhas da esquerda, e põe NULL onde não há par.
+sum(coluna) soma, max e min escolhem, avg faz a média. Com GROUP BY, fazem-no por grupo.
+sum de coisa nenhuma dá NULL. coalesce(x, 0) dá 0 quando x é NULL.
+Com GROUP BY, o que mostras tem de estar no GROUP BY ou dentro de uma conta. GROUP BY p.id deixa mostrar todas as colunas de p.
+'''
+
+[[links]]
+label = "PostgreSQL: juntar tabelas (em inglês)"
+url = "https://www.postgresql.org/docs/16/tutorial-join.html"
+
+[[cards]]
+title = "Juntar duas tabelas"
+text = '''
+gatos                 donos
+ nome  | dono          id | nome
+ Tareco|  2             1 | Rosa
+ Mia   |  1             2 | Abel
+
+SELECT g.nome, d.nome
+FROM gatos g
+JOIN donos d ON d.id = g.dono;
+
+ Tareco | Abel
+ Mia    | Rosa
+'''
+
+[[cards]]
+title = "Sem esquecer quem não tem par"
+text = '''
+Quantos gatos tem cada pessoa, mesmo quem não tem nenhum:
+
+SELECT d.nome, count(g.nome)
+FROM donos d
+LEFT JOIN gatos g ON g.dono = d.id
+GROUP BY d.id
+ORDER BY d.nome;
+'''
+
+[guess]
+prompt = "Juntas peças e reservas com JOIN. O que acontece às peças sem reservas?"
+options = ["Aparecem com zero", "Desaparecem da resposta"]
+consequences = ["Quem dera. A Graça também as procurou no relatório.", "Certo: sem par, não entram."]
+best = 1
+teach = "Um relatório que esquece o que correu pior engana. Com LEFT JOIN, ficam todas."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Escreve em ~/porta.sql a lista para a porta: o nome da reserva, o titulo da peça e os lugares, por ordem de nome. As reservas apontam para sessoes, e as sessoes para pecas.
+'''
+setup = '''
+echo '-- Escreve aqui a pergunta' > /home/ops/porta.sql
+liga-base <<'FIM'
+CREATE TABLE pecas (id int PRIMARY KEY, titulo text NOT NULL);
+CREATE TABLE sessoes (id int PRIMARY KEY, peca int NOT NULL REFERENCES pecas, dia date NOT NULL);
+CREATE TABLE reservas (id int PRIMARY KEY, sessao int NOT NULL REFERENCES sessoes, nome text NOT NULL, lugares int NOT NULL);
+INSERT INTO pecas VALUES (1, 'O Rei vai a nado'), (2, 'O patinho que não queria'), (3, 'Otelo');
+INSERT INTO sessoes VALUES (3, 1, '2026-03-14'), (4, 2, '2026-03-14'), (7, 1, '2026-03-15'), (8, 3, '2026-03-20');
+INSERT INTO reservas VALUES (1, 4, 'Xavier', 1), (2, 3, 'Lurdes', 2), (3, 7, 'Baltasar', 4), (4, 8, 'Noémia', 2), (5, 4, 'Carminho', 5);
+FIM
+'''
+hints = ["\\d reservas e \\d sessoes mostram que coluna aponta para onde.", "São dois JOIN seguidos: das reservas para as sessoes, e das sessoes para as pecas.", "FROM reservas r JOIN sessoes s ON s.id = r.sessao JOIN pecas p ON p.id = s.peca"]
+explanation = "A reserva leva à sessão, e a sessão leva à peça. Cada JOIN dá um passo."
+teach = "O título está guardado uma vez só. Se mudar, muda em todas as reservas ao mesmo tempo."
+[[exercises.goals]]
+name = "Cada reserva com o título certo, por nome"
+test = '''
+copia-base <<'FIM'
+[ "$(ficheiro /home/ops/porta.sql)" = "$(q "SELECT r.nome, p.titulo, r.lugares FROM reservas r JOIN sessoes s ON s.id = r.sessao JOIN pecas p ON p.id = s.peca ORDER BY r.nome")" ]
+FIM
+'''
+[[exercises.goals]]
+name = "Continua certo com uma peça e reservas novas"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO pecas VALUES (9, 'Fausto'); INSERT INTO sessoes VALUES (1, 9, '2026-04-01'), (2, 9, '2026-04-02'); INSERT INTO reservas VALUES (6, 1, 'Adelaide', 3), (7, 2, 'Quim', 1)"
+[ "$(ficheiro /home/ops/porta.sql)" = "$(q "SELECT r.nome, p.titulo, r.lugares FROM reservas r JOIN sessoes s ON s.id = r.sessao JOIN pecas p ON p.id = s.peca ORDER BY r.nome")" ]
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/vendas.sql mostra os lugares reservados por peça, mas esquece as peças sem reservas. Corrige: todas as peças, com 0 onde não há nenhuma. Mantém as colunas, titulo e soma, e a ordem por titulo.
+'''
+setup = '''
+cat > /home/ops/vendas.sql <<'FIM'
+SELECT p.titulo, sum(r.lugares)
+FROM pecas p
+JOIN reservas r ON r.peca = p.id
+GROUP BY p.id
+ORDER BY p.titulo;
+FIM
+liga-base <<'FIM'
+CREATE TABLE pecas (id int PRIMARY KEY, titulo text NOT NULL);
+CREATE TABLE reservas (id int PRIMARY KEY, peca int NOT NULL REFERENCES pecas, nome text NOT NULL, lugares int NOT NULL);
+INSERT INTO pecas VALUES (1, 'O Rei vai a nado'), (2, 'Silêncio, em três atos'), (3, 'Otelo'), (4, 'Monólogo do contabilista');
+INSERT INTO reservas VALUES (1, 1, 'Lurdes', 2), (2, 3, 'Noémia', 2), (3, 1, 'Baltasar', 4);
+FIM
+'''
+hints = ["Há um tipo de JOIN que mantém todas as linhas da tabela da esquerda.", "Depois disso, as peças aparecem com (nada). coalesce troca o NULL por outro valor.", "coalesce(sum(r.lugares), 0)"]
+explanation = "LEFT JOIN guarda as peças sem par, e coalesce troca o vazio por zero."
+teach = "Um zero é uma informação: diz à Graça que peça precisa de cartazes. Uma linha que falta não diz nada."
+[[exercises.goals]]
+name = "Aparecem todas as peças, com 0 nas que não têm reservas"
+test = '''
+copia-base <<'FIM'
+[ "$(ficheiro /home/ops/vendas.sql)" = "$(q "SELECT p.titulo, coalesce(sum(r.lugares), 0) FROM pecas p LEFT JOIN reservas r ON r.peca = p.id GROUP BY p.id ORDER BY p.titulo")" ]
+FIM
+'''
+[[exercises.goals]]
+name = "Continua certo com peças e reservas novas"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO pecas VALUES (5, 'Antígona'), (6, 'Zorro'); INSERT INTO reservas VALUES (4, 6, 'Quim', 1), (5, 2, 'Rosa', 3)"
+[ "$(ficheiro /home/ops/vendas.sql)" = "$(q "SELECT p.titulo, coalesce(sum(r.lugares), 0) FROM pecas p LEFT JOIN reservas r ON r.peca = p.id GROUP BY p.id ORDER BY p.titulo")" ]
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Há 3 peças e 5 reservas, e a resposta trouxe 15 linhas. O que falta?"
+evidence = '''
+SELECT p.titulo, r.nome
+FROM pecas p, reservas r;
+'''
+options = ["Dizer que reserva é de que peça", "Um LIMIT 5", "Um ORDER BY"]
+answer = 0
+explanation = "Sem condição, a base junta cada peça com cada reserva: 3 vezes 5 são 15."
+teach = "Com LIMIT ficavam cinco linhas, e quase todas erradas. JOIN com ON obriga-te a dizer a ligação."
+
+[[review]]
+prompt = "Queres todos os clientes e as encomendas deles, incluindo quem nunca encomendou. O que usas?"
+options = ["clientes JOIN encomendas", "clientes LEFT JOIN encomendas", "encomendas JOIN clientes"]
+answer = 1
+explanation = "LEFT JOIN mantém todas as linhas da tabela da esquerda, mesmo sem par."

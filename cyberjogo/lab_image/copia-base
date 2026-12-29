@@ -1,0 +1,12 @@
+#!/bin/bash
+# Corre o script da entrada contra uma cópia da base palco, que apaga no fim: verificar não mexe na do jogador.
+# Lá dentro: q "SQL" responde uma linha por registo, com | entre colunas; ficheiro X.sql faz o mesmo com um ficheiro.
+# BASE e PGDATABASE dizem o nome da cópia, e o prova.py herda-as.
+export BASE=prova_$$_$RANDOM; export PGDATABASE=$BASE PGOPTIONS="-c client_min_messages=error"
+q() { runuser -u ops -- psql -XAtq -v ON_ERROR_STOP=1 -c "$1"; }
+ficheiro() { runuser -u ops -- psql -XAtq -v ON_ERROR_STOP=1 -f - < "$1"; }
+export -f q ficheiro
+trap 'runuser -u postgres -- dropdb --if-exists --force "$BASE"' EXIT
+runuser -u postgres -- createdb -T template0 -O ops "$BASE"
+runuser -u postgres -- pg_dump --lock-wait-timeout=3s palco | runuser -u postgres -- psql -Xq -v ON_ERROR_STOP=1 >/dev/null || exit 1
+bash -e -s

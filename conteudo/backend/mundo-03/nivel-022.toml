@@ -1,0 +1,138 @@
+id = "m03-n022"
+world = 3
+number = 22
+title = "Uma agulha em trezentas mil"
+kind = "lesson"
+roadmap = "Relational Databases"
+format = "case"
+ticket = 22
+minutes = 22
+hook = "Procurar uma reserva demora o tempo de um café. São trezentas mil, e a base lê-as todas, uma a uma, com muita paciência. A fila tem menos."
+teaser = "Já não vende lugares a dobrar. Mas encontrar um deles leva uma eternidade."
+reference = '''
+Sem ajuda, a base procura lendo a tabela inteira. Chama-se Seq Scan.
+Índice: uma lista ordenada à parte, que diz onde está cada valor. Como o índice remissivo no fim de um livro.
+CREATE INDEX ON reservas (email); cria um. A chave primária e o UNIQUE já trazem o seu.
+EXPLAIN antes de uma pergunta mostra o plano, sem a fazer. EXPLAIN ANALYZE faz a pergunta e mostra os tempos.
+Index Scan e Bitmap Index Scan usam um índice. Seq Scan leu tudo.
+Numa tabela pequena, ou quando a resposta é quase tudo, o Seq Scan é o melhor caminho. A base sabe escolher.
+O índice está ordenado pela coluna, tal como ela é. Se a embrulhares numa função, como lower(email) ou extract(year FROM dia), já não serve.
+Em vez de calcular o ano de cada linha, pede-se um intervalo: dia >= '2025-01-01' AND dia < '2026-01-01'.
+Um índice em (sessao, nome) serve para procurar por sessao, ou por sessao e nome. Só por nome, pouco ajuda.
+Cada índice ocupa espaço e atrasa quem escreve: tem de ser atualizado a cada mudança.
+\d reservas mostra os índices de uma tabela.
+'''
+
+[[links]]
+label = "Use The Index, Luke (em inglês)"
+url = "https://use-the-index-luke.com/sql/where-clause"
+
+[[cards]]
+title = "Ler um plano"
+text = '''
+EXPLAIN SELECT * FROM bolos WHERE cliente = 88;
+
+ Seq Scan on bolos  (cost=0.00..5970.00 rows=3 width=40)
+   Filter: (cliente = 88)
+
+ Seq Scan: leu a tabela toda.
+ cost: o esforço que a base prevê. Serve para comparar.
+ rows=3: quantas linhas espera encontrar.
+'''
+
+[guess]
+prompt = "Um índice acelera as procuras. Porque não se cria um em cada coluna?"
+options = ["Porque cada escrita fica mais lenta", "Porque a base só aceita um"]
+consequences = ["Certo: é mais um caderno a atualizar de cada vez.", "Aceita muitos. Ela não se queixa, tu é que vais dar por isso."]
+best = 0
+teach = "Cria-se um índice por causa de uma pergunta que existe e que é lenta. Não por precaução."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A pergunta de ~/lenta.sql lê a tabela inteira para encontrar um email. Vê o plano com EXPLAIN e faz com que a base use um índice. Não mudes a pergunta nem os dados.
+'''
+setup = '''
+cat > /home/ops/lenta.sql <<'FIM'
+SELECT id, sessao, lugares FROM reservas WHERE email = 'pessoa77123@exemplo.test';
+FIM
+liga-base <<'FIM'
+CREATE TABLE reservas (id int PRIMARY KEY, sessao int NOT NULL, email text NOT NULL, lugares int NOT NULL);
+INSERT INTO reservas SELECT n, n % 900, 'pessoa' || n || '@exemplo.test', 1 + n % 4 FROM generate_series(1, 300000) n;
+ANALYZE reservas;
+FIM
+cp /home/ops/lenta.sql /root/lenta.sql
+'''
+hints = ["psql palco e, lá dentro, EXPLAIN seguido da pergunta. O que diz a primeira linha?", "O índice faz-se sobre a coluna que está no WHERE.", "CREATE INDEX ON reservas (email);"]
+explanation = "Com o índice, a base vai direita à linha. Antes, lia trezentas mil para ficar com uma."
+teach = "EXPLAIN antes e depois. Sem medir, um índice é só um palpite que ocupa espaço."
+[[exercises.goals]]
+name = "A base usa um índice para encontrar o email"
+test = '''
+! runuser -u ops -- psql -XAtc "EXPLAIN $(cat /root/lenta.sql)" palco | grep -q "Seq Scan" && runuser -u ops -- psql -XAtc "EXPLAIN $(cat /root/lenta.sql)" palco | grep -q "Index"
+'''
+[[exercises.goals]]
+name = "A pergunta é a mesma e dá a mesma resposta"
+test = '''
+cmp -s /root/lenta.sql /home/ops/lenta.sql && [ "$(runuser -u ops -- psql -XAt palco < /root/lenta.sql)" = "77123|623|4" ]
+'''
+[[exercises.goals]]
+name = "As 300 000 reservas continuam lá"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT count(*), sum(lugares), count(DISTINCT sessao) FROM reservas" palco)" = "300000|750000|900" ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Já há um índice em vendas (dia), e mesmo assim ~/marco.sql lê a tabela toda. Muda a pergunta, e não a tabela, para dar a mesma resposta usando esse índice.
+'''
+setup = '''
+cat > /home/ops/marco.sql <<'FIM'
+-- Quanto se vendeu em março de 2025?
+SELECT count(*), sum(lugares)
+FROM vendas
+WHERE extract(year FROM dia) = 2025 AND extract(month FROM dia) = 3;
+FIM
+liga-base <<'FIM'
+CREATE TABLE vendas (id int PRIMARY KEY, dia timestamp NOT NULL, lugares int NOT NULL);
+INSERT INTO vendas SELECT n, timestamp '2006-01-01' + n * interval '35 minutes', 1 + n % 4 FROM generate_series(1, 300000) n;
+CREATE INDEX vendas_dia ON vendas (dia);
+ANALYZE vendas;
+FIM
+'''
+hints = ["O índice está ordenado pelo dia. A pergunta quer o ano e o mês de cada linha, e isso o índice não sabe.", "Março é um intervalo: começa num dia e acaba antes de outro.", "O fim é dia < '2025-04-01'. Com BETWEEN e '2025-03-31', perdias quase todo o dia 31, porque dia também tem horas."]
+explanation = "Um intervalo é um bocado seguido do índice: vai-se ao início e lê-se até ao fim."
+teach = "Deixa a coluna sozinha de um lado da comparação. As contas fazem-se do outro."
+[[exercises.goals]]
+name = "A pergunta usa o índice em vez de ler tudo"
+test = '''
+{ echo EXPLAIN; cat /home/ops/marco.sql; } | runuser -u ops -- psql -XAt palco | grep -q "vendas_dia" && ! { echo EXPLAIN; cat /home/ops/marco.sql; } | runuser -u ops -- psql -XAt palco | grep -q "Seq Scan"
+'''
+[[exercises.goals]]
+name = "A resposta é a mesma, incluindo as pontas do mês"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO vendas VALUES (900001, '2025-03-01 00:00', 1000), (900002, '2025-03-31 23:59:30', 2000), (900003, '2025-04-01 00:00', 40000), (900004, '2025-02-28 23:59:59', 80000)"
+[ "$(ficheiro /home/ops/marco.sql)" = "$(q "SELECT count(*), sum(lugares) FROM vendas WHERE date_trunc('month', dia) = '2025-03-01'")" ]
+FIM
+'''
+[[exercises.goals]]
+name = "A tabela vendas tem os mesmos índices e linhas"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT (SELECT string_agg(indexname, ',' ORDER BY indexname) FROM pg_indexes WHERE tablename = 'vendas'), (SELECT count(*) FROM vendas)" palco)" = "vendas_dia,vendas_pkey|300000" ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "A tabela salas tem 4 linhas e o EXPLAIN mostra um Seq Scan. O que fazes?"
+options = ["Crio um índice", "Nada: ler quatro linhas é o mais rápido", "Desligo os Seq Scan"]
+answer = 1
+explanation = "Ir ao índice e voltar à tabela dava mais trabalho do que ler as quatro linhas."
+teach = "Seq Scan não é um erro. É um sinal, quando a tabela é grande e a resposta é pequena."
+
+[[review]]
+prompt = "Há um índice em nome, mas WHERE lower(nome) = 'rosa' não o usa. Porquê?"
+options = ["O índice guarda nome, e não lower(nome)", "Os índices só servem para números", "Falta um ORDER BY"]
+answer = 0
+explanation = "O índice está ordenado pelo valor da coluna. Mudado por uma função, já é outro valor."

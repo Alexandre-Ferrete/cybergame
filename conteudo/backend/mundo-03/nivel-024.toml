@@ -1,0 +1,202 @@
+id = "m03-n024"
+world = 3
+number = 24
+title = "Mudar os móveis com gente na sala"
+kind = "lesson"
+roadmap = "Relational Databases"
+format = "case"
+ticket = 24
+minutes = 26
+hook = "A base do Simão tem uma coluna que a da Graça não tem, e a do teatro tem outra que ninguém confessa. Funciona tudo, cada coisa em seu computador."
+teaser = "O programa está afinado. Agora é a própria base que tem de mudar, e o teatro não fecha."
+reference = '''
+Migração: um ficheiro com a mudança na base, numerado e guardado no Git com o código. 003_idioma.sql vem a seguir à 002.
+Uma ferramenta corre as que faltam, por ordem, e anota as que já correram numa tabela. Assim, todas as bases ficam iguais.
+Uma migração que já correu noutra base não se muda: faz-se outra a seguir.
+Nesta máquina, ~/migra corre as de ~/migracoes que ainda não estão na tabela migracoes, e para na primeira que falhar.
+Existem ferramentas prontas: Alembic, Flyway, Liquibase, e as que vêm com o Django ou o Rails.
+ALTER TABLE t ADD COLUMN c text NOT NULL DEFAULT 'x'; dá esse valor às linhas que já existem, e às novas que não o disserem.
+ALTER TABLE t ADD COLUMN c text NOT NULL; sem DEFAULT falha, se a tabela já tiver linhas: ficavam sem valor.
+No PostgreSQL, até CREATE TABLE e ALTER TABLE entram numa transação. BEGIN; no início do ficheiro e COMMIT; no fim: ou fica tudo, ou nada.
+Durante uma publicação, o programa velho e o novo usam a base ao mesmo tempo. A mudança tem de servir aos dois.
+Alargar e apertar: junta-se o novo, passa-se a escrever nos dois sítios, copiam-se os dados antigos, passa-se a ler do novo, e só no fim se tira o velho.
+'''
+
+[[links]]
+label = "PostgreSQL: mudar tabelas (em inglês)"
+url = "https://www.postgresql.org/docs/16/ddl-alter.html"
+
+[[cards]]
+title = "Uma migração"
+text = '''
+-- migracoes/007_alergias.sql
+BEGIN;
+ALTER TABLE bolos ADD COLUMN nozes boolean NOT NULL DEFAULT false;
+UPDATE bolos SET nozes = true WHERE nome = 'Noz';
+COMMIT;
+'''
+
+[guess]
+prompt = "Precisas de uma coluna nova na base do teatro. Crias a coluna à mão?"
+options = ["Sim, é uma linha", "Não: escrevo uma migração"]
+consequences = ["E no computador do Simão? E na próxima base? E quem se lembra?", "Certo: assim todas as bases fazem o mesmo caminho."]
+best = 1
+teach = "Uma mudança feita à mão existe numa só base. Num ficheiro, existe em todas, e sabe-se quando entrou."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Cada peça vai ter um idioma. Cria a migração 003_idioma.sql em ~/migracoes e corre ~/migra. A coluna idioma é texto e nunca fica vazia: vale 'pt' nas peças que já existem, e nas novas que não o disserem.
+'''
+setup = '''
+mkdir -p /home/ops/migracoes
+cat > /home/ops/migracoes/001_pecas.sql <<'FIM'
+CREATE TABLE pecas (id int PRIMARY KEY, titulo text NOT NULL);
+FIM
+cat > /home/ops/migracoes/002_preco.sql <<'FIM'
+ALTER TABLE pecas ADD COLUMN preco int NOT NULL DEFAULT 0;
+FIM
+cat > /home/ops/migra <<'FIM'
+#!/bin/bash
+# Corre, por ordem, as migrações que ainda não estão na tabela migracoes. Para na primeira que falhar.
+base=${BASE:-palco}
+sql() { psql -XAtq -v ON_ERROR_STOP=1 -d "$base" "$@"; }
+sql -c "SET client_min_messages = error; CREATE TABLE IF NOT EXISTS migracoes (nome text PRIMARY KEY, quando timestamptz DEFAULT now())"
+for ficheiro in ~/migracoes/*.sql; do
+  nome=$(basename "$ficheiro")
+  [ -n "$(sql -c "SELECT 1 FROM migracoes WHERE nome = '$nome'")" ] && continue
+  echo "a correr $nome"
+  sql -f "$ficheiro" && sql -c "INSERT INTO migracoes (nome) VALUES ('$nome')" || { echo "falhou: $nome"; exit 1; }
+done
+echo "migrações em dia"
+FIM
+chmod +x /home/ops/migra
+liga-base <<'FIM'
+SELECT 1;
+FIM
+runuser -u ops -- env HOME=/home/ops /home/ops/migra
+runuser -u ops -- psql -Xq palco -c "INSERT INTO pecas VALUES (1, 'O Rei vai a nado', 12), (2, 'Medeia', 8), (3, 'Otelo', 9)"
+'''
+hints = ["cat ~/migracoes/002_preco.sql é um bom modelo: faz quase o mesmo.", "ALTER TABLE pecas ADD COLUMN idioma text NOT NULL DEFAULT 'pt';", "Se correres a mudança à mão antes, o ~/migra falha por a coluna já existir. Tira-a com DROP COLUMN e corre outra vez."]
+explanation = "O ficheiro faz a mudança e a tabela migracoes lembra-se de que já foi feita. Correr outra vez não repete nada."
+teach = "O DEFAULT também serve o programa velho, que ainda não sabe que existe um idioma."
+[[exercises.goals]]
+name = "As três peças têm idioma pt, e o resto igual"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT string_agg(id || titulo || preco || idioma, ',' ORDER BY id) FROM pecas" palco)" = "1O Rei vai a nado12pt,2Medeia8pt,3Otelo9pt" ]
+'''
+[[exercises.goals]]
+name = "Uma peça sem idioma fica pt, e NULL é recusado"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO pecas (id, titulo) VALUES (50, 'Nova')"
+[ "$(q "SELECT idioma FROM pecas WHERE id = 50")" = pt ]
+! q "INSERT INTO pecas (id, titulo, idioma) VALUES (51, 'Nova', NULL)" 2>/dev/null
+FIM
+'''
+[[exercises.goals]]
+name = "003_idioma.sql está anotada, e ~/migra não a repete"
+test = '''
+copia-base <<'FIM'
+[ "$(q "SELECT count(*) FROM migracoes WHERE nome = '003_idioma.sql'")" = 1 ]
+runuser -u ops -- env HOME=/home/ops /home/ops/migra | grep -q "em dia"
+FIM
+'''
+[[exercises.goals]]
+name = "Uma base nova, só com os ficheiros, fica igual"
+test = '''
+copia-base <<'FIM'
+q "DROP TABLE pecas; DROP TABLE migracoes"
+runuser -u ops -- env HOME=/home/ops /home/ops/migra >/dev/null
+q "INSERT INTO pecas (id, titulo) VALUES (1, 'Nova')"
+[ "$(q "SELECT idioma FROM pecas")" = pt ]
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A 004_salas.sql falhou a meio: criou a tabela salas e não acabou. Corrige o ficheiro e deixa a base em dia com ~/migra. Todas as sessões ficam na sala 1. E, se a 004 voltar a falhar a meio, não pode deixar nada feito.
+'''
+setup = '''
+mkdir -p /home/ops/migracoes
+cat > /home/ops/migracoes/001_sessoes.sql <<'FIM'
+CREATE TABLE sessoes (id int PRIMARY KEY, dia date NOT NULL);
+FIM
+cat > /home/ops/migracoes/004_salas.sql <<'FIM'
+CREATE TABLE salas (id int PRIMARY KEY, nome text NOT NULL);
+INSERT INTO salas VALUES (1, 'Grande'), (2, 'Cave');
+ALTER TABLE sessoes ADD COLUMN sala int NOT NULL REFERENCES salas;
+FIM
+cat > /home/ops/migra <<'FIM'
+#!/bin/bash
+# Corre, por ordem, as migrações que ainda não estão na tabela migracoes. Para na primeira que falhar.
+base=${BASE:-palco}
+sql() { psql -XAtq -v ON_ERROR_STOP=1 -d "$base" "$@"; }
+sql -c "SET client_min_messages = error; CREATE TABLE IF NOT EXISTS migracoes (nome text PRIMARY KEY, quando timestamptz DEFAULT now())"
+for ficheiro in ~/migracoes/*.sql; do
+  nome=$(basename "$ficheiro")
+  [ -n "$(sql -c "SELECT 1 FROM migracoes WHERE nome = '$nome'")" ] && continue
+  echo "a correr $nome"
+  sql -f "$ficheiro" && sql -c "INSERT INTO migracoes (nome) VALUES ('$nome')" || { echo "falhou: $nome"; exit 1; }
+done
+echo "migrações em dia"
+FIM
+chmod +x /home/ops/migra; mv /home/ops/migracoes/004_salas.sql /root/
+liga-base <<'FIM'
+SELECT 1;
+FIM
+runuser -u ops -- env HOME=/home/ops /home/ops/migra
+runuser -u ops -- psql -Xq palco -c "INSERT INTO sessoes VALUES (3, '2026-03-14'), (4, '2026-03-15'), (7, '2026-03-20')"
+install -o ops -g ops -m 644 /root/004_salas.sql /home/ops/migracoes/004_salas.sql; rm /root/004_salas.sql
+runuser -u ops -- env HOME=/home/ops /home/ops/migra >/dev/null 2>&1 || true
+'''
+hints = ["Corre ~/migra e lê o erro. É o de agora: a tabela salas ficou da primeira vez. Desfaz isso com DROP TABLE salas; e volta a correr, para veres o erro original.", "As sessões que já existem precisam de um valor para a coluna nova: DEFAULT 1.", "BEGIN; na primeira linha do ficheiro e COMMIT; na última."]
+explanation = "Com BEGIN e COMMIT, uma migração que falha não deixa restos. Corrige-se o ficheiro e corre-se outra vez."
+teach = "Esta 004 podia corrigir-se porque nunca chegou ao fim em lado nenhum. Se já tivesse corrido noutra base, vinha uma 005."
+[[exercises.goals]]
+name = "As três sessões estão na sala 1, e há duas salas"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT (SELECT string_agg(id || '-' || sala, ',' ORDER BY id) FROM sessoes), (SELECT string_agg(id || nome, ',' ORDER BY id) FROM salas)" palco)" = "3-1,4-1,7-1|1Grande,2Cave" ]
+'''
+[[exercises.goals]]
+name = "A 004 está anotada, e ~/migra diz que está em dia"
+test = '''
+copia-base <<'FIM'
+[ "$(q "SELECT count(*) FROM migracoes WHERE nome = '004_salas.sql'")" = 1 ]
+runuser -u ops -- env HOME=/home/ops /home/ops/migra | grep -q "em dia"
+FIM
+'''
+[[exercises.goals]]
+name = "Uma sessão numa sala que não existe é recusada"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO sessoes (id, dia, sala) VALUES (50, '2026-04-01', 2)"
+! q "INSERT INTO sessoes (id, dia, sala) VALUES (51, '2026-04-01', 99)" 2>/dev/null
+FIM
+'''
+[[exercises.goals]]
+name = "Se a 004 falhar a meio, não fica nada feito"
+test = '''
+copia-base <<'FIM'
+q "DELETE FROM migracoes WHERE nome = '004_salas.sql'; ALTER TABLE sessoes DROP COLUMN IF EXISTS sala; DROP TABLE IF EXISTS salas; ALTER TABLE sessoes RENAME TO outra"
+if runuser -u ops -- env HOME=/home/ops /home/ops/migra >/dev/null 2>&1; then exit 1; fi
+[ "$(q "SELECT to_regclass('salas') IS NULL")" = t ]
+q "ALTER TABLE outra RENAME TO sessoes"
+runuser -u ops -- env HOME=/home/ops /home/ops/migra >/dev/null
+[ "$(q "SELECT count(*) FROM sessoes WHERE sala = 1")" = 3 ]
+FIM
+'''
+
+[[exercises]]
+type = "order"
+prompt = "A coluna preco vai chamar-se centimos, e o site não pode parar. Põe os passos por ordem."
+items = ["Juntar a coluna centimos, vazia", "Publicar um programa que escreve nas duas", "Copiar os preços antigos para centimos", "Publicar um programa que só usa centimos", "Tirar a coluna preco"]
+explanation = "Em cada momento, o programa velho e o novo encontram o que precisam. Só se tira o velho quando já ninguém o usa."
+teach = "Copiar antes de escrever nas duas deixava de fora os preços mudados pelo meio."
+
+[[review]]
+prompt = "Uma migração já correu em produção e tem um erro. O que fazes?"
+options = ["Corrijo o ficheiro dela", "Escrevo outra a seguir, que corrige", "Apago-a do Git"]
+answer = 1
+explanation = "A ferramenta não volta a correr a antiga: mudá-la não muda nada em produção, e deixa as bases diferentes."

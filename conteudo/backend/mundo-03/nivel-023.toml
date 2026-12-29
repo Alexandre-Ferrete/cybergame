@@ -1,0 +1,226 @@
+id = "m03-n023"
+world = 3
+number = 23
+title = "Cem perguntas para um cartaz"
+kind = "lesson"
+roadmap = "Relational Databases"
+format = "case"
+ticket = 23
+minutes = 24
+hook = "A página do cartaz faz uma pergunta à base. Depois faz mais uma por cada peça. A base responde a todas, cada vez mais devagar e com menos simpatia."
+teaser = "A pergunta ficou rápida. Pena o programa fazê-la cento e uma vezes."
+reference = '''
+N+1: uma pergunta para a lista, e mais uma por cada elemento dela. Com 100 peças são 101 perguntas.
+Cada uma é rápida, mas paga a viagem até à base. Em testes, com 3 peças, ninguém dá por isso.
+Cura-se com um JOIN, ou com duas perguntas: a lista, e depois tudo o que lhes pertence de uma vez.
+De uma vez: WHERE peca = ANY(%s), com uma lista de ids em Python.
+Juntar no programa: um dicionário por id. por_peca.setdefault(id, []).append(x) cria a lista na primeira vez.
+Valores que vêm de fora vão sempre à parte: cur.execute("... WHERE nome = %s", (nome,)). O %s não leva plicas.
+Colar o texto com f"..." parte-se com um nome como D'Ávila. E deixa quem pede escrever SQL na tua base.
+(nome,) tem uma vírgula: é um tuplo de um elemento.
+ORM: uma biblioteca que faz de cada tabela uma classe, e escreve o SQL por ti. SQLAlchemy e Django são os mais usados em Python.
+Um ORM poupa trabalho e esconde as perguntas. É onde nascem mais N+1: convém ver no registo o que ele pergunta.
+'''
+
+[[links]]
+label = "psycopg2: passar valores (em inglês)"
+url = "https://www.psycopg.org/docs/usage.html#passing-parameters-to-sql-queries"
+
+[[cards]]
+title = "Uma viagem em vez de muitas"
+text = '''
+gatos_de = {}
+cur.execute("SELECT dono, nome FROM gatos ORDER BY nome")
+for dono, nome in cur.fetchall():
+    gatos_de.setdefault(dono, []).append(nome)
+
+gatos_de                 {1: ["Mia"], 2: ["Pompom", "Tareco"]}
+gatos_de.get(3, [])      []
+'''
+
+[guess]
+prompt = "O cartaz leva 2 milésimos com 3 peças. Com 300, quanto leva?"
+options = ["Mais ou menos o mesmo", "Umas cem vezes mais"]
+consequences = ["No computador do Simão, sim. Ele tem três peças.", "Certo: cada peça paga a sua viagem."]
+best = 1
+teach = "Conta as perguntas, e não só o tempo. O número que cresce com os dados é o que te vai apanhar."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+GET /cartaz faz uma pergunta por peça. O cabeçalho X-Perguntas diz quantas foram. Muda a rota para fazer no máximo 2, sejam quantas forem as peças. A resposta fica igual, e as peças sem sessões também aparecem.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
+import os
+
+import psycopg2
+import psycopg2.extensions
+
+perguntas = 0
+
+
+class Cursor(psycopg2.extensions.cursor):
+    """Um cursor que conta as perguntas que faz."""
+
+    def execute(self, *args):
+        global perguntas
+        perguntas += 1
+        return super().execute(*args)
+
+
+def liga():
+    """Abre uma ligação à base palco."""
+    return psycopg2.connect(dbname=os.environ.get("BASE", "palco"), cursor_factory=Cursor)
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify
+
+import db
+from db import liga
+
+app = Flask(__name__)
+
+
+@app.get("/cartaz")
+def cartaz():
+    db.perguntas = 0
+    with liga() as base, base.cursor() as cur:
+        cur.execute("SELECT id, titulo FROM pecas ORDER BY titulo")
+        resposta = []
+        for id, titulo in cur.fetchall():
+            cur.execute("SELECT dia FROM sessoes WHERE peca = %s ORDER BY dia", (id,))
+            dias = [dia.isoformat() for (dia,) in cur.fetchall()]
+            resposta.append({"titulo": titulo, "dias": dias})
+    return jsonify(resposta), 200, {"X-Perguntas": str(db.perguntas)}
+FIM
+liga-base <<'FIM'
+CREATE TABLE pecas (id int PRIMARY KEY, titulo text NOT NULL);
+CREATE TABLE sessoes (id int PRIMARY KEY, peca int NOT NULL REFERENCES pecas, dia date NOT NULL);
+INSERT INTO pecas SELECT n, 'Peça ' || lpad(n::text, 3, '0') FROM generate_series(1, 40) n;
+INSERT INTO sessoes SELECT n, 1 + n % 37, date '2026-01-01' + (n * 53) % 300 FROM generate_series(1, 150) n;
+FIM
+liga-api
+'''
+hints = ["curl -i http://127.0.0.1:5000/cartaz | head mostra o X-Perguntas de agora.", "Pergunta as sessões todas uma só vez, fora do ciclo, e guarda-as num dicionário por peça. O cartão faz isso com gatos.", "No ciclo das peças: dias = dias_de.get(id, [])"]
+explanation = "Duas viagens, com três peças ou com três mil. O resto junta-se em memória."
+teach = "O sinal é sempre o mesmo: uma pergunta dentro de um for."
+[[exercises.goals]]
+name = "No máximo 2 perguntas, com qualquer número de peças"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO pecas SELECT n, 'Extra ' || n FROM generate_series(1000, 1100) n; INSERT INTO sessoes SELECT n, n, '2026-05-05' FROM generate_series(1000, 1090) n"
+prova <<'PY'
+import db, psycopg2.extensions as e
+n = []; velho = db.Cursor.execute
+def conta(self, *a): n.append(1); return velho(self, *a)
+db.Cursor.execute = conta
+r = c.get("/cartaz"); assert r.status_code == 200 and len(J(r)) == 141 and 1 <= len(n) <= 2, len(n)
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "A resposta é igual, e traz as peças sem sessões"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO pecas VALUES (500, 'Antígona'), (501, 'Zorro'); INSERT INTO sessoes VALUES (900, 501, '2026-12-01'), (901, 501, '2026-02-01')"
+q "SELECT coalesce(json_agg(json_build_object('titulo', titulo, 'dias', dias) ORDER BY titulo), '[]') FROM (SELECT p.titulo, coalesce(json_agg(s.dia ORDER BY s.dia) FILTER (WHERE s.id IS NOT NULL), '[]') AS dias FROM pecas p LEFT JOIN sessoes s ON s.peca = p.id GROUP BY p.id) x" > /tmp/certo.$$; chmod 644 /tmp/certo.$$
+export CERTO=/tmp/certo.$$
+prova <<'PY' && rm -f $CERTO || { rm -f $CERTO; exit 1; }
+import json, os
+assert J(c.get("/cartaz")) == json.load(open(os.environ["CERTO"]))
+PY
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+GET /reservas?nome= dá 500 para quem se chama D'Ávila. Os valores estão colados dentro do SQL. Corrige as duas rotas, para que qualquer nome seja só um nome, com plicas, aspas ou o que for.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
+import os
+
+import psycopg2
+
+
+def liga():
+    """Abre uma ligação à base palco."""
+    return psycopg2.connect(dbname=os.environ.get("BASE", "palco"))
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+from db import liga
+
+app = Flask(__name__)
+
+
+@app.get("/reservas")
+def reservas():
+    nome = request.args.get("nome", "")
+    with liga() as base, base.cursor() as cur:
+        cur.execute(f"SELECT id, nome, lugares FROM reservas WHERE nome = '{nome}' ORDER BY id")
+        return jsonify([{"id": id, "nome": nome, "lugares": lugares} for id, nome, lugares in cur.fetchall()])
+
+
+@app.post("/reservas")
+def nova_reserva():
+    dados = request.get_json()
+    with liga() as base, base.cursor() as cur:
+        cur.execute(f"INSERT INTO reservas (nome, lugares) VALUES ('{dados['nome']}', {dados['lugares']})")
+    return jsonify(dados), 201
+FIM
+liga-base <<'FIM'
+CREATE TABLE reservas (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, nome text NOT NULL, lugares int NOT NULL);
+INSERT INTO reservas (nome, lugares) VALUES ('Lurdes', 2), ('D''Ávila', 3), ('Xavier', 1), ('Lurdes', 4);
+FIM
+liga-api
+'''
+hints = ["No SQL fica %s, sem plicas à volta. O valor vai no segundo argumento de execute.", "Um valor só também é um tuplo: (nome,), com a vírgula.", "cur.execute(\"INSERT INTO reservas (nome, lugares) VALUES (%s, %s)\", (dados[\"nome\"], dados[\"lugares\"]))"]
+explanation = "O SQL vai por um lado e os valores por outro. A base nunca confunde um nome com uma instrução."
+teach = "Trocar plicas à mão parece chegar, até ao dia em que não chega. Os parâmetros resolvem todos os casos."
+[[exercises.goals]]
+name = "D'Ávila encontra a sua reserva"
+test = '''
+copia-base <<'FIM'
+prova <<'PY'
+r = c.get("/reservas", query_string={"nome": "D'Ávila"}); assert r.status_code == 200 and J(r) == [{"id": 2, "nome": "D'Ávila", "lugares": 3}]
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Qualquer nome se guarda e se encontra tal como é"
+test = '''
+copia-base <<'FIM'
+prova <<'PY'
+for nome in ("O'Neill", 'Rui "Ruca"', "100% Zé", "''", "a\\\\b", "x' OR 'a' = 'a", "%s"):
+    assert c.post("/reservas", json={"nome": nome, "lugares": 1}).status_code == 201, nome
+    r = J(c.get("/reservas", query_string={"nome": nome})); assert [x["nome"] for x in r] == [nome], (nome, r)
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Os outros nomes continuam a funcionar"
+test = '''
+copia-base <<'FIM'
+prova <<'PY'
+assert [x["lugares"] for x in J(c.get("/reservas?nome=Lurdes"))] == [2, 4] and J(c.get("/reservas?nome=Ninguém")) == []
+PY
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Numa aplicação com ORM, a página das encomendas ficou lenta quando os clientes cresceram. O que vês primeiro?"
+options = ["Que perguntas o ORM está a fazer", "Se há outro ORM na moda", "Se o servidor tem ventoinha"]
+answer = 0
+explanation = "O ORM escreve o SQL por ti, e pode estar a fazer uma pergunta por cliente sem se notar no código."
+teach = "Quase todos têm uma opção para mostrar o SQL no registo. Liga-a enquanto programas."
+
+[[review]]
+prompt = "Uma lista de 50 livros faz 51 perguntas à base. Como se chama e como se resolve?"
+options = ["N+1: um JOIN, ou duas perguntas", "Seq Scan: um índice", "Deadlock: esperar"]
+answer = 0
+explanation = "Uma pela lista e uma por cada livro. Pede-se tudo o que falta de uma só vez."

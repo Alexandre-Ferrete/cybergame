@@ -1,0 +1,259 @@
+id = "m03-n021"
+world = 3
+number = 21
+title = "Tudo ou nada"
+kind = "lesson"
+roadmap = "Relational Databases"
+format = "case"
+ticket = 21
+minutes = 26
+hook = "A Noémia quis trocar de sessão. Perdeu o lugar na primeira e nunca chegou a ter o da segunda. Está no corredor, entre as duas, com um saco de rebuçados."
+teaser = "As contas batem certo com o teatro vazio. Agora abre-se a porta a dez pessoas ao mesmo tempo."
+reference = '''
+Transação: várias instruções que valem como uma. Ou ficam todas, ou não fica nenhuma.
+Em SQL: BEGIN; ... COMMIT; guarda tudo. ROLLBACK; desfaz tudo.
+ACID: Atomicidade (tudo ou nada), Consistência (as regras cumprem-se sempre), Isolamento (não se vê o trabalho a meio dos outros), Durabilidade (depois do COMMIT, sobrevive a uma falha de luz).
+Em Python usa-se a biblioteca psycopg2. Nesta máquina, liga(), em ~/api/db.py, abre a ligação à base.
+with liga() as base, base.cursor() as cur: faz COMMIT se o bloco chegar ao fim, e ROLLBACK se rebentar.
+cur.execute("SELECT livres FROM sessoes WHERE id = %s", (4,)) pergunta. O %s é o lugar do valor, que vai à parte.
+cur.fetchone() dá a linha seguinte, ou None. cur.fetchall() dá as linhas todas. cur.rowcount diz em quantas se mexeu.
+base.commit() a meio do bloco parte a transação em duas.
+Uma regra quebrada lança psycopg2.errors.CheckViolation. A de um repetido é UniqueViolation.
+Ler, pensar e depois escrever deixa um buraco: entre as duas coisas, outro pedido pode ter lido o mesmo.
+Tapa-se numa só instrução: UPDATE ... SET livres = livres - 2 WHERE id = 4 AND livres >= 2. Se rowcount for 0, não deu.
+Ou com SELECT ... FOR UPDATE, que tranca a linha até ao fim da transação.
+'''
+
+[[links]]
+label = "PostgreSQL: transações (em inglês)"
+url = "https://www.postgresql.org/docs/16/tutorial-transactions.html"
+
+[[cards]]
+title = "Passar moedas de um cofre para outro"
+text = '''
+with liga() as base, base.cursor() as cur:
+    cur.execute("UPDATE cofres SET moedas = moedas - 5 WHERE id = %s", (1,))
+    cur.execute("UPDATE cofres SET moedas = moedas + 5 WHERE id = %s", (2,))
+
+Se a segunda rebentar, a primeira também não aconteceu.
+'''
+
+[[cards]]
+title = "Dois ao mesmo tempo"
+text = '''
+Resta 1 lugar.
+
+pedido A: quantos há?  1
+pedido B: quantos há?  1
+pedido A: vende        resta 0
+pedido B: vende        resta -1
+'''
+
+[guess]
+prompt = "Dois pedidos leem «resta 1 lugar» no mesmo instante. Quem fica com ele?"
+options = ["O primeiro que ler", "Os dois, se nada o impedir"]
+consequences = ["Leram ao mesmo tempo. E ambos ficaram muito contentes.", "Certo: e um deles vai sentar-se ao colo do outro."]
+best = 1
+teach = "Com um pedido de cada vez, este erro nunca aparece. Só se vê com a casa cheia."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+POST /trocas tira os lugares da sessão antiga e junta-os à nova. Se a nova estiver cheia, a base recusa, mas a antiga já ficou sem eles. Ou acontece tudo, ou nada. Quando não couber, responde 409 com a chave erro.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
+import os
+
+import psycopg2
+
+
+def liga():
+    """Abre uma ligação à base palco."""
+    return psycopg2.connect(dbname=os.environ.get("BASE", "palco"))
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+import psycopg2
+from flask import Flask, jsonify, request
+
+from db import liga
+
+app = Flask(__name__)
+
+
+@app.get("/sessoes")
+def sessoes():
+    with liga() as base, base.cursor() as cur:
+        cur.execute("SELECT id, ocupados FROM sessoes ORDER BY id")
+        return jsonify({id: ocupados for id, ocupados in cur.fetchall()})
+
+
+@app.post("/trocas")
+def troca():
+    dados = request.get_json()          # {"de": 3, "para": 4, "lugares": 2}
+    with liga() as base, base.cursor() as cur:
+        cur.execute("UPDATE sessoes SET ocupados = ocupados - %s WHERE id = %s", (dados["lugares"], dados["de"]))
+        base.commit()
+        cur.execute("UPDATE sessoes SET ocupados = ocupados + %s WHERE id = %s", (dados["lugares"], dados["para"]))
+        base.commit()
+    return jsonify({"trocado": True})
+FIM
+liga-base <<'FIM'
+CREATE TABLE sessoes (id int PRIMARY KEY, lotacao int NOT NULL, ocupados int NOT NULL, CHECK (ocupados BETWEEN 0 AND lotacao));
+INSERT INTO sessoes VALUES (3, 20, 10), (4, 6, 5), (5, 40, 0);
+FIM
+liga-api
+'''
+hints = ["O with já faz COMMIT no fim, e ROLLBACK se algo rebentar. O que o está a impedir?", "Sem os base.commit(), as duas instruções ficam na mesma transação.", "try: em volta do with, e except psycopg2.errors.CheckViolation: a responder 409."]
+explanation = "As duas mudanças passaram a ser uma só. Se a segunda falha, a primeira nunca aconteceu."
+teach = "Um commit a meio é uma promessa a meio. Só se faz quando os dados já fazem sentido."
+[[exercises.goals]]
+name = "Uma troca que não cabe dá 409, com a chave erro"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO sessoes VALUES (6, 9, 9)"
+prova <<'PY'
+r = c.post("/trocas", json={"de": 3, "para": 6, "lugares": 2}); assert r.status_code == 409 and J(r)["erro"]
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Depois de uma recusa, as duas sessões estão como estavam"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO sessoes VALUES (6, 9, 9)"
+prova <<'PY'
+antes = J(c.get("/sessoes"))
+try: c.post("/trocas", json={"de": 3, "para": 6, "lugares": 2})
+except Exception: pass
+assert J(c.get("/sessoes")) == antes
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Uma troca que cabe continua a funcionar"
+test = '''
+copia-base <<'FIM'
+prova <<'PY'
+r = c.post("/trocas", json={"de": 3, "para": 5, "lugares": 2}); assert r.status_code == 200
+assert J(c.get("/sessoes")) == {"3": 8, "4": 5, "5": 2}
+PY
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Com a casa cheia de pedidos ao mesmo tempo, POST /reservas vende mais lugares do que há. Corrige: nunca passa da lotação, e quem não couber recebe 409. Não tires o espera(): é o que demora a confirmar o cartão.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
+import os
+
+import psycopg2
+
+
+def liga():
+    """Abre uma ligação à base palco."""
+    return psycopg2.connect(dbname=os.environ.get("BASE", "palco"))
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+import time
+
+from flask import Flask, jsonify, request
+
+from db import liga
+
+app = Flask(__name__)
+
+
+def espera():
+    time.sleep(0.1)
+
+
+@app.post("/reservas")
+def nova_reserva():
+    dados = request.get_json()          # {"sessao": 4, "nome": "Rosa", "lugares": 1}
+    with liga() as base, base.cursor() as cur:
+        cur.execute("SELECT livres FROM sessoes WHERE id = %s", (dados["sessao"],))
+        livres = cur.fetchone()[0]
+        espera()
+        if livres < dados["lugares"]:
+            return jsonify({"erro": "não há lugares"}), 409
+        cur.execute("UPDATE sessoes SET livres = %s WHERE id = %s", (livres - dados["lugares"], dados["sessao"]))
+        cur.execute("INSERT INTO reservas (sessao, nome, lugares) VALUES (%s, %s, %s)",
+                    (dados["sessao"], dados["nome"], dados["lugares"]))
+    return jsonify(dados), 201
+FIM
+cat > /home/ops/ao-mesmo-tempo <<'FIM'
+#!/bin/bash
+# Dez pessoas pedem um lugar da sessão 4 no mesmo instante. Mostra as respostas e o que ficou na base.
+for i in $(seq 10); do
+  curl -s -o /dev/null -w '%{http_code} ' -H 'Content-Type: application/json' \
+    -d "{\"sessao\": 4, \"nome\": \"Pessoa $i\", \"lugares\": 1}" http://127.0.0.1:5000/reservas &
+done
+wait; echo
+psql palco -c 'SELECT s.id, s.lotacao, s.livres, count(r.id) AS reservas FROM sessoes s LEFT JOIN reservas r ON r.sessao = s.id GROUP BY s.id ORDER BY s.id'
+FIM
+chmod +x /home/ops/ao-mesmo-tempo
+liga-base <<'FIM'
+CREATE TABLE sessoes (id int PRIMARY KEY, lotacao int NOT NULL, livres int NOT NULL);
+CREATE TABLE reservas (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, sessao int NOT NULL REFERENCES sessoes, nome text NOT NULL, lugares int NOT NULL);
+INSERT INTO sessoes VALUES (4, 3, 3), (5, 500, 500);
+FIM
+liga-api
+'''
+hints = ["~/ao-mesmo-tempo faz dez pedidos de uma vez à sessão 4, que tem três lugares.", "Todos leem livres antes de alguém escrever. A leitura tem de trancar a linha, ou a escrita tem de voltar a confirmar.", "Com uma palavra a mais: SELECT livres FROM sessoes WHERE id = %s FOR UPDATE. Quem vem a seguir espera pela sua vez."]
+explanation = "Entre ler e escrever, mais ninguém pode decidir com o mesmo número. A base sabe pôr os pedidos em fila."
+teach = "Trancar a linha faz esperar quem quer a mesma sessão. O UPDATE com a condição no WHERE tranca muito menos tempo."
+[[exercises.goals]]
+name = "Dez pedidos para três lugares: três ficam, sete levam 409"
+test = '''
+copia-base <<'FIM'
+q "DELETE FROM reservas; UPDATE sessoes SET livres = lotacao"
+prova <<'PY'
+from concurrent.futures import ThreadPoolExecutor as T
+with T(10) as t: r = list(t.map(lambda n: m.app.test_client().post("/reservas", json={"sessao": 4, "nome": f"P{n}", "lugares": 1}).status_code, range(10)))
+assert sorted(r) == [201] * 3 + [409] * 7, r
+PY
+[ "$(q "SELECT livres, (SELECT count(*) FROM reservas WHERE sessao = 4) FROM sessoes WHERE id = 4")" = "0|3" ]
+FIM
+'''
+[[exercises.goals]]
+name = "Com lugares de sobra, todos ficam e as contas batem certo"
+test = '''
+copia-base <<'FIM'
+q "DELETE FROM reservas; UPDATE sessoes SET livres = lotacao"
+prova <<'PY'
+from concurrent.futures import ThreadPoolExecutor as T
+with T(8) as t: r = list(t.map(lambda n: m.app.test_client().post("/reservas", json={"sessao": 5, "nome": f"P{n}", "lugares": 2}).status_code, range(8)))
+assert r == [201] * 8, r
+PY
+[ "$(q "SELECT livres, (SELECT sum(lugares) FROM reservas WHERE sessao = 5) FROM sessoes WHERE id = 5")" = "484|16" ]
+FIM
+'''
+[[exercises.goals]]
+name = "A confirmação do cartão continua lá"
+test = '''
+copia-base <<'FIM'
+q "DELETE FROM reservas; UPDATE sessoes SET livres = lotacao"
+prova <<'PY'
+vezes = []; m.espera = lambda: vezes.append(1)
+assert c.post("/reservas", json={"sessao": 5, "nome": "P", "lugares": 1}).status_code == 201 and vezes
+PY
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O servidor respondeu 201 e logo a seguir faltou a luz. A reserva sobrevive?"
+options = ["Sim, se o COMMIT já tinha sido feito", "Não: perde-se o que estava em memória", "Só se houver uma cópia de segurança"]
+answer = 0
+explanation = "É a Durabilidade: quando o COMMIT responde, a mudança já está escrita no disco."
+teach = "Por isso só se responde 201 depois do COMMIT. A cópia de segurança serve para quando se perde o disco."
+
+[[review]]
+prompt = "Tirar dinheiro de uma conta e pô-lo noutra. Porque vai tudo na mesma transação?"
+options = ["Para ser mais rápido", "Para não ficar feito só metade", "Para poder ter duas contas"]
+answer = 1
+explanation = "Tudo ou nada: se a segunda parte falha, a primeira é desfeita."

@@ -1,0 +1,203 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m03-n016"
+[[levels.exercises]]
+id = "bk3-baratas"
+type = "lab"
+skill = "aplicar"
+topics = ["perguntas SQL"]
+tools = ["postgresql:usar"]
+[[levels.exercises]]
+id = "bk3-salas"
+type = "lab"
+skill = "aplicar"
+topics = ["perguntas SQL"]
+tools = ["postgresql:usar"]
+[[levels.exercises]]
+id = "bk3-null"
+type = "choice"
+skill = "compreender"
+topics = ["perguntas SQL"]
+
+[[levels]]
+id = "m03-n017"
+[[levels.exercises]]
+id = "bk3-porta"
+type = "lab"
+skill = "aplicar"
+topics = ["juntar tabelas"]
+tools = ["postgresql:usar"]
+[[levels.exercises]]
+id = "bk3-zeros"
+type = "lab"
+skill = "analisar"
+topics = ["juntar tabelas"]
+tools = ["postgresql:usar"]
+[[levels.exercises]]
+id = "bk3-quinze"
+type = "choice"
+skill = "analisar"
+topics = ["juntar tabelas"]
+
+[[levels]]
+id = "m03-n018"
+[[levels.exercises]]
+id = "bk3-update"
+type = "lab"
+skill = "aplicar"
+topics = ["mudar dados"]
+tools = ["postgresql:usar"]
+[[levels.exercises]]
+id = "bk3-regras"
+type = "lab"
+skill = "aplicar"
+topics = ["regras na base"]
+tools = ["postgresql:usar"]
+[[levels.exercises]]
+id = "bk3-antes"
+type = "choice"
+skill = "compreender"
+topics = ["mudar dados"]
+
+[[levels]]
+id = "m03-n019"
+[[levels.exercises]]
+id = "bk3-clientes"
+type = "lab"
+skill = "aplicar"
+topics = ["normalização"]
+tools = ["postgresql:usar"]
+[[levels.exercises]]
+id = "bk3-elenco"
+type = "lab"
+skill = "aplicar"
+topics = ["normalização"]
+tools = ["postgresql:usar"]
+[[levels.exercises]]
+id = "bk3-preco"
+type = "choice"
+skill = "analisar"
+topics = ["normalização"]
+
+[[levels]]
+id = "m03-n020"
+[[levels.exercises]]
+id = "bk3-repetidas"
+type = "lab"
+skill = "analisar"
+topics = ["regras na base", "perguntas SQL"]
+tools = ["postgresql:usar"]
+[[levels.exercises]]
+id = "bk3-discurso"
+type = "lab"
+skill = "aplicar"
+topics = ["juntar tabelas", "perguntas SQL"]
+tools = ["postgresql:usar"]
+[[levels.exercises]]
+id = "bk3-cheias"
+type = "lab"
+skill = "aplicar"
+topics = ["juntar tabelas", "perguntas SQL"]
+tools = ["postgresql:usar"]
+
+[[levels]]
+id = "m03-n021"
+[[levels.exercises]]
+id = "bk3-trocas"
+type = "lab"
+skill = "aplicar"
+topics = ["transações"]
+tools = ["postgresql:usar", "flask:escrever"]
+[[levels.exercises]]
+id = "bk3-juntos"
+type = "lab"
+skill = "analisar"
+topics = ["transações", "pedidos ao mesmo tempo"]
+tools = ["postgresql:usar", "flask:escrever"]
+[[levels.exercises]]
+id = "bk3-duravel"
+type = "choice"
+skill = "compreender"
+topics = ["transações"]
+
+[[levels]]
+id = "m03-n022"
+[[levels.exercises]]
+id = "bk3-indice"
+type = "lab"
+skill = "aplicar"
+topics = ["índices"]
+tools = ["postgresql:usar"]
+[[levels.exercises]]
+id = "bk3-marco"
+type = "lab"
+skill = "analisar"
+topics = ["índices"]
+tools = ["postgresql:usar"]
+[[levels.exercises]]
+id = "bk3-pequena"
+type = "choice"
+skill = "analisar"
+topics = ["índices"]
+
+[[levels]]
+id = "m03-n023"
+[[levels.exercises]]
+id = "bk3-cartaz"
+type = "lab"
+skill = "analisar"
+topics = ["N+1"]
+tools = ["postgresql:usar", "flask:escrever"]
+[[levels.exercises]]
+id = "bk3-davila"
+type = "lab"
+skill = "aplicar"
+topics = ["valores à parte do SQL"]
+tools = ["postgresql:usar", "flask:escrever"]
+[[levels.exercises]]
+id = "bk3-orm"
+type = "choice"
+skill = "compreender"
+topics = ["ORM", "N+1"]
+
+[[levels]]
+id = "m03-n024"
+[[levels.exercises]]
+id = "bk3-idioma"
+type = "lab"
+skill = "aplicar"
+topics = ["migrações"]
+tools = ["postgresql:usar"]
+[[levels.exercises]]
+id = "bk3-a-meio"
+type = "lab"
+skill = "analisar"
+topics = ["migrações", "transações"]
+tools = ["postgresql:usar"]
+[[levels.exercises]]
+id = "bk3-apertar"
+type = "order"
+skill = "analisar"
+topics = ["migrações"]
+
+[[levels]]
+id = "m03-n025"
+[[levels.exercises]]
+id = "bk3-trancada"
+type = "lab"
+skill = "analisar"
+topics = ["transações", "ligações presas"]
+tools = ["postgresql:usar"]
+[[levels.exercises]]
+id = "bk3-cadeira"
+type = "lab"
+skill = "analisar"
+topics = ["regras na base", "pedidos ao mesmo tempo"]
+tools = ["postgresql:usar", "flask:escrever"]
+[[levels.exercises]]
+id = "bk3-repor"
+type = "lab"
+skill = "aplicar"
+topics = ["repor uma cópia"]
+tools = ["postgresql:usar"]

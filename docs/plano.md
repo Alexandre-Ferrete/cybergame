@@ -18,7 +18,8 @@ Um capítulo que mais do que uma área peça vai para `conteudo/base/` (a biblio
 | 10 | Do zero | todas | feito |
 | backend 2 | Python | backend | feito |
 | backend 1 | APIs | backend | feito |
-| — | Bases de dados; Redis; arquitetura e carga | backend | por fazer. A máquina já traz o PostgreSQL e o Redis |
+| backend 3 | Bases de dados | backend | feito |
+| — | Redis e outras bases; arquitetura e carga | backend | por fazer. A máquina já traz o Redis |
 | — | Contentores e entrega contínua | devops | os contentores, o CI e o CD estão no capítulo próprio de DevOps; para backend ainda não há |
 | — | Criptografia e autenticação; ataques | cyber | por decidir: o assistente que escreve o jogo não os escreveu |
 
