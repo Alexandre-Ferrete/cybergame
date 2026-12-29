@@ -1,0 +1,53 @@
+:root { --fundo: #ffd9e6; --papel: #fff8fb; --linha: #f0b3ca; --texto: #46182f; --leve: #7d4a63; --rosa: #a92c65; --rosa-claro: #ffe9f1; --certo: #1c6b4a; --certo-claro: #dff5ea; --errado: #a5341d; --errado-claro: #ffe6de; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: var(--fundo); color: var(--texto); font: 17px/1.5 Nunito, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+h1, h2, h3, p, ul { margin: 0; }
+h1 { font: 700 2rem/1.15 Georgia, "Times New Roman", serif; }
+h2 { font: 700 1.3rem/1.25 Georgia, "Times New Roman", serif; }
+h3 { font-size: .85rem; color: var(--leve); }
+main { max-width: 720px; margin: 0 auto; padding: 1.25rem 1rem 4rem; display: grid; gap: 1.1rem; }
+main:focus { outline: none; }
+button { font: inherit; color: inherit; cursor: pointer; background: var(--papel); border: 2px solid var(--linha); border-radius: 14px; padding: .65rem 1.1rem; min-height: 44px; }
+button:hover:not(:disabled) { border-color: var(--rosa); }
+button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--rosa); outline-offset: 2px; }
+button:disabled { cursor: default; }
+.forte { background: var(--rosa); border-color: var(--rosa); color: #fff; font-weight: 700; }
+.forte:hover:not(:disabled) { background: #8c2253; }
+.forte:disabled { opacity: .5; }
+.simples { background: transparent; border-color: transparent; text-decoration: underline; text-underline-offset: 3px; padding-inline: .4rem; }
+.linha { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.fim { margin-left: auto; }
+.pilha { display: grid; gap: .8rem; }
+.leve { color: var(--leve); }
+.pequeno { font-size: .9rem; }
+.cartao { background: var(--papel); border: 2px solid var(--linha); border-radius: 20px; padding: 1.25rem; }
+.barra { height: 10px; border-radius: 9px; background: var(--papel); border: 1px solid var(--linha); overflow: hidden; flex: 1; min-width: 6rem; }
+.barra i { display: block; height: 100%; background: var(--rosa); transition: width .3s; }
+.nivel { display: flex; align-items: center; gap: .9rem; width: 100%; text-align: left; }
+.nivel b { display: block; }
+.nivel .num { flex: none; width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center; background: var(--rosa-claro); font-weight: 700; }
+.nivel.feito .num { background: var(--rosa); color: #fff; }
+.nivel.proximo { border-color: var(--rosa); }
+.nivel.chefe { border-style: dashed; }
+.estrelas { margin-left: auto; white-space: nowrap; color: var(--rosa); letter-spacing: 2px; }
+.fala { display: flex; gap: .9rem; align-items: flex-start; }
+.fala svg { flex: none; width: 76px; height: 76px; border-radius: 20px; }
+.fala .cartao { flex: 1; min-width: 0; border-top-left-radius: 4px; padding: .8rem 1.1rem; }
+.pergunta { font-size: 1.15rem; font-weight: 700; }
+.opcao { text-align: left; display: flex; gap: .8rem; }
+.opcao kbd, .tecla { font: 700 .8rem/1.5rem ui-monospace, Consolas, monospace; flex: none; width: 1.5rem; height: 1.5rem; text-align: center; border-radius: 6px; background: var(--rosa-claro); }
+.opcao.certa { background: var(--certo-claro); border-color: var(--certo); }
+.opcao.errada { background: var(--errado-claro); border-color: var(--errado); }
+.pares { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+.pares > div { display: grid; gap: .6rem; align-content: start; }
+.pares button { text-align: left; }
+[aria-pressed="true"] { border-color: var(--rosa); background: var(--rosa-claro); }
+.resultado { border-left: 6px solid var(--certo); border-radius: 12px; background: var(--certo-claro); padding: .9rem 1.1rem; display: grid; gap: .35rem; }
+.resultado.nao { border-color: var(--errado); background: var(--errado-claro); }
+.artigo { justify-self: start; font-size: .9rem; font-weight: 700; padding: .05rem .7rem; border-radius: 99px; background: #fff; border: 1px solid var(--linha); }
+.manual ul { padding-left: 1.1rem; display: grid; gap: .45rem; }
+summary { cursor: pointer; font-weight: 700; padding: .3rem 0; }
+input { font: 700 1.3rem ui-monospace, Consolas, monospace; width: 8rem; padding: .5rem .8rem; border: 2px solid var(--linha); border-radius: 12px; background: #fff; color: inherit; }
+@media (max-width: 480px) { h1 { font-size: 1.6rem; } .fala svg { width: 56px; height: 56px; } .cartao { padding: 1rem; } .pares { gap: .5rem; } .pares button { padding: .55rem .7rem; font-size: .95rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
