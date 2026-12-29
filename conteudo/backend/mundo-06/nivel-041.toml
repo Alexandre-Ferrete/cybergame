@@ -13,8 +13,8 @@ reference = '''
 Monólito: um só programa, com tudo dentro. Simples de correr, de testar e de mudar. É por onde quase todos devem começar.
 Microsserviços: vários programas pequenos, cada um com os seus dados, que falam pela rede. Cada equipa publica o seu.
 O preço: a rede falha e demora, os dados ficam espalhados, e uma avaria é mais difícil de seguir.
-SOA: a ideia mais antiga, de serviços partilhados por toda a empresa, muitas vezes ligados por uma peça central.
-Service mesh: um ajudante de rede ao lado de cada serviço. Trata de repetir, medir e proteger as chamadas, sem mexer no código.
+SOA: a ideia mais antiga, de serviços partilhados por toda a empresa.
+Service mesh: um ajudante de rede ao lado de cada serviço, que repete, mede e protege as chamadas.
 Cada ida à rede custa. Pedir dez coisas de uma vez é melhor do que fazer dez pedidos.
 SOAP: serviços antigos, ainda comuns em bancos e no Estado. Os pedidos e as respostas são XML, dentro de um Envelope e de um Body.
 Um pedido SOAP é quase sempre um POST. Os nomes têm um espaço de nomes, que é um endereço a dizer de quem são.
@@ -238,13 +238,13 @@ PY
 [[exercises]]
 type = "choice"
 prompt = "Quarenta serviços repetem todos o mesmo código para medir e repetir chamadas. O que é que um service mesh muda?"
-options = ["Junta os quarenta serviços num só", "Tira esse trabalho dos serviços: fá-lo um ajudante de rede, ao lado de cada um", "Acaba com as falhas da rede"]
+options = ["Junta os quarenta serviços num só programa", "Passa esse trabalho para um ajudante de rede", "Faz com que a rede entre eles deixe de falhar"]
 answer = 1
 explanation = "As chamadas passam pelo ajudante, que as repete, mede e protege. O código dos serviços não muda."
 teach = "É mais uma peça para manter. Com três serviços, raramente compensa."
 
 [[review]]
 prompt = "Qual é o preço de partir um programa em microsserviços?"
-options = ["Não se pode usar Python", "As partes passam a falar pela rede, que falha e demora", "Só uma equipa pode trabalhar de cada vez"]
+options = ["Todos têm de usar a mesma linguagem", "As partes falam por uma rede que falha", "Só uma equipa trabalha de cada vez"]
 answer = 1
 explanation = "Ganha-se independência entre equipas, e paga-se em rede, dados espalhados e avarias mais difíceis de seguir."

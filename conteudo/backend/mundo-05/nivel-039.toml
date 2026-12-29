@@ -86,7 +86,7 @@ def reserva():
 FIM
 liga-api
 '''
-hints = ["O cartão faz isto com o FORNO.", "AVISO já é texto. LIMITE precisa de int(), ou a comparação com lugares rebenta.", "Falta import os. E não apanhes o erro do int(): é ele que impede o arranque."]
+hints = ["O cartão faz isto com o FORNO.", "AVISO já é texto. LIMITE precisa de int(), ou a comparação com lugares rebenta.", "Falta import os. E não apanhes o erro do int(): é ele que impede o arranque. Para experimentar: cd ~/api; LIMITE=7 python3 -c 'import app; print(app.LIMITE)'"]
 explanation = "O mesmo código corre no teu computador e no teatro. O que muda vem de fora."
 teach = "Falhar ao arrancar é bom: vê-se logo. Um limite errado em silêncio via-se só na noite da estreia."
 [[exercises.goals]]
@@ -128,10 +128,10 @@ g init -q; g add .; g commit -qm "Conta os lugares"
 cat > /root/entrega <<'FIM'
 #!/bin/bash
 # Corre a entrega do jogador numa cópia do repositório, com o app.py alterado pelo sed que vier em $1. Diz o código de saída e os pacotes.
-d=$(mktemp -d); trap 'rm -rf $d' EXIT; cp -r /home/ops/site $d/site; rm -rf $d/site/pacotes; cd $d/site; [ -z "$1" ] || sed -i "$1" app.py; chown -R ops:ops $d
+d=$(mktemp -d); trap 'rm -rf $d' EXIT; cp -r /home/ops/site $d/site; rm -rf $d/site/pacotes; cd $d/site; [ -z "$1" ] || sed -i "$1" app.py; sed -i "s#/home/ops#$d#g" entrega.sh; cp /home/ops/.gitconfig $d/; chown -R ops:ops $d
 g() { runuser -u ops -- env HOME=/home/ops git "$@"; }
 g add app.py >/dev/null 2>&1; g commit -qm prova --allow-empty >/dev/null 2>&1; codigo=$(g rev-parse --short HEAD)
-runuser -u ops -- env HOME=/home/ops timeout 8 ./entrega.sh >/dev/null 2>&1; echo "saida $?"
+runuser -u ops -- env HOME=$d timeout 8 ./entrega.sh >/dev/null 2>&1; echo "saida $?"
 for f in pacotes/*; do [ -e "$f" ] && echo "pacote $(basename "$f" | sed "s/$codigo/CODIGO/")"; done
 [ -e pacotes/site-$codigo.tar.gz ] && { tar xzOf pacotes/site-$codigo.tar.gz app.py 2>/dev/null || tar xzOf pacotes/site-$codigo.tar.gz ./app.py 2>/dev/null; } | cmp -s - app.py && echo conteudo
 exit 0

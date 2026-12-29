@@ -21,6 +21,8 @@ Degradar sem cair: perde-se um bocado e o resto continua. Sem sugestões, a pág
 Pergunta útil: esta parte é essencial? Se sim, diz-se que não dá. Se não, segue-se sem ela.
 Responder com dados inventados não é degradar: é mentir. Uma lista vazia, ou a última que se viu, é honesto.
 time.monotonic() dá segundos que só andam para a frente. Serve para medir esperas.
+Numa classe, __init__ corre ao criar o objeto. self é o próprio objeto: self.conta fica guardado entre chamadas.
+raise levanta um erro. Sozinho, dentro do except, deixa seguir o mesmo.
 '''
 
 [[links]]
@@ -70,7 +72,7 @@ teach = "Bater sem parar à porta de quem está a tentar levantar-se não ajuda.
 [[exercises]]
 type = "lab"
 prompt = '''
-Completa a classe em ~/api/disjuntor.py. chama(funcao) devolve o que a função der, e deixa seguir os erros dela. Depois de 3 falhas seguidas, durante 10 segundos, levanta Aberto sem a chamar. Passado esse tempo, deixa passar uma: se correr bem, volta ao normal; se falhar, abre mais 10 segundos.
+Completa a classe em ~/api/disjuntor.py. chama(funcao) devolve o que a função der, e deixa seguir os erros dela. Depois de 3 falhas seguidas, durante 10 segundos, levanta Aberto sem a chamar. Passado esse tempo, deixa passar uma: se correr bem, volta ao normal; se falhar, abre mais 10 segundos. Usa time.monotonic().
 '''
 setup = '''
 mkdir -p /home/ops/api; cat > /home/ops/api/disjuntor.py <<'FIM'

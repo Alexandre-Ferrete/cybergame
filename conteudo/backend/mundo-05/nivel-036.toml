@@ -110,7 +110,7 @@ sed -i 's/sala: Grande/sala: Cave/' peca.txt; k Ermelinda "Passa para a Cave, qu
 echo "correio: palco@teatro.test" >> contactos.txt; k Graça "Junta o correio"
 g rev-parse HEAD > /root/antes
 '''
-hints = ["git log -p peca.txt mostra cada mudança da ficha, com o commit por cima.", "Procura a linha +preco: 120. O código do commit está umas linhas acima, a seguir à palavra commit.", "git revert --no-edit CODIGO"]
+hints = ["git log -p peca.txt mostra cada mudança da ficha, com o commit por cima.", "Procura a linha +preco: 120. O código do commit está umas linhas acima, a seguir à palavra commit.", "git revert --no-edit CODIGO. Se desfizeste o errado, git reset --hard HEAD~1 tira esse último commit, e tentas outra vez."]
 explanation = "O revert junta um commit que faz o contrário daquele. A sala, a hora e os contactos ficam como estavam."
 teach = "Apagar um commit da história obrigava todos os outros a refazer a sua cópia. Desfazer com outro não incomoda ninguém."
 [[exercises.goals]]
@@ -132,7 +132,7 @@ cd /home/ops/site; [ "$(runuser -u ops -- git rev-list --count HEAD)" = 7 ] && r
 [[exercises]]
 type = "choice"
 prompt = "Que mensagem ajuda mais quem ler isto daqui a um ano?"
-options = ["Alterações várias", "Arredonda os portes para baixo: a caixa não tem moedas de 1 cêntimo", "Muda a linha 14 do ficheiro precos.py"]
+options = ["Várias alterações e correções nos portes e nos preços", "Arredonda os portes: a caixa não tem moedas de 1 cêntimo", "Muda a linha 14 do ficheiro precos.py, na função portes"]
 answer = 1
 explanation = "Diz o que muda e porquê. A linha e o ficheiro já o Git os mostra."
 teach = "O porquê é a única parte que o código não consegue contar."

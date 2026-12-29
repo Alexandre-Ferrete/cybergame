@@ -108,7 +108,7 @@ FIM
 setsid python3 /srv/modelo.py </dev/null >/dev/null 2>&1 &
 liga-api
 '''
-hints = ["curl -d '{\"prompt\": \"olá\"}' http://127.0.0.1:7009/ mostra as respostas do modelo a fingir. Repete: muda de cada vez.", "for tentativa in range(2): com um try lá dentro, e o return \"outro\" no fim de tudo.", "Ele pode dar uma lista em vez de um dicionário: aí o erro é TypeError. E a categoria pode ser uma lista: compara com CATEGORIAS, usando in."]
+hints = ["curl -d '{\"prompt\": \"olá\"}' http://127.0.0.1:7009/ mostra as respostas do modelo a fingir. Repete: muda de cada vez.", "for tentativa in range(2): com um try lá dentro, e o return \"outro\" no fim de tudo.", "Ele pode dar uma lista em vez de um dicionário: aí o erro é TypeError. E se nem responder é OSError. E a categoria pode ser uma lista: compara com CATEGORIAS, usando in."]
 explanation = "O programa só usa o que consegue confirmar. Uma resposta estranha não deita nada abaixo."
 teach = "Com uma lista fechada, sabes sempre que valores podem aparecer. É o que torna o resto do código simples."
 [[exercises.goals]]
@@ -147,7 +147,7 @@ PY
 [[exercises]]
 type = "lab"
 prompt = '''
-Completa responde(texto). O modelo dá {"texto": ...}, e acaba, ou {"ferramenta": ..., "argumentos": {...}}. Se a ferramenta estiver em FERRAMENTAS, corre-a e junta o resultado à conversa. Se não estiver, ou der erro, junta {"erro": ...}. Depois pergunta outra vez. Ao fim de 5 perguntas sem texto, devolve DESISTO.
+Completa responde(texto). O modelo dá {"texto": ...}, e acaba, ou {"ferramenta": ..., "argumentos": {...}}. Se a ferramenta estiver em FERRAMENTAS, corre-a e junta o resultado à conversa. Se não estiver, ou der erro, o resultado é {"erro": ...}. Depois pergunta outra vez. Ao fim de 5 perguntas sem texto, devolve DESISTO.
 '''
 setup = '''
 mkdir -p /home/ops/api; cat > /home/ops/api/assistente.py <<'FIM'
@@ -255,7 +255,7 @@ PY
 [[exercises]]
 type = "choice"
 prompt = "Um assistente de código escreveu-te uma função que passa nos testes. O que fazes antes do commit?"
-options = ["Nada: os testes passam", "Leio-a até perceber cada linha, e vejo que casos faltam nos testes", "Peço-lhe que diga se está certa"]
+options = ["Nada de especial, porque os testes já passam", "Leio-a até perceber cada linha", "Peço-lhe que confirme se a função está certa"]
 answer = 1
 explanation = "Os testes só provam os casos que têm. Quem responde por aquele código és tu."
 teach = "Se não o consegues explicar a um colega, ainda não está pronto para entrar."

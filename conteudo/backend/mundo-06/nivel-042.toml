@@ -106,8 +106,8 @@ LPUSH pedidos "Rosa, fila 1" "Abel, fila 2" "Olga, fila 3"
 FIM
 '''
 hints = ["O primeiro cartão é esta função, com cartas.", "Em um(): lmove em vez de rpop, e lrem depois de imprimir. Não apanhes o erro: deixa-o seguir.", "Em recupera(): while r.lmove(\"a_fazer\", \"pedidos\", \"RIGHT\", \"RIGHT\"): pass. python3 ~/api/worker.py corre-o, e Ctrl+C para-o."]
-explanation = "O pedido está sempre numa das listas, até haver bilhete. Se tudo cair, ao arrancar volta para a fila."
-teach = "Se cair entre imprimir e apagar, sai um bilhete repetido. Repetir é melhor do que perder, se souberes lidar com isso."
+explanation = "Com lmove, o pedido passa de uma lista para a outra num só passo: está sempre numa delas, até haver bilhete."
+teach = "Se cair entre imprimir e apagar, sai um bilhete repetido. É melhor do que perder um."
 [[exercises.goals]]
 name = "Quando corre bem, sai o bilhete e as duas listas ficam vazias"
 test = '''

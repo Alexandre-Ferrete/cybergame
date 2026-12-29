@@ -12,7 +12,7 @@ teaser = "Um programador chega à história. Com dois, começa a conversa."
 reference = '''
 Branch: uma linha de trabalho à parte. git switch -c corrige-hora cria uma e muda para lá. git switch main volta.
 git merge precos traz para onde estás o que se fez no branch precos.
-Conflito: os dois lados mudaram as mesmas linhas. O Git marca o ficheiro e espera por ti.
+Conflito: os dois lados mudaram as mesmas linhas, ou linhas coladas. O Git marca o ficheiro e espera por ti.
 Entre <<<<<<< e ======= está o teu lado. Entre ======= e >>>>>>> está o do outro.
 Resolver: deixar o ficheiro como deve ficar, sem marcas nenhumas, e depois git add e git commit.
 git merge --abort desiste e volta ao que estava.
@@ -58,7 +58,7 @@ Lá, abre-se o pull request. Alguém lê, aprova, e entra no main.
 
 [guess]
 prompt = "O Git diz CONFLICT. O que aconteceu?"
-options = ["O repositório estragou-se", "Dois lados mudaram a mesma linha"]
+options = ["O repositório estragou-se", "Dois lados mexeram no mesmo sítio"]
 consequences = ["Respira. Está tudo guardado, dos dois lados.", "Certo: ele não adivinha qual é a boa, e pergunta-te."]
 best = 1
 teach = "Um conflito é uma pergunta: qual destas fica? Às vezes, a resposta é um bocado de cada."
@@ -140,7 +140,7 @@ cd /home/ops/site; [ "$(runuser -u ops -- git rev-parse main)" = "$(cat /root/ve
 [[exercises]]
 type = "choice"
 prompt = "Estás a rever o pull request de um colega. Qual destes comentários ajuda mais?"
-options = ["Isto está horrível", "Se lugares for 0, a linha 12 divide por zero. Falta esse caso?", "Eu fazia de outra maneira"]
+options = ["Isto está confuso, e eu tinha feito de outra maneira", "Se lugares for 0, a linha 12 divide por zero?", "Parece bem, mas revê tudo outra vez com calma"]
 answer = 1
 explanation = "Diz onde, diz quando falha, e pergunta. O colega sabe logo o que ver."
 teach = "Um pull request pequeno revê-se em dez minutos. Um enorme recebe um «parece bem», e ninguém o leu."

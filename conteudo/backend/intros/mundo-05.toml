@@ -35,8 +35,8 @@ kind = "compare"
 title = "Quando há conflito"
 text = "Os dois mudaram a sopa."
 items = [
-  { label = "Linhas diferentes", note = "junta-se sozinho" },
-  { label = "A mesma linha", note = "o Git pergunta-te" },
+  { label = "Linhas afastadas", note = "junta-se sozinho" },
+  { label = "A mesma linha, ou coladas", note = "o Git pergunta-te" },
 ]
 
 [[intros]]

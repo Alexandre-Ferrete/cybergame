@@ -115,7 +115,7 @@ cat > /srv/enche.py <<'FIM'
 import sys; sys.path.insert(0, "/home/ops/api"); sys.dont_write_bytecode = True
 from ajuda import liga
 from vetores import vetor
-T = {10: "No piso 1 há um berçário, com fraldas e colo.", 20: "A garagem fecha à uma. A mota não paga.", 30: "O bar serve sandes e café até ao intervalo.", 40: "Pode trocar ou cancelar até à véspera: o dinheiro volta em três dias.", 50: "Há rampa à entrada e elevador para todos os pisos.", 60: "Crianças até aos 3 anos ficam ao colo, sem bilhete.", 70: "O reembolso segue para o cartão com que foi pago.", 80: "O bilhete em papel também serve para pagar o café: vale dois euros."}
+T = {10: "No piso 1 há um berçário, com fraldas e colo.", 20: "A garagem fecha à uma. A mota não paga.", 30: "O bar serve sandes e café até ao intervalo.", 40: "Pode trocar ou cancelar até à véspera: o dinheiro volta em três dias.", 50: "Há rampa à entrada e elevador para todos os pisos.", 60: "Crianças até aos 3 anos ficam ao colo.", 70: "O reembolso segue para o cartão com que foi pago.", 80: "O bilhete em papel também serve para pagar o café: vale dois euros."}
 with liga() as b, b.cursor() as c:
     for i, t in T.items(): c.execute("INSERT INTO ajuda VALUES (%s, %s, %s)", (i, t, vetor(t)))
 FIM

@@ -18,6 +18,7 @@ Um WebSocket começa por um pedido HTTP com Upgrade: websocket. A resposta 101 m
 Os endereços começam por ws://, ou wss:// com cadeado.
 As ligações caem: quem está do outro lado volta a ligar, e pede o que perdeu.
 threading.Condition: with aviso: aviso.wait_for(teste, timeout=5) espera até teste() dar verdade. aviso.notify_all(), também dentro do with, acorda todos.
+lambda: len(bolos) > 3 é uma função sem nome, que dá essa resposta quando a chamam.
 Em Python assíncrono, await espera sem parar os outros. A biblioteca websockets chama uma função por cada ligação.
 async for mensagem in ligacao recebe até a ligação fechar. await outra.send(texto) envia.
 Um set guarda quem está ligado. Quem sai tem de sair de lá, corra bem ou mal: é para isso que serve o finally.

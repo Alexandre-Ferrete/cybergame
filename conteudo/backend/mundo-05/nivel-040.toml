@@ -109,7 +109,7 @@ g reset -q --hard HEAD~3
 echo "bar: aberto até às 23h" > bar.txt; k "Junta o horário do bar"
 g rev-parse HEAD > /root/graca
 '''
-hints = ["Um commit não desaparece logo: só deixou de haver um nome que aponte para ele. git reflog mostra por onde o main andou.", "Na lista, o último dos perdidos é o «Junta a rede do trapezista». O código está à esquerda.", "git merge CODIGO junta os três ao que já lá está."]
+hints = ["Um commit não desaparece logo: só deixou de haver um nome que aponte para ele. git reflog mostra por onde o main andou.", "Na lista, o último dos perdidos é o «Junta a rede do trapezista». O código está à esquerda.", "git merge --no-edit CODIGO junta os três ao que já lá está."]
 example = '''
 Todos os sítios por onde passaste, do mais novo para o mais velho:
 
