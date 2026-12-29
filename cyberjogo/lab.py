@@ -229,9 +229,12 @@ class Machine:
     def page_stamp(self) -> str:
         """Muda quando algum ficheiro do site muda: é a deixa para mostrar a página outra vez."""
         try:
-            return self.run("find ~/site -type f -not -path '*/node_modules/*' -printf '%T@ %s %P\\n' 2>/dev/null | sort | md5sum | cut -c1-32", USER).stdout.strip()
+            done = self.run("find ~/site -type f -not -path '*/node_modules/*' -printf '%T@ %s %P\\n' 2>/dev/null | sort | md5sum | cut -c1-32", USER)
         except (OSError, subprocess.TimeoutExpired):
             raise LabError("A máquina não respondeu.") from None
+        if done.returncode:
+            raise LabError("A máquina desligou-se.")
+        return done.stdout.strip()
 
     def alive(self) -> bool:
         try:

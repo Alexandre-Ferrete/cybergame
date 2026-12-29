@@ -65,7 +65,7 @@ teach = "A regra geral trata de quase todos. As classes tratam das exceções."
 [[exercises]]
 type = "lab"
 prompt = '''
-O estilo está em css/estilo.css, mas a página não o encontra. Liga-o bem em index.html. Depois, em estilo.css: o título principal fica com a cor #7c2d12; e quem tem a classe aviso fica com o fundo #fef3c7 e a negrito.
+Em index.html, a ligação ao estilo está errada: ele está em css/estilo.css. Corrige-a. Depois, em estilo.css: o título principal fica com a cor #7c2d12; e quem tem a classe aviso fica com o fundo #fef3c7 e a negrito.
 '''
 setup = '''
 mkdir -p /home/ops/site/css; cat > /home/ops/site/index.html <<'FIM'

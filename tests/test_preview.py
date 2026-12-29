@@ -62,7 +62,7 @@ class TestPreview(unittest.TestCase):
             self.assertNotEqual(other.connect_ex(("127.0.0.2", self.port)), 0)
 
     def test_other_names_and_other_sites_are_refused(self):
-        for headers in ({"Host": f"mau.exemplo:{self.port}"}, {"Host": f"localhost:{self.port}"}, {"Origin": "http://mau.exemplo"}, {"Origin": "http://127.0.0.1:1"}, {"Origin": "null"}):
+        for headers in ({"Host": f"mau.exemplo:{self.port}"}, {"Host": f"127.0.0.2:{self.port}"}, {"Host": f"localhost:{self.port}", "Origin": f"http://127.0.0.1:{self.port}"}, {"Origin": "http://mau.exemplo"}, {"Origin": "http://127.0.0.1:1"}, {"Origin": "null"}):
             with self.subTest(headers):
                 self.assertEqual(self.ask(**headers)[0], 403)
         self.assertEqual(self.site.asked, [])

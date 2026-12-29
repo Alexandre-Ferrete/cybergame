@@ -77,9 +77,9 @@ def _handler(preview: Preview) -> type[BaseHTTPRequestHandler]:
                 self.wfile.write(body)
 
         def do_GET(self) -> None:
-            own = f"{HOST}:{self.server.server_address[1]}"
+            own = self.headers.get("Host")       # a página fica sempre no nome que o jogo não usa (lab.js)
             origin = self.headers.get("Origin")
-            if self.headers.get("Host") != own or origin not in (None, f"http://{own}"):
+            if own not in (f"{HOST}:{self.server.server_port}", f"localhost:{self.server.server_port}") or origin not in (None, f"http://{own}"):
                 return self._answer(403, "text/plain; charset=utf-8", "Origem não aceite.".encode())
             if self.headers.get("Service-Worker"):
                 return self._answer(403, "text/plain; charset=utf-8", "Aqui não há service workers.".encode())

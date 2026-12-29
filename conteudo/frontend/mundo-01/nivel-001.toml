@@ -173,7 +173,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Desde ontem, a página está quase toda em itálico e a negrito. valida mostra as etiquetas que ficaram mal fechadas. Corrige-as: só «quase» fica em itálico, e só «não tocar» a negrito. O texto não muda.
+Desde ontem, a página está quase toda em itálico e a negrito. No terminal do VS Code, o comando valida mostra as etiquetas mal fechadas. Corrige-as: só «quase» fica em itálico, e só «não tocar» a negrito. O texto não muda.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'

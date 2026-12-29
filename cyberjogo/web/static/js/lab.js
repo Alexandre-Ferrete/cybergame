@@ -31,7 +31,7 @@ function pagePanel(attempt, here, lost) {
   // A página tem a largura de um ecrã a sério e encolhe-se para caber no painel. Sem viewport, um telemóvel finge ter 980.
   const fit = () => {
     const phone = stage.classList.contains("phone"), room = stage.clientWidth, shown = phone ? Math.min(375, room) : room;
-    const width = phone ? (viewport ? shown : 980) : Math.max(1000, room), scale = shown / width;
+    const width = phone ? (viewport ? shown : 980) : Math.max(900, room), scale = shown / width;
     Object.assign(frame.style, { width: width + "px", height: stage.clientHeight / scale + "px", left: (room - shown) / 2 + "px", transform: `scale(${scale})` });
   };
   new ResizeObserver(fit).observe(stage);
@@ -52,6 +52,8 @@ function pagePanel(attempt, here, lost) {
         try {
           const got = await api("lab/page", { attempt });
           if (!here()) break;
+          // Os cookies não separam portas: com o VS Code no nome do jogo e a página no outro, ela não lhe lê o token.
+          if (location.hostname === "127.0.0.1") got.address = got.address.replace("//127.0.0.1:", "//localhost:");
           const changed = got.stamp !== stamp || got.address !== address;
           ({ stamp, address, path, viewport } = got);
           apart.href = address + path.slice(1);

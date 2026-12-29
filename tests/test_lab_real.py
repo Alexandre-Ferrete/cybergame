@@ -4,7 +4,11 @@ Precisa do Docker e da imagem já construída (basta abrir um laboratório no jo
 """
 
 import concurrent.futures
+import html
+import http.client
 import http.server
+import re
+import subprocess
 import threading
 import time
 import unittest
@@ -12,6 +16,7 @@ import unittest.mock
 from pathlib import Path
 
 from cyberjogo import content, lab
+from cyberjogo.web.editor import Editor
 
 CONTENT = Path(__file__).resolve().parent.parent / "conteudo"
 LABS = [(folder.name, level, index, exercise)
@@ -133,6 +138,38 @@ class TestRealMachines(unittest.TestCase):
         machine = lab.Machine("true")
         machine.close()
         self.assertFalse(machine.alive())
+
+    def test_the_editor_is_the_real_one_and_asks_nothing_from_outside(self):
+        machine = lab.Machine("mkdir -p /home/ops/site; echo '<p>x' > /home/ops/site/index.html; chown -R ops:ops /home/ops/site\nliga-site")
+        self.addCleanup(machine.close)
+        editor = Editor(0)
+        port, token = editor.show(machine), machine.open_editor()
+        self.addCleanup(editor.hide, machine)
+
+        def ask(path, cookie=""):
+            link = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+            self.addCleanup(link.close)
+            link.request("GET", path, headers={"Cookie": cookie} if cookie else {})
+            answer = link.getresponse()
+            return answer.status, answer.headers, html.unescape(answer.read().decode("utf-8", "replace"))
+
+        self.assertEqual(ask("/")[0], 403)
+        self.assertEqual(ask("/?tkn=errado")[0], 403)
+        status, headers, page = ask("/", f"vscode-tkn={token}")
+        self.assertEqual(status, 200)
+        policy = headers["Content-Security-Policy"]
+        self.assertIsNone(re.search(r"https:|wss:|ws:(?!//(localhost|127\.0\.0\.1):)", policy), policy)
+        for setting in ('"html.autoClosingTags":false', '"editor.autoClosingBrackets":"never"', '"files.autoSave":"afterDelay"'):
+            self.assertIn(setting, page)
+        self.assertNotIn("open-vsx", page)
+
+    def test_a_dead_machine_says_so_instead_of_an_empty_mark(self):
+        machine = lab.Machine("mkdir -p /home/ops/site")
+        self.addCleanup(machine.close)
+        self.assertRegex(machine.page_stamp(), "^[0-9a-f]{32}$")
+        subprocess.run(["docker", "kill", machine.name], check=True, capture_output=True)
+        with self.assertRaises(lab.LabError):
+            machine.page_stamp()
 
 
 if __name__ == "__main__":
