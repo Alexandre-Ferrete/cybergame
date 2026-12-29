@@ -12,7 +12,7 @@ DEFAULTS = {
     # Fica o que se escreve: a fechar etiquetas e aspas sozinho, estragava o que um principiante escreve devagar ou corrige.
     "editor.acceptSuggestionOnCommitCharacter": False, "editor.acceptSuggestionOnEnter": "off", "editor.autoClosingBrackets": "never",
     "editor.autoClosingQuotes": "never", "editor.autoSurround": "never", "emmet.showExpandedAbbreviation": "never",
-    "html.autoClosingTags": False, "html.autoCreateQuotes": False,
+    "editor.wordBasedSuggestions": "off", "html.autoClosingTags": False, "html.autoCreateQuotes": False,
     "chat.disableAIFeatures": True, "editor.minimap.enabled": False, "editor.tabSize": 2, "editor.wordWrap": "on", "extensions.ignoreRecommendations": True,
     "files.autoSave": "afterDelay", "files.autoSaveDelay": 300, "files.hotExit": "off", "git.enabled": False, "telemetry.telemetryLevel": "off",
     "terminal.integrated.defaultProfile.linux": "bash", "update.mode": "none", "window.commandCenter": False, "workbench.editor.restoreEditors": False, "workbench.editor.restoreViewState": False,

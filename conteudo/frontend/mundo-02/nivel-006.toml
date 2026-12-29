@@ -195,7 +195,7 @@ test = '''
 [[exercises]]
 type = "lab"
 prompt = '''
-As legendas e o rodapé mal se leem. Em estilo.css, escurece-lhes a letra até terem um contraste de 4,5 ou mais com o fundo. Os fundos não mudam, e o tamanho das letras também não. O comando contraste faz a conta.
+As legendas e o rodapé mal se leem. Em estilo.css, escurece-lhes a letra até terem um contraste de 4,5 ou mais com o fundo. Os fundos não mudam, e o tamanho das letras também não. No terminal do VS Code, o comando contraste faz a conta.
 '''
 setup = '''
 museu /home/ops/site/imagens bule; cat > /home/ops/site/index.html <<'FIM'
