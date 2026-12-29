@@ -1,0 +1,187 @@
+id = "m04-n033"
+world = 4
+number = 33
+title = "O duplo entra em cena"
+kind = "lesson"
+roadmap = "Data Replication"
+format = "case"
+ticket = 33
+minutes = 24
+hook = "Todo o ator tem um duplo, para o caso de partir uma perna. A base do teatro não tinha, e na quinta-feira partiu o disco."
+teaser = "Já se encontra tudo. Se a máquina arder, deixa de haver o que encontrar."
+reference = '''
+Réplica: outro servidor com os mesmos dados, sempre a copiar do principal. Escreve-se no principal, e pode ler-se nos dois.
+Serve para duas coisas: ter para onde ir se o principal cair, e dividir as leituras.
+Não é uma cópia de segurança: um DELETE enganado chega à réplica logo a seguir.
+No Redis: replicaof 127.0.0.1 6379, no ficheiro da réplica, diz de quem ela copia. REPLICAOF 127.0.0.1 6379, em redis-cli, faz o mesmo já.
+Ao começar, a réplica deita fora tudo o que tinha e recebe tudo do principal. Dar o comando no servidor errado apaga os dados bons.
+INFO replication mostra o papel: role:master é o principal, role:slave é a réplica. master_link_status:up diz que está ligada.
+REPLICAOF NO ONE faz de uma réplica um principal. Chama-se promover.
+redis-cli -p 6380 fala com o servidor da porta 6380.
+Assíncrona: o principal responde «está feito» sem esperar pela réplica. É rápido, mas a réplica anda um pouco atrás.
+Síncrona: só responde quando a réplica também tiver. É mais seguro, e mais lento. O PostgreSQL faz das duas maneiras.
+Atraso da réplica: escreves no principal, lês na réplica, e ainda lá não está.
+Quem acabou de escrever deve ler no principal. Os outros podem ler na réplica.
+'''
+
+[[links]]
+label = "Redis: réplicas (em inglês)"
+url = "https://redis.io/docs/latest/operate/oss_and_stack/management/replication/"
+
+[[cards]]
+title = "Quem é quem"
+text = '''
+$ redis-cli -p 7001 INFO replication
+# Replication
+role:master
+connected_slaves:1
+
+$ redis-cli -p 7002 INFO replication
+# Replication
+role:slave
+master_host:127.0.0.1
+master_port:7001
+master_link_status:up
+'''
+
+[guess]
+prompt = "Compras um bilhete e a página seguinte diz que não tens nenhum. O que aconteceu?"
+options = ["Leste de uma réplica que ainda não sabia", "O bilhete perdeu-se"]
+consequences = ["Certo: ela está a chegar, com uns segundos de atraso.", "Foi o que o cliente pensou. E comprou mais três."]
+best = 0
+teach = "O bilhete está no principal. Quem acabou de escrever tem de ler lá."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O Redis da porta 6379 tem as reservas do teatro. O da 6380 é novo, e está vazio. Faz dele uma réplica do 6379, já e também quando voltar a arrancar com ~/duplo.conf. As reservas não se podem perder.
+'''
+setup = '''
+liga-redis <<'FIM'
+EVAL "for i = 1, 200 do redis.call('SET', 'reserva:' .. i, 'pessoa ' .. i) end" 0
+FIM
+mkdir -p /home/ops/duplo; printf 'port 6380\nbind 127.0.0.1\ndaemonize yes\nsave ""\ndir /home/ops/duplo\n' > /home/ops/duplo.conf
+chown -R ops:ops /home/ops; runuser -u ops -- redis-server /home/ops/duplo.conf >/dev/null
+for i in $(seq 60); do redis-cli -p 6380 ping >/dev/null 2>&1 && break; sleep 0.05; done
+'''
+hints = ["É a réplica que diz de quem copia. O comando dá-se na porta 6380, e nunca na 6379.", "redis-cli -p 6380 REPLICAOF 127.0.0.1 6379 trata do agora.", "Para o ficheiro: redis-cli -p 6380 CONFIG REWRITE, ou escreve lá replicaof 127.0.0.1 6379"]
+explanation = "A 6380 recebeu tudo o que havia, e passa a receber cada mudança."
+teach = "Antes de um REPLICAOF, confirma duas vezes a porta. Do lado errado, copiavas o vazio por cima das reservas."
+[[exercises.goals]]
+name = "A 6380 é réplica da 6379, e está ligada"
+test = '''
+i="$(redis-cli -p 6380 INFO replication | tr -d '\r')"; grep -qx role:slave <<<"$i" && grep -qx master_port:6379 <<<"$i" && grep -qx master_link_status:up <<<"$i"
+'''
+[[exercises.goals]]
+name = "As 200 reservas estão nas duas"
+test = '''
+for p in 6379 6380; do [ "$(redis-cli -p $p EVAL_RO "local n = 0 for i = 1, 200 do if redis.call('GET', 'reserva:' .. i) == 'pessoa ' .. i then n = n + 1 end end return n" 0)" = 200 ] || exit 1; done
+'''
+[[exercises.goals]]
+name = "A 6379 continua a ser o principal"
+test = '''
+redis-cli INFO replication | tr -d '\r' | grep -qx role:master
+'''
+[[exercises.goals]]
+name = "Com ~/duplo.conf, volta a arrancar como réplica"
+test = '''
+grep -qiE '^[[:space:]]*(replicaof|slaveof)[[:space:]]+"?(127\.0\.0\.1|localhost)"?[[:space:]]+6379[[:space:]]*$' /home/ops/duplo.conf && grep -qE '^port 6380' /home/ops/duplo.conf
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+POST /reservas escreve no principal, e o GET /reservas/<numero> logo a seguir dá 404: lê da réplica, que anda 3 segundos atrás. Corrige: quem reserva encontra logo a sua reserva. GET /cartaz, que tem muito movimento, continua a ler da réplica.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
+import os
+
+import redis
+
+portas = [int(porta) for porta in os.environ.get("REDIS", "6379,6380").split(",")]
+principal = redis.Redis(port=portas[0], decode_responses=True)
+replica = redis.Redis(port=portas[-1], decode_responses=True)
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+from db import principal, replica
+
+app = Flask(__name__)
+
+
+@app.get("/cartaz")
+def cartaz():
+    return jsonify(replica.lrange("cartaz", 0, -1))
+
+
+@app.post("/reservas")
+def nova_reserva():
+    dados = request.get_json()          # {"nome": "Rosa"}
+    numero = principal.incr("reservas:ultima")
+    principal.set(f"reserva:{numero}", dados["nome"])
+    return jsonify({"numero": numero, "nome": dados["nome"]}), 201
+
+
+@app.get("/reservas/<int:numero>")
+def reserva(numero):
+    nome = replica.get(f"reserva:{numero}")
+    if nome is None:
+        return jsonify({"erro": "não há essa reserva"}), 404
+    return jsonify({"numero": numero, "nome": nome})
+FIM
+liga-redis <<'FIM'
+RPUSH cartaz "O Rei vai a nado" Medeia Otelo
+FIM
+setsid python3 /usr/local/lib/atrasa.py 6399 6379 3 </dev/null >/dev/null 2>&1 &
+mkdir -p /var/lib/duplo; sleep 0.3
+redis-server --port 6380 --bind 127.0.0.1 --save "" --dir /var/lib/duplo --daemonize yes --replicaof 127.0.0.1 6399 >/dev/null
+liga-api
+'''
+hints = ["Não se pode pedir à réplica que se despache. Pode escolher-se a quem perguntar.", "db.py dá-te os dois: principal e replica.", "Só na rota GET /reservas/<numero>: principal.get(...)"]
+explanation = "A reserva acabada de fazer lê-se onde foi escrita. O cartaz pode vir com três segundos de atraso."
+teach = "Mandar tudo para o principal também resolvia, e deixava a réplica sem nada que fazer."
+[[exercises.goals]]
+name = "A reserva acabada de fazer encontra-se logo"
+test = '''
+copia-redis 2 <<'FIM'
+prova <<'PY'
+for nome in ("Rosa", "Abel"):
+    r = J(c.post("/reservas", json={"nome": nome})); x = c.get(f"/reservas/{r['numero']}"); assert x.status_code == 200 and J(x) == {"numero": r["numero"], "nome": nome}
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "GET /cartaz continua a ler da réplica"
+test = '''
+copia-redis 2 <<'FIM'
+r -p ${REDIS#*,} RPUSH cartaz Fausto Zorro >/dev/null; r RPUSH cartaz errado >/dev/null
+prova <<'PY'
+assert J(c.get("/cartaz")) == ["Fausto", "Zorro"]
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Uma reserva que não existe continua a dar 404"
+test = '''
+copia-redis 2 <<'FIM'
+prova <<'PY'
+assert c.get("/reservas/999").status_code == 404
+PY
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O principal, com réplica assíncrona, respondeu «está feito» e ardeu no instante seguinte. A escrita está na réplica?"
+options = ["Sim, sempre", "Pode não estar", "Não, nunca"]
+answer = 1
+explanation = "Ele não esperou pela réplica. Se ardeu antes de lhe mandar a mudança, ela perdeu-se."
+teach = "Com réplica síncrona estaria, mas cada escrita ficava mais lenta. Escolhe-se conforme o que dói mais perder."
+
+[[review]]
+prompt = "Porque é que uma réplica não substitui uma cópia de segurança?"
+options = ["Um erro no principal chega logo à réplica", "A réplica não tem os dados todos", "A réplica é mais lenta"]
+answer = 0
+explanation = "Se apagares uma tabela por engano, a réplica apaga-a também. A cópia de ontem é que ainda a tem."

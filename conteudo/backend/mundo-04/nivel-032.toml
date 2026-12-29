@@ -1,0 +1,153 @@
+id = "m04-n032"
+world = 4
+number = 32
+title = "À procura do fantasma"
+kind = "lesson"
+roadmap = "Search Engines"
+format = "case"
+ticket = 32
+minutes = 24
+hook = "Um cliente procurou «fantasma» no site e não encontrou nada. A peça chama-se «Os Fantasmas». O computador disse que não eram a mesma pessoa."
+teaser = "As fichas já se guardam. Encontrá-las por uma palavra mal lembrada é outra conversa."
+reference = '''
+LIKE '%fantasma%' procura letras seguidas. Lê a tabela inteira, e não sabe que palavras são da mesma família.
+Pesquisa de texto: parte o texto em palavras, tira as que não ajudam, como «de» e «o», e reduz cada uma à sua raiz.
+to_tsvector('portuguese', corpo) faz isso ao texto. websearch_to_tsquery('portuguese', 'bolo quente') faz o mesmo ao que se procura.
+@@ pergunta se combinam: to_tsvector('portuguese', corpo) @@ websearch_to_tsquery('portuguese', 'bolo quente')
+Várias palavras: têm de lá estar todas, por qualquer ordem.
+ts_rank(vetor, procura) dá pontos: mais, quanto mais o texto falar disso.
+Índice invertido: uma lista de palavras, e, para cada uma, os textos onde aparece. É o segredo de todos os motores de pesquisa.
+No PostgreSQL chama-se GIN: CREATE INDEX ON pecas USING gin (to_tsvector('portuguese', corpo));
+O índice só serve se a pergunta usar a mesma expressão, com a mesma língua.
+Elasticsearch e Solr: motores à parte, para milhões de textos, gralhas, sugestões e filtros.
+Um motor à parte tem uma cópia dos dados. A verdade continua na base, e a cópia pode andar um pouco atrasada.
+'''
+
+[[links]]
+label = "PostgreSQL: pesquisa de texto (em inglês)"
+url = "https://www.postgresql.org/docs/16/textsearch-intro.html"
+
+[[links]]
+label = "Elasticsearch: conceitos (em inglês)"
+url = "https://www.elastic.co/guide/en/elasticsearch/reference/current/documents-indices.html"
+
+[[cards]]
+title = "O que sobra de uma frase"
+text = '''
+SELECT to_tsvector('portuguese', 'Os bolos da avó e o bolo do Simão');
+
+ 'avó':4 'bol':2,7 'simã':9
+
+bolos e bolo ficaram iguais. «Os», «da», «e», «o» e «do» saíram.
+'''
+
+[[cards]]
+title = "Procurar receitas, as melhores primeiro"
+text = '''
+SELECT id, nome
+FROM receitas
+WHERE to_tsvector('portuguese', texto)
+      @@ websearch_to_tsquery('portuguese', 'bolo laranja')
+ORDER BY ts_rank(to_tsvector('portuguese', texto),
+                 websearch_to_tsquery('portuguese', 'bolo laranja')) DESC;
+'''
+
+[guess]
+prompt = "Como é que um motor de pesquisa encontra uma palavra em milhões de textos?"
+options = ["Lê-os todos, muito depressa", "Tem uma lista de palavras já feita"]
+consequences = ["Com muita força de vontade, talvez. E uma semana.", "Certo: vai à palavra, e ela diz em que textos está."]
+best = 1
+teach = "É o índice invertido: em vez de texto para palavras, vai de palavra para textos."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Escreve em ~/procura.sql a procura por fantasma perdido no corpo das peças: id e titulo das que falam das duas coisas, em qualquer forma das palavras. Primeiro as que falam mais disso, por ts_rank; em empate, por id.
+'''
+setup = '''
+cat > /home/ops/procura.sql <<'FIM'
+-- Assim só encontra as letras seguidas:
+SELECT id, titulo FROM pecas WHERE corpo LIKE '%fantasma perdido%';
+FIM
+liga-base <<'FIM'
+CREATE TABLE pecas (id int PRIMARY KEY, titulo text NOT NULL, corpo text NOT NULL);
+INSERT INTO pecas VALUES
+ (1, 'O Rei vai a nado', 'Dois fantasmas andam perdidos no mar. Um fantasma nada bem, o outro fantasma perdido nem por isso.'),
+ (2, 'Medeia', 'Uma mulher perdida de raiva, e um barco que não volta.'),
+ (3, 'O Sótão', 'Perdida a cabeça, o fantasma procura-a em casa dos vizinhos.'),
+ (4, 'Monólogo do contabilista', 'Um homem soma. No fim, soma outra vez.'),
+ (5, 'Os Fantasmas do Bairro', 'Três fantasmas, uma mercearia, e muita conversa.'),
+ (6, 'O Achado', 'O fantasma perdido foi visto ontem numa pastelaria.');
+FIM
+'''
+hints = ["O segundo cartão tem a pergunta quase toda. Muda a tabela, as colunas e as palavras.", "Falta o desempate: depois do DESC, uma vírgula e id.", "Para veres os pontos, junta ts_rank(...) às colunas, e tira-o no fim."]
+explanation = "fantasma e fantasmas vão dar à mesma raiz, perdido e perdida também, e a ordem deixa de contar."
+teach = "A raiz é uma aproximação. Aqui, por exemplo, «rei» e «reis» ficam separados. Experimenta sempre com textos teus."
+[[exercises.goals]]
+name = "Saem as peças que falam das duas coisas, as melhores primeiro"
+test = '''
+copia-base <<'FIM'
+v="to_tsvector('portuguese', corpo)"; p="websearch_to_tsquery('portuguese', 'fantasma perdido')"
+[ "$(ficheiro /home/ops/procura.sql)" = "$(q "SELECT id, titulo FROM pecas WHERE $v @@ $p ORDER BY ts_rank($v, $p) DESC, id")" ]
+FIM
+'''
+[[exercises.goals]]
+name = "Continua certo com peças novas"
+test = '''
+copia-base <<'FIM'
+v="to_tsvector('portuguese', corpo)"; p="websearch_to_tsquery('portuguese', 'fantasma perdido')"
+q "INSERT INTO pecas VALUES (0, 'A', 'O fantasma perdido foi visto ontem numa padaria.'), (7, 'B', 'Fantasmas perdidos, fantasmas perdidos, e mais fantasmas perdidos.'), (8, 'C', 'Uma rainha perdida.'), (9, 'D', 'Perdidos, os sapatos do fantasma.')"
+[ "$(ficheiro /home/ops/procura.sql)" = "$(q "SELECT id, titulo FROM pecas WHERE $v @@ $p ORDER BY ts_rank($v, $p) DESC, id")" ]
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Há 60 000 críticas, e ~/criticas.sql lê-as todas em cada procura. Faz com que use um índice invertido, sem mudar a pergunta nem as críticas.
+'''
+setup = '''
+cat > /home/ops/criticas.sql <<'FIM'
+SELECT id, corpo FROM criticas
+WHERE to_tsvector('portuguese', corpo) @@ websearch_to_tsquery('portuguese', 'vaca desafinada');
+FIM
+cp /home/ops/criticas.sql /root/criticas.sql
+liga-base <<'FIM'
+CREATE TABLE criticas (id int PRIMARY KEY, corpo text NOT NULL);
+INSERT INTO criticas SELECT n, (ARRAY['Um ator', 'Uma atriz', 'O coro', 'A orquestra'])[1 + n % 4] || ' ' || (ARRAY['brilhante', 'cansada', 'esquecida', 'heroica', 'sonolenta'])[1 + n % 5] || ' numa noite de ' || (ARRAY['chuva', 'verão', 'gala'])[1 + n % 3] || '.' FROM generate_series(1, 60000) n;
+UPDATE criticas SET corpo = 'A meia vaca esteve desafinada, mas com muita alma.' WHERE id = 41234;
+VACUUM ANALYZE criticas;
+FIM
+'''
+hints = ["EXPLAIN ANALYZE antes da pergunta mostra o plano: Seq Scan.", "O índice tem de ser sobre a mesma expressão que está no WHERE, e não sobre a coluna simples.", "CREATE INDEX ON criticas USING gin (to_tsvector('portuguese', corpo));"]
+explanation = "O índice vai da palavra para as críticas onde ela aparece. Só se abre a que interessa."
+teach = "Cada crítica nova obriga a mexer no índice em todas as suas palavras. Por isso, escrever fica mais caro."
+[[exercises.goals]]
+name = "A procura usa um índice em vez de ler tudo"
+test = '''
+p="$(runuser -u ops -- psql -XAtc "EXPLAIN $(cat /root/criticas.sql)" palco)"; echo "$p" | grep -q "Bitmap Index Scan" && ! echo "$p" | grep -q "Seq Scan"
+'''
+[[exercises.goals]]
+name = "A pergunta é a mesma e encontra a meia vaca"
+test = '''
+cmp -s /root/criticas.sql /home/ops/criticas.sql && [ "$(runuser -u ops -- psql -XAt palco < /root/criticas.sql | cut -d'|' -f1)" = 41234 ]
+'''
+[[exercises.goals]]
+name = "As 60 000 críticas continuam lá"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT count(*), count(DISTINCT id), sum(length(corpo)) FROM criticas" palco)" = "60000|60000|2287014" ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O teatro pôs o Elasticsearch ao lado do PostgreSQL. Uma peça mudou de título na base, e a pesquisa mostra o antigo. Porquê?"
+options = ["O Elasticsearch tem uma cópia, que ainda não foi atualizada", "O PostgreSQL não guardou", "Falta um JOIN entre os dois"]
+answer = 0
+explanation = "São duas bases. Alguém tem de levar cada mudança de uma para a outra, e isso demora ou falha."
+teach = "Como a verdade está na base, o motor pode apagar-se e voltar a encher-se. Convém ter isso experimentado."
+
+[[review]]
+prompt = "O que tem um índice invertido?"
+options = ["Os textos, do fim para o início", "Cada palavra, com os textos onde aparece", "Os textos mais lidos"]
+answer = 1
+explanation = "Vai-se à palavra e ela diz logo onde está. Como no índice remissivo de um livro."

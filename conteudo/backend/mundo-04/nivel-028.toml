@@ -1,0 +1,215 @@
+id = "m04-n028"
+world = 4
+number = 28
+title = "Cada coisa na sua forma"
+kind = "lesson"
+roadmap = "Redis"
+format = "case"
+ticket = 28
+minutes = 24
+hook = "A Catraca conta entradas. O Simão saiu para fumar e voltou a entrar doze vezes, e o teatro teve a melhor noite da década com quatro pessoas."
+teaser = "Até aqui, uma chave guardava um valor. Também pode guardar uma fila, um grupo ou um pódio."
+reference = '''
+Uma chave do Redis pode guardar mais do que um texto. TYPE chave diz o que lá está.
+Lista: uma fila. RPUSH junta no fim, LPOP tira do início, LLEN conta, LRANGE fila 0 -1 mostra tudo.
+Set: um grupo sem repetidos. SADD junta e responde 1 se for novo, ou 0 se já lá estava. SCARD conta, SISMEMBER procura.
+Hash: uma ficha com campos. HSET peca:7 titulo Otelo preco 9, HGET peca:7 preco, HGETALL peca:7.
+Sorted set: um grupo em que cada um tem pontos, sempre por ordem.
+ZADD top 50 Otelo põe pontos, ZINCRBY top 3 Otelo soma-os. ZREVRANGE top 0 2 WITHSCORES dá os três primeiros.
+As posições começam em 0, e a última é -1.
+Em Python: memoria.sadd(chave, x), memoria.scard(chave), memoria.zincrby(chave, 3, "Otelo").
+memoria.zrevrange(chave, 0, 2, withscores=True) dá uma lista de pares: [("Otelo", 53.0), ...]
+Um comando de um tipo numa chave de outro dá erro: WRONGTYPE.
+'''
+
+[[links]]
+label = "Redis: tipos de dados (em inglês)"
+url = "https://redis.io/docs/latest/develop/data-types/"
+
+[[cards]]
+title = "Um concurso de bolos"
+text = '''
+memoria.zincrby("bolos", 5, "laranja")
+memoria.zincrby("bolos", 9, "noz")
+memoria.zincrby("bolos", 6, "laranja")
+
+memoria.zrevrange("bolos", 0, 1, withscores=True)
+[("laranja", 11.0), ("noz", 9.0)]
+
+for nome, pontos in memoria.zrevrange("bolos", 0, 1, withscores=True):
+    print(nome, int(pontos))
+'''
+
+[[cards]]
+title = "Sem repetidos"
+text = '''
+memoria.sadd("gatos:hoje", "Tareco")     1    é novo
+memoria.sadd("gatos:hoje", "Tareco")     0    já cá estava
+memoria.scard("gatos:hoje")              1
+'''
+
+[guess]
+prompt = "Queres saber quantas pessoas diferentes entraram. O que guardas?"
+options = ["Cada passagem na porta", "Um grupo de nomes, sem repetidos"]
+consequences = ["E depois contas o Simão doze vezes.", "Certo: ele entra as vezes que quiser e conta uma."]
+best = 1
+teach = "Escolher a forma certa faz o trabalho por ti. Um set nunca tem repetidos, por mais que insistas."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+POST /entradas conta passagens, e não pessoas. Corrige: GET /entradas/<dia> diz quantas pessoas diferentes entraram nesse dia. O POST responde 201 a quem entra pela primeira vez no dia, e 200 a quem já tinha entrado.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
+import os
+
+import redis
+
+memoria = redis.Redis(port=int(os.environ.get("REDIS", 6379)), decode_responses=True)
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+from db import memoria
+
+app = Flask(__name__)
+
+
+@app.post("/entradas")
+def entrada():
+    dados = request.get_json()          # {"dia": "sabado", "pessoa": "Rosa"}
+    memoria.rpush(f"entradas:{dados['dia']}", dados["pessoa"])
+    return jsonify(dados), 201
+
+
+@app.get("/entradas/<dia>")
+def quantas(dia):
+    return jsonify({"dia": dia, "pessoas": memoria.llen(f"entradas:{dia}")})
+FIM
+liga-redis </dev/null
+liga-api
+'''
+hints = ["Uma lista guarda tudo, repetidos incluídos. Qual das formas do manual não os guarda?", "SADD junta, e a resposta diz se era novo. SCARD conta.", "novo = memoria.sadd(...) e depois: return jsonify(dados), 201 if novo else 200", "Se já fizeste pedidos com a versão antiga, essa chave é uma lista, e dá WRONGTYPE. Apaga-a: redis-cli DEL entradas:sabado"]
+explanation = "O set não aceita repetidos, e o SADD ainda te diz se a pessoa era nova."
+teach = "O SADD verifica e junta num só comando. Dois torniquetes ao mesmo tempo não se enganam."
+[[exercises.goals]]
+name = "Quem entra várias vezes conta uma só"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+for x in ("Rosa", "Simão", "Simão", "Abel", "Simão"): c.post("/entradas", json={"dia": "sabado", "pessoa": x})
+assert J(c.get("/entradas/sabado")) == {"dia": "sabado", "pessoas": 3}
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "201 à primeira entrada do dia, 200 às seguintes"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+assert [c.post("/entradas", json={"dia": "sabado", "pessoa": x}).status_code for x in ("Rosa", "Simão", "Simão", "Rosa", "Abel")] == [201, 201, 200, 200, 201]
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Cada dia tem as suas pessoas, e um dia vazio dá 0"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+assert [c.post("/entradas", json={"dia": d, "pessoa": "Rosa"}).status_code for d in ("sexta", "sabado")] == [201, 201]
+assert [J(c.get("/entradas/" + d))["pessoas"] for d in ("sexta", "sabado", "natal")] == [1, 1, 0]
+PY
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Falta escrever o aplausómetro, em ~/api/app.py. POST /palmas soma as palmas à peça. GET /top dá as 3 peças com mais palmas, da maior para a menor, assim: [{"peca": "Otelo", "palmas": 53}, ...]. Não se pode perder uma única palma.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
+import os
+
+import redis
+
+memoria = redis.Redis(port=int(os.environ.get("REDIS", 6379)), decode_responses=True)
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+from db import memoria
+
+app = Flask(__name__)
+
+
+@app.post("/palmas")
+def palmas():
+    dados = request.get_json()          # {"peca": "Otelo", "palmas": 3}
+    # Falta somar as palmas a esta peça.
+    return jsonify(dados), 201
+
+
+@app.get("/top")
+def top():
+    # Faltam as 3 primeiras.
+    return jsonify([])
+FIM
+liga-redis </dev/null
+liga-api
+'''
+hints = ["Um grupo com pontos, sempre por ordem: é a última forma do manual, e o cartão dos bolos usa-a.", "memoria.zincrby(\"palmas\", dados[\"palmas\"], dados[\"peca\"])", "As três primeiras são as posições 0 a 2 de zrevrange. Depois, um for faz um dicionário de cada par."]
+explanation = "O sorted set soma e mantém a ordem. Pedir as três primeiras não obriga a ler as outras."
+teach = "Assim se fazem as tabelas de pontos dos jogos. Com milhões de jogadores, o topo sai na mesma num instante."
+[[exercises.goals]]
+name = "As palmas somam-se por peça, e GET /top traz as 3 maiores"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+for p, n in (("Otelo", 3), ("Medeia", 40), ("Fausto", 7), ("Otelo", 50), ("Zorro", 1), ("Fausto", 2)): assert c.post("/palmas", json={"peca": p, "palmas": n}).status_code == 201
+assert J(c.get("/top")) == [{"peca": "Otelo", "palmas": 53}, {"peca": "Medeia", "palmas": 40}, {"peca": "Fausto", "palmas": 9}]
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Com 300 pedidos ao mesmo tempo, não se perde nenhuma palma"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import multiprocessing
+p = multiprocessing.get_context("fork")
+def bate():
+    m.memoria.connection_pool.reset()
+    for i in range(50): c.post("/palmas", json={"peca": "Otelo", "palmas": 2})
+t = [p.Process(target=bate) for i in range(6)]
+for x in t: x.start()
+for x in t: x.join()
+assert J(c.get("/top")) == [{"peca": "Otelo", "palmas": 600}]
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Sem palmas nenhumas, GET /top dá uma lista vazia"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+r = c.get("/top"); assert r.status_code == 200 and J(r) == []
+c.post("/palmas", json={"peca": "Otelo", "palmas": 1}); assert len(J(c.get("/top"))) == 1
+PY
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Os pedidos do bar entram na lista com RPUSH, no fim. Como os tiras, por ordem de chegada?"
+options = ["RPOP, do fim", "LPOP, do início", "LLEN, que os conta"]
+answer = 1
+explanation = "Entram por um lado e saem pelo outro. Com RPOP, atendias primeiro quem chegou agora."
+teach = "Fila: entra num lado, sai no outro. Pilha: entra e sai pelo mesmo."
+
+[[review]]
+prompt = "Queres os 10 melhores de um milhão de jogadores, sempre atualizados. Que forma usas?"
+options = ["Uma lista", "Um set", "Um sorted set"]
+answer = 2
+explanation = "O sorted set guarda os pontos de cada um e está sempre por ordem."

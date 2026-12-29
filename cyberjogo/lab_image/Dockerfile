@@ -134,3 +134,10 @@ COPY --chmod=755 copia-base /usr/local/sbin/copia-base
 RUN pg_dropcluster 16 main; pg_createcluster --locale C.UTF-8 -e UTF8 16 main >/dev/null \
     && printf 'shared_buffers = 32MB\nfsync = off\nautovacuum = off\njit = off\nmax_parallel_workers_per_gather = 0\ntimezone = UTC\n' >> /etc/postgresql/16/main/conf.d/jogo.conf \
     && printf "\\\\set QUIET 1\n\\\\pset pager off\n\\\\pset null '(nada)'\n\\\\set QUIET 0\n" > /etc/postgresql-common/psqlrc
+
+# Back end: Redis
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-redis \
+    && rm -rf /var/lib/apt/lists/*
+COPY atrasa.py /usr/local/lib/
+COPY --chmod=755 liga-redis /usr/local/bin/liga-redis
+COPY --chmod=755 copia-redis /usr/local/sbin/copia-redis

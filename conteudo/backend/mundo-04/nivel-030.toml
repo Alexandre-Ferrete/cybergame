@@ -1,0 +1,249 @@
+id = "m04-n030"
+world = 4
+number = 30
+title = "Boss: a estreia esgotada"
+kind = "zone_boss"
+roadmap = "Redis"
+format = "case"
+ticket = 30
+minutes = 30
+hook = "Vem cá uma estrela de cinema fazer de árvore. Há oitenta cadeiras e onze mil pessoas a carregar no botão. O Redis pediu um copo de água."
+teaser = "Uma noite normal, o teatro aguenta. Amanhã vem cá uma pessoa famosa."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta prazos, cache e pedidos ao mesmo tempo.
+
+O que tem de acontecer num só comando?
+O que devia ter prazo, e não tem?
+Se a cache cair, o site ainda sabe trabalhar?
+
+Não há limite de tempo.
+'''
+
+[guess]
+prompt = "Alguém escolhe uma cadeira e vai buscar o cartão. Quanto tempo a guardas?"
+options = ["Uns minutos, e depois liberta-se", "Até a pessoa voltar"]
+consequences = ["Certo: quem volta, paga. Quem não volta, não estorva.", "Ainda lá está, de 2019, com um casaco em cima."]
+best = 0
+teach = "Guardar com prazo trata de quem desiste sem avisar. E quase ninguém avisa."
+
+[boss]
+tool = "Ampulheta de bolso"
+flag = "FLAG{guardado_por_cinco_minutos}"
+emblem = ["##########", ".#......#.", "..#....#..", "...#..#...", "....##....", "...#..#...", "..#.##.#..", "##########"]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+POST /guardar reserva uma cadeira enquanto a pessoa paga. Com pedidos juntos, guarda-a para dois, e nunca a larga. Corrige: só o primeiro recebe 201, os outros 409, e a cadeira liberta-se sozinha ao fim de 5 minutos, no máximo.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
+import os
+
+import redis
+
+memoria = redis.Redis(port=int(os.environ.get("REDIS", 6379)), decode_responses=True)
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+from db import memoria
+
+app = Flask(__name__)
+
+
+@app.post("/guardar")
+def guardar():
+    dados = request.get_json()          # {"cadeira": "A1", "nome": "Rosa"}
+    chave = f"cadeira:{dados['cadeira']}"
+    if memoria.get(chave) is not None:
+        return jsonify({"erro": "essa cadeira está guardada"}), 409
+    memoria.set(chave, dados["nome"])
+    return jsonify(dados), 201
+
+
+@app.get("/cadeiras/<cadeira>")
+def cadeira(cadeira):
+    return jsonify({"cadeira": cadeira, "nome": memoria.get(f"cadeira:{cadeira}")})
+FIM
+liga-redis </dev/null
+liga-api
+'''
+hints = ["O get e o set são dois comandos. Entre eles cabe outra pessoa.", "O SET aceita NX, que só guarda se a chave ainda não existir, e EX, com o prazo. Os dois no mesmo comando.", "if not memoria.set(chave, dados[\"nome\"], nx=True, ex=300): responde 409"]
+example = '''
+Guardar só se ainda não existir, e com prazo:
+
+127.0.0.1:6379> SET chave:arrecadacao Abel NX EX 60
+OK
+127.0.0.1:6379> SET chave:arrecadacao Rosa NX EX 60
+(nil)
+127.0.0.1:6379> GET chave:arrecadacao
+"Abel"
+
+Em Python, set(..., nx=True, ex=60) dá True ou None.
+'''
+explanation = "Um só comando verifica, guarda e marca o prazo. Ninguém cabe no meio."
+teach = "Fazer SET e depois EXPIRE deixava outro buraco: se o programa caísse entre os dois, a cadeira ficava presa."
+[[exercises.goals]]
+name = "Oito pedidos juntos: um 201 e sete 409, em cada cadeira"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import multiprocessing
+p = multiprocessing.get_context("fork"); f = p.Queue(); b = p.Barrier(8)
+def pede(n):
+    m.memoria.connection_pool.reset(); m.memoria.ping()
+    for i in range(15): b.wait(5); f.put((i, c.post("/guardar", json={"cadeira": f"B{i}", "nome": f"P{n}"}).status_code))
+t = [p.Process(target=pede, args=(n,)) for n in range(8)]
+for x in t: x.start()
+r = [f.get(timeout=8) for i in range(120)]
+for i in range(15): assert sorted(s for j, s in r if j == i) == [201] + [409] * 7, r
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "A cadeira guardada tem um prazo até 5 minutos"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+c.post("/guardar", json={"cadeira": "A1", "nome": "Rosa"}); t = m.memoria.ttl("cadeira:A1"); assert 1 <= t <= 300, t
+c.post("/guardar", json={"cadeira": "A1", "nome": "Abel"}); assert J(c.get("/cadeiras/A1"))["nome"] == "Rosa"
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Quem insiste não aumenta o prazo do outro"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+c.post("/guardar", json={"cadeira": "A1", "nome": "Rosa"}); m.memoria.expire("cadeira:A1", 20)
+assert c.post("/guardar", json={"cadeira": "A1", "nome": "Abel"}).status_code == 409 and 1 <= m.memoria.ttl("cadeira:A1") <= 20
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Passado o prazo, outra pessoa pode guardá-la"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+c.post("/guardar", json={"cadeira": "A1", "nome": "Rosa"}); m.memoria.delete("cadeira:A1")
+assert c.post("/guardar", json={"cadeira": "A1", "nome": "Abel"}).status_code == 201 and J(c.get("/cadeiras/A1"))["nome"] == "Abel"
+PY
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O Redis desta máquina caiu, e GET /cartaz dá 500. Os dados estão na base, que está ótima. Corrige app.py: sem Redis, a rota responde na mesma, a partir da base. Com Redis, a cache continua a funcionar.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
+import os
+
+import psycopg2
+import redis
+
+memoria = redis.Redis(port=int(os.environ.get("REDIS", 6379)), decode_responses=True)
+ligacoes = 0
+
+
+def liga():
+    """Abre uma ligação à base palco."""
+    global ligacoes
+    ligacoes += 1
+    return psycopg2.connect(dbname=os.environ.get("BASE", "palco"))
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+import json
+
+import redis
+from flask import Flask, jsonify
+
+from db import liga, memoria
+
+app = Flask(__name__)
+
+
+@app.get("/cartaz")
+def cartaz():
+    guardado = memoria.get("cartaz")
+    if guardado is not None:
+        return jsonify(json.loads(guardado))
+    with liga() as base, base.cursor() as cur:
+        cur.execute("SELECT titulo, preco FROM pecas ORDER BY titulo")
+        dados = [{"titulo": titulo, "preco": preco} for titulo, preco in cur.fetchall()]
+    memoria.set("cartaz", json.dumps(dados), ex=60)
+    return jsonify(dados)
+FIM
+liga-base <<'FIM'
+CREATE TABLE pecas (id int PRIMARY KEY, titulo text NOT NULL, preco int NOT NULL);
+INSERT INTO pecas VALUES (1, 'O Rei vai a nado', 12), (2, 'Medeia', 8), (3, 'A Árvore', 90);
+FIM
+liga-api
+'''
+hints = ["Há duas linhas que falam com o Redis: a que lê e a que guarda. As duas rebentam.", "Em Python, try e except redis.RedisError apanha os erros do Redis, incluindo não conseguir ligar.", "Se a leitura falhar, faz guardado = None, e o resto segue. Se guardar falhar, usa pass."]
+explanation = "A cache é uma ajuda. Sem ela, o site fica mais lento, mas continua a trabalhar."
+teach = "Cuidado com o dia seguinte: sem cache, a base leva com os pedidos todos. Tem de aguentar, ou recusar alguns."
+[[exercises.goals]]
+name = "Sem Redis, GET /cartaz responde com o que está na base"
+test = '''
+copia-base <<'BASE'
+q "INSERT INTO pecas VALUES (9, 'Zorro', 4)"
+export REDIS=1
+prova <<'PY'
+for i in range(2):
+    r = c.get("/cartaz"); assert r.status_code == 200 and [x["titulo"] for x in J(r)] == ["A Árvore", "Medeia", "O Rei vai a nado", "Zorro"]
+PY
+BASE
+'''
+[[exercises.goals]]
+name = "Com Redis, só o primeiro pedido vai à base"
+test = '''
+copia-base <<'BASE'
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import db
+r = [J(c.get("/cartaz")) for i in range(4)]
+assert db.ligacoes == 1 and r == [r[0]] * 4 and len(r[0]) == 3
+assert all(1 <= m.memoria.ttl(k) <= 60 for k in m.memoria.keys("*"))
+PY
+FIM
+BASE
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Este Redis tem milhares de chaves cache: guardadas para sempre. Dá a cada uma um prazo, de 1 hora no máximo, sem apagar nenhuma. As outras chaves, como bilhetes:, continuam sem prazo.
+'''
+setup = '''
+liga-redis <<'FIM'
+EVAL "for i = 1, 3000 do redis.call('SET', 'cache:pagina:' .. i, 'pagina ' .. i) end" 0
+EVAL "for i = 1, 40 do redis.call('SET', 'bilhetes:sessao:' .. i, i) end" 0
+SET caixa:total 512
+FIM
+'''
+hints = ["Não há comando para dar prazo a muitas chaves de uma vez. É preciso percorrê-las.", "redis-cli --scan --pattern 'cache:*' escreve os nomes, um por linha.", "Junta-lhe | while read chave; do redis-cli EXPIRE \"$chave\" 3600 > /dev/null; done"]
+example = '''
+Uma linha de cada vez, num script:
+
+ls *.txt | while read nome; do
+  echo "vi o $nome"
+done
+'''
+explanation = "Uma a uma, todas ganharam prazo. Dentro de uma hora, só ficam as que alguém voltar a guardar."
+teach = "O programa que as cria também tem de levar o prazo no SET. Senão, amanhã há mais três mil."
+[[exercises.goals]]
+name = "Todas as chaves cache: têm um prazo até 1 hora"
+test = '''
+[ "$(redis-cli EVAL "local n = 0 for i = 1, 3000 do local t = redis.call('TTL', 'cache:pagina:' .. i) if t > 0 and t <= 3600 then n = n + 1 end end return n" 0)" = 3000 ]
+'''
+[[exercises.goals]]
+name = "As outras chaves continuam lá, sem prazo"
+test = '''
+[ "$(redis-cli EVAL "local n = 0 for i = 1, 40 do if redis.call('TTL', 'bilhetes:sessao:' .. i) == -1 and redis.call('GET', 'bilhetes:sessao:' .. i) == tostring(i) then n = n + 1 end end return n" 0)" = 40 ] && [ "$(redis-cli TTL caixa:total)" = -1 ] && [ "$(redis-cli GET caixa:total)" = 512 ]
+'''

@@ -41,18 +41,18 @@ nome = "Bases de dados"
 "ORM" = ["ORM"]
 "Migrações" = ["migrações"]
 "Desempenho das perguntas" = ["índices", "N+1"]
-"Modos de falhar" = []
-"Réplicas" = []
-"Sharding" = []
-"Teorema CAP" = []
-"NoSQL: MongoDB, Redis, Cassandra, Neo4j e outras" = []
-"Motores de pesquisa: Elasticsearch ou Solr" = []
+"Modos de falhar" = ["modos de falhar"]
+"Réplicas" = ["réplicas"]
+"Sharding" = ["sharding"]
+"Teorema CAP" = ["teorema CAP"]
+"NoSQL: MongoDB, Redis, Cassandra, Neo4j e outras" = ["Redis", "estruturas do Redis", "documentos", "famílias NoSQL"]
+"Motores de pesquisa: Elasticsearch ou Solr" = ["pesquisa de texto"]
 
 [[seccoes]]
 nome = "Cache"
 [seccoes.topicos]
 "Cache HTTP" = ["cache HTTP", "base:servidor de cache"]
-"Cache no servidor: Redis ou Memcached" = []
+"Cache no servidor: Redis ou Memcached" = ["cache", "memória cheia"]
 
 [[seccoes]]
 nome = "Segurança"

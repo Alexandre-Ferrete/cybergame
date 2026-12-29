@@ -1,0 +1,197 @@
+id = "m04-n034"
+world = 4
+number = 34
+title = "Três gavetas e uma regra"
+kind = "lesson"
+roadmap = "Sharding strategies"
+format = "case"
+ticket = 34
+minutes = 26
+hook = "O arquivo já não cabe numa gaveta, e passou a três. O Simão arruma cada ficha onde lhe apetece. Lembra-se sempre de qual foi, até à hora de almoço."
+teaser = "Dois servidores com o mesmo já temos. E quando os dados já não cabem num só?"
+reference = '''
+Sharding: partir os dados por vários servidores, cada um com a sua parte. Uma réplica tem o mesmo; um shard tem outra coisa.
+Crescer para cima: uma máquina maior. É o mais simples, e chega a mais gente do que parece.
+Crescer para o lado: mais máquinas. Réplicas dividem leituras, shards dividem também as escritas.
+Chave de partição: o que decide onde fica cada coisa. Deve espalhar bem, e estar nas perguntas que mais se fazem.
+A regra tem de dar sempre o mesmo, em todos os programas: zlib.crc32(nome.encode()) % 3 dá 0, 1 ou 2.
+hash(nome), em Python, muda cada vez que o programa arranca, quando nome é um texto. Não serve para isto.
+Mudar de % 3 para % 4 muda quase tudo de sítio. O Redis Cluster evita-o com 16384 casas fixas, que se mudam aos poucos.
+JOIN, transações e contas entre shards são difíceis. Por isso, só se parte quando não há outro remédio.
+CAP: quando a rede se parte e os servidores não se veem, tens de escolher.
+C, coerência: ninguém responde com dados velhos nem aceita o que depois se perca. Recusa-se.
+A, disponibilidade: toda a gente responde, mesmo arriscando dados velhos ou perdidos.
+P é a rede poder partir-se. Isso não se escolhe: acontece.
+No Redis: min-replicas-to-write 1 recusa escritas se não houver uma réplica ligada. min-replicas-max-lag diz quantos segundos ela pode estar calada.
+'''
+
+[[links]]
+label = "Redis: como se partem os dados (em inglês)"
+url = "https://redis.io/docs/latest/operate/oss_and_stack/management/scaling/"
+
+[[cards]]
+title = "A mesma regra em todo o lado"
+text = '''
+import zlib
+
+def estante(livro):
+    return zlib.crc32(livro.encode()) % 5
+
+estante("Os Maias")      dá sempre o mesmo número, de 0 a 4,
+                         hoje, amanhã e noutro computador
+'''
+
+[[cards]]
+title = "Quando a rede se parte"
+text = '''
+     Lisboa        ///        Porto
+     resta 1 lugar      resta 1 lugar
+
+Alguém pede esse lugar em cada cidade, e elas não se falam.
+ C: uma delas recusa, e o cliente zanga-se.
+ A: vendem as duas, e amanhã há uma conversa difícil.
+'''
+
+[guess]
+prompt = "De A a M numa gaveta, o resto noutra. O que corre mal?"
+options = ["Uma fica muito mais cheia", "Nada, é alfabético"]
+consequences = ["Certo: em Portugal, há Marias que chegam para três gavetas.", "A gaveta de A a M já não fecha. O M tem as Marias."]
+best = 0
+teach = "Uma boa regra espalha por igual. Baralhar o nome com um crc32 trata disso."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+As fichas estão partidas por três servidores Redis. Guardam-se bem, mas, quando a API reinicia, muitas deixam de se encontrar. Corrige a função gaveta: o mesmo nome vai sempre para a mesma gaveta, e as três continuam a ser usadas.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
+import os
+
+import redis
+
+portas = [int(porta) for porta in os.environ.get("REDIS", "6381,6382,6383").split(",")]
+gavetas = [redis.Redis(port=porta, decode_responses=True) for porta in portas]
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+from db import gavetas
+
+app = Flask(__name__)
+
+
+def gaveta(nome):
+    """O número da gaveta onde fica a ficha deste nome."""
+    return hash(nome) % len(gavetas)
+
+
+@app.put("/fichas/<nome>")
+def guarda(nome):
+    gavetas[gaveta(nome)].set(f"ficha:{nome}", request.get_json()["papel"])
+    return jsonify({"nome": nome, "gaveta": gaveta(nome)})
+
+
+@app.get("/fichas/<nome>")
+def procura(nome):
+    papel = gavetas[gaveta(nome)].get(f"ficha:{nome}")
+    if papel is None:
+        return jsonify({"erro": "não encontro essa ficha"}), 404
+    return jsonify({"nome": nome, "papel": papel})
+FIM
+for p in 6381 6382 6383; do mkdir -p /var/lib/g$p; redis-server --port $p --bind 127.0.0.1 --save "" --dir /var/lib/g$p --daemonize yes >/dev/null; done
+liga-api
+'''
+hints = ["Corre duas vezes: python3 -c 'print(hash(\"Rosa\") % 3)'. É sempre o mesmo número?", "O manual tem uma conta que dá o mesmo em qualquer programa.", "import zlib no início, e na função: return zlib.crc32(nome.encode()) % len(gavetas)"]
+explanation = "A regra passou a depender só do nome. Qualquer programa, em qualquer dia, chega à mesma gaveta."
+teach = "O hash de textos do Python muda a cada arranque de propósito, por segurança. O problema só se via ao reiniciar."
+[[exercises.goals]]
+name = "Depois de reiniciar, todas as fichas se encontram"
+test = '''
+copia-redis 3 <<'FIM'
+prova <<'PY'
+for i in range(60): assert c.put(f"/fichas/Pessoa {i}", json={"papel": f"árvore {i}"}).status_code == 200
+PY
+for vez in 1 2; do prova <<'PY'
+for i in range(60): assert J(c.get(f"/fichas/Pessoa {i}")) == {"nome": f"Pessoa {i}", "papel": f"árvore {i}"}
+PY
+done
+FIM
+'''
+[[exercises.goals]]
+name = "As três gavetas são usadas, sem nenhuma muito vazia"
+test = '''
+copia-redis 3 <<'FIM'
+prova <<'PY'
+for i in range(120): c.put(f"/fichas/Pessoa {i}", json={"papel": "x"})
+n = [g.dbsize() for g in m.gavetas]; assert sum(n) == 120 and min(n) >= 20, n
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Uma ficha que não existe continua a dar 404"
+test = '''
+copia-redis 3 <<'FIM'
+prova <<'PY'
+assert c.get("/fichas/Ninguém").status_code == 404
+PY
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Quando perde a réplica, este principal continua a aceitar reservas que se podem perder com ele. O teatro prefere recusar. Configura o da porta 6379: só aceita escritas com pelo menos uma réplica ligada, que tenha dado sinal nos últimos 10 segundos. Tem de valer já e depois de reiniciar.
+'''
+setup = '''
+liga-redis "min-replicas-to-write 0" 'save ""' <<'FIM'
+SET reserva:1 Rosa
+SET reserva:2 Abel
+FIM
+mkdir -p /var/lib/duplo
+redis-server --port 6380 --bind 127.0.0.1 --save "" --dir /var/lib/duplo --daemonize yes --replicaof 127.0.0.1 6379 >/dev/null
+for i in $(seq 60); do redis-cli -p 6380 INFO replication | grep -q master_link_status:up && break; sleep 0.05; done
+cat > /root/com-o-ficheiro <<'FIM'
+#!/bin/bash
+# Arranca outro Redis com o ficheiro de configuração do jogador, à parte: porta $1, pasta $2.
+redis-server /etc/redis/redis.conf --port $1 --dir $2 --pidfile $2/pid --logfile $2/log --daemonize yes >/dev/null
+for i in $(seq 60); do redis-cli -p $1 ping 2>/dev/null | grep -q PONG && exit 0; sleep 0.05; done; exit 1
+FIM
+chmod +x /root/com-o-ficheiro
+'''
+hints = ["A última linha do manual tem as duas opções.", "CONFIG SET para já, e CONFIG REWRITE para o ficheiro, na porta 6379.", "CONFIG SET min-replicas-to-write 1 e CONFIG SET min-replicas-max-lag 10"]
+explanation = "Sem réplica, o principal recusa com NOREPLICAS. O cliente vê um erro, e nenhuma reserva fica só num sítio."
+teach = "Ao fim de 10 segundos sem sinal é que recusa. Reduz muito o que se pode perder, mas não a zero."
+[[exercises.goals]]
+name = "O principal que está a correr exige uma réplica com sinal até 10 segundos"
+test = '''
+redis-cli CONFIG GET min-replicas-to-write | grep -qx 1 && redis-cli CONFIG GET min-replicas-max-lag | grep -qx 10 && redis-cli INFO replication | tr -d '\r' | grep -qx role:master
+'''
+[[exercises.goals]]
+name = "Com o ficheiro de agora, sem réplica recusa e com réplica aceita"
+test = '''
+d=$(mktemp -d); p=$((30000 + RANDOM % 9000)); trap 'kill -9 $(cat $d/pid $d/pid2 2>/dev/null) 2>/dev/null; rm -rf $d' EXIT
+/root/com-o-ficheiro $p $d || exit 1
+redis-cli -p $p SET x 1 2>&1 | grep -q NOREPLICAS || exit 1
+redis-server --port $((p + 1)) --bind 127.0.0.1 --save "" --dir $d --dbfilename r.rdb --pidfile $d/pid2 --daemonize yes --replicaof 127.0.0.1 $p >/dev/null
+for i in $(seq 80); do redis-cli -p $p SET x 1 2>&1 | grep -qx OK && exit 0; sleep 0.05; done; exit 1
+'''
+[[exercises.goals]]
+name = "A 6380 continua ligada, e as reservas estão nas duas"
+test = '''
+redis-cli INFO replication | tr -d '\r' | grep -qx connected_slaves:1 && for p in 6379 6380; do [ "$(redis-cli -p $p MGET reserva:1 reserva:2 | tr '\n' ' ')" = "Rosa Abel " ] || exit 1; done
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Passas de 3 para 4 gavetas, com a regra crc32 % número de gavetas. Quantas fichas mudam de sítio?"
+options = ["Nenhuma", "Cerca de um quarto", "Cerca de três quartos"]
+answer = 2
+explanation = "Só fica no sítio quem dá o mesmo resto por 3 e por 4: três casos em cada doze."
+teach = "É por isso que os sistemas a sério usam casas fixas, ou outra conta, que só mudam o necessário."
+
+[[review]]
+prompt = "A rede partiu-se, e as duas metades continuam a vender os mesmos lugares. O que escolheram?"
+options = ["Coerência", "Disponibilidade", "As duas"]
+answer = 1
+explanation = "Responderam a toda a gente, e arriscaram vender o mesmo lugar duas vezes."

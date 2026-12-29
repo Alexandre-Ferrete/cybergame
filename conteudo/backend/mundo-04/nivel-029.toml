@@ -1,0 +1,152 @@
+id = "m04-n029"
+world = 4
+number = 29
+title = "Uma memória com buracos"
+kind = "lesson"
+roadmap = "Redis"
+format = "case"
+ticket = 29
+minutes = 24
+hook = "Faltou a luz durante três segundos. O Redis voltou fresco, descansado e sem se lembrar de nada. Perguntou à Graça quem era ela e o que fazia ali."
+teaser = "Tudo na memória, tudo depressa. E quando alguém tropeça no fio da tomada?"
+reference = '''
+O Redis pode escrever em disco, de duas maneiras.
+RDB: uma fotografia de tudo, de tempos a tempos. save 60 1000 tira uma ao fim de 60 segundos, se houver 1000 mudanças.
+AOF: um diário com cada mudança, que se volta a ler ao arrancar. Liga-se com appendonly yes.
+appendfsync everysec, que é o normal, passa o diário para o disco a cada segundo: perde-se, no máximo, cerca de um.
+CONFIG GET appendonly mostra uma opção. CONFIG SET appendonly yes muda-a já, mas só até reiniciar.
+CONFIG REWRITE escreve no ficheiro as opções de agora. Nesta máquina, o ficheiro é /etc/redis/redis.conf.
+Ligar o AOF com o Redis a trabalhar: primeiro CONFIG SET, que escreve o diário com o que está em memória. Reiniciar antes disso arranca de um diário vazio.
+maxmemory põe um limite à memória. maxmemory-policy diz o que fazer quando se lá chega.
+noeviction: recusa escrever, com o erro OOM. É o que vem de fábrica.
+allkeys-lru: deita fora as chaves usadas há mais tempo, sejam quais forem.
+volatile-lru: o mesmo, mas só entre as que têm prazo.
+Reiniciar: sudo service redis-server restart
+KEYS * percorre tudo, e o Redis não responde a mais ninguém até acabar. redis-cli --scan faz o mesmo aos bocadinhos.
+'''
+
+[[links]]
+label = "Redis: guardar em disco (em inglês)"
+url = "https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/"
+
+[[cards]]
+title = "Já, e para sempre"
+text = '''
+CONFIG GET timeout        "0"
+CONFIG SET timeout 300    OK       vale já, e perde-se ao reiniciar
+CONFIG REWRITE            OK       fica no ficheiro
+
+Mudar só o ficheiro é o contrário: não vale já, mas vale
+depois de reiniciar.
+'''
+
+[guess]
+prompt = "O Redis enche a memória que lhe deste. O que faz ele, de fábrica?"
+options = ["Deita fora o mais antigo", "Recusa escrever mais"]
+consequences = ["Só se lhe pedires. Ele não gosta de decidir sozinho.", "Certo: lê-se tudo, mas não entra mais nada."]
+best = 1
+teach = "Uma cache deve deitar fora. Um sítio com dados a sério deve recusar. O Redis não adivinha qual deles é."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Este Redis perde tudo quando reinicia. Põe-no a escrever em disco com appendonly, já e também depois de reiniciar, sem perder o que tem agora. Uma falha não pode custar mais do que cerca de um segundo de trabalho.
+'''
+setup = '''
+liga-redis <<'FIM'
+SET bilhetes:hoje 41
+SET caixa:total 512
+HSET peca:7 titulo Otelo preco 9
+RPUSH bar:fila tosta cafe tosta
+FIM
+cat > /root/com-o-ficheiro <<'FIM'
+#!/bin/bash
+# Arranca outro Redis com o ficheiro de configuração do jogador, à parte: porta $1, pasta $2.
+redis-server /etc/redis/redis.conf --port $1 --dir $2 --pidfile $2/pid --logfile $2/log --daemonize yes >/dev/null
+for i in $(seq 60); do redis-cli -p $1 ping 2>/dev/null | grep -q PONG && exit 0; sleep 0.05; done; exit 1
+FIM
+chmod +x /root/com-o-ficheiro
+'''
+hints = ["Se mudares só o ficheiro e reiniciares, o que está em memória perde-se. Faz primeiro a mudança com o Redis a trabalhar.", "Em redis-cli: CONFIG SET appendonly yes", "A seguir, CONFIG REWRITE passa-a para o ficheiro. Experimenta: sudo service redis-server restart e redis-cli KEYS '*'"]
+explanation = "O diário guarda cada mudança. Ao arrancar, o Redis volta a lê-lo e fica como estava."
+teach = "Escrever em disco não substitui uma cópia de segurança: um DEL enganado também fica no diário."
+[[exercises.goals]]
+name = "Continua tudo o que lá estava"
+test = '''
+[ "$(redis-cli MGET bilhetes:hoje caixa:total | tr '\n' ' ')" = "41 512 " ] && [ "$(redis-cli HGET peca:7 titulo)" = Otelo ] && [ "$(redis-cli LRANGE bar:fila 0 -1 | tr '\n' ' ')" = "tosta cafe tosta " ]
+'''
+[[exercises.goals]]
+name = "O Redis que está a correr já escreve o diário"
+test = '''
+redis-cli CONFIG GET appendonly | grep -qx yes && ! redis-cli CONFIG GET appendfsync | grep -qx no
+'''
+[[exercises.goals]]
+name = "Com o ficheiro de agora, uma falha não apaga nada"
+test = '''
+d=$(mktemp -d); p=$((30000 + RANDOM % 9000)); trap 'kill -9 $(cat $d/pid 2>/dev/null) 2>/dev/null; rm -rf $d' EXIT
+/root/com-o-ficheiro $p $d && redis-cli -p $p SET prova 77 >/dev/null; sleep 1.3; kill -9 $(cat $d/pid); sleep 0.1
+/root/com-o-ficheiro $p $d && [ "$(redis-cli -p $p GET prova)" = 77 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O Redis encheu os seus 8 MB e recusa tudo o que é novo. Põe-no a deitar fora as chaves com prazo usadas há mais tempo, e nunca as que não têm prazo, como bilhetes:hoje. O limite não muda, e tem de ficar assim depois de reiniciar.
+'''
+setup = '''
+liga-redis "maxmemory 8mb" "maxmemory-policy noeviction" 'save ""' <<'FIM'
+SET bilhetes:hoje 41
+SET caixa:total 512
+EVAL "for i = 1, 20000 do local r = redis.pcall('SET', 'cache:pagina:' .. i, string.rep('x', 400), 'EX', 86400) if type(r) == 'table' and r.err then return i end end" 0
+FIM
+cat > /root/com-o-ficheiro <<'FIM'
+#!/bin/bash
+# Arranca outro Redis com o ficheiro de configuração do jogador, à parte: porta $1, pasta $2.
+redis-server /etc/redis/redis.conf --port $1 --dir $2 --pidfile $2/pid --logfile $2/log --daemonize yes >/dev/null
+for i in $(seq 60); do redis-cli -p $1 ping 2>/dev/null | grep -q PONG && exit 0; sleep 0.05; done; exit 1
+FIM
+chmod +x /root/com-o-ficheiro
+'''
+hints = ["redis-cli SET aviso ola mostra o erro. CONFIG GET maxmemory-policy mostra porquê.", "O manual tem três maneiras de decidir. Uma delas só escolhe entre as chaves com prazo.", "CONFIG SET maxmemory-policy volatile-lru e depois CONFIG REWRITE"]
+explanation = "Quando falta espaço, saem as respostas guardadas que ninguém tem usado. As contas da bilheteira ficam."
+teach = "Se tudo no Redis for cache, usa-se allkeys-lru. Misturar cache e dados no mesmo Redis pede este cuidado."
+[[exercises.goals]]
+name = "O Redis que está a correr já escolhe entre as que têm prazo"
+test = '''
+redis-cli CONFIG GET maxmemory-policy | grep -qx volatile-lru
+'''
+[[exercises.goals]]
+name = "O limite continua a ser 8 MB"
+test = '''
+redis-cli CONFIG GET maxmemory | grep -qx 8388608
+'''
+[[exercises.goals]]
+name = "Com o ficheiro de agora, entra sempre mais, e as chaves sem prazo ficam"
+test = '''
+d=$(mktemp -d); p=$((30000 + RANDOM % 9000)); trap 'kill -9 $(cat $d/pid 2>/dev/null) 2>/dev/null; rm -rf $d' EXIT
+/root/com-o-ficheiro $p $d || exit 1
+for i in $(seq 20); do echo "SET fica:$i $i"; done | redis-cli -p $p >/dev/null
+redis-cli -p $p CONFIG GET maxmemory | grep -qx 8388608 || exit 1
+[ "$(redis-cli -p $p EVAL "for i = 1, 30000 do redis.call('SET', 'c:' .. i, string.rep('x', 400), 'EX', 9999) end return 'entrou'" 0)" = entrou ] || exit 1
+for i in $(seq 9); do redis-cli -p $p EVAL "for i = 1, 4000 do redis.call('SET', 'd:' .. ARGV[1] .. i, string.rep('x', 400), 'EX', 9999) end" 0 $i >/dev/null; done
+[ "$(redis-cli -p $p EXISTS $(seq -f 'fica:%g' 20))" = 20 ] && redis-cli -p $p SET ultima 1 EX 9 | grep -qx OK
+'''
+[[exercises.goals]]
+name = "bilhetes:hoje e caixa:total continuam lá"
+test = '''
+[ "$(redis-cli MGET bilhetes:hoje caixa:total | tr '\n' ' ')" = "41 512 " ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Alguém correu KEYS * no Redis do teatro, que tem 40 milhões de chaves. O que sentem os outros?"
+options = ["Nada, corre à parte", "Ficam à espera até ele acabar", "Perdem as suas chaves"]
+answer = 1
+explanation = "O Redis faz um comando de cada vez. Enquanto percorre 40 milhões, não atende mais ninguém."
+teach = "redis-cli --scan percorre aos bocadinhos, e deixa passar os outros pelo meio."
+
+[[review]]
+prompt = "Mudaste uma opção com CONFIG SET, e funcionou. Uma semana depois, voltou ao que era. Porquê?"
+options = ["O Redis reiniciou, e o ficheiro não tinha a mudança", "As opções têm prazo", "Alguém fez KEYS *"]
+answer = 0
+explanation = "CONFIG SET só vale até reiniciar. CONFIG REWRITE passa a mudança para o ficheiro."

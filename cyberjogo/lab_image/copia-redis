@@ -1,0 +1,14 @@
+#!/bin/bash
+# Corre o script da entrada contra uma cópia do Redis do jogador, que desaparece no fim: verificar não mexe na dele.
+# Com um número (copia-redis 3), são tantos servidores novos e vazios. REDIS diz as portas, com vírgulas, e o prova herda-a.
+# Lá dentro, r é o redis-cli do primeiro; r -p PORTA fala com outro.
+pasta=$(mktemp -d); chmod 755 "$pasta"; base=$((20000 + RANDOM % 1000 * 10)); quantos=${1:-1}; portas=()
+for ((i = 0; i < quantos; i++)); do portas+=($((base + i))); done
+trap 'for p in "${portas[@]}"; do redis-cli -p $p shutdown nosave >/dev/null 2>&1; done; rm -rf "$pasta"' EXIT
+[ -n "$1" ] || timeout 5 redis-cli --rdb "$pasta/dump.rdb" >/dev/null 2>&1 || exit 1
+for p in "${portas[@]}"; do redis-server --port $p --bind 127.0.0.1 --save "" --dir "$pasta" --daemonize yes >/dev/null; done
+export REDIS_PRIMEIRO=$base REDIS=$(IFS=,; echo "${portas[*]}")
+r() { redis-cli -e -p "$REDIS_PRIMEIRO" "$@"; }
+export -f r
+for p in "${portas[@]}"; do for i in $(seq 100); do r -p $p ping >/dev/null 2>&1 && break; sleep 0.03; done; done
+bash -e -s

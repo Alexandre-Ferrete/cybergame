@@ -1,0 +1,202 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m04-n026"
+[[intros.scenes]]
+kind = "compare"
+title = "Onde se guarda"
+text = "O mesmo, em dois sítios."
+items = [
+  { label = "Disco", note = "muito espaço, mais lento, não esquece" },
+  { label = "Memória", note = "pouco espaço, num instante, esquece" },
+]
+[[intros.scenes]]
+kind = "terminal"
+prompt = "127.0.0.1:6379>"
+title = "Falar com o Redis"
+text = "Uma chave, um valor."
+items = [
+  { label = "SET bolo laranja", note = "guarda", output = "OK" },
+  { label = "GET bolo", note = "lê", output = "\"laranja\"" },
+]
+
+[[intros]]
+level = "m04-n027"
+[[intros.scenes]]
+kind = "flow"
+title = "A mesma pergunta, duas vezes"
+text = "Quantos degraus tem a torre?"
+items = [
+  { label = "Primeira vez", note = "sobes e contas: 312" },
+  { label = "Escreves num papel", note = "vale até à próxima obra" },
+  { label = "Segunda vez", note = "lês o papel" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Papel velho"
+text = "Fizeram obras na torre."
+items = [
+  { label = "Ninguém rasga o papel", note = "respondes 312, com muita certeza" },
+  { label = "Quem fez a obra rasga-o", note = "voltas a contar" },
+]
+
+[[intros]]
+level = "m04-n028"
+[[intros.scenes]]
+kind = "parts"
+title = "Quatro formas"
+text = "Todas cabem numa chave."
+items = [
+  { label = "Lista", note = "uma fila" },
+  { label = "Set", note = "um grupo sem repetidos" },
+  { label = "Hash", note = "uma ficha com campos" },
+  { label = "Sorted set", note = "um pódio" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "O cromo repetido"
+text = "Chega o cromo 7, e já o tens."
+items = [
+  { label = "Lista", note = "ficas com dois" },
+  { label = "Set", note = "ficas com um" },
+]
+
+[[intros]]
+level = "m04-n029"
+[[intros.scenes]]
+kind = "flow"
+title = "Falta a luz"
+text = "O que sobra depende do que foi escrito."
+items = [
+  { label = "Só na memória", note = "nada" },
+  { label = "Fotografia das três", note = "tudo até às três" },
+  { label = "Diário", note = "tudo, menos o último segundo" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "O armário encheu"
+text = "Chega mais uma camisola."
+items = [
+  { label = "Recusar", note = "fica de fora" },
+  { label = "Deitar fora", note = "sai a que não vestes há mais tempo" },
+]
+
+[[intros]]
+level = "m04-n030"
+[[intros.scenes]]
+kind = "flow"
+title = "A última camisola da loja"
+text = "Há uma e duas pessoas querem-na."
+items = [
+  { label = "A primeira pega nela", note = "fica com a vez" },
+  { label = "Vai buscar a carteira", note = "tem cinco minutos" },
+  { label = "Não voltou", note = "a camisola volta à montra" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "A cache caiu"
+text = "E agora?"
+items = [
+  { label = "A loja fecha", note = "ninguém compra" },
+  { label = "A loja abranda", note = "vai-se ao armazém, a pé" },
+]
+
+[[intros]]
+level = "m04-n031"
+[[intros.scenes]]
+kind = "compare"
+title = "Duas maneiras de arrumar"
+text = "Uma cadeira e um piano."
+items = [
+  { label = "Tabela", note = "as mesmas colunas para os dois" },
+  { label = "Documentos", note = "cada um com a sua ficha" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Uma ficha"
+text = "{\"cordas\": 88, \"afinado\": false}"
+items = [
+  { label = "cordas", note = "o nome do campo" },
+  { label = "88", note = "um número" },
+  { label = "false", note = "sim ou não, sem aspas" },
+]
+
+[[intros]]
+level = "m04-n032"
+[[intros.scenes]]
+kind = "flow"
+title = "De palavra para textos"
+text = "Alguém procura «gatos»."
+items = [
+  { label = "gatos", note = "fica na raiz: gat" },
+  { label = "A lista de palavras", note = "gat: textos 3 e 8" },
+  { label = "Textos 3 e 8", note = "abrem-se só esses" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Procurar «bolo quente»"
+text = "Num livro com «bolos ainda quentes»."
+items = [
+  { label = "Letra a letra", note = "não encontra" },
+  { label = "Por raízes", note = "encontra" },
+]
+
+[[intros]]
+level = "m04-n033"
+[[intros.scenes]]
+kind = "flow"
+title = "Quem escreve e quem copia"
+text = "A réplica vai sempre atrás."
+items = [
+  { label = "Escreves", note = "no principal" },
+  { label = "Ele responde", note = "está feito" },
+  { label = "A réplica recebe", note = "um instante depois" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Partiu-se um disco"
+text = "Eram dois servidores."
+items = [
+  { label = "Sem réplica", note = "acabou-se a noite" },
+  { label = "Com réplica", note = "ela passa a principal" },
+]
+
+[[intros]]
+level = "m04-n034"
+[[intros.scenes]]
+kind = "compare"
+title = "Duas palavras parecidas"
+text = "Três estantes de livros."
+items = [
+  { label = "Réplicas", note = "os mesmos livros nas três" },
+  { label = "Shards", note = "cada livro só numa" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Onde está o livro?"
+text = "A regra diz sempre o mesmo."
+items = [
+  { label = "Título", note = "Os Maias" },
+  { label = "Conta", note = "crc32, e resto por 3" },
+  { label = "Estante", note = "sempre a mesma" },
+]
+
+[[intros]]
+level = "m04-n035"
+[[intros.scenes]]
+kind = "flow"
+title = "Trocar de motorista"
+text = "Com o camião a andar."
+items = [
+  { label = "O novo senta-se", note = "tem o mapa todo" },
+  { label = "Avisa-se toda a gente", note = "falem com este" },
+  { label = "O antigo volta", note = "e vai ao lado, a aprender" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Dez pessoas com sede"
+text = "E um só jarro vazio."
+items = [
+  { label = "Vão todas à fonte", note = "dez viagens" },
+  { label = "Vai uma", note = "as outras esperam pelo jarro" },
+]

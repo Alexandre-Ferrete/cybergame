@@ -1,0 +1,11 @@
+#!/bin/bash
+# Arranca o Redis com /etc/redis/redis.conf e corre nele os comandos que vierem na entrada. Só para a preparação da máquina.
+# Os argumentos são linhas a juntar à configuração: liga-redis "maxmemory 20mb"
+set -e
+chown -R ops:ops /home/ops
+{ printf 'bind 127.0.0.1\nport 6379\ndaemonize yes\npidfile /run/redis/redis-server.pid\nlogfile /var/log/redis/redis-server.log\ndir /var/lib/redis\nrepl-diskless-sync-delay 0\n'
+  [ $# = 0 ] && printf 'save ""\nappendonly no\n' || printf '%s\n' "$@"; } > /etc/redis/redis.conf
+chmod 755 /etc/redis; chown redis:redis /etc/redis/redis.conf; chmod 644 /etc/redis/redis.conf
+service redis-server start >/dev/null
+for i in $(seq 100); do redis-cli ping >/dev/null 2>&1 && break; sleep 0.05; done
+redis-cli -e >/dev/null

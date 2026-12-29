@@ -1,0 +1,251 @@
+id = "m04-n027"
+world = 4
+number = 27
+title = "Já me perguntaste isso"
+kind = "lesson"
+roadmap = "Caching"
+format = "case"
+ticket = 27
+minutes = 24
+hook = "As contas da época demoram meio segundo a fazer. A Graça abre a página, fecha-a e volta a abri-la, para ver se o número já é mais simpático."
+teaser = "O Redis lembra-se depressa. Falta escolher do que vale a pena lembrar-se."
+reference = '''
+Cache: guardar uma resposta que custou a fazer, para a dar outra vez sem a refazer.
+A receita: procurar na cache. Se estiver, responder. Se não, fazer a conta, guardar com um prazo, e responder.
+O prazo diz quanto tempo aceitas uma resposta velha. Sem prazo, uma resposta errada fica para sempre.
+O Redis guarda texto. json.dumps(dados) faz o texto, e json.loads(texto) volta aos dados.
+Em Python: memoria.set(chave, json.dumps(dados), ex=60)
+A chave tem de dizer tudo o que muda a resposta: peca:7, e não peca. Senão, uns recebem a resposta dos outros.
+Invalidar: apagar da cache o que deixou de ser verdade. memoria.delete("peca:7")
+Primeiro muda-se a base, e só depois do COMMIT se apaga a cache. Ao contrário, alguém pode voltar a guardar o valor velho.
+Mesmo invalidando, põe-se um prazo: é a rede para o dia em que a invalidação falhar.
+Há caches em muitos sítios: no browser, na CDN, no servidor e dentro da própria base de dados.
+'''
+
+[[links]]
+label = "Redis: como usar uma cache (em inglês)"
+url = "https://redis.io/docs/latest/develop/clients/client-side-caching/"
+
+[[cards]]
+title = "A receita, em Python"
+text = '''
+def receita(id):
+    guardada = memoria.get(f"receita:{id}")
+    if guardada is not None:
+        return json.loads(guardada)
+
+    dados = procura_no_livro(id)          # demora
+    memoria.set(f"receita:{id}", json.dumps(dados), ex=120)
+    return dados
+'''
+
+[guess]
+prompt = "Guardas uma resposta na cache. Quando é que ela passa a estar errada?"
+options = ["Nunca, foi bem calculada", "Quando os dados mudarem"]
+consequences = ["Estava certíssima. Na terça-feira.", "Certo: e a cache não dá por nada, se ninguém lhe disser."]
+best = 1
+teach = "Guardar é a parte fácil. A difícil é saber quando deitar fora."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+GET /contas chama contas(), que demora meio segundo. Usa o Redis para a chamar no máximo uma vez por minuto: a resposta fica guardada até 60 segundos. Muda só app.py. O que se responde fica igual.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
+import os
+import time
+
+import redis
+
+memoria = redis.Redis(port=int(os.environ.get("REDIS", 6379)), decode_responses=True)
+vezes = 0
+
+
+def contas():
+    """As contas da época. Demoram."""
+    global vezes
+    vezes += 1
+    time.sleep(0.5)
+    return {"espetaculos": 41, "lugares": 5210, "calotes": ["Xavier", "Simão"]}
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+import json
+
+from flask import Flask, jsonify
+
+from db import contas, memoria
+
+app = Flask(__name__)
+
+
+@app.get("/contas")
+def ver_contas():
+    return jsonify(contas())
+FIM
+cp /home/ops/api/db.py /root/db.py
+liga-redis </dev/null
+liga-api
+'''
+hints = ["time curl http://127.0.0.1:5000/contas mostra quanto demora. À segunda vez devia ser quase nada.", "O cartão da receita tem todos os passos, com outro nome.", "memoria.set(\"contas\", json.dumps(dados), ex=60)"]
+explanation = "A primeira pessoa espera meio segundo. As outras, durante um minuto, não esperam nada."
+teach = "Um minuto de atraso nas contas não faz mal a ninguém. É essa a troca, e és tu quem a escolhe."
+[[exercises.goals]]
+name = "Vários pedidos seguidos fazem as contas uma só vez"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import db
+r = [c.get("/contas") for i in range(5)]
+assert all(x.status_code == 200 for x in r) and db.vezes == 1, db.vezes
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "A resposta é igual, venha das contas ou do Redis"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import db
+assert [J(c.get("/contas")) for i in range(3)] == [db.contas()] * 3
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "O que ficou guardado tem um prazo até 60 segundos"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+c.get("/contas"); k = m.memoria.keys("*")
+assert k and all(1 <= m.memoria.ttl(x) <= 60 for x in k)
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Passado o prazo, as contas fazem-se outra vez"
+test = '''
+cmp -s /root/db.py /home/ops/api/db.py && copia-redis 1 <<'FIM'
+prova <<'PY'
+import db
+c.get("/contas"); m.memoria.flushall(); assert c.get("/contas").status_code == 200 and db.vezes == 2
+PY
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+PATCH /pecas/<id> muda o preço na base, mas GET /pecas/<id> continua a dar o antigo durante 10 minutos. Corrige: depois de mudar, vê-se logo o preço novo. A cache continua a servir quem só lê, e as outras peças não a perdem.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
+import os
+
+import psycopg2
+import redis
+
+memoria = redis.Redis(port=int(os.environ.get("REDIS", 6379)), decode_responses=True)
+ligacoes = 0
+
+
+def liga():
+    """Abre uma ligação à base palco."""
+    global ligacoes
+    ligacoes += 1
+    return psycopg2.connect(dbname=os.environ.get("BASE", "palco"))
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+import json
+
+from flask import Flask, jsonify, request
+
+from db import liga, memoria
+
+app = Flask(__name__)
+
+
+@app.get("/pecas/<int:id>")
+def peca(id):
+    guardada = memoria.get(f"peca:{id}")
+    if guardada is not None:
+        return jsonify(json.loads(guardada))
+    with liga() as base, base.cursor() as cur:
+        cur.execute("SELECT titulo, preco FROM pecas WHERE id = %s", (id,))
+        titulo, preco = cur.fetchone()
+    dados = {"id": id, "titulo": titulo, "preco": preco}
+    memoria.set(f"peca:{id}", json.dumps(dados), ex=600)
+    return jsonify(dados)
+
+
+@app.patch("/pecas/<int:id>")
+def muda_preco(id):
+    preco = request.get_json()["preco"]
+    with liga() as base, base.cursor() as cur:
+        cur.execute("UPDATE pecas SET preco = %s WHERE id = %s", (preco, id))
+    return jsonify({"id": id, "preco": preco})
+FIM
+liga-base <<'FIM'
+CREATE TABLE pecas (id int PRIMARY KEY, titulo text NOT NULL, preco int NOT NULL);
+INSERT INTO pecas VALUES (1, 'O Rei vai a nado', 12), (2, 'Medeia', 8), (3, 'Otelo', 9);
+FIM
+liga-redis </dev/null
+liga-api
+'''
+hints = ["Quem sabe que o preço mudou é a rota do PATCH. É ela que tem de avisar a cache.", "Basta apagar a chave dessa peça: o próximo GET volta a enchê-la.", "memoria.delete(f\"peca:{id}\"), depois do bloco with, quando a base já guardou."]
+explanation = "Muda-se a base, apaga-se a cópia, e a próxima leitura traz o preço novo."
+teach = "O delete vem depois do with, porque é ao sair dele que se faz o COMMIT."
+[[exercises.goals]]
+name = "Depois de mudar o preço, o GET mostra o novo"
+test = '''
+copia-base <<'BASE'
+copia-redis 1 <<'FIM'
+prova <<'PY'
+assert J(c.get("/pecas/2"))["titulo"] == "Medeia"
+for p in (71, 72):
+    assert c.patch("/pecas/2", json={"preco": p}).status_code == 200
+    assert [J(c.get("/pecas/2")) for i in range(2)] == [{"id": 2, "titulo": "Medeia", "preco": p}] * 2
+PY
+FIM
+BASE
+'''
+[[exercises.goals]]
+name = "Quem só lê continua a ser servido pela cache"
+test = '''
+copia-base <<'BASE'
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import db
+c.get("/pecas/1"); n = db.ligacoes
+for i in range(4): c.get("/pecas/1")
+assert n == 1 and db.ligacoes == 1, db.ligacoes
+PY
+FIM
+BASE
+'''
+[[exercises.goals]]
+name = "Mudar uma peça não tira as outras da cache"
+test = '''
+copia-base <<'BASE'
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import db
+c.get("/pecas/1"); c.get("/pecas/3"); c.patch("/pecas/3", json={"preco": 5}); n = db.ligacoes
+c.get("/pecas/1"); assert db.ligacoes == n
+PY
+FIM
+BASE
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Qual destas respostas aguenta pior ficar 10 minutos na cache?"
+options = ["A biografia do autor", "Os lugares livres da sessão de hoje", "A lista de salas do teatro"]
+answer = 1
+explanation = "Em dez minutos esgota-se uma sala, e o site continuava a prometer lugares."
+teach = "Mostrar um número um pouco velho pode aceitar-se. Vender com base nele, nunca: aí pergunta-se à base."
+
+[[review]]
+prompt = "Guardas cada página da loja na chave pagina, mas ela muda com a língua. O que acontece?"
+options = ["Uns recebem a língua dos outros", "A cache traduz", "Nada, a chave é curta"]
+answer = 0
+explanation = "Tudo o que muda a resposta tem de estar na chave: pagina:pt e pagina:en."

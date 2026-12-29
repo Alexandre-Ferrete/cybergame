@@ -1,6 +1,6 @@
 nome = "Back end"
 ordem = 3
-capitulos = ["base:10", "base:1", "base:2", "base:3", "2", "1", "3", "base:5", "base:6"]
+capitulos = ["base:10", "base:1", "base:2", "base:3", "2", "1", "3", "4", "base:5", "base:6"]
 # Pasta do progresso, na pasta do utilizador. Mudá-la faz recomeçar a área.
 estado = ".backendjogo"
 
@@ -8,6 +8,7 @@ estado = ".backendjogo"
 1 = "APIs"
 2 = "Python"
 3 = "Bases de dados"
+4 = "Redis e outras bases"
 
 # Textos do motor que esta área diz de outra maneira.
 [textos]

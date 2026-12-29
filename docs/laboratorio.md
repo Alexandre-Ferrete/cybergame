@@ -78,6 +78,14 @@ FIM
 
 `q` responde a uma pergunta, uma linha por registo e `|` entre colunas; `ficheiro` corre um ficheiro. Um `prova` lá dentro usa a mesma cópia. Compara sempre com dados a mais: uma resposta escrita à mão tem de falhar. O script corre com `bash -e`, e aí um `! comando` só conta na última linha.
 
+## Com Redis
+
+`liga-redis` arranca o Redis na porta 6379 e corre os comandos da entrada. Os argumentos, se houver, são linhas para `/etc/redis/redis.conf`: `liga-redis "maxmemory 8mb"`.
+
+Um objetivo experimenta numa cópia, com `copia-redis <<'FIM'`, ou em servidores novos e vazios, com `copia-redis 3 <<'FIM'`. `r` é o `redis-cli` do primeiro, e `REDIS` traz as portas, com vírgulas: o `db.py` do exercício tem de a usar. Cabe dentro de um `copia-base`, e um `prova` lá dentro fala com as cópias.
+
+`atrasa.py ENTRA SAI SEGUNDOS`, em `/usr/local/lib`, atrasa as respostas de uma porta: serve para uma réplica que anda atrás.
+
 ## Regras para escrever um
 
 - Tem de vir avariado: pelo menos um objetivo falha à partida.

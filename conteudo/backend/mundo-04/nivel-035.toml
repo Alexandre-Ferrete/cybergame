@@ -1,0 +1,295 @@
+id = "m04-n035"
+world = 4
+number = 35
+title = "Boss: a digressão"
+kind = "zone_boss"
+roadmap = "Scaling Databases"
+format = "case"
+ticket = 35
+minutes = 35
+hook = "O teatro foi em digressão com três camiões e um arquivo inteiro. Um camião parou, outro está cheio, e no terceiro alguém embalou a Ermelinda."
+teaser = "O teatro vai para a estrada. Leva réplicas, gavetas e muita fita-cola."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss junta réplicas, gavetas e cache.
+
+Quem tem os dados bons, neste momento?
+Que ordem dos passos não os põe em risco?
+O que se passa quando todos chegam ao mesmo tempo?
+
+Não há limite de tempo.
+'''
+
+[guess]
+prompt = "O principal caiu e a réplica tem tudo. O principal volta, vazio. O que fazes primeiro?"
+options = ["Ligo-o, que ele manda", "Confirmo que a réplica já não copia dele"]
+consequences = ["Ela copiou-o fielmente. Agora estão as duas vazias.", "Certo: uma réplica obediente copia até o nada."]
+best = 1
+teach = "Primeiro promove-se quem tem os dados. Só depois se deixa voltar o outro, e como réplica."
+
+[boss]
+tool = "Camião de reserva"
+flag = "FLAG{o_espetaculo_continua}"
+emblem = ["..........", "#######...", "#.....###.", "#.....#..#", "#.....####", "##########", ".##....##.", ".##....##."]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O principal, na 6379, morreu e perdeu o disco. A réplica, na 6380, tem as 300 reservas. Faz da 6380 o principal e muda PORTA em ~/api/db.py. Depois arranca de novo a 6379, com redis-server ~/velho.conf, já como réplica da 6380. Nenhuma reserva se pode perder.
+'''
+setup = '''
+mkdir -p /home/ops/api /home/ops/velho /home/ops/duplo
+cat > /home/ops/api/db.py <<'FIM'
+import redis
+
+PORTA = 6379
+memoria = redis.Redis(port=PORTA, decode_responses=True)
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+from db import memoria
+
+app = Flask(__name__)
+
+
+@app.get("/reservas/<int:numero>")
+def reserva(numero):
+    nome = memoria.get(f"reserva:{numero}")
+    if nome is None:
+        return jsonify({"erro": "não há essa reserva"}), 404
+    return jsonify({"numero": numero, "nome": nome})
+
+
+@app.post("/reservas")
+def nova_reserva():
+    dados = request.get_json()          # {"numero": 901, "nome": "Rosa"}
+    memoria.set(f"reserva:{dados['numero']}", dados["nome"])
+    return jsonify(dados), 201
+FIM
+printf 'port 6379\nbind 127.0.0.1\ndaemonize yes\nsave ""\nrepl-diskless-sync-delay 0\ndir /home/ops/velho\n' > /home/ops/velho.conf
+printf 'port 6380\nbind 127.0.0.1\ndaemonize yes\nsave ""\nrepl-diskless-sync-delay 0\ndir /home/ops/duplo\nreplicaof 127.0.0.1 6379\n' > /home/ops/duplo.conf
+chown -R ops:ops /home/ops
+runuser -u ops -- redis-server /home/ops/velho.conf >/dev/null; for i in $(seq 60); do redis-cli ping >/dev/null 2>&1 && break; sleep 0.05; done
+redis-cli EVAL "for i = 1, 300 do redis.call('SET', 'reserva:' .. i, 'pessoa ' .. i) end" 0 >/dev/null
+runuser -u ops -- redis-server /home/ops/duplo.conf >/dev/null
+for i in $(seq 100); do [ "$(redis-cli -p 6380 DBSIZE 2>/dev/null)" = 300 ] && break; sleep 0.05; done
+redis-cli SHUTDOWN NOSAVE >/dev/null 2>&1
+liga-api
+'''
+hints = ["Enquanto a 6380 for réplica da 6379, copia o que lá houver. Se a 6379 voltar vazia, ela fica vazia também.", "Primeiro redis-cli -p 6380 REPLICAOF NO ONE. Depois PORTA = 6380 em db.py.", "Antes de arrancar a 6379, junta replicaof 127.0.0.1 6380 ao fim de ~/velho.conf"]
+explanation = "Promoveste quem tinha os dados, mudaste para lá o programa, e o antigo voltou como duplo."
+teach = "O Redis Sentinel faz isto sozinho, em segundos. Convém tê-lo feito à mão uma vez, para saber o que ele anda a fazer."
+[[exercises.goals]]
+name = "A 6380 é o principal, e tem as 300 reservas"
+test = '''
+redis-cli -p 6380 INFO replication | tr -d '\r' | grep -qx role:master && [ "$(redis-cli -p 6380 EVAL_RO "local n = 0 for i = 1, 300 do if redis.call('GET', 'reserva:' .. i) == 'pessoa ' .. i then n = n + 1 end end return n" 0)" = 300 ]
+'''
+[[exercises.goals]]
+name = "A API encontra as reservas"
+test = '''
+[ "$(curl -s -m 3 http://127.0.0.1:5000/reservas/300 | jq -r .nome)" = "pessoa 300" ]
+'''
+[[exercises.goals]]
+name = "A API escreve no principal"
+test = '''
+prova <<'PY'
+i = m.memoria.info("replication"); assert i["role"] == "master" and m.memoria.connection_pool.connection_kwargs["port"] == 6380
+PY
+'''
+[[exercises.goals]]
+name = "A 6379 voltou, como réplica da 6380, com as 300 reservas"
+test = '''
+i="$(redis-cli INFO replication | tr -d '\r')"; grep -qx role:slave <<<"$i" && grep -qx master_port:6380 <<<"$i" && grep -qx master_link_status:up <<<"$i" && [ "$(redis-cli EVAL_RO "local n = 0 for i = 1, 300 do if redis.call('GET', 'reserva:' .. i) == 'pessoa ' .. i then n = n + 1 end end return n" 0)" = 300 ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Chegou a quarta gaveta, na porta 6384. As fichas estão nas portas 6381 a 6383, pela regra crc32(nome) % 3. Completa ~/muda.py e corre-o: cada chave ficha:<nome> tem de ficar só na gaveta crc32(nome) % 4, com o mesmo valor. Nenhuma se perde.
+'''
+setup = '''
+cat > /home/ops/muda.py <<'FIM'
+import zlib
+
+import redis
+
+gavetas = [redis.Redis(port=porta, decode_responses=True) for porta in (6381, 6382, 6383, 6384)]
+
+
+def gaveta(nome):
+    return zlib.crc32(nome.encode()) % 4
+
+
+for numero, origem in enumerate(gavetas):
+    for chave in origem.keys("ficha:*"):
+        nome = chave.removeprefix("ficha:")
+        # Se este nome já não é desta gaveta, falta mudá-lo.
+        print(chave, "está na", numero, "e devia estar na", gaveta(nome))
+FIM
+for p in 6381 6382 6383 6384; do mkdir -p /var/lib/g$p; redis-server --port $p --bind 127.0.0.1 --save "" --dir /var/lib/g$p --daemonize yes >/dev/null; done
+cat > /root/fichas.py <<'FIM'
+import sys, time, zlib, redis
+g = [redis.Redis(port=p, decode_responses=True) for p in (6381, 6382, 6383, 6384)]
+f = {f"Pessoa {i} da Fila {i % 7}": f"figurante {i * 37 % 101}" for i in range(400)}
+if sys.argv[1] == "enche":
+    for x in g:
+        while True:
+            try: x.ping(); break
+            except redis.RedisError: time.sleep(0.05)
+    for n, v in f.items(): g[zlib.crc32(n.encode()) % 3].set("ficha:" + n, v)
+elif sys.argv[1] == "sitio":
+    assert all(g[zlib.crc32(n.encode()) % 4].exists("ficha:" + n) for n in f)
+elif sys.argv[1] == "valor":
+    tudo = {}
+    for x in g:
+        k = x.keys("*"); tudo.update(zip(k, x.mget(k) if k else []))
+    assert tudo == {"ficha:" + n: v for n, v in f.items()}
+else: assert sum(x.dbsize() for x in g) == len(f)
+FIM
+python3 /root/fichas.py enche
+chown ops:ops /home/ops/muda.py
+'''
+hints = ["Corre-o como está: já diz de onde para onde vai cada ficha.", "Se gaveta(nome) for diferente de numero: lê da origem, guarda no destino, e só depois apaga da origem.", "gavetas[gaveta(nome)].set(chave, origem.get(chave)) e, na linha seguinte, origem.delete(chave)"]
+example = '''
+Passar livros de uma caixa para outra, sem perder nenhum:
+
+for titulo in caixa.keys("livro:*"):
+    if nao_e_daqui(titulo):
+        outra.set(titulo, caixa.get(titulo))
+        caixa.delete(titulo)
+'''
+explanation = "Primeiro escreve-se no destino, depois apaga-se da origem. Se o script parar a meio, corre-se outra vez."
+teach = "Com o site aberto, durante a mudança era preciso procurar nas duas gavetas. Mudar dados ao vivo é o mais difícil do sharding."
+[[exercises.goals]]
+name = "Cada ficha está na gaveta certa, das quatro"
+test = '''
+python3 /root/fichas.py sitio 2>/dev/null
+'''
+[[exercises.goals]]
+name = "Nenhuma ficha ficou em duas gavetas"
+test = '''
+python3 /root/fichas.py uma 2>/dev/null && [ "$(redis-cli -p 6384 DBSIZE)" -gt 0 ]
+'''
+[[exercises.goals]]
+name = "As 400 fichas têm todas o mesmo valor"
+test = '''
+python3 /root/fichas.py valor 2>/dev/null
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Quando a cache de GET /contas acaba, todos os pedidos fazem as contas ao mesmo tempo, e a base ajoelha. Corrige: com dez pedidos juntos, só um as faz, e os outros esperam e respondem o mesmo. Nenhuma chave pode ficar sem prazo.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
+import os
+import time
+
+import redis
+
+memoria = redis.Redis(port=int(os.environ.get("REDIS", 6379)), decode_responses=True)
+
+
+def contas():
+    """As contas da época. Demoram, e cansam a base."""
+    memoria.incr("vezes")
+    memoria.expire("vezes", 600)
+    time.sleep(0.6)
+    return {"espetaculos": 41, "lugares": 5210}
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+import json
+import time
+
+from flask import Flask, jsonify
+
+from db import contas, memoria
+
+app = Flask(__name__)
+
+
+@app.get("/contas")
+def ver_contas():
+    guardadas = memoria.get("contas")
+    if guardadas is None:
+        guardadas = json.dumps(contas())
+        memoria.set("contas", guardadas, ex=60)
+    return jsonify(json.loads(guardadas))
+FIM
+cat > /home/ops/todos-juntos <<'FIM'
+#!/bin/bash
+# Esvazia a cache, faz dez pedidos ao mesmo tempo e diz quantas vezes se fizeram as contas.
+redis-cli DEL contas vezes > /dev/null
+for i in $(seq 10); do curl -s -o /dev/null -w '%{http_code} ' http://127.0.0.1:5000/contas & done; wait
+echo; echo "contas feitas: $(redis-cli GET vezes)"
+FIM
+chmod +x /home/ops/todos-juntos
+cp /home/ops/api/db.py /root/db.py
+liga-redis </dev/null
+liga-api
+'''
+hints = ["~/todos-juntos mostra o problema. É preciso que um só ganhe a vez, como na cadeira guardada.", "memoria.set(\"contas:vez\", \"1\", nx=True, ex=10) dá True a um só. É esse que faz as contas.", "Os outros esperam num ciclo: while guardadas is None: time.sleep(0.05) e volta a ler. Se a vez se perder, alguém tem de a apanhar: tenta ganhá-la dentro do mesmo ciclo."]
+example = '''
+Uma só pessoa vai buscar gelo, as outras esperam:
+
+gelo = memoria.get("gelo")
+while gelo is None:
+    if memoria.set("gelo:vez", "1", nx=True, ex=10):
+        gelo = vai_buscar()
+        memoria.set("gelo", gelo, ex=60)
+        memoria.delete("gelo:vez")
+    else:
+        time.sleep(0.05)
+        gelo = memoria.get("gelo")
+'''
+explanation = "Um ganha a vez e trabalha. Os outros espreitam até a resposta aparecer."
+teach = "O prazo na vez é para o dia em que quem a ganhou cair a meio. Sem ele, esperavam todos para sempre."
+[[exercises.goals]]
+name = "Dez pedidos juntos fazem as contas uma só vez, e respondem todos"
+test = '''
+cmp -s /root/db.py /home/ops/api/db.py && copia-redis 1 <<'FIM'
+prova <<'PY'
+import multiprocessing
+p = multiprocessing.get_context("fork"); f = p.Queue()
+def pede():
+    m.memoria.connection_pool.reset()
+    r = c.get("/contas"); f.put((r.status_code, J(r)))
+t = [p.Process(target=pede) for i in range(10)]
+for x in t: x.start()
+r = [f.get(timeout=8) for x in t]
+assert r == [(200, {"espetaculos": 41, "lugares": 5210})] * 10 and m.memoria.get("vezes") == "1", (r, m.memoria.get("vezes"))
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Enquanto se fazem as contas, e depois, todas as chaves têm prazo"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import db, time, threading
+def pede(): m.app.test_client().get("/contas")
+t = threading.Thread(target=pede); t.start(); vistas = set()
+while t.is_alive():
+    for k in m.memoria.keys("*"):
+        n = m.memoria.ttl(k); vistas.add(k)
+        if k != "vezes": assert n == -2 or 0 <= n <= 60, (k, n)
+    time.sleep(0.02)
+t.join(); assert all(0 <= m.memoria.ttl(k) <= 60 for k in m.memoria.keys("*") if k != "vezes") and vistas
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Com a cache cheia, responde logo, sem fazer contas"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+import time
+c.get("/contas"); a = time.monotonic(); r = [c.get("/contas") for i in range(3)]
+assert time.monotonic() - a < 0.4 and all(x.status_code == 200 for x in r) and m.memoria.get("vezes") == "1"
+PY
+FIM
+'''

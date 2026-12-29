@@ -154,3 +154,43 @@ elenco = ["graca", "ermelinda", "simao"]
 quem = "graca"
 fala = "O ministro está sentado ao colo de uma senhora. Sorriem os dois, mas não sei até quando."
 elenco = ["ermelinda", "catraca", "graca"]
+[niveis.m04-n026]
+quem = "ermelinda"
+fala = "(sussurrando) Eu também guardo tudo na cabeça, menina. E a mim nunca me faltou a luz."
+elenco = ["ermelinda", "simao", "graca"]
+[niveis.m04-n027]
+quem = "graca"
+fala = "Só quero ver se a receita já subiu. Vi há dez segundos, mas nunca se sabe."
+elenco = ["graca", "graca", "ermelinda"]
+[niveis.m04-n028]
+quem = "catraca"
+fala = "BIP. SIMÃO. BIP. SIMÃO. BIP. CASA CHEIA."
+elenco = ["catraca", "ermelinda", "simao"]
+[niveis.m04-n029]
+quem = "graca"
+fala = "Apresentei-me ao computador outra vez. Trabalhamos juntos há seis anos."
+elenco = ["graca", "simao", "ermelinda"]
+[niveis.m04-n030]
+quem = "graca"
+fala = "A estrela pediu para não olharem para ela. Está vestida de árvore e tem três seguranças."
+elenco = ["ermelinda", "graca", "simao"]
+[niveis.m04-n031]
+quem = "simao"
+fala = "A coluna setenta e quatro chama-se «lado da vaca». Está preenchida uma vez."
+elenco = ["ermelinda", "graca", "simao"]
+[niveis.m04-n032]
+quem = "ermelinda"
+fala = "(sussurrando) Ele procurou no singular, coitado. Aqui os fantasmas andam sempre aos pares."
+elenco = ["graca", "simao", "ermelinda"]
+[niveis.m04-n033]
+quem = "graca"
+fala = "O nosso duplo chama-se Abel. Sabe os papéis todos, só chega sempre três segundos depois."
+elenco = ["graca", "ermelinda", "simao"]
+[niveis.m04-n034]
+quem = "simao"
+fala = "Eu sei sempre onde está cada ficha. Não me perguntes é depois do almoço."
+elenco = ["ermelinda", "graca", "simao"]
+[niveis.m04-n035]
+quem = "ermelinda"
+fala = "(sussurrando) Está escuro, cheira a lençol lavado, e acho que passámos Leiria."
+elenco = ["graca", "simao", "ermelinda"]

@@ -1,0 +1,167 @@
+id = "m04-n026"
+world = 4
+number = 26
+title = "Na ponta da língua"
+kind = "lesson"
+roadmap = "Redis"
+format = "case"
+ticket = 26
+minutes = 20
+hook = "Cada vez que alguém abre o site, a base conta os visitantes um a um, desde 1974. A Ermelinda, que sabe tudo de cor, acha isto um pouco ofensivo."
+teaser = "A base guarda tudo no disco. Há coisas que se querem na ponta da língua."
+reference = '''
+Redis: guarda pares de chave e valor em memória. Responde em menos de um milésimo, e não tem tabelas nem JOIN.
+redis-cli abre a conversa. Também aceita o comando logo a seguir: redis-cli GET aviso
+SET aviso "Hoje há bolo" guarda. GET aviso lê. DEL aviso apaga. EXISTS aviso diz se existe.
+Um nome costuma ter partes separadas por dois pontos, como peca:7:titulo. É só um hábito, mas arruma muito.
+INCR visitas soma 1, e INCRBY visitas 5 soma 5. Se a chave não existir, começam do zero.
+Prazo: EXPIRE aviso 60 apaga a chave ao fim de 60 segundos. SET aviso "Olá" EX 60 faz as duas coisas.
+TTL aviso diz quantos segundos faltam. -1 é não ter prazo, e -2 é não existir.
+Um SET sem EX tira o prazo que a chave tinha.
+O Redis faz um comando de cada vez, até ao fim. Por isso, um INCR nunca se mistura com outro.
+Em Python: memoria.set("aviso", "Olá", ex=60), memoria.get("aviso"), memoria.incr("visitas"). get dá None se não existir.
+Memcached: parecido, mas só guarda textos, e nunca em disco.
+'''
+
+[[links]]
+label = "Redis: primeiros passos (em inglês)"
+url = "https://redis.io/docs/latest/develop/tools/cli/"
+
+[[cards]]
+title = "Conversar com o Redis"
+text = '''
+127.0.0.1:6379> SET bolo:sabor laranja
+OK
+127.0.0.1:6379> GET bolo:sabor
+"laranja"
+127.0.0.1:6379> INCRBY bolo:fatias 8
+(integer) 8
+127.0.0.1:6379> EXPIRE bolo:sabor 60
+(integer) 1
+127.0.0.1:6379> TTL bolo:sabor
+(integer) 57
+'''
+
+[guess]
+prompt = "Porque é que o Redis responde tão depressa?"
+options = ["Tem tudo na memória, e não no disco", "Adivinha a pergunta"]
+consequences = ["Certo: a memória é muito mais rápida, e muito mais pequena.", "Ainda não. A Ermelinda, essa, já adivinha."]
+best = 0
+teach = "Memória é rápida, cara e esquece-se. Guarda-se lá o que se usa muito e se pode perder."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+No Redis: põe em aviso o texto Hoje há bolo, a desaparecer sozinho dentro de 1 hora, no máximo. Soma 5 a bilhetes:hoje, sem perder o que lá está. Apaga teste:1 e teste:2, e só essas.
+'''
+setup = '''
+liga-redis <<'FIM'
+SET aviso "Hoje há sopa"
+SET bilhetes:hoje 36
+SET teste:1 x
+SET teste:2 y
+SET teste:medeia "ensaio às 15"
+FIM
+'''
+hints = ["redis-cli abre a conversa. O texto tem espaços: precisa de aspas.", "SET com EX 3600 guarda e marca o prazo de uma vez.", "INCRBY bilhetes:hoje 5 e DEL teste:1 teste:2"]
+explanation = "O aviso apaga-se sozinho, e ninguém tem de se lembrar dele."
+teach = "INCRBY muda o número lá dentro. Ler, somar e voltar a guardar dava espaço a que outro se metesse pelo meio."
+[[exercises.goals]]
+name = "aviso diz Hoje há bolo"
+test = '''
+[ "$(redis-cli --raw GET aviso)" = "Hoje há bolo" ]
+'''
+[[exercises.goals]]
+name = "aviso desaparece sozinho dentro de 1 hora"
+test = '''
+t=$(redis-cli TTL aviso); [ "$t" -gt 0 ] && [ "$t" -le 3600 ]
+'''
+[[exercises.goals]]
+name = "bilhetes:hoje passou de 36 para 41"
+test = '''
+[ "$(redis-cli GET bilhetes:hoje)" = 41 ]
+'''
+[[exercises.goals]]
+name = "Só teste:1 e teste:2 desapareceram"
+test = '''
+[ "$(redis-cli EXISTS teste:1 teste:2)" = 0 ] && [ "$(redis-cli --raw GET teste:medeia)" = "ensaio às 15" ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+POST /visitas/<pagina> conta uma visita, e perde algumas quando chegam muitas juntas. Corrige ~/api/app.py para contar todas. A resposta continua a trazer o total, e cada página tem a sua conta.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
+import os
+
+import redis
+
+memoria = redis.Redis(port=int(os.environ.get("REDIS", 6379)), decode_responses=True)
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify
+
+from db import memoria
+
+app = Flask(__name__)
+
+
+@app.post("/visitas/<pagina>")
+def visita(pagina):
+    total = int(memoria.get(f"visitas:{pagina}") or 0)
+    total = total + 1
+    memoria.set(f"visitas:{pagina}", total)
+    return jsonify({"pagina": pagina, "visitas": total})
+FIM
+liga-redis <<'FIM'
+SET visitas:cartaz 1200
+SET visitas:bar 7
+FIM
+liga-api
+'''
+hints = ["Entre o get e o set, outro pedido pode ter lido o mesmo número.", "Há um comando que soma e responde com o total, tudo de uma vez.", "total = memoria.incr(f\"visitas:{pagina}\")"]
+explanation = "INCR lê, soma e guarda num só comando. Mais ninguém entra a meio."
+teach = "O mesmo buraco das reservas: ler, pensar e escrever. Aqui tapa-se com um comando que faz as três coisas."
+[[exercises.goals]]
+name = "Com 400 visitas ao mesmo tempo, contam-se 400"
+test = '''
+copia-redis <<'FIM'
+prova <<'PY'
+import multiprocessing
+p = multiprocessing.get_context("fork")
+def abre():
+    m.memoria.connection_pool.reset()
+    for i in range(50): c.post("/visitas/corredor")
+t = [p.Process(target=abre) for i in range(8)]
+for x in t: x.start()
+for x in t: x.join()
+assert J(c.post("/visitas/corredor"))["visitas"] == 401
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Cada página continua a sua conta, e uma nova começa em 1"
+test = '''
+copia-redis <<'FIM'
+r SET visitas:cartaz 1200 >/dev/null; r SET visitas:bar 7 >/dev/null
+prova <<'PY'
+assert [J(c.post("/visitas/" + x)) for x in ("cartaz", "bar", "cartaz", "sotao-novo")] == [{"pagina": x, "visitas": n} for x, n in (("cartaz", 1201), ("bar", 8), ("cartaz", 1202), ("sotao-novo", 1))]
+PY
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O Redis pode perder tudo numa falha. Qual destes nunca deve viver só lá?"
+options = ["O cartaz já montado", "Os bilhetes pagos", "Quantas pessoas estão agora no site"]
+answer = 1
+explanation = "O cartaz volta a montar-se, e as pessoas voltam a contar-se. Um pagamento perdido não se inventa."
+teach = "A pergunta certa é: se isto desaparecer agora, consigo refazê-lo?"
+
+[[review]]
+prompt = "TTL aviso respondeu -1. O que quer dizer?"
+options = ["A chave não existe", "A chave existe e não tem prazo", "Falta um segundo"]
+answer = 1
+explanation = "-1 é não ter prazo: fica até alguém a apagar. -2 é que é não existir."

@@ -1,0 +1,153 @@
+id = "m04-n031"
+world = 4
+number = 31
+title = "Uma ficha para cada fantasma"
+kind = "lesson"
+roadmap = "NoSQL databases"
+format = "case"
+ticket = 31
+minutes = 22
+hook = "O armazém de adereços tem uma espada, um lençol de fantasma e meia vaca. O Simão fez uma tabela com oitenta colunas. A vaca só usa três."
+teaser = "Tabelas querem tudo igual. O armazém de adereços nunca ouviu falar disso."
+reference = '''
+NoSQL: nome comum às bases que não são de tabelas. Há quatro famílias grandes.
+Documentos: MongoDB, CouchDB. Cada coisa é uma ficha em JSON, com os campos que precisar.
+Chave e valor: Redis, DynamoDB. Vai-se direito a uma chave.
+Colunas largas: Cassandra, HBase. Escritas sem fim, espalhadas por muitas máquinas.
+Grafos: Neo4j. O que interessa são as ligações: quem conhece quem, e a quantos passos.
+Há ainda as de séries temporais, como o InfluxDB, para medidas que chegam a toda a hora.
+O PostgreSQL também guarda documentos, numa coluna jsonb. É muitas vezes o suficiente.
+ficha->>'material' tira um campo, sempre como texto. ficha->'medidas' tira-o como JSON, para continuar a entrar nele.
+Como texto, '10' vem antes de '9'. Para comparar números: (ficha->>'peso')::numeric > 9
+Um campo que a ficha não tem dá NULL, e não um erro.
+ficha @> '{"material": "vidro"}' pergunta se a ficha contém isso. Um índice GIN na coluna acelera-o.
+ficha || '{"estado": "partido"}' junta ou troca campos, e deixa os outros. ficha - 'estado' tira um.
+Sem colunas fixas, a base não te avisa de um campo mal escrito. Essa regra passa para o programa.
+'''
+
+[[links]]
+label = "PostgreSQL: JSON (em inglês)"
+url = "https://www.postgresql.org/docs/16/datatype-json.html"
+
+[[links]]
+label = "MongoDB: documentos (em inglês)"
+url = "https://www.mongodb.com/docs/manual/core/document/"
+
+[[cards]]
+title = "Perguntar a uma ficha"
+text = '''
+bolos: nome, ficha
+ Laranja | {"fatias": 8, "forno": {"graus": 180}}
+ Mousse  | {"fatias": 12}
+
+SELECT nome, ficha->>'fatias' FROM bolos
+WHERE (ficha->>'fatias')::numeric > 10;             Mousse | 12
+
+SELECT nome, ficha->'forno'->>'graus' FROM bolos;   Laranja | 180
+                                                    Mousse  | (nada)
+'''
+
+[[cards]]
+title = "O mesmo, em MongoDB"
+text = '''
+db.bolos.insertOne({nome: "Laranja", fatias: 8, forno: {graus: 180}})
+db.bolos.find({fatias: {$gt: 10}})
+db.bolos.updateOne({nome: "Laranja"}, {$set: {fatias: 6}})
+'''
+
+[guess]
+prompt = "Numa base de documentos, escreves «mateiral» em vez de «material». O que acontece?"
+options = ["Dá erro", "Guarda, sem dizer nada"]
+consequences = ["Numa tabela, dava. Aqui, a ficha é tua, e as gralhas também.", "Certo: e esse adereço nunca mais aparece nas procuras."]
+best = 1
+teach = "Liberdade para guardar qualquer coisa inclui guardar disparates. Alguém tem de confirmar."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em adereco, cada linha tem um nome e uma ficha em jsonb. Escreve em ~/frageis.sql: nome e peso dos que têm material vidro e pesam mais de 2, do mais pesado para o mais leve. Nem todas as fichas têm peso.
+'''
+setup = '''
+echo '-- Escreve aqui a pergunta' > /home/ops/frageis.sql
+liga-base <<'FIM'
+CREATE TABLE adereco (id int PRIMARY KEY, nome text NOT NULL, ficha jsonb NOT NULL);
+INSERT INTO adereco VALUES
+ (1, 'Lustre do segundo ato', '{"material": "vidro", "peso": 31, "lampadas": 12}'),
+ (2, 'Espada do Rei', '{"material": "madeira", "peso": 3, "fio": false}'),
+ (3, 'Sapato de cristal', '{"material": "vidro", "peso": 0.4, "numero": 36}'),
+ (4, 'Espelho mágico', '{"material": "vidro", "peso": 9, "fala": true}'),
+ (5, 'Lençol de fantasma', '{"material": "algodão", "buracos": 2}'),
+ (6, 'Frasco de veneno', '{"material": "vidro", "conteudo": "groselha"}'),
+ (7, 'Meia vaca', '{"material": "cartão", "peso": 14, "metade": "a de trás"}'),
+ (8, 'Redoma', '{"material": "vidro", "peso": 2}'),
+ (9, 'Garrafão', '{"material": "vidro", "peso": 4.5}');
+FIM
+'''
+hints = ["ficha->>'material' = 'vidro' é uma condição como outra qualquer.", "->> dá sempre texto. Para comparar e ordenar pesos, faz dele um número.", "ORDER BY (ficha->>'peso')::numeric DESC"]
+explanation = "->> entra na ficha, e ::numeric faz do texto um número. Quem não tem peso dá NULL, e fica de fora."
+teach = "Se ordenasses o texto, o 9 ficava à frente do 31. É um erro calado: a resposta parece boa."
+[[exercises.goals]]
+name = "Saem os de vidro com mais de 2, do mais pesado para o mais leve"
+test = '''
+copia-base <<'FIM'
+[ "$(ficheiro /home/ops/frageis.sql)" = "$(q "SELECT nome, ficha->>'peso' FROM adereco WHERE ficha->>'material' = 'vidro' AND (ficha->>'peso')::numeric > 2 ORDER BY (ficha->>'peso')::numeric DESC")" ]
+FIM
+'''
+[[exercises.goals]]
+name = "Continua certo com adereços novos"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO adereco VALUES (20, 'Aquário', '{\"material\": \"vidro\", \"peso\": 120}'), (21, 'Berlinde', '{\"material\": \"vidro\", \"peso\": 0.01}'), (22, 'Piano', '{\"material\": \"madeira\", \"peso\": 300}'), (23, 'Jarra', '{\"material\": \"vidro\", \"peso\": 5}'), (24, 'Nada', '{}')"
+[ "$(ficheiro /home/ops/frageis.sql)" = "$(q "SELECT nome, ficha->>'peso' FROM adereco WHERE ficha->>'material' = 'vidro' AND (ficha->>'peso')::numeric > 2 ORDER BY (ficha->>'peso')::numeric DESC")" ]
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O teatro vai em digressão. Na tabela adereco, os de material vidro passam a ter o campo embalado a true. O resto de cada ficha fica como está, e as outras não mudam.
+'''
+setup = '''
+liga-base <<'FIM'
+CREATE TABLE adereco (id int PRIMARY KEY, nome text NOT NULL, ficha jsonb NOT NULL);
+INSERT INTO adereco VALUES
+ (1, 'Lustre do segundo ato', '{"material": "vidro", "peso": 31, "lampadas": 12}'),
+ (2, 'Espada do Rei', '{"material": "madeira", "peso": 3, "fio": false}'),
+ (4, 'Espelho mágico', '{"material": "vidro", "peso": 9, "fala": true, "embalado": false}'),
+ (5, 'Lençol de fantasma', '{"material": "algodão", "buracos": 2}'),
+ (6, 'Frasco de veneno', '{"material": "vidro", "conteudo": "groselha"}'),
+ (10, 'Quadro com vidro', '{"material": "madeira", "notas": "tem vidro"}');
+FIM
+'''
+hints = ["É um UPDATE com WHERE, como nos preços. Só muda o que se escreve no SET.", "SET ficha = '{\"embalado\": true}' trocava a ficha inteira. Há um operador que junta.", "SET ficha = ficha || '{\"embalado\": true}'"]
+explanation = "|| junta o campo novo à ficha que lá estava, ou troca-o se já existir."
+teach = "true sem aspas é um valor de verdade. \"true\" entre aspas é só uma palavra, e as procuras não o encontram."
+[[exercises.goals]]
+name = "Os três de vidro têm embalado a true"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT string_agg(id::text, ',' ORDER BY id) FROM adereco WHERE ficha @> '{\"embalado\": true}'" palco)" = "1,4,6" ]
+'''
+[[exercises.goals]]
+name = "O resto das fichas está como estava"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT md5(string_agg(id || nome || (ficha - 'embalado')::text, ',' ORDER BY id)) FROM adereco" palco)" = "c3254e0b600d546758e4814d000fba36" ]
+'''
+[[exercises.goals]]
+name = "Os que não são de vidro não têm embalado"
+test = '''
+[ "$(runuser -u ops -- psql -XAtc "SELECT count(*) FROM adereco WHERE ficha->>'material' <> 'vidro' AND ficha ? 'embalado'" palco)" = 0 ]
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Que atores já contracenaram com alguém que contracenou com a Noémia, até quatro passos? Que família encaixa melhor?"
+options = ["Chave e valor", "Grafos", "Séries temporais"]
+answer = 1
+explanation = "A pergunta é toda sobre ligações, e a quantos passos. Uma base de grafos anda por elas diretamente."
+teach = "Em SQL também se faz, com mais trabalho. Uma base nova é mais uma coisa a manter: só se for mesmo precisa."
+
+[[review]]
+prompt = "Reservas, clientes e pagamentos, todos ligados e com contas certas. Por onde começas?"
+options = ["Por uma base relacional", "Por uma base de documentos", "Por um grafo"]
+answer = 0
+explanation = "Dados regulares, ligados entre si e com transações: é o caso mais comum, e o das tabelas."
