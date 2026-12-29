@@ -19,6 +19,8 @@ Que nome curto dás a cada endereço, sem nunca repetir?
 Para cada link criado, quantas vezes é aberto?
 Se a cache cair a meio da noite, quem responde?
 
+r.hincrby("golos", "eva", 1) soma 1 ao campo eva do hash golos.
+
 Não há limite de tempo.
 '''
 

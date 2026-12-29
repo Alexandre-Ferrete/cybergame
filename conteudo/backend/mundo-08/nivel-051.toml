@@ -16,7 +16,7 @@ Latência: o tempo de um pedido. Débito: quantos pedidos se fazem por segundo. 
 Lento com uma pessoa é um problema de desempenho. Lento só com muitas é um problema de escala.
 Escalar para cima: uma máquina maior. Escalar para os lados: mais máquinas iguais.
 As contas fazem-se para o pico, e não para a média. Basta acertar na ordem de grandeza.
-Folga: não se enche uma máquina. Se cada uma aguenta 500 e a queres a 70%, conta com 350.
+Folga: não se enche uma máquina. Se cada uma aguenta 500 e só a enches até 70%, conta com 350.
 Um dia tem 86 400 segundos. Um milhão de pedidos por dia são cerca de 12 por segundo.
 Em Python: math.ceil(7.2) arredonda para cima e dá 8. Counter(lista) conta repetidos, e max(contas.values()) dá o maior.
 simula experimenta o ~/desenho.toml: a carga de cada peça e o custo. simula --regras diz o que cada uma aguenta.
@@ -35,7 +35,7 @@ Uma padaria vende 8 640 pães por dia.
 Média:   8640 / 86400 = 0,1 por segundo       parece pouco
 Pico:    às oito da manhã são 20 vezes mais:  2 por segundo
 Forno:   coze 0,5 por segundo
-Folga:   a 80%, conta com 0,4
+Folga:   enche só até 80%, conta com 0,4
 
 Fornos:  2 / 0,4 = 5
 '''
@@ -45,13 +45,12 @@ title = "Um desenho"
 text = '''
 # ~/desenho.toml                 cada linha é uma peça
 servidores = 3
-replicas = 1
 cache = true
 
 $ simula
-                   servidores    leituras    escritas
-normal                    40%          6%         10%   aguenta
-pico                     160%         24%         40%   REBENTA
+             servidores   base: ler   base: escrever
+normal              40%          6%              10%   aguenta
+pico               160%         23%              40%   REBENTA
 '''
 
 [guess]
@@ -64,7 +63,7 @@ teach = "Saber qual dos dois é poupa trabalho: mais máquinas não apressam um 
 [[exercises]]
 type = "lab"
 prompt = '''
-Completa ~/api/contas.py. pico(linhas) dá o maior número de pedidos num mesmo segundo: cada linha começa pela hora, como 21:00:07. servidores(pedidos, cada_um, folga) dá quantos são precisos para nenhum passar dessa folga, e nunca menos de 1.
+Completa ~/api/contas.py. pico(linhas) dá o maior número de pedidos num mesmo segundo: cada linha começa pela hora, como 21:00:07. servidores(pedidos, cada_um, ocupacao) dá quantos são precisos para nenhum passar dessa ocupação, e nunca menos de 1.
 '''
 setup = '''
 mkdir -p /home/ops/api; cat > /home/ops/api/contas.py <<'FIM'
@@ -78,8 +77,8 @@ def pico(linhas):
     return len(linhas) / 60
 
 
-def servidores(pedidos, cada_um, folga):
-    """Quantas máquinas. Com cada_um = 500 e folga = 0.7, conta-se com 350 em cada uma."""
+def servidores(pedidos, cada_um, ocupacao):
+    """Quantas máquinas. Com cada_um = 500 e ocupacao = 0.7, enche-se cada uma até 350."""
     return pedidos / cada_um
 
 
@@ -97,7 +96,7 @@ with open("/home/ops/acessos.log", "w") as f:
 FIM
 chown -R ops:ops /home/ops
 '''
-hints = ["linha.split()[0] dá a hora. Junta as horas todas e conta as repetidas.", "Counter(linha.split()[0] for linha in linhas) conta-as. Sem linhas, max dá erro: usa max(..., default=0).", "max(1, math.ceil(pedidos / (cada_um * folga))). Experimenta com python3 ~/api/contas.py"]
+hints = ["linha.split()[0] dá a hora. Junta as horas todas e conta as repetidas.", "Counter(linha.split()[0] for linha in linhas) conta-as. Sem linhas, max dá erro: usa max(..., default=0).", "max(1, math.ceil(pedidos / (cada_um * ocupacao))). Experimenta com python3 ~/api/contas.py"]
 explanation = "A média escondia o segundo da abertura das portas. É para esse que se compram máquinas."
 teach = "Arredonda-se sempre para cima: meia máquina não se compra."
 [[exercises.goals]]
@@ -110,7 +109,7 @@ assert k.pico([f"20:{i // 60:02}:{i % 60:02} GET /21:00:07" for i in range(300)]
 PY
 '''
 [[exercises.goals]]
-name = "servidores() respeita a folga e arredonda para cima"
+name = "servidores() respeita a ocupação e arredonda para cima"
 test = '''
 prova <<'PY'
 import contas as k
@@ -156,10 +155,10 @@ simula --prova custo
 
 [[exercises]]
 type = "choice"
-prompt = "Pedem-te «um site de bilhetes para o país todo». Qual é a tua primeira pergunta?"
-options = ["Que base de dados preferem?", "Quantas pessoas ao mesmo tempo?", "Posso usar microsserviços?"]
-answer = 1
-explanation = "A resposta muda tudo o resto. Com cem pessoas chega uma máquina, com cem mil não."
+prompt = "Dizem-te que o site vai ter dez milhões de pedidos por dia. O que perguntas a seguir?"
+options = ["Quantos são na pior hora?", "Que base de dados preferem?", "Vai ter microsserviços?"]
+answer = 0
+explanation = "A média dá 116 por segundo. Se vierem quase todos às 21h00, é para isso que se constrói."
 teach = "Escreve os números que assumiste. Se estiverem errados, alguém os corrige antes de haver código."
 
 [[review]]

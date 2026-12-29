@@ -71,7 +71,7 @@ tools = ["postgresql:escrever"]
 id = "bk8-contador"
 type = "lab"
 skill = "aplicar"
-topics = ["CQRS"]
+topics = ["desnormalizar"]
 tools = ["postgresql:usar", "flask:escrever"]
 [[levels.exercises]]
 id = "bk8-atraso"

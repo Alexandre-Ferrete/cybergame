@@ -15,13 +15,14 @@ REGRAS = """peça          aguenta                                              
 servidores    500 pedidos por segundo cada um                                 40 cada
 base          1000 leituras e 200 escritas por segundo                       100
 replicas      mais 1000 leituras por segundo cada uma, e nenhuma escrita     100 cada
-shards        multiplica a base e as réplicas todas                          a multiplicar
+shards        parte a base em várias, cada uma com as suas réplicas          base e réplicas vezes isto
 cache         responde a 9 em cada 10 leituras, antes da base                 30
 fila          guarda o pico: a base escreve ao ritmo normal                   20
 cdn           responde aos ficheiros parados, antes dos servidores            50
 zonas         com 2, tudo fica dividido por dois edifícios                    30
 
-As avarias acontecem com o movimento normal, e não durante o pico."""
+As avarias acontecem com o movimento normal, e não durante o pico.
+Aqui, 100% ainda aguenta. A sério, deixava-se folga."""
 
 
 def load():
@@ -82,10 +83,10 @@ def main():
     print(f"Movimento normal: {order['leituras']} leituras e {order['escritas']} escritas por segundo. No pico, {order['pico']} vezes mais.")
     if order.get("parados"):
         print(f"{order['parados']:.0%} das leituras são ficheiros parados.")
-    print(f"\n{'':17}{'servidores':>12}{'leituras':>12}{'escritas':>12}")
+    print(f"\n{'':17}{'servidores':>12}{'base: ler':>12}{'base: escrever':>17}")
     for name in order["cenarios"]:
         loads = scenario(name, design, order)
-        cells = "".join(f"{'nenhum' if load is None else format(load, '.0%'):>12}" for load in loads)
+        cells = "".join(f"{'nenhum' if load is None else format(load, '.0%'):>{width}}" for load, width in zip(loads, (12, 12, 17)))
         print(f"{name:17}{cells}   {'aguenta' if holds(loads) else 'REBENTA'}")
     total = cost(design)
     print(f"\nCusto: {total} por mês. Orçamento: {order['orcamento']}." + (" É DE MAIS." if total > order["orcamento"] else ""))

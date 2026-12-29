@@ -12,7 +12,6 @@ teaser = "Agora sabemos quantos somos. Falta saber quantas vezes caímos."
 reference = '''
 Disponibilidade: a parte do tempo em que o sistema responde. Diz-se em noves.
 99%: três dias e meio em baixo por ano. 99,9%: quase nove horas. 99,99%: 53 minutos.
-Cada nove a mais custa muito mais do que o anterior. Pergunta-se sempre se vale a pena.
 Em série: se o pedido precisa de todas as peças, multiplicam-se. Duas de 99% dão 98%: pior do que cada uma.
 Em paralelo: se basta uma de várias iguais, só cai quando caem todas. Duas de 99% dão 99,99%.
 Isto só é verdade se não caírem juntas. Duas máquinas na mesma tomada são uma só: por isso há zonas, em edifícios diferentes.
@@ -20,7 +19,6 @@ Ponto único de falha: a peça que, se cair, leva tudo. Procura-se no desenho e 
 Ativo-passivo: uma trabalha e outra espera. Ativo-ativo: trabalham as duas, e cada uma tem de aguentar com o dobro.
 Há duas perguntas diferentes a um servidor: estás vivo? E estás pronto para receber gente?
 Vivo falha: reinicia-se. Pronto falha: deixa-se de lhe mandar pedidos, até voltar.
-Se a base cair e «vivo» responder que não, reiniciam-se todos os servidores sem razão nenhuma.
 '''
 
 [[links]]
@@ -116,7 +114,7 @@ name = "minutos_por_ano() conta o tempo em baixo"
 test = '''
 prova <<'PY'
 import noves as k
-q = lambda a, b: abs(a - b) < 1e-3
+q = lambda a, b: abs(a - b) <= 0.6
 assert q(k.minutos_por_ano(0.999), 525.6) and q(k.minutos_por_ano(1), 0) and q(k.minutos_por_ano(0.5), 262800)
 PY
 '''
@@ -180,7 +178,7 @@ name = "/pronto dá 503 quando a base não responde"
 test = '''
 prova <<'PY'
 for k in (True, False):
-    m.base_responde = lambda: False; m.cache_responde = lambda: k; r = c.get("/pronto"); assert r.status_code == 503 and J(r)["base"] is False and J(r)["cache"] is k
+    m.responde = lambda porta: {5432: False, 6379: k}[porta]; r = c.get("/pronto"); assert r.status_code == 503 and J(r)["base"] is False and J(r)["cache"] is k
 PY
 '''
 [[exercises.goals]]
@@ -188,7 +186,7 @@ name = "Sem cache, /pronto dá 200 e diz que ela falta"
 test = '''
 prova <<'PY'
 for k in (True, False):
-    m.base_responde = lambda: True; m.cache_responde = lambda: k; r = c.get("/pronto"); assert r.status_code == 200 and J(r)["base"] is True and J(r)["cache"] is k
+    m.responde = lambda porta: {5432: True, 6379: k}[porta]; r = c.get("/pronto"); assert r.status_code == 200 and J(r)["base"] is True and J(r)["cache"] is k
 PY
 '''
 

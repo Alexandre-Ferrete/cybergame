@@ -19,7 +19,6 @@ Por chave com resto: hash % 3. Ao passar de 3 para 4 servidores, quase todas as 
 Hash consistente: servidores e chaves ficam numa roda de números. Cada chave vai para o primeiro servidor que encontra a seguir.
 Um servidor novo só fica com um bocado da roda. As outras chaves não se mexem.
 Para ficar equilibrado, cada servidor aparece na roda em muitos pontos.
-CDN: cópias dos ficheiros parados, como imagens, em muitas cidades. Quem pede recebe-os da mais perto.
 bisect.bisect(lista, x) diz onde x entra numa lista ordenada, sem a percorrer toda. Se der o fim, volta-se ao início.
 '''
 
@@ -128,14 +127,14 @@ test = '''
 prova <<'PY'
 from anel import Anel
 from collections import Counter
-for s in (["a", "b", "c"], ["porto", "lisboa", "faro"]): v = Counter(Anel(s).para(f"k{i}") for i in range(3000)); assert all(550 < v[x] < 1500 for x in s), v
+for s in (["a", "b", "c"], ["porto", "lisboa", "faro"], ["x", "y", "z"], ["s1", "s2", "s3"]): v = Counter(Anel(s).para(f"k{i}") for i in range(3000)); assert all(550 < v[x] < 1500 for x in s), v
 PY
 '''
 
 [[exercises]]
 type = "lab"
 prompt = '''
-Há três cópias desta API, e cada uma guarda os cestos na sua memória. Metade das vezes, o cesto aparece vazio. Guarda-os no Redis, uma lista por cliente, por ordem de chegada. Um cesto em que ninguém mexe desaparece ao fim de uma hora. As respostas ficam iguais.
+Há três cópias desta API, e cada uma guarda os cestos na sua memória. Duas em cada três vezes, o cesto aparece vazio. Guarda-os no Redis, uma lista por cliente, por ordem de chegada. Um cesto em que ninguém mexe desaparece ao fim de uma hora. As respostas ficam iguais.
 '''
 setup = '''
 mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'

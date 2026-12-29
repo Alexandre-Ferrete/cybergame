@@ -3,7 +3,7 @@ world = 8
 number = 54
 title = "O quadro da parede"
 kind = "lesson"
-roadmap = "CQRS"
+roadmap = "Materialized View"
 format = "case"
 ticket = 54
 minutes = 28
@@ -62,7 +62,7 @@ teach = "Escolher o atraso ecrã a ecrã é das decisões que mais poupam num si
 [[exercises]]
 type = "lab"
 prompt = '''
-O resumo de vendas demora. Cria em palco a vista materializada resumo, com peca, bilhetes (quantos se venderam) e euros (quanto renderam), uma linha por peça com vendas. Em ~/refresca.sql põe o comando que a atualiza sem impedir ninguém de a ler. psql palco abre a base.
+O resumo de vendas demora. Cria em palco a vista materializada resumo, com peca, bilhetes (quantos se venderam) e euros (quanto renderam), uma linha por peça com vendas. preco é o de cada bilhete. Em ~/refresca.sql põe o comando que a atualiza sem impedir ninguém de a ler. psql palco abre a base.
 '''
 setup = '''
 liga-base <<'FIM'
@@ -95,7 +95,7 @@ FIM
 name = "Enquanto refresca, continua a poder-se ler"
 test = '''
 copia-base <<'FIM'
-{ echo "BEGIN;"; cat /home/ops/refresca.sql; echo ";"; echo "SELECT pg_sleep(2); ROLLBACK;"; } > /tmp/r.$$.sql; chmod 644 /tmp/r.$$.sql
+{ echo "BEGIN;"; grep -viE '^ *(begin|commit) *;? *$' /home/ops/refresca.sql; echo ";"; echo "SELECT pg_sleep(2); ROLLBACK;"; } > /tmp/r.$$.sql; chmod 644 /tmp/r.$$.sql
 ficheiro /tmp/r.$$.sql >/dev/null & sleep 0.8
 q "SET lock_timeout = '300ms'; SELECT count(*) FROM resumo" | grep -q '[1-9]'; n=$?
 [ "$(q "SELECT count(*) FROM pg_locks WHERE relation = 'resumo'::regclass AND mode = 'ExclusiveLock'")" -ge 1 ]; k=$?
@@ -106,7 +106,7 @@ FIM
 [[exercises]]
 type = "lab"
 prompt = '''
-GET /pecas/<id> conta as vendas todas, sempre que alguém abre a página. A coluna vendidos, em pecas, serve para guardar esse número. Acerta-a para as vendas que já existem, fá-la subir a cada venda, na mesma transação, e lê o número daí, sem tocar em vendas.
+GET /pecas/<id> conta as vendas todas, sempre que alguém abre a página. A coluna vendidos, em pecas, serve para guardar esse número. Acerta-a para as vendas que já existem, soma-lhe os bilhetes de cada venda nova, na mesma transação, e lê o número daí, sem tocar em vendas.
 '''
 setup = '''
 mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
@@ -166,10 +166,10 @@ FIM
 name = "Uma venda sobe o número, e só o dessa peça"
 test = '''
 copia-base <<'FIM'
-q "UPDATE pecas SET vendidos = 10 * id"
 prova <<'PY'
+v = lambda: [J(c.get(f"/pecas/{i}"))["vendidos"] for i in (1, 2, 3)]; a = v()
 for n in (2, 3): assert c.post("/vendas", json={"peca": 3, "bilhetes": n}).status_code == 201
-assert [J(c.get(f"/pecas/{i}"))["vendidos"] for i in (1, 2, 3)] == [10, 20, 35]
+assert v() == [a[0], a[1], a[2] + 5]
 PY
 [ "$(q "SELECT sum(bilhetes) FROM vendas WHERE peca = 3")" = 5 ]
 FIM
@@ -178,12 +178,12 @@ FIM
 name = "Se a venda falhar, o número não mexe, e o contrário também"
 test = '''
 copia-base <<'FIM'
-q "UPDATE pecas SET vendidos = 10"; q "ALTER TABLE pecas ADD CHECK (vendidos <= 12)"
+q "UPDATE pecas SET vendidos = 0 WHERE id = 3"; q "ALTER TABLE pecas ADD CHECK (id <> 3 OR vendidos <= 5)"
 prova <<'PY'
 m.app.testing = False; m.app.config["PROPAGATE_EXCEPTIONS"] = False
 for n in (-1, 9): assert c.post("/vendas", json={"peca": 3, "bilhetes": n}).status_code >= 400
 PY
-[ "$(q "SELECT vendidos, (SELECT count(*) FROM vendas WHERE peca = 3) FROM pecas WHERE id = 3")" = "10|0" ]
+[ "$(q "SELECT vendidos, (SELECT count(*) FROM vendas WHERE peca = 3) FROM pecas WHERE id = 3")" = "0|0" ]
 FIM
 '''
 [[exercises.goals]]
@@ -200,8 +200,8 @@ FIM
 [[exercises]]
 type = "choice"
 prompt = "Qual destes ecrãs precisa mesmo de consistência forte?"
-options = ["O número de gostos de uma crítica", "Os lugares livres, ao pagar", "O top 10 da semana"]
-answer = 1
+options = ["O número de gostos de uma crítica", "O top 10 da semana", "Os lugares livres, ao pagar"]
+answer = 2
 explanation = "Com um número atrasado, vende-se o mesmo lugar duas vezes. Nos outros, uns segundos não fazem mal."
 teach = "Pode ser eventual enquanto se escolhe, e forte só ao pagar. A mesma informação, com dois cuidados."
 
