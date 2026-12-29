@@ -61,18 +61,14 @@ F=/home/ops/site/index.html
 pagina <<'JS' && exit 0
 ve($$("ul").length === 1 && $$("ul > li").map(texto).join("|") === "Postal|Íman|Caneca" && $$("li").length === 3);
 JS
-grep -qF 'Caneca' $F || { grep -qiF 'Caneca' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Caneca'; } || echo 'nota: No ficheiro ainda não está: Caneca'
 [ $(grep -n '</ul>' $F | head -1 | cut -d: -f1) -gt $(grep -n '<li>' $F | tail -1 | cut -d: -f1) ] || echo 'nota: O item novo está depois de </ul>, e a lista acaba aí. Põe-no antes.'
+grep -qF 'Caneca' $F || { grep -qiF 'Caneca' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Caneca'; } || echo 'nota: No ficheiro ainda não está: Caneca'
 exit 1
 '''
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-F=/home/ops/site/index.html
-L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
-[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
-N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
-[ -z "$N" ] || { echo "$N"; exit 1; }
+etiquetas index.html
 '''
 
 [[exercises]]
@@ -104,20 +100,14 @@ explanation = "Três itens, três bolinhas, e nenhuma sala colada a outra."
 [[exercises.goals]]
 name = "As três salas são itens da lista"
 test = '''
-F=/home/ops/site/index.html
-pagina <<'JS' && exit 0
+pagina <<'JS'
 ve($$("ul > li").map(texto).join("|") === "Sala da Chuva|Sala da Mesa|Sala do Vento" && $$("li").length === 3);
 JS
-exit 1
 '''
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-F=/home/ops/site/index.html
-L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
-[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
-N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
-[ -z "$N" ] || { echo "$N"; exit 1; }
+etiquetas index.html
 '''
 
 [[exercises]]

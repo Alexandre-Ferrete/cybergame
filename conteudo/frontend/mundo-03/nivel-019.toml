@@ -53,20 +53,14 @@ explanation = "Faltava uma etiqueta na linha 1, e as outras duas é que ficaram 
 [[exercises.goals]]
 name = "Só o nome do museu é título"
 test = '''
-F=/home/ops/site/index.html
-pagina <<'JS' && exit 0
+pagina <<'JS'
 ve($$("h1").map(texto).join("|") === "Museu do Quase" && $$("p").map(texto).join("|") === "Inventos que quase resultaram.|Aberto das 10h às 18h" && !$("h1 p"));
 JS
-exit 1
 '''
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-F=/home/ops/site/index.html
-L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
-[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
-N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
-[ -z "$N" ] || { echo "$N"; exit 1; }
+etiquetas index.html
 '''
 
 [[exercises]]
@@ -104,20 +98,14 @@ explanation = "Sem a segunda aspa, o browser achou que o resto da página era o 
 [[exercises.goals]]
 name = "A ligação Horário e a morada voltaram"
 test = '''
-F=/home/ops/site/index.html
-pagina <<'JS' && exit 0
+pagina <<'JS'
 ve($$("a").length === 1 && texto($("a")) === "Horário" && /\/horario\.html$/.test($("a").href) && $$("p").map(texto).join("|") === "Horário|Rua do Engano, 3");
 JS
-exit 1
 '''
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-F=/home/ops/site/index.html
-L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
-[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
-N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
-[ -z "$N" ] || { echo "$N"; exit 1; }
+etiquetas index.html
 '''
 
 [[exercises]]
@@ -157,31 +145,32 @@ F=/home/ops/site/index.html
 pagina <<'JS' && exit 0
 ve($$("h1").map(texto).join("|") === "Loja");
 JS
-grep -qF 'Aberta todos os dias' $F || { grep -qiF 'Aberta todos os dias' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Aberta todos os dias'; } || echo 'nota: No ficheiro ainda não está: Aberta todos os dias'
-grep -qF 'Entrada' $F || { grep -qiF 'Entrada' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Entrada'; } || echo 'nota: No ficheiro ainda não está: Entrada'
-grep -qF 'museu.html' $F || { grep -qiF 'museu.html' $F && echo 'nota: Compara as maiúsculas e as minúsculas: museu.html'; } || echo 'nota: No ficheiro ainda não está: museu.html'
+grep -q '<h1>Loja' $F || echo 'nota: Falta o título principal, h1, a dizer Loja.'
 exit 1
 '''
 [[exercises.goals]]
 name = "Há um parágrafo a dizer Aberta todos os dias"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($$("p").map((p) => texto(p).replace(/\.$/, "")).includes("Aberta todos os dias"));
 JS
+grep -qF 'Aberta todos os dias' $F || { grep -qiF 'Aberta todos os dias' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Aberta todos os dias'; } || echo 'nota: No ficheiro ainda não está: Aberta todos os dias'
+exit 1
 '''
 [[exercises.goals]]
 name = "A ligação Entrada leva a museu.html"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($$("a").length === 1 && texto($("a")) === "Entrada" && /\/museu\.html$/.test($("a").href));
 JS
+grep -qF 'museu.html' $F || { grep -qiF 'museu.html' $F && echo 'nota: Compara as maiúsculas e as minúsculas: museu.html'; } || echo 'nota: No ficheiro ainda não está: museu.html'
+grep -qF '>Entrada<' $F || { grep -qiF '>Entrada<' $F && echo 'nota: Compara as maiúsculas e as minúsculas: >Entrada<'; } || echo 'nota: No ficheiro ainda não está: >Entrada<'
+exit 1
 '''
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-F=/home/ops/site/index.html
-L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
-[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
-N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
-[ -z "$N" ] || { echo "$N"; exit 1; }
+etiquetas index.html
 '''

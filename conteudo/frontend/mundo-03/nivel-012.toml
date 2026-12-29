@@ -61,20 +61,14 @@ explanation = "Agora o browser sabe onde acaba uma legenda e começa a outra."
 [[exercises.goals]]
 name = "Cada legenda é um parágrafo"
 test = '''
-F=/home/ops/site/index.html
-pagina <<'JS' && exit 0
+pagina <<'JS'
 ve($$("p").map(texto).join("|") === "Bule de dois bicos|Colher com furos");
 JS
-exit 1
 '''
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-F=/home/ops/site/index.html
-L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
-[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
-N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
-[ -z "$N" ] || { echo "$N"; exit 1; }
+etiquetas index.html
 '''
 
 [[exercises]]
@@ -99,20 +93,14 @@ liga-site
 hints = ["Olha para o fim da linha 1 e compara com o fim da linha 2.", "A barra fica logo a seguir ao sinal <", "A linha 1 fica assim: <p>Botas de papel</p>"]
 explanation = "A página quase não mudou: o browser disfarça este erro, e às vezes disfarça mal. É muito comum."
 [[exercises.goals]]
-name = "As duas linhas são parágrafos bem fechados"
+name = "As duas linhas são parágrafos"
 test = '''
-F=/home/ops/site/index.html
-pagina <<'JS' && exit 0
+pagina <<'JS'
 ve($$("p").map(texto).join("|") === "Botas de papel|Duram um minuto.");
 JS
-exit 1
 '''
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-F=/home/ops/site/index.html
-L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
-[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
-N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
-[ -z "$N" ] || { echo "$N"; exit 1; }
+etiquetas index.html
 '''

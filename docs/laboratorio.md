@@ -135,6 +135,8 @@ Para guardar o PID de um script na preparação, usa `pgrep -fxo`: enquanto o sc
 
 ## Dizer o que falta
 
-Quando um objetivo falha, o teste pode explicar-se ao jogador: a primeira linha que escrever a começar por `nota: ` (ou por `linha N: `, como faz o `valida`) aparece ao lado de «Falta um objetivo». A nota diz o que está mal, sem dar a resposta. Sem essa linha, nada muda.
+Quando um objetivo falha, o teste pode explicar-se ao jogador: a primeira linha que escrever a começar por `nota: ` (ou por `linha N: `, como faz o `valida`) aparece ao lado de «Falta um objetivo». A nota diz o que está mal, sem dar a resposta. Sem essa linha, nada muda. Uma nota errada é pior do que nenhuma.
+
+Nas páginas, `etiquetas index.html` falha se houver etiquetas mal escritas e já traz a nota. Está em `cyberjogo/lab_checks.sh`, que vai com cada teste.
 
 Nos exercícios com página, o VS Code abre o primeiro ficheiro citado no pedido que exista. O pedido começa pelo ficheiro que se muda.

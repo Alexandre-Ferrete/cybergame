@@ -107,7 +107,7 @@ teach = "Os name seguem no endereço ou no corpo do pedido. São o contrato com 
 [[exercises.goals]]
 name = "Cada campo tem um nome à vista, ligado a ele"
 test = '''
-pagina <<'JS'
+etiquetas index.html && pagina <<'JS'
 ve($$("form input").length === 3);
 for (const [i, nome] of ["Nome", "Email", "Pessoas"].entries()) {
   const l = $$("form input")[i].labels[0]; ve(l && visivel(l) && texto(l).replace(/[:*\s]+$/, "") === nome, nome);
@@ -143,7 +143,7 @@ type = "lab"
 prompt = '''
 Em index.html, dá para escolher as três visitas ao mesmo tempo.
 1. Só se pode escolher uma.
-2. Segue como visita=livre, visita=guiada ou visita=noturna.
+2. Com name e value, segue como visita=livre, visita=guiada ou visita=noturna.
 3. Junta-as num grupo, fieldset, com o título, legend, Tipo de visita.
 '''
 setup = '''
@@ -199,7 +199,7 @@ JS
 [[exercises.goals]]
 name = "Estão num grupo com o título Tipo de visita"
 test = '''
-pagina <<'JS'
+etiquetas index.html && pagina <<'JS'
 const f = $("fieldset"); ve(f.querySelectorAll("input[type=radio]").length === 3);
 ve((await papel(f)).name.replace(/[:?\s]+$/, "") === "Tipo de visita");
 JS

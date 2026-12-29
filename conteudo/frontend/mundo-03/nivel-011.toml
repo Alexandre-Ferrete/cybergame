@@ -73,11 +73,7 @@ exit 1
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-F=/home/ops/site/index.html
-L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
-[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
-N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
-[ -z "$N" ] || { echo "$N"; exit 1; }
+etiquetas index.html
 '''
 
 [[exercises]]
@@ -117,11 +113,7 @@ exit 1
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-F=/home/ops/site/index.html
-L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
-[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
-N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
-[ -z "$N" ] || { echo "$N"; exit 1; }
+etiquetas index.html
 '''
 
 [[exercises]]

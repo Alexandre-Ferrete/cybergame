@@ -146,7 +146,7 @@ JS
 [[exercises.goals]]
 name = "Já não há div, nem etiquetas mal fechadas"
 test = '''
-valida && pagina <<'JS'
+etiquetas index.html && pagina <<'JS'
 ve(!$("div"));
 JS
 '''
@@ -154,10 +154,10 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Em index.html, o horário está escrito com espaços. Faz dele uma tabela:
-1. A legenda é Horário.
-2. Uma linha de cabeçalhos: Dia, Abre, Fecha.
-3. Uma linha por cada um dos três dias.
+Em index.html, o horário está escrito com espaços. A tabela já começou:
+1. Completa os cabeçalhos, th: Abre e Fecha.
+2. Por baixo, uma linha, tr, por cada dia, com três células, td.
+3. No fim, apaga o texto antigo, com o pre.
 '''
 setup = '''
 mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
@@ -170,6 +170,10 @@ mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
 </head>
 <body>
   <h1>Visitar o museu</h1>
+  <table>
+    <caption>Horário</caption>
+    <tr> <th scope="col">Dia</th> </tr>
+  </table>
 <pre>
 Dia        Abre    Fecha
 Terça      10h     18h
@@ -181,7 +185,7 @@ Domingo    11h     17h
 FIM
 liga-site
 '''
-hints = ["Começa por <table>, logo a seguir <caption>Horário</caption>, e depois as linhas <tr>.", "A primeira linha tem três <th>. As outras têm <td>.", "O <pre> sai: era ele que guardava os espaços. <tr><td>Terça</td><td>10h</td><td>18h</td></tr>"]
+hints = ["A linha dos cabeçalhos já tem o primeiro: <th scope=\"col\">Dia</th>. Faltam dois iguais, antes do </tr>.", "Os dias ficam por baixo dessa linha e antes de </table>. Cada um tem o seu <tr>, com três <td>.", "O <pre> sai: era ele que guardava os espaços. <tr><td>Terça</td><td>10h</td><td>18h</td></tr>"]
 example = '''
 <table>
   <caption>Preços</caption>
@@ -216,7 +220,7 @@ JS
 [[exercises.goals]]
 name = "O texto antigo saiu, e não há etiquetas mal fechadas"
 test = '''
-valida && pagina <<'JS'
+etiquetas index.html && pagina <<'JS'
 ve(!$("pre") && $$("table").length === 1);
 JS
 '''

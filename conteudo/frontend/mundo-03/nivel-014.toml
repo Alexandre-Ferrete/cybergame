@@ -95,18 +95,14 @@ F=/home/ops/site/index.html
 pagina <<'JS' && exit 0
 ve(document.title.trim() === "Museu do Quase" && texto($("h1")) === "Museu do Quase");
 JS
-grep -qF 'Museu do Quase' $F || { grep -qiF 'Museu do Quase' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Museu do Quase'; } || echo 'nota: No ficheiro ainda não está: Museu do Quase'
 grep -q '<title>Museu do Quase</title>' $F || echo 'nota: No title, na linha 5, escreve o nome tal e qual: Museu do Quase'
+grep -qF 'Museu do Quase' $F || { grep -qiF 'Museu do Quase' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Museu do Quase'; } || echo 'nota: No ficheiro ainda não está: Museu do Quase'
 exit 1
 '''
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-F=/home/ops/site/index.html
-L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
-[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
-N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
-[ -z "$N" ] || { echo "$N"; exit 1; }
+etiquetas index.html
 '''
 
 [[exercises]]
@@ -147,23 +143,21 @@ F=/home/ops/site/index.html
 pagina <<'JS' && exit 0
 ve($$("h1").map(texto).join("|") === "Museu do Quase");
 JS
-grep -qF 'Museu do Quase' $F || { grep -qiF 'Museu do Quase' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Museu do Quase'; } || echo 'nota: No ficheiro ainda não está: Museu do Quase'
-grep -qF 'Entrada livre' $F || { grep -qiF 'Entrada livre' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Entrada livre'; } || echo 'nota: No ficheiro ainda não está: Entrada livre'
+grep -q '<h1>Museu do Quase' $F || echo 'nota: Falta o título principal, h1, a dizer Museu do Quase.'
 exit 1
 '''
 [[exercises.goals]]
 name = "Há um parágrafo a dizer Entrada livre"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve($$("p").map((p) => texto(p).replace(/\.$/, "")).filter(Boolean).join("|") === "Entrada livre");
 JS
+grep -qF 'Entrada livre' $F || { grep -qiF 'Entrada livre' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Entrada livre'; } || echo 'nota: No ficheiro ainda não está: Entrada livre'
+exit 1
 '''
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-F=/home/ops/site/index.html
-L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
-[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
-N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
-[ -z "$N" ] || { echo "$N"; exit 1; }
+etiquetas index.html
 '''

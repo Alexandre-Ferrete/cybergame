@@ -66,20 +66,14 @@ explanation = "À vista não mudou nada. Ao ouvido, agora há um topo."
 [[exercises.goals]]
 name = "O título está dentro de um header"
 test = '''
-F=/home/ops/site/index.html
-pagina <<'JS' && exit 0
+pagina <<'JS'
 ve($$("header").length === 1 && texto($("header")) === "Museu do Quase" && $("header > h1") && !$("div") && texto($("p")) === "Inventos que quase resultaram.");
 JS
-exit 1
 '''
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-F=/home/ops/site/index.html
-L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
-[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
-N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
-[ -z "$N" ] || { echo "$N"; exit 1; }
+etiquetas index.html
 '''
 
 [[exercises]]
@@ -121,11 +115,7 @@ exit 1
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-F=/home/ops/site/index.html
-L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
-[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
-N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
-[ -z "$N" ] || { echo "$N"; exit 1; }
+etiquetas index.html
 '''
 
 [[exercises]]

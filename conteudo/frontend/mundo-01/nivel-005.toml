@@ -261,7 +261,7 @@ teach = "Está feia, e está certa. Do aspeto trata o CSS, no capítulo seguinte
 [[exercises.goals]]
 name = "Tem língua, nome no separador e etiquetas bem fechadas"
 test = '''
-valida /home/ops/site/bule.html && pagina /bule.html <<'JS'
+etiquetas bule.html && pagina /bule.html <<'JS'
 ve(/^pt/i.test(document.documentElement.lang) && /bule/i.test(document.title));
 JS
 '''

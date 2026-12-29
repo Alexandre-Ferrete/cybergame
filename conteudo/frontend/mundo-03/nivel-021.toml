@@ -78,11 +78,7 @@ exit 1
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-F=/home/ops/site/index.html
-L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
-[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
-N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
-[ -z "$N" ] || { echo "$N"; exit 1; }
+etiquetas index.html
 '''
 
 [[exercises]]
@@ -120,16 +116,12 @@ F=/home/ops/site/visita/salas.html
 pagina /visita/salas.html <<'JS' && exit 0
 ve($$("a").length === 1 && texto($("a")) === "Entrada" && /^\/(index\.html)?$/.test(new URL($("a").href).pathname) && $("a").getAttribute("href") !== "");
 JS
-grep -qF '../index.html' $F || { grep -qiF '../index.html' $F && echo 'nota: Compara as maiúsculas e as minúsculas: ../index.html'; } || echo 'nota: No ficheiro ainda não está: ../index.html'
 grep -qF ../index.html /home/ops/site/index.html && echo 'nota: Escreveste em index.html. O ficheiro a mudar é salas.html, na pasta visita.'
+grep -qF '../index.html' $F || { grep -qiF '../index.html' $F && echo 'nota: Compara as maiúsculas e as minúsculas: ../index.html'; } || echo 'nota: Em salas.html ainda não está: ../index.html'
 exit 1
 '''
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-F=/home/ops/site/visita/salas.html
-L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
-[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
-N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
-[ -z "$N" ] || { echo "$N"; exit 1; }
+etiquetas visita/salas.html
 '''

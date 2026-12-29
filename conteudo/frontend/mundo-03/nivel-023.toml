@@ -62,11 +62,7 @@ exit 1
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-F=/home/ops/site/index.html
-L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
-[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
-N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
-[ -z "$N" ] || { echo "$N"; exit 1; }
+etiquetas index.html
 '''
 
 [[exercises]]
@@ -101,18 +97,15 @@ F=/home/ops/site/index.html
 pagina <<'JS' && exit 0
 const [a, b] = $$("input"); ve($$("input").length === 2 && texto(a.labels[0]) === "Nome" && b.labels.length === 1 && texto(b.labels[0]).replace(/:$/, "") === "Email" && visivel(b.labels[0]));
 JS
-grep -qF 'Email' $F || { grep -qiF 'Email' $F && echo 'nota: Compara as maiúsculas e as minúsculas: Email'; } || echo 'nota: No ficheiro ainda não está: Email'
-grep -q 'for=.email' $F || echo 'nota: O for da label nova tem de dizer email, como o id do campo.'
+[ $(grep -c '<label' $F) -ge 2 ] || { echo 'nota: Falta a label do segundo campo, na linha 4.'; exit 1; }
+grep -q 'for=.email' $F || { echo 'nota: O for da label nova tem de dizer email, como o id do campo.'; exit 1; }
+grep -q '>Email' $F || echo 'nota: O texto da label é Email, tal e qual.'
 exit 1
 '''
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-F=/home/ops/site/index.html
-L=$(grep -nE '<(p|li|h1|h2|a|label)>[^<]*<\1>' $F | head -1 | cut -d: -f1)
-[ -n "$L" ] && { echo "nota: Na linha $L, a etiqueta do fim não tem barra."; exit 1; }
-N=$(valida $F | grep '^linha' | grep -v DOCTYPE | head -1)
-[ -z "$N" ] || { echo "$N"; exit 1; }
+etiquetas index.html
 '''
 
 [[exercises]]

@@ -125,7 +125,7 @@ JS
 [[exercises.goals]]
 name = "O horário e a morada são dois parágrafos bem fechados"
 test = '''
-valida && pagina <<'JS'
+etiquetas index.html && pagina <<'JS'
 ve($$("p").map(texto).filter(Boolean).join("|") === "Aberto das 10h às 18h|Rua do Engano, 3");
 JS
 '''
@@ -179,9 +179,9 @@ O recuo é só para se ler melhor: o browser não lhe liga.
 explanation = "Quem ouve a página salta de título em título, como quem folheia. A negrito, só os olhos percebiam."
 teach = "Escolhe o nível pelo lugar que ocupa, e não pelo tamanho. O tamanho muda-se depois, no CSS."
 [[exercises.goals]]
-name = "As salas são títulos de segundo nível"
+name = "As salas são títulos de segundo nível, bem fechados"
 test = '''
-pagina <<'JS'
+etiquetas index.html && pagina <<'JS'
 ve($$("h2").map(texto).join("|") === "Sala da Chuva|Sala da Mesa");
 JS
 '''
@@ -236,7 +236,7 @@ teach = "Quando algo fica estranho a partir de um ponto, o erro costuma estar me
 [[exercises.goals]]
 name = "Não há etiquetas mal fechadas"
 test = '''
-valida
+etiquetas index.html
 '''
 [[exercises.goals]]
 name = "Só «quase» está em itálico"

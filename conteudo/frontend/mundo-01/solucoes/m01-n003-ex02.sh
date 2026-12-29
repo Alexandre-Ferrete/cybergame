@@ -7,4 +7,5 @@ cat > /tmp/tabela <<'FIM'
     <tr><td>Domingo</td><td>11h</td><td>17h</td></tr>
   </table>
 FIM
+sed -i '/<table>/,/<\/table>/d' ~/site/index.html
 sed -i -e '/<pre>/r /tmp/tabela' -e '/<pre>/,/<\/pre>/d' ~/site/index.html

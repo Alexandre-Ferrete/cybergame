@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 IMAGE_DIR = Path(__file__).resolve().parent / "lab_image"
+CHECKS = (Path(__file__).resolve().parent / "lab_checks.sh").read_text(encoding="utf-8")   # vai com cada teste: mudá-lo não obriga a refazer a imagem
 LABEL = "cyberjogo.lab"            # o valor é o processo do jogo que criou a máquina
 USER = "ops"
 HOSTNAME = "servidor"
@@ -209,7 +210,7 @@ class Machine:
         found = []
         for goal in goals:
             try:
-                done = self.run(goal.test, host=goal.host)
+                done = self.run(CHECKS + goal.test, host=goal.host)
                 passed = done.returncode == 0
                 found.append(GoalResult(goal.name, passed, "" if passed else _note(done.stdout)))
             except subprocess.TimeoutExpired:
