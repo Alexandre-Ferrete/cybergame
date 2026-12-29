@@ -7,7 +7,7 @@ roadmap = "Pick a Language"
 format = "case"
 ticket = 13
 minutes = 15
-hook = "O programa da bilheteira parou às 21h02, com a fila até à esquina. Deixou seis linhas em inglês no ecrã. O Simão tirou-lhes uma fotografia muito bonita."
+hook = "O programa da bilheteira parou às 21h02, com a fila até à esquina. Deixou oito linhas em inglês no ecrã. O Simão tirou-lhes uma fotografia muito bonita."
 teaser = "Corre tudo bem até alguém escrever «doze» no campo do preço."
 reference = '''
 Quando algo corre mal, o Python mostra um traceback: por onde ia, e o que falhou.
@@ -40,7 +40,7 @@ idade("muita")      dá  -1
 '''
 
 [guess]
-prompt = "Seis linhas de erro no ecrã. Por qual começas?"
+prompt = "Oito linhas de erro no ecrã. Por qual começas?"
 options = ["Pela última", "Pela primeira"]
 consequences = ["Certo: é a que diz o que aconteceu.", "É o início da viagem. O acidente foi no fim."]
 best = 0

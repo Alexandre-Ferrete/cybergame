@@ -115,10 +115,12 @@ name = "Contam sempre os últimos 2 segundos, e não de 2 em 2"
 test = '''
 prova <<'FIM'
 import time
-pede = lambda n: [c.post("/reservas", headers={"X-Cliente": "a"}).status_code for _ in range(n)]
-assert pede(1) == [201]; time.sleep(1.4)
-assert pede(4) == [201] * 4; time.sleep(0.8)
-assert pede(3) == [201, 429, 429]
+inicio, pedidos = time.monotonic(), []
+for i, quem in enumerate("abc"):         # desfasados: uma janela fixa falha em pelo menos um
+    pedidos += [(i * 0.7, quem, 1, [201]), (i * 0.7 + 1.4, quem, 4, [201] * 4), (i * 0.7 + 2.2, quem, 3, [201, 429, 429])]
+for quando, quem, n, certo in sorted(pedidos):
+    time.sleep(max(0, inicio + quando - time.monotonic()))
+    assert [c.post("/reservas", headers={"X-Cliente": quem}).status_code for _ in range(n)] == certo, quem
 FIM
 '''
 
