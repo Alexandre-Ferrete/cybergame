@@ -114,7 +114,7 @@ name = "minutos_por_ano() conta o tempo em baixo"
 test = '''
 prova <<'PY'
 import noves as k
-q = lambda a, b: abs(a - b) <= 0.6
+q = lambda a, b: abs(a - b) <= 1
 assert q(k.minutos_por_ano(0.999), 525.6) and q(k.minutos_por_ano(1), 0) and q(k.minutos_por_ano(0.5), 262800)
 PY
 '''

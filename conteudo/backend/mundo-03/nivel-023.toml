@@ -185,6 +185,7 @@ teach = "Trocar plicas à mão parece chegar, até ao dia em que não chega. Os 
 name = "D'Ávila encontra a sua reserva"
 test = '''
 copia-base <<'FIM'
+q "DELETE FROM reservas WHERE id > 4"
 prova <<'PY'
 r = c.get("/reservas", query_string={"nome": "D'Ávila"}); assert r.status_code == 200 and J(r) == [{"id": 2, "nome": "D'Ávila", "lugares": 3}]
 PY
@@ -194,6 +195,7 @@ FIM
 name = "Qualquer nome se guarda e se encontra tal como é"
 test = '''
 copia-base <<'FIM'
+q "DELETE FROM reservas WHERE id > 4"
 prova <<'PY'
 for nome in ("O'Neill", 'Rui "Ruca"', "100% Zé", "''", "a\\\\b", "x' OR 'a' = 'a", "%s"):
     assert c.post("/reservas", json={"nome": nome, "lugares": 1}).status_code == 201, nome
@@ -205,6 +207,7 @@ FIM
 name = "Nem os lugares conseguem trazer SQL"
 test = '''
 copia-base <<'FIM'
+q "DELETE FROM reservas WHERE id > 4"
 prova <<'PY'
 try: c.post("/reservas", json={"nome": "Rosa", "lugares": "1); DELETE FROM reservas; --"})
 except Exception: pass
@@ -216,6 +219,7 @@ FIM
 name = "Os outros nomes continuam a funcionar"
 test = '''
 copia-base <<'FIM'
+q "DELETE FROM reservas WHERE id > 4"
 prova <<'PY'
 assert [x["lugares"] for x in J(c.get("/reservas?nome=Lurdes"))] == [2, 4] and J(c.get("/reservas?nome=Ninguém")) == []
 PY

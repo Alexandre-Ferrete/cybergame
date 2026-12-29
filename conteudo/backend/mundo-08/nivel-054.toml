@@ -166,6 +166,7 @@ FIM
 name = "Uma venda sobe o número, e só o dessa peça"
 test = '''
 copia-base <<'FIM'
+q "DELETE FROM vendas WHERE peca = 3"; q "UPDATE pecas SET vendidos = 0 WHERE id = 3"
 prova <<'PY'
 v = lambda: [J(c.get(f"/pecas/{i}"))["vendidos"] for i in (1, 2, 3)]; a = v()
 for n in (2, 3): assert c.post("/vendas", json={"peca": 3, "bilhetes": n}).status_code == 201
@@ -178,7 +179,8 @@ FIM
 name = "Se a venda falhar, o número não mexe, e o contrário também"
 test = '''
 copia-base <<'FIM'
-q "UPDATE pecas SET vendidos = 0 WHERE id = 3"; q "ALTER TABLE pecas ADD CHECK (id <> 3 OR vendidos <= 5)"
+q "DELETE FROM vendas WHERE peca = 3"; q "UPDATE pecas SET vendidos = 0 WHERE id = 3"
+q "ALTER TABLE pecas ADD CHECK (id <> 3 OR vendidos <= 5)"
 prova <<'PY'
 m.app.testing = False; m.app.config["PROPAGATE_EXCEPTIONS"] = False
 for n in (-1, 9): assert c.post("/vendas", json={"peca": 3, "bilhetes": n}).status_code >= 400

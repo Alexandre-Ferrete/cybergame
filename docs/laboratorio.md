@@ -95,6 +95,7 @@ Um objetivo experimenta numa cópia, com `copia-redis <<'FIM'`, ou em servidores
 ## Regras para escrever um
 
 - Tem de vir avariado: pelo menos um objetivo falha à partida.
+- O jogador experimenta antes de verificar. Se um objetivo conta registos, limpa primeiro, na cópia, o que ele possa ter criado.
 - Os testes veem efeitos, não métodos. "A Ana consegue criar um ficheiro" em vez de "a pasta tem o modo 770".
 - Inclui sempre um objetivo que proteja o que não devia mudar.
 - O enunciado diz tudo o que é verificado. Nenhum objetivo é surpresa.
