@@ -1,0 +1,213 @@
+id = "m08-n053"
+world = 8
+number = 53
+title = "Cada um na sua bilheteira"
+kind = "lesson"
+roadmap = "Horizontal Scaling"
+format = "case"
+ticket = 53
+minutes = 28
+hook = "Abriram uma quarta bilheteira. Para distribuir melhor, toda a gente mudou de fila ao mesmo tempo. Dois casais trocaram-se e só deram por isso no intervalo."
+teaser = "Há mais servidores. Falta decidir quem vai para onde."
+reference = '''
+Balanceador: recebe os pedidos e reparte-os pelos servidores.
+Camada 4: olha só para endereços e portas, e é rápido. Camada 7: lê o pedido HTTP, e pode escolher pelo caminho.
+À vez: um a cada um. Menos ocupado: para quem tem menos ligações. Por chave: o mesmo cliente vai sempre para o mesmo.
+Um servidor sem estado não guarda nada seu entre pedidos. Qualquer um serve, e pode ir-se embora a qualquer hora.
+O que é preciso lembrar fica num sítio comum: Redis ou a base de dados.
+Por chave com resto: hash % 3. Ao passar de 3 para 4 servidores, quase todas as chaves mudam de sítio.
+Hash consistente: servidores e chaves ficam numa roda de números. Cada chave vai para o primeiro servidor que encontra a seguir.
+Um servidor novo só fica com um bocado da roda. As outras chaves não se mexem.
+Para ficar equilibrado, cada servidor aparece na roda em muitos pontos.
+CDN: cópias dos ficheiros parados, como imagens, em muitas cidades. Quem pede recebe-os da mais perto.
+bisect.bisect(lista, x) diz onde x entra numa lista ordenada, sem a percorrer toda. Se der o fim, volta-se ao início.
+'''
+
+[[links]]
+label = "Hash consistente (em inglês)"
+url = "https://www.toptal.com/big-data/consistent-hashing"
+
+[[cards]]
+title = "A roda"
+text = '''
+        0
+     .------.
+   /          \
+ Ana (90)     Rui (20)        os servidores estão na roda
+  |            |
+   \          /               chave 35  ->  Eva, a seguinte
+     '------'                 chave 95  ->  dá a volta: Rui
+      Eva (50)
+
+Entra o Zé, no 40: só muda o que estava entre 20 e 40.
+'''
+
+[[cards]]
+title = "O próximo autocarro"
+text = '''
+import bisect
+
+horas = [7, 9, 14, 18]                   ordenadas
+
+i = bisect.bisect(horas, 10)             2: a posição do 14
+i = bisect.bisect(horas, 20)             4: já não há mais hoje
+horas[i % len(horas)]                    7: o primeiro de amanhã
+'''
+
+[guess]
+prompt = "O cesto está na memória do servidor A. O pedido seguinte vai para o B. E o cesto?"
+options = ["Vai atrás do cliente", "Está vazio"]
+consequences = ["O B nunca ouviu falar dele.", "Certo: ficou no A, à espera de ninguém."]
+best = 1
+teach = "Se os servidores forem todos iguais e sem memória, tanto faz qual atende. É isso que deixa juntar mais."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em ~/api/anel.py, para(chave) usa o resto da divisão: ao juntar um servidor, quase todas as chaves mudam de sítio. Usa hash consistente, com 100 pontos por servidor. Ao juntar um quarto, só mudam as chaves que vão para ele. posicao(texto) já dá um lugar na roda. ~/compara.py mostra quantas mudam.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/anel.py <<'FIM'
+import bisect
+import hashlib
+
+
+def posicao(texto):
+    """Um número grande, sempre o mesmo para o mesmo texto, e espalhado ao acaso."""
+    return int.from_bytes(hashlib.blake2b(texto.encode(), digest_size=8).digest(), "big")
+
+
+class Anel:
+    def __init__(self, servidores):
+        """Corre ao criar: Anel(["a", "b", "c"]). Prepara aqui a roda, com 100 pontos por servidor."""
+        self.servidores = sorted(servidores)
+
+    def para(self, chave):
+        """O nome do servidor que fica com esta chave."""
+        return self.servidores[posicao(chave) % len(self.servidores)]
+FIM
+cat > /home/ops/compara.py <<'FIM'
+import sys
+from collections import Counter
+
+sys.path.insert(0, "/home/ops/api")
+from anel import Anel
+
+chaves = [f"cliente-{i}" for i in range(3000)]
+tres, quatro = Anel(["a", "b", "c"]), Anel(["a", "b", "c", "d"])
+print("com três:  ", dict(Counter(tres.para(k) for k in chaves)))
+print("com quatro:", dict(Counter(quatro.para(k) for k in chaves)))
+print("mudaram de sítio:", sum(tres.para(k) != quatro.para(k) for k in chaves), "de 3000")
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["No __init__, faz uma lista de pares (posicao(f\"{nome}-{i}\"), nome), para cada servidor e para i de 0 a 99, e ordena-a.", "Guarda também só os números: self.pontos = [p for p, nome in self.roda]. É nessa lista que o bisect procura.", "i = bisect.bisect(self.pontos, posicao(chave)) e depois self.roda[i % len(self.roda)][1]"]
+explanation = "Com o resto, mudavam três em cada quatro. Com a roda muda cerca de uma em quatro, e vai toda para o novo."
+teach = "Se cada servidor tiver uma cache, isto decide se juntar um ajuda ou se deita fora quase tudo o que lá estava."
+[[exercises.goals]]
+name = "A mesma chave vai sempre para o mesmo servidor"
+test = '''
+prova <<'PY'
+from anel import Anel
+a, b = Anel(["a", "b", "c"]), Anel(["c", "a", "b"]); k = [f"k{i}" for i in range(500)]
+assert [a.para(x) for x in k] == [b.para(x) for x in k] == [a.para(x) for x in k] and {a.para(x) for x in k} == {"a", "b", "c"} and Anel(["só"]).para("x") == "só"
+PY
+'''
+[[exercises.goals]]
+name = "Ao juntar um servidor, só mudam as chaves que vão para ele"
+test = '''
+prova <<'PY'
+from anel import Anel
+a, b = Anel(["a", "b", "c"]), Anel(["a", "b", "c", "d"]); k = [f"k{i}" for i in range(2000)]
+n = [b.para(x) for x in k if a.para(x) != b.para(x)]; assert set(n) == {"d"} and 200 < len(n) < 800, len(n)
+PY
+'''
+[[exercises.goals]]
+name = "Cada servidor fica com uma parte justa"
+test = '''
+prova <<'PY'
+from anel import Anel
+from collections import Counter
+for s in (["a", "b", "c"], ["porto", "lisboa", "faro"]): v = Counter(Anel(s).para(f"k{i}") for i in range(3000)); assert all(550 < v[x] < 1500 for x in s), v
+PY
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Há três cópias desta API, e cada uma guarda os cestos na sua memória. Metade das vezes, o cesto aparece vazio. Guarda-os no Redis, uma lista por cliente, por ordem de chegada. Um cesto em que ninguém mexe desaparece ao fim de uma hora. As respostas ficam iguais.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+import os
+
+import redis
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+r = redis.Redis(port=int(os.environ.get("REDIS", 6379)), decode_responses=True)
+cestos = {}          # só esta cópia da API o vê
+
+
+@app.post("/cestos/<cliente>")
+def junta(cliente):
+    cestos.setdefault(cliente, []).append(request.get_json()["bilhete"])
+    return jsonify(cestos[cliente]), 201
+
+
+@app.get("/cestos/<cliente>")
+def cesto(cliente):
+    return jsonify(cestos.get(cliente, []))
+FIM
+liga-redis </dev/null
+liga-api
+'''
+hints = ["Uma lista do Redis por cliente: r.rpush(f\"cesto:{cliente}\", bilhete) junta no fim.", "r.lrange(chave, 0, -1) dá todos, por ordem. Se a chave não existir, dá a lista vazia.", "r.expire(chave, 3600) a cada bilhete volta a dar uma hora ao cesto."]
+explanation = "Agora as três cópias são iguais. Podes parar uma a meio da noite e ninguém perde o cesto."
+teach = "Há quem prenda cada cliente ao seu servidor. Funciona, até esse servidor cair."
+[[exercises.goals]]
+name = "Outra cópia da API vê o mesmo cesto, pela mesma ordem"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+v = [c.post("/cestos/rosa", json={"bilhete": b}) for b in ("F7", "F8", "A1")]; assert [x.status_code for x in v] == [201] * 3 and J(v[1]) == ["F7", "F8"]
+PY
+prova <<'PY'
+assert J(c.get("/cestos/rosa")) == ["F7", "F8", "A1"] and J(c.post("/cestos/rosa", json={"bilhete": "F7"})) == ["F7", "F8", "A1", "F7"]
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "Cada cliente tem o seu, e quem não tem recebe uma lista vazia"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+c.post("/cestos/rosa", json={"bilhete": "F7"}); c.post("/cestos/abel", json={"bilhete": "B2"}); assert J(c.get("/cestos/abel")) == ["B2"] and J(c.get("/cestos/olga")) == [] and c.get("/cestos/olga").status_code == 200
+PY
+FIM
+'''
+[[exercises.goals]]
+name = "O cesto dura uma hora desde o último bilhete"
+test = '''
+copia-redis 1 <<'FIM'
+prova <<'PY'
+c.post("/cestos/rosa", json={"bilhete": "F7"}); k = m.r.keys("*"); assert len(k) >= 1 and all(3500 < m.r.ttl(x) <= 3600 for x in k)
+for x in k: m.r.expire(x, 100)
+c.post("/cestos/rosa", json={"bilhete": "F8"}); assert all(3500 < m.r.ttl(x) <= 3600 for x in m.r.keys("*"))
+PY
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Queres mandar /videos para umas máquinas e o resto para outras. Que balanceador serve?"
+options = ["Camada 4: olha para endereços e portas", "Camada 7: lê o pedido HTTP", "Qualquer um serve"]
+answer = 1
+explanation = "O caminho está dentro do pedido HTTP. Quem só vê endereços e portas não o lê."
+teach = "Um proxy inverso como o Nginx faz de balanceador de camada 7. O nome muda conforme aquilo para que o usas."
+
+[[review]]
+prompt = "O que é um servidor sem estado?"
+options = ["Um que não guarda nada seu entre pedidos", "Um que está desligado", "Um que não usa base de dados"]
+answer = 0
+explanation = "O que é preciso lembrar está num sítio comum. Por isso, tanto faz qual deles atende."

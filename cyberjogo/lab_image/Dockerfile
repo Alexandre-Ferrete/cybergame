@@ -145,3 +145,6 @@ COPY --chmod=755 copia-redis /usr/local/sbin/copia-redis
 # Back end: tempo real e vetores
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends postgresql-16-pgvector python3-websockets \
     && rm -rf /var/lib/apt/lists/*
+
+# Back end: system design
+COPY --chmod=755 simula /usr/local/bin/simula

@@ -114,3 +114,23 @@ nome = "IA no backend"
 "Usar modelos de linguagem numa aplicação" = ["modelos de linguagem", "chamada de funções"]
 "Embeddings, vetores e RAG" = ["embeddings", "RAG"]
 "Agentes e MCP" = ["agentes", "MCP"]
+
+# Esta secção vem de outro mapa do roadmap.sh, o de System Design.
+[[seccoes]]
+nome = "System design"
+[seccoes.topicos]
+"Por onde começar: contas à carga" = ["estimar carga"]
+"Desempenho, escala e trocas" = ["escalar"]
+"Disponibilidade em números" = ["disponibilidade em números"]
+"Verificar a saúde" = ["vivo ou pronto"]
+"Sobreviver a avarias (fail-over e redundância)" = ["sobreviver a avarias"]
+"Balanceadores: camada 4 e camada 7" = ["balanceadores", "base:balanceador de carga"]
+"Escalar para os lados" = ["servidores sem estado", "hash consistente"]
+"Consistência forte e eventual" = ["consistência"]
+"CQRS e vistas materializadas" = ["CQRS", "vistas materializadas"]
+"Desenhar um encurtador de endereços" = ["encurtar endereços"]
+"CDN" = []
+"Event sourcing" = []
+"Eleição de líder" = []
+"Compartimentos estanques (bulkhead)" = []
+"Substituir um sistema aos poucos (strangler fig)" = []

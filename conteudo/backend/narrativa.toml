@@ -254,3 +254,23 @@ elenco = ["graca", "ermelinda", "simao"]
 quem = "graca"
 fala = "Eu a dormir assino muita coisa. Mas não assinei aquilo."
 elenco = ["ermelinda", "graca", "simao"]
+[niveis.m08-n051]
+quem = "graca"
+fala = "Toda a gente é toda a gente. Se quiserem números, perguntem ao senhor da bilheteira."
+elenco = ["graca", "simao", "ermelinda"]
+[niveis.m08-n052]
+quem = "simao"
+fala = "Noventa e nove por cento soava tão bem. Até arredondei para baixo."
+elenco = ["simao", "graca", "ermelinda"]
+[niveis.m08-n053]
+quem = "ermelinda"
+fala = "(sussurrando) Quando mudam todos de fila, ninguém mudou de fila. Só ficaram baralhados."
+elenco = ["ermelinda", "simao", "graca"]
+[niveis.m08-n054]
+quem = "ermelinda"
+fala = "(sussurrando) Vou em dezanove mil e... Pronto. Um, dois, três."
+elenco = ["ermelinda", "graca", "simao"]
+[niveis.m08-n055]
+quem = "graca"
+fala = "A farmácia quer saber se pode ficar com o ponto de interrogação."
+elenco = ["ermelinda", "graca", "simao"]

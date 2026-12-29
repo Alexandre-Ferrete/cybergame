@@ -1,0 +1,101 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m08-n051"
+[[levels.exercises]]
+id = "bk8-picos"
+type = "lab"
+skill = "aplicar"
+topics = ["estimar carga"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk8-desenho"
+type = "lab"
+skill = "analisar"
+topics = ["escalar"]
+[[levels.exercises]]
+id = "bk8-primeira-pergunta"
+type = "choice"
+skill = "compreender"
+topics = ["estimar carga"]
+
+[[levels]]
+id = "m08-n052"
+[[levels.exercises]]
+id = "bk8-noves"
+type = "lab"
+skill = "aplicar"
+topics = ["disponibilidade em números"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk8-vivo-pronto"
+type = "lab"
+skill = "aplicar"
+topics = ["vivo ou pronto"]
+tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk8-avarias"
+type = "lab"
+skill = "analisar"
+topics = ["sobreviver a avarias"]
+
+[[levels]]
+id = "m08-n053"
+[[levels.exercises]]
+id = "bk8-anel"
+type = "lab"
+skill = "aplicar"
+topics = ["hash consistente"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk8-sem-estado"
+type = "lab"
+skill = "aplicar"
+topics = ["servidores sem estado"]
+tools = ["redis:usar", "flask:escrever"]
+[[levels.exercises]]
+id = "bk8-camadas"
+type = "choice"
+skill = "compreender"
+topics = ["balanceadores"]
+
+[[levels]]
+id = "m08-n054"
+[[levels.exercises]]
+id = "bk8-resumo"
+type = "lab"
+skill = "aplicar"
+topics = ["vistas materializadas"]
+tools = ["postgresql:escrever"]
+[[levels.exercises]]
+id = "bk8-contador"
+type = "lab"
+skill = "aplicar"
+topics = ["CQRS"]
+tools = ["postgresql:usar", "flask:escrever"]
+[[levels.exercises]]
+id = "bk8-atraso"
+type = "choice"
+skill = "compreender"
+topics = ["consistência"]
+
+[[levels]]
+id = "m08-n055"
+[[levels.exercises]]
+id = "bk8-base62"
+type = "lab"
+skill = "aplicar"
+topics = ["encurtar endereços"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk8-abre-link"
+type = "lab"
+skill = "analisar"
+topics = ["cache", "encurtar endereços"]
+tools = ["redis:usar", "postgresql:usar"]
+[[levels.exercises]]
+id = "bk8-cidade"
+type = "lab"
+skill = "analisar"
+topics = ["escalar", "sobreviver a avarias"]
+

@@ -23,6 +23,7 @@ Um capítulo que mais do que uma área peça vai para `conteudo/base/` (a biblio
 | backend 5 | Git e entrega | backend | feito |
 | backend 6 | Arquitetura e carga | backend | feito |
 | backend 7 | Tempo real e IA no back end | backend | feito |
+| backend 8 | System design | backend | feito |
 | — | Contentores e entrega contínua | devops | os contentores, o CI e o CD estão no capítulo próprio de DevOps; para backend, o CI e os contentores são explicados em «Git e entrega», sem Docker a correr |
 | — | Criptografia e autenticação; ataques | cyber, backend | por decidir: o assistente que escreve o jogo não os escreveu |
 

@@ -109,7 +109,7 @@ class TestCommand(unittest.TestCase):
 
     def test_validate_covers_every_area(self):
         code, out, _err = self.run_cli("--validar")
-        self.assertEqual((code, out.count("Conteúdo válido: 15 níveis."), out.count("Conteúdo válido: 50 níveis.")), (0, 2, 1))
+        self.assertEqual((code, out.count("Conteúdo válido: 15 níveis."), out.count("Conteúdo válido: 55 níveis.")), (0, 2, 1))
         self.assertEqual(self.run_cli("--validar", "--area", "devops")[1].count("Conteúdo válido"), 1)
 
     def test_unknown_or_empty_areas_are_refused(self):

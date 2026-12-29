@@ -1,0 +1,100 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m08-n051"
+[[intros.scenes]]
+kind = "compare"
+title = "Quantos croissants?"
+text = "A padaria abre às sete."
+items = [
+  { label = "Média do dia", note = "dez por hora" },
+  { label = "Às sete e meia", note = "cem numa hora" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Contas de guardanapo"
+text = "Do pedido à máquina."
+items = [
+  { label = "Quantos", note = "na pior hora" },
+  { label = "Cada forno", note = "aguenta quanto?" },
+  { label = "Fornos", note = "divide e arredonda para cima" },
+]
+
+[[intros]]
+level = "m08-n052"
+[[intros.scenes]]
+kind = "compare"
+title = "Dois despertadores"
+text = "Um falha às vezes."
+items = [
+  { label = "Só um", note = "um dia chegas tarde" },
+  { label = "Dois", note = "só se falharem os dois" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "O café da esquina"
+text = "A luz está acesa."
+items = [
+  { label = "Vivo", note = "há alguém lá dentro" },
+  { label = "Pronto", note = "já servem cafés" },
+]
+
+[[intros]]
+level = "m08-n053"
+[[intros.scenes]]
+kind = "compare"
+title = "O empregado do costume"
+text = "Sabe o teu pedido de cor."
+items = [
+  { label = "Está na cabeça dele", note = "se faltar, ninguém sabe" },
+  { label = "Está num caderno", note = "qualquer um te serve" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Uma mesa redonda"
+text = "Cada pessoa serve quem está antes dela."
+items = [
+  { label = "Chega alguém", note = "senta-se entre dois" },
+  { label = "Serve", note = "só um bocado da mesa" },
+  { label = "Os outros", note = "nem dão por isso" },
+]
+
+[[intros]]
+level = "m08-n054"
+[[intros.scenes]]
+kind = "compare"
+title = "Quantos livros há aqui?"
+text = "Perguntam todos os dias."
+items = [
+  { label = "Contar as estantes", note = "uma tarde inteira" },
+  { label = "Ler o quadro", note = "um instante" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Manter o quadro certo"
+text = "Sempre as duas coisas."
+items = [
+  { label = "Entra um livro", note = "vai para a estante" },
+  { label = "Quadro", note = "mais um" },
+  { label = "Pergunta", note = "lê-se o quadro" },
+]
+
+[[intros]]
+level = "m08-n055"
+[[intros.scenes]]
+kind = "compare"
+title = "A morada comprida"
+text = "Queres mandar um postal."
+items = [
+  { label = "Escrever tudo", note = "não cabe" },
+  { label = "Apartado 21", note = "alguém sabe onde é" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Um sistema inteiro"
+text = "Três coisas para resolver."
+items = [
+  { label = "Nome", note = "curto, e sem repetir" },
+  { label = "Abrir", note = "depressa" },
+  { label = "Avarias", note = "aguentar sem cair" },
+]

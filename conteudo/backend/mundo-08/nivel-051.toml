@@ -1,0 +1,169 @@
+id = "m08-n051"
+world = 8
+number = 51
+title = "Quantas cadeiras são precisas"
+kind = "lesson"
+roadmap = "How To Approach System Design"
+format = "case"
+ticket = 51
+minutes = 26
+hook = "O teatro vai transmitir pela internet. A Graça pediu um sistema «que aguente toda a gente». O Simão perguntou quanta gente. A Graça abriu os braços."
+teaser = "O teatro cresceu. Antes de construir, convém fazer umas contas."
+reference = '''
+System design: escolher as peças de um sistema e como se ligam. Não há uma resposta certa: há trocas.
+Por onde começar: o que tem de fazer, para quantas pessoas, quanto pode demorar, quanto se pode gastar.
+Latência: o tempo de um pedido. Débito: quantos pedidos se fazem por segundo. Um não diz o outro.
+Lento com uma pessoa é um problema de desempenho. Lento só com muitas é um problema de escala.
+Escalar para cima: uma máquina maior. Escalar para os lados: mais máquinas iguais.
+As contas fazem-se para o pico, e não para a média. Basta acertar na ordem de grandeza.
+Folga: não se enche uma máquina. Se cada uma aguenta 500 e a queres a 70%, conta com 350.
+Um dia tem 86 400 segundos. Um milhão de pedidos por dia são cerca de 12 por segundo.
+Em Python: math.ceil(7.2) arredonda para cima e dá 8. Counter(lista) conta repetidos, e max(contas.values()) dá o maior.
+simula experimenta o ~/desenho.toml: a carga de cada peça e o custo. simula --regras diz o que cada uma aguenta.
+Procura sempre a peça que enche primeiro. Reforçar as outras não adianta nada.
+'''
+
+[[links]]
+label = "roadmap.sh: system design (em inglês)"
+url = "https://roadmap.sh/system-design"
+
+[[cards]]
+title = "Contas de guardanapo"
+text = '''
+Uma padaria vende 8 640 pães por dia.
+
+Média:   8640 / 86400 = 0,1 por segundo       parece pouco
+Pico:    às oito da manhã são 20 vezes mais:  2 por segundo
+Forno:   coze 0,5 por segundo
+Folga:   a 80%, conta com 0,4
+
+Fornos:  2 / 0,4 = 5
+'''
+
+[[cards]]
+title = "Um desenho"
+text = '''
+# ~/desenho.toml                 cada linha é uma peça
+servidores = 3
+replicas = 1
+cache = true
+
+$ simula
+                   servidores    leituras    escritas
+normal                    40%          6%         10%   aguenta
+pico                     160%         24%         40%   REBENTA
+'''
+
+[guess]
+prompt = "O site está lento só à hora da estreia. Que problema é?"
+options = ["De escala", "De desempenho"]
+consequences = ["Certo: sozinho anda bem, com muitos é que não.", "Se fosse, estaria lento também às quatro da manhã."]
+best = 0
+teach = "Saber qual dos dois é poupa trabalho: mais máquinas não apressam um pedido que já é lento sozinho."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Completa ~/api/contas.py. pico(linhas) dá o maior número de pedidos num mesmo segundo: cada linha começa pela hora, como 21:00:07. servidores(pedidos, cada_um, folga) dá quantos são precisos para nenhum passar dessa folga, e nunca menos de 1.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/contas.py <<'FIM'
+import math
+import os
+from collections import Counter
+
+
+def pico(linhas):
+    """O maior número de pedidos num segundo. Uma linha: 21:00:07 GET /pecas/3"""
+    return len(linhas) / 60
+
+
+def servidores(pedidos, cada_um, folga):
+    """Quantas máquinas. Com cada_um = 500 e folga = 0.7, conta-se com 350 em cada uma."""
+    return pedidos / cada_um
+
+
+if __name__ == "__main__":
+    with open(os.path.expanduser("~/acessos.log")) as ficheiro:
+        maior = pico(ficheiro.read().splitlines())
+    print("pico:", maior, "por segundo. Servidores:", servidores(maior, 10, 0.7))
+FIM
+python3 - <<'FIM'
+import random
+random.seed(4)
+with open("/home/ops/acessos.log", "w") as f:
+    for s in range(60):
+        for i in range(47 if s == 30 else random.randint(2, 9)): f.write(f"21:00:{s:02} GET /pecas/{random.randint(1, 9)}\n")
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["linha.split()[0] dá a hora. Junta as horas todas e conta as repetidas.", "Counter(linha.split()[0] for linha in linhas) conta-as. Sem linhas, max dá erro: usa max(..., default=0).", "max(1, math.ceil(pedidos / (cada_um * folga))). Experimenta com python3 ~/api/contas.py"]
+explanation = "A média escondia o segundo da abertura das portas. É para esse que se compram máquinas."
+teach = "Arredonda-se sempre para cima: meia máquina não se compra."
+[[exercises.goals]]
+name = "pico() dá o segundo com mais pedidos, e 0 se não houver nenhum"
+test = '''
+prova <<'PY'
+import contas as k
+assert k.pico(["21:00:01 GET /", "21:00:02 GET /", "21:00:02 GET /pecas/3", "21:00:05 GET /", "21:00:02 POST /x"]) == 3 and k.pico(["9:00:00 GET /"]) == 1 and k.pico([]) == 0
+assert k.pico([f"20:{i // 60:02}:{i % 60:02} GET /21:00:07" for i in range(300)] + ["21:00:07 GET /"] * 12) == 12
+PY
+'''
+[[exercises.goals]]
+name = "servidores() respeita a folga e arredonda para cima"
+test = '''
+prova <<'PY'
+import contas as k
+v = [k.servidores(*a) for a in ((1000, 500, 1), (1001, 500, 1), (800, 500, 0.7), (47, 10, 0.7), (100, 40, 0.5))]; assert v == [2, 3, 3, 7, 5], v
+PY
+'''
+[[exercises.goals]]
+name = "Com pouco ou nenhum movimento, há sempre 1"
+test = '''
+prova <<'PY'
+import contas as k
+assert k.servidores(0, 500, 0.7) == 1 and k.servidores(3, 500, 0.7) == 1
+PY
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+~/desenho.toml é o sistema de hoje, e rebenta na estreia. Muda-o para aguentar o movimento normal e o pico, sem passar do orçamento. simula mostra como está, e simula --regras diz o que cada peça aguenta e custa.
+'''
+setup = '''
+printf '# O sistema de hoje. simula experimenta-o, e simula --regras mostra as peças todas.\nservidores = 2\nreplicas = 0\ncache = false\nfila = false\n' > /home/ops/desenho.toml; chown ops:ops /home/ops/desenho.toml
+printf 'leituras = 900\nescritas = 20\npico = 4\norcamento = 500\ncenarios = ["normal", "pico"]\n' > /srv/pedido.toml
+'''
+hints = ["simula mostra que há duas coisas cheias no pico: os servidores e as leituras na base.", "Os servidores levam com tudo: (900 + 20) x 4 pedidos por segundo, e cada um aguenta 500.", "Para as leituras há duas saídas: réplicas ou cache. Compara os preços."]
+explanation = "Os servidores multiplicam-se, porque são todos iguais. As leituras repetem-se, e a cache é a maneira barata de as tirar da base."
+teach = "As escritas estavam longe do limite. Uma fila era dinheiro deitado fora: só se reforça o que enche."
+[[exercises.goals]]
+name = "Aguenta o movimento normal"
+test = '''
+simula --prova normal
+'''
+[[exercises.goals]]
+name = "Aguenta o pico"
+test = '''
+simula --prova pico
+'''
+[[exercises.goals]]
+name = "Cabe no orçamento"
+test = '''
+simula --prova custo
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Pedem-te «um site de bilhetes para o país todo». Qual é a tua primeira pergunta?"
+options = ["Que base de dados preferem?", "Quantas pessoas ao mesmo tempo?", "Posso usar microsserviços?"]
+answer = 1
+explanation = "A resposta muda tudo o resto. Com cem pessoas chega uma máquina, com cem mil não."
+teach = "Escreve os números que assumiste. Se estiverem errados, alguém os corrige antes de haver código."
+
+[[review]]
+prompt = "Um dia tem um milhão de pedidos. Quantos são por segundo, em média?"
+options = ["Cerca de 12", "Cerca de 1200", "Cerca de 12 mil"]
+answer = 0
+explanation = "Um milhão a dividir por 86 400 segundos. O pico é que pode ser muitas vezes mais."

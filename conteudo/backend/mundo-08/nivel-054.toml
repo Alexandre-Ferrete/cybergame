@@ -1,0 +1,212 @@
+id = "m08-n054"
+world = 8
+number = 54
+title = "O quadro da parede"
+kind = "lesson"
+roadmap = "CQRS"
+format = "case"
+ticket = 54
+minutes = 28
+hook = "Sempre que a Graça pergunta quantos bilhetes se venderam, a Ermelinda conta os canhotos todos. São trinta mil. A Graça pergunta de cinco em cinco minutos."
+teaser = "Os pedidos já se repartem. Mas todos fazem a mesma pergunta cara à base."
+reference = '''
+Escrever e ler pedem coisas diferentes. Escrever quer regras e uma só verdade. Ler quer a resposta já pronta.
+CQRS: separar o lado que escreve do lado que lê, cada um com a forma que lhe dá jeito.
+Desnormalizar: guardar um resultado repetido, para não o calcular sempre. O preço é ter de o manter certo.
+Se o resultado e o facto estão na mesma base, mudam-se na mesma transação. Assim, nunca discordam.
+Vista materializada: uma pergunta com a resposta guardada. Lê-se como uma tabela, e só muda quando se refresca.
+CREATE MATERIALIZED VIEW resumo AS SELECT ... cria-a, já cheia.
+REFRESH MATERIALIZED VIEW resumo volta a fazer a pergunta. Enquanto dura, ninguém a consegue ler.
+REFRESH MATERIALIZED VIEW CONCURRENTLY resumo deixa ler a resposta antiga. Precisa de um índice UNIQUE nela.
+Consistência forte: depois de escrever, toda a gente vê o novo. Eventual: vê-se daqui a pouco.
+Para cada ecrã, pergunta: que atraso é que ninguém nota? No saldo, nenhum. No resumo do mês, uma hora.
+'''
+
+[[links]]
+label = "PostgreSQL: vistas materializadas (em inglês)"
+url = "https://www.postgresql.org/docs/16/rules-materializedviews.html"
+
+[[cards]]
+title = "Uma resposta guardada"
+text = '''
+CREATE MATERIALIZED VIEW chuva_por_mes AS
+  SELECT mes, sum(litros) AS litros
+  FROM medicoes GROUP BY mes;
+
+CREATE UNIQUE INDEX ON chuva_por_mes (mes);
+
+SELECT * FROM chuva_por_mes;         num instante, e um pouco antiga
+
+REFRESH MATERIALIZED VIEW CONCURRENTLY chuva_por_mes;
+'''
+
+[[cards]]
+title = "O quadro e os canhotos"
+text = '''
+Vende-se uma rifa. Na mesma transação:
+
+  INSERT INTO rifas (dono) VALUES ('Eva');             o facto
+  UPDATE quadro SET vendidas = vendidas + 1;           o resumo
+
+Se uma falhar, falham as duas. O quadro está sempre certo,
+e quem o quer ver não conta rifa nenhuma.
+'''
+
+[guess]
+prompt = "O resumo das vendas do mês tem uma hora de atraso. É grave?"
+options = ["É: tem de estar sempre certo", "Depende de quem o lê"]
+consequences = ["Para o relatório do mês, ninguém dava pela diferença.", "Certo: para o contabilista chega, para a porta da sala não."]
+best = 1
+teach = "Escolher o atraso ecrã a ecrã é das decisões que mais poupam num sistema."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O resumo de vendas demora. Cria em palco a vista materializada resumo, com peca, bilhetes (quantos se venderam) e euros (quanto renderam), uma linha por peça com vendas. Em ~/refresca.sql põe o comando que a atualiza sem impedir ninguém de a ler. psql palco abre a base.
+'''
+setup = '''
+liga-base <<'FIM'
+CREATE TABLE vendas (id serial PRIMARY KEY, peca text NOT NULL, bilhetes int NOT NULL, preco int NOT NULL);
+INSERT INTO vendas (peca, bilhetes, preco) SELECT (ARRAY['Otelo','Medeia','Tartufo','Fausto'])[1 + i % 4], 1 + i % 5, 8 + i % 7 FROM generate_series(1, 40000) i;
+FIM
+echo "-- O comando que refresca o resumo. Experimenta com: psql palco -f ~/refresca.sql" > /home/ops/refresca.sql; chown ops:ops /home/ops/refresca.sql
+'''
+hints = ["Primeiro faz só a pergunta: SELECT peca, sum(bilhetes) ... GROUP BY peca. Cada venda rende bilhetes * preco.", "Os nomes das colunas vêm do AS: sum(bilhetes) AS bilhetes, sum(bilhetes * preco) AS euros.", "Sem o índice UNIQUE em resumo (peca), o CONCURRENTLY dá erro. O cartão tem os três comandos."]
+explanation = "A pergunta cara faz-se uma vez por refresco, e não uma vez por pessoa."
+teach = "Refresca-se de tempos a tempos, com um cron. Quem lê deve ver a que horas foi: «vendas até às 21h00»."
+[[exercises.goals]]
+name = "resumo tem as contas certas, uma linha por peça"
+test = '''
+copia-base <<'FIM'
+q "SELECT 1 FROM pg_matviews WHERE matviewname = 'resumo'" | grep -q 1
+[ "$(q "SELECT peca, bilhetes, euros FROM resumo ORDER BY 1")" = "$(q "SELECT peca, sum(bilhetes), sum(bilhetes * preco) FROM vendas GROUP BY 1 ORDER BY 1")" ]
+FIM
+'''
+[[exercises.goals]]
+name = "refresca.sql atualiza-a com as vendas novas"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO vendas (peca, bilhetes, preco) VALUES ('Antígona', 3, 10), ('Antígona', 1, 7), ('Otelo', 5, 9)"
+ficheiro /home/ops/refresca.sql
+[ "$(q "SELECT bilhetes, euros FROM resumo WHERE peca = 'Antígona'")" = "4|37" ]
+FIM
+'''
+[[exercises.goals]]
+name = "Enquanto refresca, continua a poder-se ler"
+test = '''
+copia-base <<'FIM'
+{ echo "BEGIN;"; cat /home/ops/refresca.sql; echo ";"; echo "SELECT pg_sleep(2); ROLLBACK;"; } > /tmp/r.$$.sql; chmod 644 /tmp/r.$$.sql
+ficheiro /tmp/r.$$.sql >/dev/null & sleep 0.8
+q "SET lock_timeout = '300ms'; SELECT count(*) FROM resumo" | grep -q '[1-9]'; n=$?
+[ "$(q "SELECT count(*) FROM pg_locks WHERE relation = 'resumo'::regclass AND mode = 'ExclusiveLock'")" -ge 1 ]; k=$?
+wait; rm -f /tmp/r.$$.sql; [ $n$k = 00 ]
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+GET /pecas/<id> conta as vendas todas, sempre que alguém abre a página. A coluna vendidos, em pecas, serve para guardar esse número. Acerta-a para as vendas que já existem, fá-la subir a cada venda, na mesma transação, e lê o número daí, sem tocar em vendas.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
+import os
+
+import psycopg2
+
+
+def liga():
+    """Abre uma ligação à base palco. O with guarda tudo no fim, ou desfaz tudo se houver erro."""
+    return psycopg2.connect(dbname=os.environ.get("BASE", "palco"))
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, request
+
+from db import liga
+
+app = Flask(__name__)
+
+
+@app.get("/pecas/<int:id>")
+def peca(id):
+    with liga() as base, base.cursor() as cur:
+        cur.execute("SELECT titulo FROM pecas WHERE id = %s", (id,))
+        titulo = cur.fetchone()[0]
+        cur.execute("SELECT coalesce(sum(bilhetes), 0) FROM vendas WHERE peca = %s", (id,))
+        vendidos = cur.fetchone()[0]
+    return jsonify({"titulo": titulo, "vendidos": vendidos})
+
+
+@app.post("/vendas")
+def venda():
+    dados = request.get_json()          # {"peca": 1, "bilhetes": 2}
+    with liga() as base, base.cursor() as cur:
+        cur.execute("INSERT INTO vendas (peca, bilhetes) VALUES (%s, %s)", (dados["peca"], dados["bilhetes"]))
+    return jsonify(dados), 201
+FIM
+liga-base <<'FIM'
+CREATE TABLE pecas (id int PRIMARY KEY, titulo text NOT NULL, vendidos int NOT NULL DEFAULT 0);
+INSERT INTO pecas VALUES (1, 'Otelo'), (2, 'Medeia'), (3, 'Fausto');
+CREATE TABLE vendas (id serial PRIMARY KEY, peca int NOT NULL REFERENCES pecas, bilhetes int NOT NULL CHECK (bilhetes > 0));
+INSERT INTO vendas (peca, bilhetes) SELECT 1 + i % 2, 1 + i % 4 FROM generate_series(1, 5000) i;
+FIM
+liga-api
+'''
+hints = ["São três passos: um UPDATE na base, à mão, e duas mudanças em app.py.", "UPDATE pecas SET vendidos = (SELECT coalesce(sum(bilhetes), 0) FROM vendas WHERE vendas.peca = pecas.id);", "Dentro do mesmo with do INSERT: UPDATE pecas SET vendidos = vendidos + %s WHERE id = %s"]
+explanation = "O número está pronto antes de alguém o pedir. Paga-se um pouco em cada venda, para poupar em cada leitura."
+teach = "Faz sentido porque há muito mais leituras do que vendas. Se fosse ao contrário, ficavas a perder."
+[[exercises.goals]]
+name = "A coluna vendidos está certa para todas as peças"
+test = '''
+copia-base <<'FIM'
+[ "$(q "SELECT count(*) FROM pecas WHERE vendidos <> (SELECT coalesce(sum(bilhetes), 0) FROM vendas WHERE peca = pecas.id)")" = 0 ]
+FIM
+'''
+[[exercises.goals]]
+name = "Uma venda sobe o número, e só o dessa peça"
+test = '''
+copia-base <<'FIM'
+q "UPDATE pecas SET vendidos = 10 * id"
+prova <<'PY'
+for n in (2, 3): assert c.post("/vendas", json={"peca": 3, "bilhetes": n}).status_code == 201
+assert [J(c.get(f"/pecas/{i}"))["vendidos"] for i in (1, 2, 3)] == [10, 20, 35]
+PY
+[ "$(q "SELECT sum(bilhetes) FROM vendas WHERE peca = 3")" = 5 ]
+FIM
+'''
+[[exercises.goals]]
+name = "Se a venda falhar, o número não mexe, e o contrário também"
+test = '''
+copia-base <<'FIM'
+q "UPDATE pecas SET vendidos = 10"; q "ALTER TABLE pecas ADD CHECK (vendidos <= 12)"
+prova <<'PY'
+m.app.testing = False; m.app.config["PROPAGATE_EXCEPTIONS"] = False
+for n in (-1, 9): assert c.post("/vendas", json={"peca": 3, "bilhetes": n}).status_code >= 400
+PY
+[ "$(q "SELECT vendidos, (SELECT count(*) FROM vendas WHERE peca = 3) FROM pecas WHERE id = 3")" = "10|0" ]
+FIM
+'''
+[[exercises.goals]]
+name = "Ver uma peça não toca na tabela vendas"
+test = '''
+copia-base <<'FIM'
+q "UPDATE pecas SET vendidos = 7"; q "ALTER TABLE vendas RENAME TO escondida"
+prova <<'PY'
+assert J(c.get("/pecas/1")) == {"titulo": "Otelo", "vendidos": 7}
+PY
+FIM
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Qual destes ecrãs precisa mesmo de consistência forte?"
+options = ["O número de gostos de uma crítica", "Os lugares livres, ao pagar", "O top 10 da semana"]
+answer = 1
+explanation = "Com um número atrasado, vende-se o mesmo lugar duas vezes. Nos outros, uns segundos não fazem mal."
+teach = "Pode ser eventual enquanto se escolhe, e forte só ao pagar. A mesma informação, com dois cuidados."
+
+[[review]]
+prompt = "Qual é o preço de guardar um total em vez de o calcular?"
+options = ["Tem de se manter certo a cada mudança", "Fica mais lento de ler", "Deixa de se poder escrever"]
+answer = 0
+explanation = "Ganha-se na leitura e paga-se na escrita. Se alguém se esquecer de o atualizar, o número mente."

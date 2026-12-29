@@ -1,0 +1,95 @@
+#!/usr/bin/python3
+"""Experimenta o ~/desenho.toml contra o pedido do exercício, em /srv/pedido.toml: que peças aguentam, e quanto custa.
+
+simula               a tabela toda
+simula --regras      o que cada peça aguenta e custa
+simula --prova NOME  sai com 0 se o desenho aguentar esse cenário (ou "custo"); é o que os objetivos usam
+"""
+
+import sys
+import tomllib
+
+SERVIDOR, LEITURAS, ESCRITAS, FALTA_NA_CACHE = 500, 1000, 200, 0.1
+MINIMOS = {"servidores": 1, "replicas": 0, "shards": 1, "zonas": 1, "cache": False, "fila": False, "cdn": False}
+REGRAS = """peça          aguenta                                                        custa por mês
+servidores    500 pedidos por segundo cada um                                 40 cada
+base          1000 leituras e 200 escritas por segundo                       100
+replicas      mais 1000 leituras por segundo cada uma, e nenhuma escrita     100 cada
+shards        multiplica a base e as réplicas todas                          a multiplicar
+cache         responde a 9 em cada 10 leituras, antes da base                 30
+fila          guarda o pico: a base escreve ao ritmo normal                   20
+cdn           responde aos ficheiros parados, antes dos servidores            50
+zonas         com 2, tudo fica dividido por dois edifícios                    30
+
+As avarias acontecem com o movimento normal, e não durante o pico."""
+
+
+def load():
+    try:
+        with open("/home/ops/desenho.toml", "rb") as file:
+            design = {**MINIMOS, **tomllib.load(file)}
+    except (OSError, tomllib.TOMLDecodeError) as problem:
+        sys.exit(f"Não consigo ler o ~/desenho.toml: {problem}")
+    for name, value in design.items():
+        if name not in MINIMOS:
+            sys.exit(f"desenho.toml: não conheço a peça {name}")
+        if type(value) is not type(MINIMOS[name]):
+            sys.exit(f"desenho.toml: {name} tem de ser " + ("true ou false" if isinstance(MINIMOS[name], bool) else "um número inteiro"))
+        if value < MINIMOS[name] or name == "zonas" and value > 2:
+            sys.exit(f"desenho.toml: {name} não pode ser {value}")
+    with open("/srv/pedido.toml", "rb") as file:
+        return design, tomllib.load(file)
+
+
+def cost(d):
+    return (d["servidores"] * 40 + d["shards"] * (1 + d["replicas"]) * 100 + d["cache"] * 30 + d["fila"] * 20
+            + d["cdn"] * 50 + (d["zonas"] == 2) * 30)
+
+
+def scenario(name, d, order):
+    """A carga dos servidores, das leituras e das escritas na base: 1.0 é estar cheio, None é não haver nenhum de pé."""
+    busy = order["pico"] if name == "pico" else 1
+    reads = order["leituras"] * busy * (1 - order.get("parados", 0) * d["cdn"])
+    writes = order["escritas"] * busy
+    servers, nodes, cached = d["servidores"], 1 + d["replicas"], d["cache"]
+    if name == "cai um servidor":
+        servers -= 1
+    elif name == "cai a cache":
+        cached = False
+    elif name == "cai a base":
+        nodes -= 1
+    elif name == "cai uma zona":
+        servers, nodes = (servers // 2, nodes // 2) if d["zonas"] == 2 else (0, 0)
+    asked = reads * (FALTA_NA_CACHE if cached else 1)
+    written = order["escritas"] if d["fila"] else writes
+    return ((reads + writes) / (SERVIDOR * servers) if servers else None,
+            asked / (LEITURAS * d["shards"] * nodes) if nodes else None,
+            written / (ESCRITAS * d["shards"]) if nodes else None)
+
+
+def holds(loads):
+    return all(load is not None and load <= 1 for load in loads)
+
+
+def main():
+    if sys.argv[1:] == ["--regras"]:
+        return print(REGRAS)
+    design, order = load()
+    if sys.argv[1:2] == ["--prova"]:
+        name = " ".join(sys.argv[2:])
+        good = cost(design) <= order["orcamento"] if name == "custo" else holds(scenario(name, design, order))
+        sys.exit(0 if good else 1)
+    print(f"Movimento normal: {order['leituras']} leituras e {order['escritas']} escritas por segundo. No pico, {order['pico']} vezes mais.")
+    if order.get("parados"):
+        print(f"{order['parados']:.0%} das leituras são ficheiros parados.")
+    print(f"\n{'':17}{'servidores':>12}{'leituras':>12}{'escritas':>12}")
+    for name in order["cenarios"]:
+        loads = scenario(name, design, order)
+        cells = "".join(f"{'nenhum' if load is None else format(load, '.0%'):>12}" for load in loads)
+        print(f"{name:17}{cells}   {'aguenta' if holds(loads) else 'REBENTA'}")
+    total = cost(design)
+    print(f"\nCusto: {total} por mês. Orçamento: {order['orcamento']}." + (" É DE MAIS." if total > order["orcamento"] else ""))
+    print("Mais de 100% não aguenta. O que cada peça faz: simula --regras")
+
+
+main()

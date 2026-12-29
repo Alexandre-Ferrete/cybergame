@@ -1,0 +1,265 @@
+id = "m08-n055"
+world = 8
+number = 55
+title = "Boss: o endereço que não cabia"
+kind = "zone_boss"
+roadmap = "How To Approach System Design"
+format = "case"
+ticket = 55
+minutes = 34
+hook = "O endereço da estreia tem 214 letras. A Graça mandou pintá-lo na fachada. O pintor chegou à esquina, virou, e já vai no prédio da farmácia."
+teaser = "Um clássico: transformar um endereço enorme em seis letras."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Este boss é um sistema inteiro, do código às máquinas.
+
+Que nome curto dás a cada endereço, sem nunca repetir?
+Para cada link criado, quantas vezes é aberto?
+Se a cache cair a meio da noite, quem responde?
+
+Não há limite de tempo.
+'''
+
+[guess]
+prompt = "Cada link cria-se uma vez e abre-se milhares. O que tem de ser rápido?"
+options = ["Abrir", "Criar"]
+consequences = ["Certo: é lá que está quase todo o movimento.", "Criar pode demorar um segundo. Ninguém está na rua a olhar."]
+best = 0
+teach = "Saber se um sistema lê muito ou escreve muito decide metade do desenho."
+
+[boss]
+tool = "Tesoura de endereços"
+flag = "FLAG{seis_letras_chegam}"
+emblem = ["##......##", ".##....##.", "..##..##..", "...####...", "....##....", "..######..", ".##.##.##.", ".###..###."]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Completa ~/api/curto.py. codigo(n) transforma o número de um link num texto curto, com as 62 letras e algarismos de LETRAS: é escrever n em base 62. numero(texto) faz o contrário. codigo(0) é «0», e codigo(62) é «10».
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/curto.py <<'FIM'
+LETRAS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+
+def codigo(n):
+    """O número 125 passa a "21": 2 vezes 62, mais 1."""
+    return str(n)
+
+
+def numero(texto):
+    """O contrário: "21" volta a ser 125."""
+    return int(texto)
+
+
+if __name__ == "__main__":
+    for n in (0, 61, 62, 125, 3843, 56_800_235_583):
+        print(n, codigo(n), numero(codigo(n)))
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["Em base 10 fazes o mesmo: 125 % 10 dá o último algarismo, e 125 // 10 dá o resto do número.", "Repete enquanto n for maior do que 0, e vai pondo cada letra à esquerda das anteriores. Trata o 0 à parte.", "Para voltar: começa em 0 e, para cada letra, total = total * 62 + LETRAS.index(letra)"]
+example = '''
+As horas são base 60. 3725 segundos, do fim para o princípio:
+
+partes = []
+n = 3725
+while n > 0:
+    partes.insert(0, n % 60)      5, depois 2, depois 1
+    n = n // 60                   62, depois 1, depois 0
+print(partes)                     [1, 2, 5]: 1h 2m 5s
+
+total = 0
+for p in partes:
+    total = total * 60 + p        1, 62, 3725
+'''
+explanation = "Seis letras chegam para 56 mil milhões de links. Como cada número é único, nunca há dois códigos iguais."
+teach = "Os códigos ficam seguidos, e alguém pode adivinhar o próximo. Se isso for um problema, sorteiam-se e confirma-se se já existem."
+[[exercises.goals]]
+name = "codigo() escreve o número em base 62"
+test = '''
+prova <<'PY'
+import curto as k
+assert [k.codigo(n) for n in (0, 9, 10, 61, 62, 125, 3843, 3844, 56800235583)] == ["0", "9", "a", "Z", "10", "21", "ZZ", "100", "ZZZZZZ"]
+PY
+'''
+[[exercises.goals]]
+name = "numero() faz o caminho de volta"
+test = '''
+prova <<'PY'
+import curto as k
+assert [k.numero(t) for t in ("0", "Z", "10", "21", "aB3", "ZZZZZZ")] == [0, 61, 62, 125, 10 * 3844 + 37 * 62 + 3, 56800235583]
+PY
+'''
+[[exercises.goals]]
+name = "Ir e voltar dá sempre o mesmo, sem repetir códigos"
+test = '''
+prova <<'PY'
+import curto as k
+v = [k.codigo(n) for n in range(5000)]; assert len(set(v)) == 5000 and [k.numero(t) for t in v] == list(range(5000))
+PY
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+GET /<codigo> vai à base procurar o endereço, e volta lá para contar a visita. Depois da primeira vez, tem de responder sem tocar na base: o endereço fica no Redis até uma hora, e as visitas contam-se no hash visitas, um campo por código. Um código que não existe dá 404, e não conta.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/db.py <<'FIM'
+import os
+
+import psycopg2
+import redis
+
+r = redis.Redis(port=int(os.environ.get("REDIS", 6379)), decode_responses=True)
+ligacoes = 0
+
+
+def liga():
+    """Abre uma ligação à base palco."""
+    global ligacoes
+    ligacoes += 1
+    return psycopg2.connect(dbname=os.environ.get("BASE", "palco"))
+FIM
+cat > /home/ops/api/app.py <<'FIM'
+from flask import Flask, jsonify, redirect
+
+from db import liga, r
+
+app = Flask(__name__)
+
+
+@app.get("/<codigo>")
+def abre(codigo):
+    with liga() as base, base.cursor() as cur:
+        cur.execute("SELECT destino FROM links WHERE codigo = %s", (codigo,))
+        linha = cur.fetchone()
+        if linha is None:
+            return jsonify({"erro": "não há esse link"}), 404
+        cur.execute("UPDATE links SET visitas = visitas + 1 WHERE codigo = %s", (codigo,))
+    return redirect(linha[0], 302)
+FIM
+liga-base <<'FIM'
+CREATE TABLE links (codigo text PRIMARY KEY, destino text NOT NULL, visitas int NOT NULL DEFAULT 0);
+INSERT INTO links VALUES ('21', 'https://teatro.test/estreia/o-rei-vai-a-nado?sala=grande&noite=1'), ('aB3', 'https://teatro.test/bar');
+FIM
+liga-redis </dev/null
+liga-api
+'''
+hints = ["Começa por r.get(f\"link:{codigo}\"). Se vier None, é que se vai à base.", "r.hincrby(\"visitas\", codigo, 1) soma uma visita. redis-cli HGETALL visitas mostra-as.", "O 404 sai antes de guardar e antes de contar. curl -i http://127.0.0.1:5000/21 mostra para onde te manda."]
+example = '''
+Uma portaria que sabe onde mora cada um, e conta as visitas:
+
+andar = r.get(f"mora:{nome}")
+if andar is None:
+    andar = procura_no_livro(nome)
+    if andar is None:
+        return "não mora cá", 404
+    r.set(f"mora:{nome}", andar, ex=3600)
+r.hincrby("campainha", nome, 1)
+return andar
+'''
+explanation = "Abrir um link passou a ser um salto à memória. A base só é chamada na primeira vez em cada hora."
+teach = "As visitas passam depois para a base, todas de uma vez. Se o Redis cair antes disso, perdem-se: aqui, aceita-se."
+[[exercises.goals]]
+name = "Abre o endereço certo, com 302"
+test = '''
+copia-base <<'FIM'
+copia-redis 1 <<'DENTRO'
+prova <<'PY'
+for i in range(2):
+    for k, d in (("21", "https://teatro.test/estreia/o-rei-vai-a-nado?sala=grande&noite=1"), ("aB3", "https://teatro.test/bar")): x = c.get("/" + k); assert x.status_code == 302 and x.headers["Location"] == d
+PY
+DENTRO
+FIM
+'''
+[[exercises.goals]]
+name = "Depois da primeira vez, não toca na base, e o endereço dura até uma hora"
+test = '''
+copia-base <<'FIM'
+copia-redis 1 <<'DENTRO'
+prova <<'PY'
+import db
+c.get("/21"); n = db.ligacoes; assert n >= 1
+for i in range(5): assert c.get("/21").status_code == 302
+assert db.ligacoes == n; k = [x for x in db.r.keys("*") if x != "visitas"]; assert k and all(1 <= db.r.ttl(x) <= 3600 for x in k)
+PY
+DENTRO
+FIM
+'''
+[[exercises.goals]]
+name = "Todas as visitas estão contadas no hash visitas"
+test = '''
+copia-base <<'FIM'
+copia-redis 1 <<'DENTRO'
+prova <<'PY'
+import db
+for i in range(4): c.get("/21")
+c.get("/aB3"); assert db.r.hgetall("visitas") == {"21": "4", "aB3": "1"}, db.r.hgetall("visitas")
+PY
+DENTRO
+FIM
+'''
+[[exercises.goals]]
+name = "Um código que não existe dá 404, e não conta"
+test = '''
+copia-base <<'FIM'
+copia-redis 1 <<'DENTRO'
+prova <<'PY'
+import db
+for i in range(2): assert c.get("/nada").status_code == 404
+assert db.r.hgetall("visitas") == {}
+PY
+DENTRO
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Agora o site inteiro, com cartazes e programas. Faz em ~/desenho.toml um sistema que aguente o movimento normal, o pico e cada uma das avarias que o simula mostra, até à perda de um edifício inteiro. Tudo dentro do orçamento. simula --regras mostra as peças.
+'''
+setup = '''
+printf '# simula experimenta este desenho, e simula --regras mostra as peças todas.\nservidores = 6\ncache = true\n' > /home/ops/desenho.toml; chown ops:ops /home/ops/desenho.toml
+printf 'leituras = 3000\nescritas = 90\npico = 5\nparados = 0.6\norcamento = 900\ncenarios = ["normal", "pico", "cai um servidor", "cai a cache", "cai a base", "cai uma zona"]\n' > /srv/pedido.toml
+'''
+hints = ["Mais de metade das leituras são ficheiros parados. Uma CDN responde-lhes antes de chegarem aos servidores.", "As escritas do pico não cabem na base. Podem esperar um pouco, e há uma peça para isso.", "Para sobreviver à base e ao edifício, a base precisa de uma cópia, e as máquinas de estar em duas zonas. No fim, conta os servidores."]
+example = '''
+Uma pizzaria: 90 pizzas por hora, 3 vezes mais ao sábado.
+
+forno     50 por hora, 40 euros      -> 270 / 50 = 6 fornos
+estafeta  60 por hora, 20 euros      -> 270 / 60 = 5 estafetas
+
+E se avariar um forno à terça?  90 / (5 x 50) = 36%   aguenta
+Custo: 6 x 40 + 5 x 20 = 340
+'''
+explanation = "Cada peça está lá por causa de uma linha da tabela. Se não souberes dizer qual, tira-a."
+teach = "Isto é system design: números, avarias e um orçamento. O desenho certo é o mais simples que os aguenta."
+[[exercises.goals]]
+name = "Aguenta o movimento normal e o pico"
+test = '''
+simula --prova normal && simula --prova pico
+'''
+[[exercises.goals]]
+name = "Aguenta quando cai um servidor, ou a cache"
+test = '''
+simula --prova cai um servidor && simula --prova cai a cache
+'''
+[[exercises.goals]]
+name = "Aguenta quando cai a base"
+test = '''
+simula --prova cai a base
+'''
+[[exercises.goals]]
+name = "Aguenta quando se perde um edifício"
+test = '''
+simula --prova cai uma zona
+'''
+[[exercises.goals]]
+name = "Cabe no orçamento"
+test = '''
+simula --prova custo
+'''

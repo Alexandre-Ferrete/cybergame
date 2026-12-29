@@ -88,6 +88,10 @@ Um objetivo experimenta numa cópia, com `copia-redis <<'FIM'`, ou em servidores
 
 `atrasa.py ENTRA SAI SEGUNDOS`, em `/usr/local/lib`, atrasa as respostas de uma porta: serve para uma réplica que anda atrás.
 
+## Com um desenho
+
+`simula` experimenta o `~/desenho.toml` do jogador contra o `/srv/pedido.toml` do exercício: `leituras`, `escritas`, `pico`, `orcamento`, `cenarios` e, se houver, `parados`. Nos objetivos, `simula --prova NOME` sai com 0 se o desenho aguentar esse cenário, ou se couber no orçamento (`custo`). Os números das peças são inventados e estão no próprio `simula`: ao mudá-los, confirma que cada exercício ainda tem solução.
+
 ## Regras para escrever um
 
 - Tem de vir avariado: pelo menos um objetivo falha à partida.

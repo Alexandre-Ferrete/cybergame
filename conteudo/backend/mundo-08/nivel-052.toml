@@ -1,0 +1,238 @@
+id = "m08-n052"
+world = 8
+number = 52
+title = "Quase sempre aberto"
+kind = "lesson"
+roadmap = "Availability In Numbers"
+format = "case"
+ticket = 52
+minutes = 26
+hook = "O Simão prometeu ao patrocinador que o site está no ar 99% do tempo. O patrocinador fez a conta: três dias e meio às escuras."
+teaser = "Agora sabemos quantos somos. Falta saber quantas vezes caímos."
+reference = '''
+Disponibilidade: a parte do tempo em que o sistema responde. Diz-se em noves.
+99%: três dias e meio em baixo por ano. 99,9%: quase nove horas. 99,99%: 53 minutos.
+Cada nove a mais custa muito mais do que o anterior. Pergunta-se sempre se vale a pena.
+Em série: se o pedido precisa de todas as peças, multiplicam-se. Duas de 99% dão 98%: pior do que cada uma.
+Em paralelo: se basta uma de várias iguais, só cai quando caem todas. Duas de 99% dão 99,99%.
+Isto só é verdade se não caírem juntas. Duas máquinas na mesma tomada são uma só: por isso há zonas, em edifícios diferentes.
+Ponto único de falha: a peça que, se cair, leva tudo. Procura-se no desenho e duplica-se.
+Ativo-passivo: uma trabalha e outra espera. Ativo-ativo: trabalham as duas, e cada uma tem de aguentar com o dobro.
+Há duas perguntas diferentes a um servidor: estás vivo? E estás pronto para receber gente?
+Vivo falha: reinicia-se. Pronto falha: deixa-se de lhe mandar pedidos, até voltar.
+Se a base cair e «vivo» responder que não, reiniciam-se todos os servidores sem razão nenhuma.
+'''
+
+[[links]]
+label = "Quanto tempo em baixo dá cada nove (em inglês)"
+url = "https://uptime.is"
+
+[[cards]]
+title = "Em série e em paralelo"
+text = '''
+Em série: preciso do comboio E do autocarro
+  0,9 x 0,8 = 0,72                      chego a horas 72% dos dias
+
+Em paralelo: basta-me UM de dois despertadores
+  falham os dois:  0,1 x 0,1 = 0,01
+  toca algum:      1 - 0,01 = 0,99      acordo 99% dos dias
+'''
+
+[[cards]]
+title = "Duas perguntas"
+text = '''
+O café está aberto, mas acabou o gás.
+
+Estás vivo?      Sim.     Não vale a pena chamar o 112.
+Estás pronto?    Não.     Não mandem mais clientes para cá.
+
+@app.get("/pronto")
+def pronto():
+    if not ha_gas():
+        return jsonify({"gas": False}), 503
+    return jsonify({"gas": True})
+'''
+
+[guess]
+prompt = "O site precisa de duas peças, cada uma no ar 99% do tempo. E o site?"
+options = ["99%", "Menos de 99%"]
+consequences = ["Só se caíssem sempre ao mesmo tempo. Não são tão amigos.", "Certo: basta cair um dos dois."]
+best = 1
+teach = "Cada peça de que dependes baixa a tua disponibilidade. É mais uma razão para ter poucas."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Completa ~/api/noves.py. em_serie(partes) dá a disponibilidade de um sistema que precisa de todas. em_paralelo(p, n) dá a de n cópias iguais, quando basta uma. minutos_por_ano(p) dá quantos minutos está em baixo num ano de 365 dias.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/noves.py <<'FIM'
+def em_serie(partes):
+    """partes é uma lista, como [0.99, 0.999]. São todas precisas."""
+    return min(partes)
+
+
+def em_paralelo(p, n):
+    """n cópias iguais, cada uma no ar uma parte p do tempo. Basta uma."""
+    return p
+
+
+def minutos_por_ano(p):
+    """Minutos em baixo por ano, para uma disponibilidade p."""
+    return 0
+
+
+if __name__ == "__main__":
+    hoje = em_serie([0.995, 0.99, 0.999])          # servidor, base, rede
+    com_dois = em_serie([em_paralelo(0.995, 2), em_paralelo(0.99, 2), 0.999])
+    for nome, p in (("hoje", hoje), ("com dois de cada", com_dois)):
+        print(f"{nome}: {p:.3%}, {minutos_por_ano(p):.0f} minutos em baixo por ano")
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["Em série multiplica-se tudo. Começa em 1 e percorre a lista.", "Em paralelo: a parte do tempo em que caem todas é (1 - p) ** n. O resto é o que queres.", "Um ano tem 365 * 24 * 60 minutos. python3 ~/api/noves.py mostra o resultado para o teatro."]
+explanation = "Duplicar o servidor e a base deixa a rede como a pior peça. A seguir, é nela que se mexe."
+teach = "Estas contas fingem que as avarias não têm nada a ver umas com as outras. A sério, uma má publicação deita abaixo as duas cópias."
+[[exercises.goals]]
+name = "em_serie() multiplica todas as partes"
+test = '''
+prova <<'PY'
+import noves as k
+q = lambda a, b: abs(a - b) < 1e-9
+assert q(k.em_serie([0.9, 0.8]), 0.72) and q(k.em_serie([0.99] * 5), 0.99 ** 5) and q(k.em_serie([0.7]), 0.7)
+PY
+'''
+[[exercises.goals]]
+name = "em_paralelo() só falha quando falham todas"
+test = '''
+prova <<'PY'
+import noves as k
+q = lambda a, b: abs(a - b) < 1e-9
+assert q(k.em_paralelo(0.9, 2), 0.99) and q(k.em_paralelo(0.5, 3), 0.875) and q(k.em_paralelo(0.97, 1), 0.97)
+PY
+'''
+[[exercises.goals]]
+name = "minutos_por_ano() conta o tempo em baixo"
+test = '''
+prova <<'PY'
+import noves as k
+q = lambda a, b: abs(a - b) < 1e-3
+assert q(k.minutos_por_ano(0.999), 525.6) and q(k.minutos_por_ano(1), 0) and q(k.minutos_por_ano(0.5), 262800)
+PY
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Quando a base cai, GET /saude dá erro e todos os servidores são reiniciados, sem razão. Separa: GET /vivo responde sempre 200, sem perguntar nada a ninguém. GET /pronto responde 200, ou 503 se a base não responder. Diz sempre em JSON como estão base e cache, true ou false. Sem cache, o site continua pronto.
+'''
+setup = '''
+mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
+import socket
+
+from flask import Flask, jsonify
+
+app = Flask(__name__)
+
+
+def responde(porta):
+    """Há alguém a atender nesta porta? True ou False."""
+    try:
+        socket.create_connection(("127.0.0.1", porta), timeout=1).close()
+        return True
+    except OSError:
+        return False
+
+
+def base_responde():
+    return responde(5432)
+
+
+def cache_responde():
+    return responde(6379)
+
+
+@app.get("/saude")
+def saude():
+    if not base_responde() or not cache_responde():
+        return jsonify({"erro": "doente"}), 500
+    return jsonify({"tudo": "bem"})
+FIM
+liga-base <<'FIM'
+CREATE TABLE pecas (id int PRIMARY KEY);
+FIM
+liga-api
+'''
+hints = ["Aqui a base está ligada e a cache não. curl -i http://127.0.0.1:5000/saude mostra o que acontece hoje.", "/vivo é uma linha: return jsonify({\"vivo\": True}). Se perguntar pela base, volta o problema.", "Em /pronto: estado = {\"base\": base_responde(), \"cache\": cache_responde()}, e return jsonify(estado), 200 if estado[\"base\"] else 503."]
+explanation = "Com a base em baixo, os servidores ficam de fora e à espera, sem serem reiniciados. Quando ela volta, voltam eles."
+teach = "A cache não decide se estás pronto, porque o site anda sem ela. Mas mostra-se, para alguém reparar."
+[[exercises.goals]]
+name = "/vivo dá 200 sem perguntar nada a ninguém"
+test = '''
+prova <<'PY'
+def nao(*a): raise AssertionError("perguntou")
+m.base_responde = m.cache_responde = m.responde = nao
+assert c.get("/vivo").status_code == 200
+PY
+'''
+[[exercises.goals]]
+name = "/pronto dá 503 quando a base não responde"
+test = '''
+prova <<'PY'
+for k in (True, False):
+    m.base_responde = lambda: False; m.cache_responde = lambda: k; r = c.get("/pronto"); assert r.status_code == 503 and J(r)["base"] is False and J(r)["cache"] is k
+PY
+'''
+[[exercises.goals]]
+name = "Sem cache, /pronto dá 200 e diz que ela falta"
+test = '''
+prova <<'PY'
+for k in (True, False):
+    m.base_responde = lambda: True; m.cache_responde = lambda: k; r = c.get("/pronto"); assert r.status_code == 200 and J(r)["base"] is True and J(r)["cache"] is k
+PY
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Faz em ~/desenho.toml um sistema que aguente o movimento normal, o pico, a perda de um servidor e a queda da cache, dentro do orçamento. simula experimenta-o, e simula --regras mostra as peças.
+'''
+setup = '''
+printf '# simula experimenta este desenho, e simula --regras mostra as peças todas.\nservidores = 4\ncache = true\n' > /home/ops/desenho.toml; chown ops:ops /home/ops/desenho.toml
+printf 'leituras = 1500\nescritas = 50\npico = 3\norcamento = 660\ncenarios = ["normal", "pico", "cai um servidor", "cai a cache"]\n' > /srv/pedido.toml
+'''
+hints = ["Trata um cenário de cada vez. O pico pede servidores: soma as leituras e as escritas.", "Quando a cache cai, a base leva com as leituras todas. Quantas são, e quantas aguenta?", "Ou há mais quem leia, ou a base se parte em duas. As duas saídas custam o mesmo."]
+explanation = "A réplica só trabalha a sério no dia em que a cache cai. É para esse dia que se paga."
+teach = "Uma cache que não pode falhar já não é um atalho: é uma peça essencial. Vê sempre o que acontece sem ela."
+[[exercises.goals]]
+name = "Aguenta o movimento normal e o pico"
+test = '''
+simula --prova normal && simula --prova pico
+'''
+[[exercises.goals]]
+name = "Aguenta quando cai um servidor"
+test = '''
+simula --prova cai um servidor
+'''
+[[exercises.goals]]
+name = "Aguenta quando cai a cache"
+test = '''
+simula --prova cai a cache
+'''
+[[exercises.goals]]
+name = "Cabe no orçamento"
+test = '''
+simula --prova custo
+'''
+
+[[review]]
+prompt = "O que é um ponto único de falha?"
+options = ["Uma peça que, se cair, leva tudo atrás", "Uma falha que só acontece uma vez", "O servidor mais antigo"]
+answer = 0
+explanation = "Acha-se a perguntar, peça a peça: e se esta cair? Quase sempre há uma de que ninguém se lembrou."
+
+[[review]]
+prompt = "Dois servidores em ativo-ativo, cada um a 80%. Um avaria. O que acontece?"
+options = ["O outro fica com tudo e aguenta", "O outro fica com 160%, e cai também", "Nada, porque há sempre dois"]
+answer = 1
+explanation = "Para sobreviver à perda de um, cada um dos dois tem de andar abaixo de metade."
