@@ -8,7 +8,7 @@ format = "case"
 ticket = 96
 minutes = 5
 hook = "A Leonor quer pôr as fotografias da biblioteca «na nuvem». O Amílcar foi à janela ver. A Bibi, que é um servidor e vive na cave, sentiu-se trocada."
-teaser = "Os computadores fazem o que lhes dizem. Quem é que lhes diz?"
+teaser = "O site mora num servidor. E onde mora o servidor?"
 reference = """
 Servidor: um computador que faz um serviço para outros. Guarda um site, emails, fotografias. Costuma estar sempre ligado.
 Cliente: quem pede. O teu browser ou a aplicação do telemóvel.

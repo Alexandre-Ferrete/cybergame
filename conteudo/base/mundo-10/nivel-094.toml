@@ -8,7 +8,7 @@ format = "case"
 ticket = 94
 minutes = 6
 hook = "A biblioteca tem um site. Hoje, no computador do Amílcar, não abre. Ele já o desligou, soprou-lhe e pediu desculpa. Está na hora de perceber o caminho."
-teaser = "O site mora num servidor. E onde mora o servidor?"
+teaser = "Já escreve. Agora quer mostrar ao mundo."
 reference = """
 Internet: muitos computadores ligados entre si, no mundo todo.
 Browser (navegador): o programa que mostra sites. Chrome, Firefox, Edge, Safari.

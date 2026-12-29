@@ -8,7 +8,7 @@ format = "case"
 ticket = 98
 minutes = 7
 hook = "O ecrã da Bibi não tem botões. Tem letras e um cursor a piscar. Nos filmes, é aqui que aparece alguém de capuz. Hoje és tu, sem capuz."
-teaser = "Já falaste com um computador por escrito. Falta escolher o que fazer com isso."
+teaser = "Já sabes dar ordens. Falta uma janela onde as escrever."
 reference = """
 Terminal: uma janela onde se escrevem ordens. Cada ordem chama-se comando.
 Escreves o comando, carregas em Enter e lês a resposta.

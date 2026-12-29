@@ -8,7 +8,7 @@ format = "case"
 ticket = 7
 minutes = 24
 hook = "O ecrã do átrio pede o cartaz de dez em dez segundos. O cartaz muda à quinta-feira. A rede geme, e o Simão diz que é tempo real."
-teaser = "Já não repete. Falta saber se o que diz está certo."
+teaser = "Está tudo escrito. Agora perguntam o mesmo seis vezes por minuto."
 reference = '''
 Cache: guardar uma resposta para não a voltar a pedir. No browser, ou pelo caminho, num servidor à frente do teu.
 Cache-Control é o cabeçalho com que o servidor diz o que se pode fazer com a resposta.
@@ -44,7 +44,9 @@ text = '''
 def mesas():
     r = jsonify(MESAS)
     r.add_etag()
-    return r.make_conditional(request)
+    return r
+
+Já leva a etiqueta. Falta comparar com a que vem no pedido.
 '''
 
 [guess]
@@ -75,7 +77,7 @@ FIM
 liga-api
 '''
 hints = ["Guarda a resposta numa variável, em vez de a devolveres logo.", "r.add_etag() calcula a etiqueta a partir do conteúdo. r.make_conditional(request) compara-a e trata do 304."]
-explanation = "A etiqueta sai do conteúdo: conteúdo igual, etiqueta igual, e a resposta passa de 18 KB a quase nada."
+explanation = "A etiqueta sai do conteúdo: conteúdo igual, etiqueta igual, e a resposta passa de mais de 20 KB a quase nada."
 teach = "O pedido continua a chegar ao servidor. Para ele nem sequer sair do browser, serve o max-age."
 [[exercises.goals]]
 name = "O cartaz leva um ETag, e continua completo"
@@ -96,8 +98,8 @@ FIM
 name = "Se o cartaz mudar, a etiqueta velha já não serve"
 test = '''
 prova <<'FIM'
-velha = c.get("/cartaz").headers["ETag"]; m.CARTAZ["semana"] = 12
-r = c.get("/cartaz", headers={"If-None-Match": velha}); assert r.status_code == 200 and J(r)["semana"] == 12 and r.headers["ETag"] != velha
+velha = c.get("/cartaz").headers["ETag"]; m.CARTAZ["pecas"][3]["titulo"] = "Outra"
+r = c.get("/cartaz", headers={"If-None-Match": velha}); assert r.status_code == 200 and J(r)["pecas"][3]["titulo"] == "Outra" and r.headers["ETag"] != velha
 FIM
 '''
 

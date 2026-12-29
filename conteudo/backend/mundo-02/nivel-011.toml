@@ -8,7 +8,7 @@ format = "case"
 ticket = 11
 minutes = 14
 hook = "O teatro guarda tudo em papéis: a sala, os preços, quem pagou. A Ermelinda sabe de cor onde está cada um. A Ermelinda vai de férias na sexta."
-teaser = "Já sabes ler uma ficha. E se forem trezentas?"
+teaser = "Atrás de cada página há um programa. Está na hora de escreveres os teus."
 reference = '''
 Python: a linguagem que vais usar nos bastidores. Lê-se de cima para baixo.
 Texto vai entre aspas: "Cave". Número não leva aspas: 12. Sim e não: True e False.

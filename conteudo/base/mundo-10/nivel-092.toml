@@ -8,7 +8,7 @@ format = "case"
 ticket = 92
 minutes = 5
 hook = "O Amílcar guardou o texto. Tem a certeza. Só não sabe onde, nem com que nome. No ecrã dele há sessenta coisas, e doze chamam-se «documento»."
-teaser = "O ficheiro apareceu. Falta um programa que o abra."
+teaser = "As três páginas foram guardadas. Agora ninguém as encontra."
 reference = """
 Ficheiro: uma coisa guardada, com nome. Um texto, uma fotografia, uma música.
 Pasta: junta ficheiros, e também outras pastas.

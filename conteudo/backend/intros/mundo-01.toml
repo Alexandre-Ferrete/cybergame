@@ -36,7 +36,7 @@ title = "Três famílias"
 text = "O primeiro algarismo diz quase tudo."
 items = [
   { label = "2xx", note = "correu bem" },
-  { label = "4xx", note = "o pedido tem de mudar" },
+  { label = "4xx", note = "assim não: muda o pedido, ou espera" },
   { label = "5xx", note = "a culpa é do servidor" },
 ]
 [[intros.scenes]]
@@ -114,7 +114,7 @@ kind = "terminal"
 title = "O que o servidor escreveu"
 text = "A última linha diz o quê, as de cima dizem onde."
 items = [
-  { label = "tail -3 servidor.log", note = "o erro mais recente", output = "  File \"app.py\", line 12, in livro\n    return LIVROS[id]\nKeyError: 9" },
+  { label = "tail -3 servidor.log", note = "o erro mais recente", output = "    return LIVROS[id]\n           ~~~~~~^^^^\nKeyError: 9" },
 ]
 
 [[intros]]
@@ -181,7 +181,7 @@ kind = "terminal"
 title = "Quando um teste falha"
 text = "Diz o que esperava e o que recebeu."
 items = [
-  { label = "pytest -q", note = "estraguei os portes", output = ">       assert portes(50) == 0\nE       assert 5 == 0\n1 failed, 1 passed" },
+  { label = "pytest -q", note = "estraguei os portes", output = ">       assert portes(50) == 0\nE       assert 5 == 0\nE        +  where 5 = portes(50)\n1 failed, 1 passed" },
 ]
 [[intros.scenes]]
 kind = "parts"
@@ -208,7 +208,7 @@ items = [
 [[intros.scenes]]
 kind = "flow"
 title = "O browser pergunta primeiro"
-text = "Antes de um pedido que pode mudar coisas."
+text = "Antes de um POST com JSON, por exemplo."
 items = [
   { label = "OPTIONS", note = "esta página pode?" },
   { label = "API", note = "pode, com estes verbos" },

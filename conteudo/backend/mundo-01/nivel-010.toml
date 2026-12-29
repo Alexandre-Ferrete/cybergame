@@ -8,6 +8,7 @@ format = "case"
 ticket = 10
 minutes = 35
 hook = "Os bilhetes do Rei abriram às dez. Às dez e um havia quinhentas pessoas, três programas a fazer batota e um serviço de pagamentos a dormir a sesta."
+teaser = "Já toda a gente consegue falar contigo. Toda a gente ao mesmo tempo."
 
 [[cards]]
 title = "Antes de começar"
@@ -34,7 +35,7 @@ emblem = ["...####...", "..#....#..", "..#....#..", "...####...", "....##....", 
 [[exercises]]
 type = "lab"
 prompt = '''
-Um programa faz centenas de POST /reservas por segundo. O cabeçalho X-Cliente diz quem pede. Aceita no máximo 5 de cada cliente em 2 segundos. Aos outros responde 429, com Retry-After em segundos, e sem reservar. Os outros clientes não são afetados.
+Um programa faz centenas de POST /reservas por segundo. O cabeçalho X-Cliente diz quem pede. Aceita no máximo 5 de cada cliente em quaisquer 2 segundos seguidos. Aos outros responde 429, com Retry-After em segundos, e sem reservar. Os outros clientes não são afetados.
 '''
 setup = '''
 mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'
@@ -80,7 +81,7 @@ name = "Os cinco primeiros passam, e o sexto leva 429 com Retry-After"
 test = '''
 prova <<'FIM'
 r = [c.post("/reservas", headers={"X-Cliente": "robô".encode().decode("latin-1")}) for _ in range(9)]
-assert [x.status_code for x in r] == [201] * 5 + [429] * 4 and all(1 <= int(x.headers["Retry-After"]) <= 2 for x in r[5:])
+assert [x.status_code for x in r] == [201] * 5 + [429] * 4 and all(int(x.headers["Retry-After"]) >= 1 for x in r[5:])
 FIM
 '''
 [[exercises.goals]]
@@ -107,6 +108,17 @@ import time
 for _ in range(8): ultimo = c.post("/reservas", headers={"X-Cliente": "a"})
 assert ultimo.status_code == 429; time.sleep(2.2)
 assert [c.post("/reservas", headers={"X-Cliente": "a"}).status_code for _ in range(6)] == [201] * 5 + [429]
+FIM
+'''
+[[exercises.goals]]
+name = "Contam sempre os últimos 2 segundos, e não de 2 em 2"
+test = '''
+prova <<'FIM'
+import time
+pede = lambda n: [c.post("/reservas", headers={"X-Cliente": "a"}).status_code for _ in range(n)]
+assert pede(1) == [201]; time.sleep(1.4)
+assert pede(4) == [201] * 4; time.sleep(0.8)
+assert pede(3) == [201, 429, 429]
 FIM
 '''
 

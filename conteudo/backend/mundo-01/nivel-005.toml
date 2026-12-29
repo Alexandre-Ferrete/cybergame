@@ -8,7 +8,7 @@ format = "case"
 ticket = 5
 minutes = 30
 hook = "Sala cheia, luzes baixas e o Simão a correr pelo corredor. Há gente com dois bilhetes pagos, gente sem nenhum e uma catraca que se recusa a colaborar."
-teaser = "A cortina subiu. Agora querem saber o que combinámos."
+teaser = "Hoje é noite de estreia. Partam uma perna, dizem eles."
 
 [[cards]]
 title = "Antes de começar"

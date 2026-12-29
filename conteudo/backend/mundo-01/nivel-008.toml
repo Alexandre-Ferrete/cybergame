@@ -8,7 +8,7 @@ format = "case"
 ticket = 8
 minutes = 26
 hook = "Os testes estão verdes há dois anos. Descobriu-se hoje porquê: não testam nada. O Simão tinha escrito assert True, com um comentário a dizer «confiar»."
-teaser = "Já sabes se funciona. E se quem pede estiver noutro sítio?"
+teaser = "Já não repete. Falta saber se o que diz está certo."
 reference = '''
 Um teste chama o código com um caso conhecido e confirma o resultado. Vale pelo que apanha quando alguém estraga o código.
 pytest: corre as funções que começam por test_, nos ficheiros que começam por test_. assert confirma. pytest -q corre tudo.
@@ -142,7 +142,7 @@ estraga "" "" && { estraga "desconto = 0.25" "desconto += 0.25"; [ $? = 1 ]; }
 [[exercises]]
 type = "lab"
 prompt = '''
-Os dois testes de ~/api/test_app.py passam sozinhos, mas não juntos: o primeiro estraga os dados do segundo. Corrige só o ficheiro de testes, para cada um começar do zero e passarem por qualquer ordem. Não tires nenhum.
+Os dois testes de ~/api/test_app.py passam sozinhos, mas não juntos: o primeiro estraga os dados do segundo. Corrige só o ficheiro de testes, para cada um começar do zero e passarem por qualquer ordem. Não tires nenhum, nem lhes mudes o nome.
 '''
 setup = '''
 mkdir -p /home/ops/api; cat > /home/ops/api/app.py <<'FIM'

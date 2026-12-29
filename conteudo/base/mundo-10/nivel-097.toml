@@ -8,7 +8,7 @@ format = "case"
 ticket = 97
 minutes = 6
 hook = "A máquina do café aceita instruções. O Amílcar escreveu «aquece e serve». Ela aqueceu e serviu. Ninguém tinha falado em pôr a chávena, e o chão agradeceu."
-teaser = "Já sabes dar ordens. Falta uma janela onde as escrever."
+teaser = "Os computadores fazem o que lhes dizem. Quem é que lhes diz?"
 reference = """
 Programar: escrever instruções que o computador segue, uma a uma, pela ordem em que estão.
 O computador não adivinha: faz o que está escrito, e não o que querias dizer.

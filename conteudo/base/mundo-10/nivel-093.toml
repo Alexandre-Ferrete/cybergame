@@ -8,7 +8,7 @@ format = "case"
 ticket = 93
 minutes = 5
 hook = "A Leonor traz um computador novo. O Amílcar quer escrever a ata e não encontra o programa. «Mas isto não vem tudo junto?», pergunta, muito desiludido."
-teaser = "Já escreve. Agora quer mostrar ao mundo."
+teaser = "O ficheiro apareceu. Falta um programa que o abra."
 reference = """
 Programa (ou aplicação): instruções que o computador segue para fazer uma coisa. Escrever, ouvir música, navegar.
 Sistema operativo: o programa que arranca primeiro e toma conta do computador. Reparte a memória, o disco e o ecrã pelos outros.

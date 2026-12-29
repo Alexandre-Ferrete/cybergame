@@ -8,7 +8,7 @@ format = "case"
 ticket = 4
 minutes = 22
 hook = "O arquivo tem novecentos espetáculos, desde 1974. A página pede-os todos, sempre. O telemóvel da Graça aquece, e ela diz que no inverno até dá jeito."
-teaser = "Hoje é noite de estreia. Partam uma perna, dizem eles."
+teaser = "Os verbos estão no sítio. A lista é que não cabe no telemóvel."
 reference = '''
 Uma lista que cresce não se entrega inteira: entrega-se por páginas.
 Os pormenores do pedido vão no fim do endereço: /espetaculos?limite=20&salto=40
@@ -131,7 +131,7 @@ def vendas():
 FIM
 liga-api
 '''
-hints = ["Primeiro escolhem-se as vendas com id menor, e só depois se corta pelo limite.", "Se antes_de vier: recentes = [v for v in recentes if v[\"id\"] < antes_de]"]
+hints = ["Primeiro escolhem-se as vendas com id menor, e só depois se corta pelo limite.", "Se antes_de vier: recentes = [v for v in recentes if v[\"id\"] < int(antes_de)]"]
 example = '''
 Quem usa faz assim:
 

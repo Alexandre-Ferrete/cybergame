@@ -102,9 +102,9 @@ nome = "Aguentar mais gente"
 [seccoes.topicos]
 "Limitar pedidos (throttling)" = ["limite de pedidos"]
 "Backpressure" = []
-"Adiar trabalho (loadshifting)" = ["trabalho em segundo plano"]
+"Adiar trabalho (loadshifting)" = []
 "Circuit breaker" = []
-"Degradar sem cair" = ["chamar outro serviço"]
+"Degradar sem cair" = []
 "Instrumentar, monitorizar e telemetria" = ["base:métricas", "base:registos", "base:rastos", "base:alertas"]
 
 [[seccoes]]

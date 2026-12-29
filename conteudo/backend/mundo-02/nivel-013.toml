@@ -8,7 +8,7 @@ format = "case"
 ticket = 13
 minutes = 15
 hook = "O programa da bilheteira parou às 21h02, com a fila até à esquina. Deixou seis linhas em inglês no ecrã. O Simão tirou-lhes uma fotografia muito bonita."
-teaser = "Os programas falam entre si. E têm uma língua preferida."
+teaser = "Corre tudo bem até alguém escrever «doze» no campo do preço."
 reference = '''
 Quando algo corre mal, o Python mostra um traceback: por onde ia, e o que falhou.
 Lê-se do fim: a última linha diz o quê. As de cima dizem o ficheiro, a linha e a função.
@@ -19,7 +19,7 @@ int("12") faz do texto "12" o número 12. str(12) faz o contrário.
 try: experimenta. except ValueError: faz isto se rebentar com esse erro, e o programa segue.
 Apanha só o erro que esperas. Um except para tudo esconde os que não esperavas.
 ficha.get("preco") dá None se a chave não existir, em vez de rebentar. ficha.get("preco", 0) dá 0.
-isinstance(x, int) diz se x é um número inteiro.
+isinstance(x, int) diz se x é um número inteiro. True e False também passam.
 '''
 
 [[links]]
@@ -53,8 +53,10 @@ evidence = '''
 Traceback (most recent call last):
   File "bilheteira.py", line 31, in <module>
     print(total(peca, 2))
+          ^^^^^^^^^^^^^^
   File "bilheteira.py", line 12, in total
     return peca["preco"] * lugares
+           ~~~~^^^^^^^^^
 KeyError: 'preco'
 '''
 options = ["O preço é zero", "A ficha da peça não tem a chave preco", "O ficheiro bilheteira.py não existe"]

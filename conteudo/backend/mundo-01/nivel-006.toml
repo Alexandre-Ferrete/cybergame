@@ -8,7 +8,7 @@ format = "case"
 ticket = 6
 minutes = 24
 hook = "O Simão pergunta que campos levam as reservas. Tu respondes. Amanhã pergunta outra vez. A catraca também tem dúvidas, mas manifesta-as fechando-se com gente dentro."
-teaser = "Está tudo escrito. Agora perguntam o mesmo oito vezes por minuto."
+teaser = "A cortina subiu. Agora querem saber o que combinámos."
 reference = '''
 OpenAPI: um ficheiro que descreve a API: caminhos, verbos, o que entra e o que sai. Lê-se, e gera documentação, testes e clientes.
 Está em YAML: a posição na linha conta. Dois espaços por nível, e nunca tabulações.
@@ -130,6 +130,8 @@ try: d = yaml.safe_load(open("/home/ops/api/openapi.yaml", encoding="utf-8"))
 except yaml.YAMLError as e: fim("YAML mal escrito, " + str(getattr(e, "problem", e)) + (f", linha {e.problem_mark.line + 1}" if getattr(e, "problem_mark", None) else ""))
 if not isinstance(d, dict) or not str(d.get("openapi", "")).startswith("3."): fim("falta openapi: 3.x no início")
 if not isinstance(d.get("paths"), dict): fim("falta paths")
+fora = [k for k in d if str(k).startswith("/")]
+if fora: fim(f"{fora[0]} está encostado à margem: tem de ficar dentro de paths, dois espaços para a direita")
 for caminho, verbos in d["paths"].items():
     if not str(caminho).startswith("/"): fim(f"o caminho {caminho} tem de começar por /")
     if not isinstance(verbos, dict): fim(f"{caminho} não tem nenhum verbo")

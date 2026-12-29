@@ -8,7 +8,7 @@ format = "case"
 ticket = 2
 minutes = 20
 hook = "O servidor responde sempre 200. Mesmo quando não há lugares, quando falta metade do pedido ou quando cai. A Graça já vendeu quatro bilhetes para a mesma cadeira."
-teaser = "Já não mente. Falta não fazer estragos."
+teaser = "O servidor já responde. Nem sempre a verdade."
 reference = '''
 O código diz ao programa o que aconteceu, antes de ele ler o resto.
 200 correu bem · 201 criei uma coisa nova · 204 correu bem e não há nada para mostrar
@@ -19,7 +19,7 @@ Os 4xx pedem a quem chama que mude o pedido. Os 5xx pedem-te a ti que vejas o re
 Em Flask: return jsonify(nova), 201, {"Location": "/reservas/7"}
 Ler o corpo: dados = request.get_json(). dados.get("x") dá None se faltar; dados["x"] rebenta.
 Validar: confirmar que os campos existem, são do tipo certo e fazem sentido, antes de mexer em alguma coisa.
-isinstance(n, int) diz se é um número inteiro.
+isinstance(n, int) diz se é um número inteiro. True e False também passam: em Python contam como 1 e 0.
 curl -i -X POST -H 'Content-Type: application/json' -d '{"espetaculo": 1, "lugares": 2}' http://127.0.0.1:5000/reservas
 '''
 

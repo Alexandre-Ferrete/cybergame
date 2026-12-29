@@ -8,7 +8,7 @@ format = "case"
 ticket = 91
 minutes = 5
 hook = "Primeiro dia na biblioteca. O Amílcar escreveu três páginas, faltou a luz e o texto desapareceu. Ele acha que o computador o apagou de propósito."
-teaser = "As três páginas foram guardadas. Agora ninguém as encontra."
+teaser = "Uma biblioteca, uma impressora e um computador que ninguém apresentou."
 reference = """
 Processador (CPU): faz as contas e segue as instruções. É quem trabalha.
 Memória (RAM): a mesa de trabalho. Guarda o que está aberto agora. Sem energia, fica vazia.

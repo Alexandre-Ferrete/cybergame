@@ -128,3 +128,4 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
 COPY corre.py prova.py /usr/local/lib/
 COPY --chmod=755 liga-api /usr/local/bin/liga-api
 RUN printf '#!/bin/sh\nexec python3 -B /usr/local/lib/prova.py\n' > /usr/local/sbin/prova && chmod 755 /usr/local/sbin/prova
+RUN printf 'set autoindent\nextendsyntax python tabgives "    "\n' >> /etc/nanorc

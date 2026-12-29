@@ -8,7 +8,7 @@ format = "case"
 ticket = 12
 minutes = 16
 hook = "São trezentas reservas e a Graça quer saber quantas estão pagas. A Ermelinda contou-as com o dedo. Deu três resultados, todos convictos."
-teaser = "Corre tudo bem até alguém escrever «doze» no campo do preço."
+teaser = "Já sabes ler uma ficha. E se forem trezentas?"
 reference = '''
 for reserva in reservas: repete o que está recuado por baixo, uma vez por cada elemento da lista.
 if condicao: faz o que está recuado só se for verdade. else: faz o resto dos casos.
@@ -16,6 +16,7 @@ Comparar: == igual, != diferente, < menor, <= menor ou igual, > e >=.
 Juntar condições: and (as duas), or (pelo menos uma), not (o contrário).
 Contar: começa em 0 antes do ciclo, e soma lá dentro. total += 2 é o mesmo que total = total + 2.
 Escolher: lista nova vazia, [], e nova.append(x) para lhe juntar um elemento.
+[x for x in lista if x > 4] faz o mesmo numa linha: uma lista nova, só com os maiores do que 4.
 return acaba a função logo ali, mesmo a meio de um ciclo.
 O return do resultado fica fora do ciclo, encostado ao for. Lá dentro, acabava na primeira volta.
 in pergunta se está lá: "Cave" in salas dá True ou False.

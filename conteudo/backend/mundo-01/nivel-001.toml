@@ -8,7 +8,7 @@ format = "case"
 ticket = 1
 minutes = 18
 hook = "A Palco Nenhum vende bilhetes de teatro. O Simão já tem a página pronta, com um botão lindo. Carrega-se nele e não acontece nada. Falta o teu lado."
-teaser = "O servidor já responde. Nem sempre a verdade."
+teaser = "As contas já saem certas. Falta quem as peça pela rede."
 reference = '''
 API: a porta por onde um programa pede coisas a outro. O frontend pede, o backend responde.
 JSON: a forma habitual da resposta. Objetos {"chave": valor}, listas [ ], textos entre aspas, números, true, false, null.
@@ -16,7 +16,9 @@ Rota: o par verbo + caminho a que uma função responde. GET /espetaculos pede a
 Flask: a biblioteca de Python que esta máquina usa. @app.get("/caminho") por cima de uma função faz dela uma rota.
 return jsonify(coisa) responde com JSON e código 200. return jsonify(coisa), 404 responde com outro código.
 Pedaço variável: @app.get("/salas/<int:numero>") entrega o número à função, em def sala(numero).
-A ordem dos trabalhos: abre com nano ~/api/app.py, guarda, e pede com curl.
+nano ~/api/app.py abre o ficheiro. Ctrl+O e Enter guardam, Ctrl+X sai. Depois pede-se com curl.
+Em Python, o recuo é de 4 espaços. Neste nano, a tecla Tab escreve-os.
+Se o curl mostrar \u00c0, é a letra À: o JSON pode escrever os acentos assim.
 Nesta máquina, guardar chega: o servidor volta a ler o ficheiro. Se houver um erro, aparece na resposta e em ~/servidor.log.
 curl -i http://127.0.0.1:5000/espetaculos mostra também o código e os cabeçalhos.
 '''

@@ -8,7 +8,7 @@ format = "case"
 ticket = 14
 minutes = 15
 hook = "A bilheteira de Braga manda as vendas por email, num texto comprido cheio de chavetas. O Simão pensou que era poesia experimental e respondeu com aplausos."
-teaser = "Sabes ler, escolher, contar e apanhar quem cai. A Graça já convocou o ensaio."
+teaser = "Os programas falam entre si. E têm uma língua preferida."
 reference = '''
 JSON: texto que quase todos os programas sabem ler. Parece Python: {"titulo": "Otelo", "preco": 9}
 import json traz a ferramenta. Fica no topo do ficheiro.
@@ -125,9 +125,9 @@ expected = { titulo = "O Rei vai a nado", preco = 0, sala = "Jardim de Inverno" 
 [[exercises]]
 type = "choice"
 prompt = "Um bilhete custa 12 euros e 50. Qual é a melhor maneira de o guardar?"
-options = ["12.5", "\"12,50 €\"", "1250, em cêntimos"]
+options = ["12.5", "\"12,50 €\"", "O número inteiro 1250"]
 answer = 2
-explanation = "Um inteiro soma-se sem surpresas. Os números com vírgula têm pequenos erros, e o texto não se soma."
+explanation = "São cêntimos. Um inteiro soma-se sem surpresas. Os números com vírgula têm pequenos erros, e o texto não se soma."
 teach = "O símbolo e a vírgula põem-se só na hora de mostrar."
 
 [[review]]

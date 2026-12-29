@@ -8,6 +8,7 @@ format = "case"
 ticket = 99
 minutes = 6
 hook = "A biblioteca vai ter uma loja de livros usados na internet. A Leonor quer saber quem chamar. O Amílcar sugeriu «o rapaz dos computadores». São precisos vários."
+teaser = "Já falaste com um computador por escrito. Falta escolher o que fazer com isso."
 reference = """
 Frontend: o que se vê e em que se carrega. Páginas, botões, menus.
 Backend: o que não se vê. Guarda os dados, faz as contas, trata os pedidos.

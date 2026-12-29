@@ -8,6 +8,7 @@ format = "case"
 ticket = 15
 minutes = 22
 hook = "Meia-noite. A Graça quer as contas do dia antes de apagar as luzes. As vendas estão num ficheiro que três pessoas escreveram, todas com pressa e uma com luvas."
+teaser = "Sabes ler, escolher, contar e apanhar quem cai. A Graça já convocou o ensaio."
 
 [[cards]]
 title = "Antes de começar"
@@ -40,6 +41,7 @@ venda 212: {'titulo': 'Medeia', 'lugares': 'dois'}
 Traceback (most recent call last):
   File "fecho.py", line 18, in <module>
     total += int(venda["lugares"])
+             ^^^^^^^^^^^^^^^^^^^^^
 ValueError: invalid literal for int() with base 10: 'dois'
 '''
 options = ["A 211, porque o 2 está entre aspas", "A 212, porque «dois» não é um número", "Nenhuma: faltou memória"]
@@ -77,7 +79,7 @@ Faz fecho(texto). O texto é JSON: uma lista de vendas com titulo e lugares.
 
 Devolve uma ficha com duas chaves. contas: um dicionário com o total de lugares de cada título. estragadas: quantas vendas ficaram de fora.
 
-Uma venda fica de fora se não tiver titulo, se não tiver lugares ou se os lugares não forem um inteiro de 1 para cima. Os lugares podem vir em número, 2, ou em texto, "2": os dois contam.
+Os lugares vêm sempre em número inteiro, 2, ou em texto, "2": os dois contam. Uma venda fica de fora se não tiver titulo, se não tiver lugares, se o texto não for um número ou se der menos de 1.
 '''
 function = "fecho"
 starter = '''

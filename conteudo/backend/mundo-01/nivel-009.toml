@@ -8,7 +8,7 @@ format = "case"
 ticket = 9
 minutes = 26
 hook = "O Simão mudou a página para outro endereço e tudo deixou de funcionar. No curl está ótimo. No browser há uma mensagem vermelha, comprida e muito ofendida."
-teaser = "Já toda a gente consegue falar contigo. Toda a gente ao mesmo tempo."
+teaser = "Já sabes se funciona. E se quem pede estiver noutro sítio?"
 reference = '''
 Origem: protocolo + nome + porta. https://palco.test e https://api.palco.test são origens diferentes.
 Um browser não deixa o JavaScript de uma página ler respostas de outra origem, a não ser que essa origem o autorize. O curl não tem essa regra.
@@ -122,7 +122,8 @@ prova <<'FIM'
 r = c.options("/reservas", headers={"Origin": "https://palco.test", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"})
 lista = lambda nome: {x.strip().lower() for x in r.headers.get(nome, "").split(",")}
 assert r.status_code < 300 and r.headers["Access-Control-Allow-Origin"] == "https://palco.test"
-assert {"get", "post"} <= lista("Access-Control-Allow-Methods") and "content-type" in lista("Access-Control-Allow-Headers")
+verbos, campos = lista("Access-Control-Allow-Methods"), lista("Access-Control-Allow-Headers")
+assert ("*" in verbos or {"get", "post"} <= verbos) and campos & {"*", "content-type"}
 FIM
 '''
 [[exercises.goals]]
@@ -196,7 +197,7 @@ teach = "Paga-se de outra maneira: a cache HTTP serve pouco, e é preciso travar
 [[exercises]]
 type = "choice"
 prompt = "Dois serviços nossos falam milhares de vezes por segundo, só entre servidores. Que tecnologia foi pensada para isso?"
-options = ["Páginas HTML", "gRPC", "Um email por pedido"]
+options = ["Eventos do servidor (SSE)", "gRPC", "SOAP"]
 answer = 1
 explanation = "O gRPC usa mensagens binárias, pequenas e com tipos definidos, sobre HTTP/2."
 teach = "Num browser é incómodo de usar. Por isso é comum ver REST por fora e gRPC por dentro."
