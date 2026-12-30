@@ -10,7 +10,7 @@ minutes = 14
 hook = "As fichas das peças foram feitas por três pessoas. Numa falta o ano, noutra a sala tem outro nome. O site mostra undefined, e um visitante perguntou onde fica."
 teaser = "Um visitante quer visitar a sala undefined."
 reference = '''
-type Fruta = { nome: string; preco: number }; dá um nome ao que uma ficha tem de trazer. Leva maiúscula.
+type Fruta = { nome: string; preco: number }; dá um nome ao que uma ficha tem de trazer. Por costume, começa por maiúscula.
 const pera: Fruta = { … } é recusada se faltar alguma coisa ou se um tipo não bater certo.
 Fruta[] é uma lista de frutas.
 epoca?: string pode não vir. Antes de a usar, confirma-se com um if.
@@ -149,8 +149,10 @@ const certa: Peca = { nome: "a", sala: "b", ano: 1 };
 const semAno: Peca = { nome: "a", sala: "b" };
 // @ts-expect-error
 const semSala: Peca = { nome: "a", ano: 1 };
+// @ts-expect-error
+const anoTexto: Peca = { nome: "a", sala: "b", ano: "1" };
 TS
-echo 'nota: O tipo Peca tem de ficar como estava: nome, sala e ano, todos obrigatórios.'
+echo 'nota: O tipo Peca tem de ficar como estava: nome e sala em string, ano em number, todos obrigatórios.'
 exit 1
 '''
 
@@ -269,7 +271,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-O restauro pode não vir, e a página mostra NaN. Em app.ts, quando a peça não o tiver, a função devolve Nunca foi restaurada. Sem ponto final.
+O restauro pode não vir, e a página mostra NaN: não é um número. Em app.ts, quando a peça não o tiver, a função devolve "Nunca foi restaurada".
 '''
 setup = '''
 mkdir -p /home/ops/site

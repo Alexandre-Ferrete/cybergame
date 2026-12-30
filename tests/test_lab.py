@@ -47,6 +47,8 @@ class TestTypeErrors(unittest.TestCase):
         good = {"line": 2, "code": 2322, "text": "x" * 900}
         self.assertEqual(lab._type_errors(json.dumps([good])), [{"line": 2, "code": 2322, "text": "x" * 400}])
         self.assertEqual(len(lab._type_errors(json.dumps([good] * 50))), 20)
+        half = lab._type_errors('[{"line": 1, "code": 2, "text": "a\\ud83d"}]')       # um emoji cortado ao meio
+        self.assertEqual(half[0]["text"].encode("utf-8"), b"a?")
         for bad in ("", "[", "3", "null", "{}", "[1]", '[{"line": 1}]', '[{"line": "a", "code": 1, "text": ""}]', "[" * 9000):
             with self.subTest(bad=bad[:30]):
                 self.assertEqual(lab._type_errors(bad), [])

@@ -11,11 +11,12 @@ hook = "Um bilhete de 5 euros com 1 de taxa custou 51. Ninguém deu por nada dur
 teaser = "Cinco mais um deu cinquenta e um. Durante um mês."
 reference = '''
 TypeScript é JavaScript com os tipos escritos. Avisa dos enganos enquanto escreves, antes de alguém abrir a página.
+Sem tipo escrito, ele adivinha-o pelo primeiro valor.
 Escreve-se em app.ts. A cada gravação nasce app.js, sem os tipos, e é esse que o browser corre. Não se mexe nele.
 const preco: number = 4; diz que em preco só cabem números.
 string é texto, number é número, boolean é true ou false.
 Numa função: function dobro(n: number): number. Depois dos parênteses vai o tipo do que devolve; void quer dizer nada.
-Um erro de tipos não pára a página. É um aviso, e quase sempre tem razão.
+Um erro de tipos não para a página. É um aviso, e quase sempre tem razão.
 '''
 
 [[cards]]
@@ -219,9 +220,11 @@ frase(1900, "Vela");
 frase("Vela", "1900");
 // @ts-expect-error
 frase(1900, 1900);
+// @ts-expect-error
+frase("Vela");
 TS
 grep -q '|' /home/ops/site/app.ts && { echo 'nota: Cada parâmetro tem um só tipo: peca é um texto, e ano é um número.'; exit 1; }
-echo 'nota: frase recebe peca em texto e ano em número, por esta ordem, e devolve um texto.'
+echo 'nota: A função frase recebe peca em texto e ano em número, por esta ordem, e devolve um texto.'
 exit 1
 '''
 [[exercises.goals]]

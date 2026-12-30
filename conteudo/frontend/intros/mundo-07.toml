@@ -64,13 +64,12 @@ items = [
 [[intros]]
 level = "m07-n054"
 [[intros.scenes]]
-kind = "flow"
-title = "Procurar"
-text = "Há dois fins possíveis."
+kind = "compare"
+title = "Procurar na página"
+text = "querySelector acaba de uma de duas maneiras."
 items = [
-  { label = "querySelector", note = "procura" },
-  { label = "encontrou", note = "é um elemento" },
-  { label = "não encontrou", note = "é null" },
+  { label = "encontrou", note = "devolve o elemento" },
+  { label = "não encontrou", note = "devolve null" },
 ]
 [[intros.scenes]]
 kind = "compare"

@@ -266,7 +266,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-Sem rede, nem chega resposta: o fetch dá erro e a função pára. Em app.js, apanha esse erro com try e catch. O aviso é o mesmo, para tudo: A lista não chegou.
+Sem rede, nem chega resposta: o fetch dá erro e a função para. Em app.js, apanha esse erro com try e catch. O aviso é o mesmo, para tudo: A lista não chegou.
 '''
 setup = '''
 mkdir -p /home/ops/site

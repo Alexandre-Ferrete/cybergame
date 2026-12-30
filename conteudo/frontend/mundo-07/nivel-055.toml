@@ -14,8 +14,9 @@ teaser = "Às cinco, alguém vai contar as canecas."
 title = "Antes de começar"
 text = '''
 Lê primeiro os avisos todos: às vezes, um engano dá dois.
-Não cales o TypeScript com any nem com @ts-ignore.
+Não cales o TypeScript com any, com as nem com @ts-ignore.
 O que vem de um ficheiro pode trazer qualquer coisa.
+lista.find((x) => …) devolve o primeiro que serve, ou undefined.
 
 Não há limite de tempo.
 '''
@@ -124,7 +125,7 @@ if (uva) {
   console.log(uva.preco);
 }
 '''
-explanation = "Quatro enganos encontrados sem abrir a página. Em JavaScript, só se viam dois NaN ou undefined."
+explanation = "Quatro enganos encontrados sem abrir a página. Em JavaScript, só se via um NaN e um undefined."
 [[exercises.goals]]
 name = "Não há erros de tipos"
 test = '''
@@ -266,7 +267,7 @@ test = '''
 pagina_js <<'JS' && exit 0
 const sim = [{ nome: "a", ano: 1 }, { nome: "", ano: 0, sala: "Cave" }], nao = [null, undefined, 3, "a", [], {}, { nome: "a" }, { ano: 1 }, { nome: 1, ano: 1 }, { nome: "a", ano: "1" }, { nome: null, ano: 1 }]; for (const x of sim) ve(ePeca(x) === true, "sim " + JSON.stringify(x)); for (const x of nao) ve(!ePeca(x), "NAO " + JSON.stringify(x));
 JS
-pagina_js >/dev/null 2>&1 <<'JS' || { echo 'nota: ePeca(null) dá erro ou devolve true. O typeof de null também é object: junta x !== null, antes dos outros.'; exit 1; }
+pagina_js >/dev/null 2>&1 <<'JS' || { echo 'nota: ePeca(null) tem de devolver false. O typeof de null também é object: junta x !== null, antes dos outros.'; exit 1; }
 ve(ePeca(null) === false);
 JS
 pagina_js >/dev/null 2>&1 <<'JS' || { echo 'nota: ePeca aceita uma ficha com o ano em texto, ou sem ano.'; exit 1; }
@@ -284,7 +285,7 @@ exit 1
 [[exercises]]
 type = "lab"
 prompt = '''
-Em app.ts, completa a bilheteira. Entrada só pode ser adulto (5 euros), criança (2) ou sénior (3). Pedido traz entrada, dessas três, e quantidade, em número. A função conta recebe uma lista de pedidos e devolve o total. Com 10 pessoas ou mais, desconta 5 euros.
+Em app.ts, completa a bilheteira. Entrada só pode ser "adulto" (5 euros), "criança" (2) ou "sénior" (3). Pedido traz entrada, dessas três, e quantidade, em número. A função conta recebe uma lista de pedidos e devolve o total. Com 10 pessoas ou mais, desconta 5 euros.
 '''
 setup = '''
 mkdir -p /home/ops/site
@@ -347,7 +348,7 @@ explanation = "Primeiro os tipos, depois o código: quando eles estão certos, d
 [[exercises.goals]]
 name = "Não há erros de tipos"
 test = '''
-tipos_certos
+tipos_certos as
 '''
 [[exercises.goals]]
 name = "O programa corre sem erros"
@@ -357,7 +358,7 @@ js_sem_erros
 [[exercises.goals]]
 name = "Os tipos aceitam o que devem, e só isso"
 test = '''
-tipos_com as <<'TS' && exit 0
+tipos_com <<'TS' && exit 0
 const todas: Entrada[] = ["adulto", "criança", "sénior"];
 const um: Pedido = { entrada: "adulto", quantidade: 1 };
 const euros: number = conta([um]);
@@ -374,23 +375,26 @@ conta(um);
 TS
 grep -qE 'type +Entrada' /home/ops/site/app.ts || { echo 'nota: Começa pelo tipo Entrada, com os três textos separados por |'; exit 1; }
 grep -qE '(type|interface) +Pedido' /home/ops/site/app.ts || { echo 'nota: Falta o tipo Pedido, com entrada e quantidade.'; exit 1; }
-grep -qE 'pedidos *: *(Pedido *\[\]|Array<Pedido>)' /home/ops/site/app.ts || { echo 'nota: conta recebe uma lista: o tipo do parâmetro pedidos é Pedido[]'; exit 1; }
+grep -qE 'pedidos *: *(Pedido *\[\]|Array<Pedido>)' /home/ops/site/app.ts || { echo 'nota: A função conta recebe uma lista: o tipo do parâmetro pedidos é Pedido[]'; exit 1; }
+echo 'nota: Entrada tem só os três textos, com os acentos. Pedido traz entrada e quantidade, as duas obrigatórias.'
 exit 1
 '''
 [[exercises.goals]]
 name = "As contas estão certas"
 test = '''
-pagina_js <<'JS'
+pagina_js <<'JS' && exit 0
 const c = (...l) => conta(l.map(([entrada, quantidade]) => ({ entrada, quantidade }))); ve(c() === 0 && c(["adulto", 1]) === 5 && c(["criança", 1]) === 2 && c(["sénior", 1]) === 3 && c(["adulto", 2], ["criança", 3]) === 16);
 JS
+echo 'nota: Um adulto paga 5 euros, uma criança 2 e um sénior 3, a multiplicar pela quantidade. Sem pedidos, são 0.'
+exit 1
 '''
 [[exercises.goals]]
 name = "O desconto é a partir de 10 pessoas, ao todo"
 test = '''
 pagina_js <<'JS' && exit 0
-const c = (...l) => conta(l.map(([entrada, quantidade]) => ({ entrada, quantidade }))); ve(c(["adulto", 9]) === 45 && c(["adulto", 10]) === 45 && c(["adulto", 4], ["criança", 6]) === 27 && c(["sénior", 12]) === 31);
+const c = (...l) => conta(l.map(([entrada, quantidade]) => ({ entrada, quantidade }))); ve(c(["adulto", 9]) === 45 && c(["adulto", 10]) === 45 && c(["adulto", 4], ["criança", 6]) === 27 && c(["adulto", 10], ["criança", 1]) === 47 && c(["sénior", 12]) === 31);
 JS
-echo 'nota: Contam-se as pessoas de todos os pedidos juntos. Com 10 ou mais, tiram-se 5 euros ao total, uma só vez.'
+echo 'nota: Contam-se as pessoas de todos os pedidos juntos. Com 10 ou mais, tiram-se 5 euros ao total, uma só vez, depois do for.'
 exit 1
 '''
 [[exercises.goals]]

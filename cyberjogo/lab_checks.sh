@@ -81,7 +81,7 @@ await pausa(150); ve(!w.__erros.length, "ERRO " + w.__erros[0] + " FIM");
 JS
   ) && return 0
   onde=$(sed -n 's/.*ERRO \(.*\) FIM.*/\1/p' <<< "$onde" | head -1)
-  [ -f /home/ops/site/app.ts ] && onde=${onde/app.js/app.ts}       # as linhas são as mesmas (lab_tipos.js)
+  [ -f /home/ops/site/app.ts ] && onde=${onde/app.js/app.ts}       # as linhas são as mesmas, a não ser que haja enum (lab_tipos.js)
   [ -n "$onde" ] && echo "nota: O programa dá erro${onde:+ na linha ${onde##*:} de ${onde%%:*}}. A consola, por baixo da página, explica-o. Se não a vires, usa a página: há erros que só aparecem ao carregar num botão." | sed 's/ na linha 0 de [^ ]*//'
   return 1
 }

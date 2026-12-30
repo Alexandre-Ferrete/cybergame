@@ -41,6 +41,7 @@ const JS_ERRORS = [
   [/missing \) after argument list/, () => "Falta um ) no fim, as aspas à volta de um texto, ou um + ou uma vírgula entre duas coisas."],
   [/Unterminated template/, () => "Há uma crase ` por fechar."],
   [/Unexpected end of input|missing } /, () => "O ficheiro acaba a meio. Algures, talvez mais acima, falta fechar uma chaveta }, um ) ou um ]."],
+  [/Unexpected token 'export'/, () => "Aqui não é preciso export: tira essa palavra."],
   [/Invalid left-hand side|invalid assignment left/, () => "À esquerda do = só pode estar onde se guarda: um nome, ou .textContent quando é na página."],
   [/parameter 2 is not of type|Argument 2 (?:is not an object|does not implement)/, () => "A função vai sem aspas e sem parênteses: só o nome dela."],
   [/Unexpected token 'else'|got keyword 'else'/, () => "Antes do else falta a chaveta } que fecha o if."],
@@ -52,14 +53,27 @@ const JS_ERRORS = [
   [/Failed to fetch|NetworkError/, () => "O pedido não chegou a ter resposta."],
 ];
 
+const IN_ENGLISH = "Os tipos escrevem-se em inglês: string é texto, number é número, boolean é verdadeiro ou falso.";
+const TYPE_NAMES = new Map(["texto", "text", "número", "numero", "booleano", "boleano"].map((name) => [name, IN_ENGLISH]));
 /** O mesmo para os erros de tipos: o número é o do TypeScript, e a frase inglesa traz os nomes entre plicas. */
 const TS_ERRORS = {
+  1005: (...n) => /^[;,]$/.test(n[0]) ? "" : `Falta ${n[0]}, aqui ou um pouco antes.`,
+  1108: () => "Este return ficou fora de uma função. Conta as chavetas.",
+  1117: () => "Esta informação está repetida na mesma ficha.",
+  1155: () => "Uma const precisa logo de um valor: = e o que lá fica.",
+  1308: () => "O await só se usa dentro de uma função async.",
+  1345: () => "Isto não devolve nada, e por isso não serve de pergunta.",
+  1434: () => "Esta palavra está fora do sítio. Vê as maiúsculas, e as aspas se for um texto.",
+  1435: (...n) => `Isto não está bem escrito. Não será ${n[0]}?`,
+  2454: (...n) => `${n[0]} ainda não tem valor. Dá-lhe um quando o crias.`,
+  2488: (...n) => `${n[0]} é uma coisa só, e aqui pede-se uma lista. O tipo de uma lista leva [] no fim.`,
+  2678: (...n) => `Este case nunca acontece: ${n[0]} não é um dos valores de ${n[1]}.`,
   2322: (...n) => `Aqui só cabe ${n[1]}, e isto é ${n[0]}.`,
   2345: (...n) => `A função pede ${n[1]}, e recebe ${n[0]}.`,
-  2339: (...n) => `Não há ${n[0]} em ${n[1]}. Confirma o nome, ou junta-o ao tipo.`,
+  2339: (...n) => n[1] === "object" || n[1] === "{}" ? `Ainda não se sabe se tem ${n[0]}. Antes, na mesma pergunta, confirma-o: "${n[0]}" in, o nome do valor, e &&.` : `Não há ${n[0]} em ${n[1]}. Confirma o nome, ou junta-o ao tipo.`,
   2551: (...n) => `Não há ${n[0]} em ${n[1]}. Não será ${n[2]}?`,
-  2304: (...n) => `${n[0]} não existe aqui. Confirma o nome, com as maiúsculas.`,
-  2552: (...n) => `${n[0]} não existe aqui. Não será ${n[1]}?`,
+  2304: (...n) => TYPE_NAMES.get(n[0].toLowerCase()) || `${n[0]} não existe aqui. Confirma o nome, com as maiúsculas. Se é um texto, faltam as aspas.`,
+  2552: (...n) => TYPE_NAMES.get(n[0].toLowerCase()) || `${n[0]} não existe aqui. Não será ${n[1]}?`,
   2820: (...n) => `Aqui só cabe ${n[1]}, e isto é ${n[0]}. Não será ${n[2]}?`,
   7006: (...n) => `Falta dizer o tipo de ${n[0]}: a seguir ao nome, dois pontos e o tipo.`,
   7034: (...n) => `Falta dizer o tipo de ${n[0]}: a seguir ao nome, dois pontos e o tipo.`,
@@ -70,13 +84,13 @@ const TS_ERRORS = {
   2561: (...n) => `${n[0]} não existe em ${n[1]}. Não será ${n[2]}?`,
   2531: () => "O que está antes do ponto pode ser null. Confirma-o com um if antes de o usar.",
   2532: () => "Isto pode ser undefined. Confirma-o com um if antes de o usar.",
-  18047: (...n) => `${n[0]} pode ser null. Confirma-o com um if antes de o usar.`,
-  18048: (...n) => `${n[0]} pode ser undefined. Confirma-o com um if antes de o usar.`,
+  18047: (...n) => `${n[0]} pode ser null. Confirma-o com um if antes de o usar. Se já tens o if, vê os três sinais de igual e o return lá dentro.`,
+  18048: (...n) => `${n[0]} pode ser undefined. Confirma-o com um if antes de o usar. Se já tens o if, vê os três sinais de igual e o return lá dentro.`,
   18049: (...n) => `${n[0]} pode não existir. Confirma-o com um if antes de o usar.`,
   18046: (...n) => `Ainda não se sabe o que é ${n[0]}. Confirma-o com um if antes de o usar.`,
-  2366: () => "Há um caso em que a função acaba sem devolver nada. Se já tratas todos com if, tira o if do último.",
+  2366: () => "Há um caso em que a função acaba sem devolver nada. Falta tratar um caso, ou deixar o último return sem if.",
   2355: () => "A função promete devolver um valor, e não tem nenhum return.",
-  7030: () => "Há um caso em que a função acaba sem devolver nada. Se já tratas todos com if, tira o if do último.",
+  7030: () => "Há um caso em que a função acaba sem devolver nada. Falta tratar um caso, ou deixar o último return sem if.",
   2367: (...n) => `Isto nunca pode ser verdade: compara ${n[0]} com ${n[1]}.`,
   2554: () => "A função recebe valores a mais ou a menos.",
   2588: (...n) => `${n[0]} é uma const, e não muda de valor.`,
@@ -89,8 +103,8 @@ const TS_ERRORS = {
 };
 const explainType = ({ code, text }) => {
   const names = [...text.split("\n")[0].matchAll(/'((?:[^']|'(?=\w))*)'/g)].map((found) => found[1]);
-  if (code < 2000) return "Isto não está bem escrito. Procura nesta linha, ou no fim da de cima, um sinal a mais ou a menos.";
   const missing = "\0", said = TS_ERRORS[code]?.(...names, missing, missing, missing) || missing;    // a frase inglesa pode trazer menos nomes do que esta pede
+  if (said.includes(missing) && code < 2000) return "Isto não está bem escrito. Procura nesta linha, ou no fim da de cima, um sinal a mais ou a menos. Um texto leva aspas.";
   return said.includes(missing) ? "Os tipos não batem certo aqui. O original, em inglês, é este:" : said;
 };
 

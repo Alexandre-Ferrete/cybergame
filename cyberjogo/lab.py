@@ -145,14 +145,14 @@ def _note(output: str) -> str:
     found = re.search(r"^(?:nota: (.+)|(linha \d+: .+))$", output, re.MULTILINE)
     text = (found[1] or found[2]).strip()[:200] if found else ""
     first = text.split(" ", 1)[0]
-    return text if re.search(r"[./~]\w", first) else text[:1].upper() + text[1:]   # ana.txt não é Ana.txt
+    return text if re.search(r"[./~]\w|[a-z][A-Z]", first) else text[:1].upper() + text[1:]   # ana.txt não é Ana.txt
 
 
 def _type_errors(text: str) -> list[dict]:
     """Os erros de tipos que a máquina conta. O ficheiro é do jogador, que lá pode escrever o que quiser."""
     try:
         found = json.loads(text or "[]")
-        return [{"line": int(one["line"]), "code": int(one["code"]), "text": str(one["text"])[:400]} for one in found[:20]]
+        return [{"line": int(one["line"]), "code": int(one["code"]), "text": str(one["text"])[:400].encode("utf-8", "replace").decode()} for one in found[:20]]
     except (ValueError, TypeError, KeyError, OverflowError, RecursionError):
         return []
 

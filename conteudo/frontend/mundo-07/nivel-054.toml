@@ -231,6 +231,13 @@ JS
 echo 'nota: Numa página sem o campo, o programa não pode dar erro: o if fica.'
 exit 1
 '''
+[[exercises.goals]]
+name = "O campo é um HTMLInputElement"
+test = '''
+grep -q HTMLInputElement /home/ops/site/app.ts && exit 0
+echo 'nota: Uma etiqueta input é um HTMLInputElement. O do exemplo é para as caixas de escolha.'
+exit 1
+'''
 
 [[exercises]]
 type = "choice"

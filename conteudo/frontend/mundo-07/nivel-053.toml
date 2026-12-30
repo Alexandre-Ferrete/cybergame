@@ -127,7 +127,7 @@ test = '''
 js_sem_erros
 '''
 [[exercises.goals]]
-name = "As duas salas têm aviso"
+name = "Cada sala tem o aviso certo"
 test = '''
 pagina_js <<'JS' && exit 0
 ve(JSON.stringify($$("p").map(texto)) === '["Cave: entre","Sótão: traga capacete"]', $$("p").map(texto).join());
@@ -159,13 +159,13 @@ function grande(codigo: number | string) {
 '''
 options = ["codigo pode ser um número, e números não têm toUpperCase", "Falta o tipo de codigo", "number | string não se pode escrever"]
 answer = 0
-explanation = "Só deixa usar o que os dois tipos sabem fazer."
+explanation = "Só deixa usar o que os dois tipos sabem fazer. toUpperCase, que põe em maiúsculas, é só dos textos."
 teach = "Com if (typeof codigo === \"string\") antes, lá dentro já é só texto, e toUpperCase passa."
 
 [[exercises]]
 type = "lab"
 prompt = '''
-A função preco aceita qualquer texto, e gigante paga como grande. Em app.ts, cria o tipo Tamanho, só com pequeno, médio e grande, e usa-o no parâmetro. Depois troca gigante por grande.
+A função preco aceita qualquer texto, e gigante paga como grande. Em app.ts, cria o tipo Tamanho, só com "pequeno", "médio" e "grande", e usa-o no parâmetro. Depois troca "gigante" por "grande".
 '''
 setup = '''
 mkdir -p /home/ops/site
@@ -260,8 +260,7 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
-O museu passou a ter um terceiro estado, e a função aviso não o trata. Em app.ts, para em obras, devolve Traga capacete.
-Com o ponto final.
+O museu passou a ter um terceiro estado, e a função aviso não o trata. Em app.ts, quando o estado é "em obras", devolve "Traga capacete.", com o ponto final.
 '''
 setup = '''
 mkdir -p /home/ops/site
@@ -324,7 +323,7 @@ function ordem(luz: Cor): string {
   }
 }
 '''
-explanation = "Quando aparecer um quarto estado, os avisos dizem onde falta tratá-lo."
+explanation = "Com um case por estado, quando aparecer um quarto os avisos dizem onde falta tratá-lo."
 teach = "Com if, o TypeScript não faz esta conta: pede sempre um return no fim, que apanha também os novos, calado."
 [[exercises.goals]]
 name = "Não há erros de tipos"

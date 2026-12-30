@@ -191,7 +191,7 @@ liga-site""")
         goals = [content.Goal("tipos", "tipos_certos"), content.Goal("recusa", "tipos_com <<'TS'\n// @ts-expect-error\nconst m: number = \"5\";\nTS")]
         self.assertTrue(wait(lambda found: found == [(1, 2322)]))
         found = machine.check(goals)
-        self.assertEqual([goal.passed for goal in found], [False, False])
+        self.assertEqual([goal.passed for goal in found], [False, True])     # o erro do jogador só conta no objetivo dos tipos
         self.assertIn("linha 1", found[0].note)
         machine.run("printf 'const n: number = 5;\\nconsole.log(n);\\n' > ~/site/app.ts", lab.USER)
         self.assertTrue(wait(lambda found: found == []))
