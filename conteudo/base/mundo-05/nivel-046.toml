@@ -242,12 +242,13 @@ FIM
 chmod 755 /usr/local/bin/reinicia-montra; chown ops: /home/ops/montra.py
 solta python3 /srv/loja/catalogo.py; espera 8002; solta runuser -u ops -- python3 /home/ops/montra.py; espera 8001; curl -s http://127.0.0.1:8001/ >/dev/null
 '''
-hints = ["Vê em /srv/loja/catalogo.py como é que ele lê o cabeçalho.", "O passo sabe construir o cabeçalho seguinte: /srv/loja/passos.py.", "Request tem um método add_header(nome, valor)."]
+hints = ["São duas mudanças: ler o código que chega e enviar o seu. Em /srv/loja/catalogo.py, a linha do Passo já faz a primeira.", "Ler: na linha do Passo, depois de self.path, põe uma vírgula e self.headers.get('traceparent')", "Enviar: por baixo da linha pedido = …, com os mesmos espaços, usa pedido.add_header. O primeiro valor é 'traceparent' e o segundo é passo.traceparent()"]
 explanation = "Agora a montra lê o cabeçalho que recebe e envia o seu. O catálogo passou a saber quem o chamou."
 teach = "Basta um serviço não passar o cabeçalho para o rasto se partir ali. Costuma ser o mais antigo."
 [[exercises.goals]]
 name = "Uma visita dá um só rasto, com a montra e o catálogo por baixo"
 test = '''
+ss -ltnH 'sport = :8001' | grep -q . || { echo 'nota: A montra não está a responder. Corre reinicia-montra: diz porquê.'; exit 1; }
 python3 - <<'FIM'
 import json, secrets, subprocess, sys
 def pede(*a): subprocess.run(['curl', '-s', '-m3', *a, 'http://127.0.0.1:8001/livros'], stdout=subprocess.DEVNULL, check=True)
@@ -258,10 +259,12 @@ n = len(passos()); pede(); v = passos()[n:]
 m = [p for p in v if p['servico'] == 'montra']; c = [p for p in v if p['servico'] == 'catalogo']
 sys.exit(not (len(m) == len(c) == 1 and m[0]['rasto'] == c[0]['rasto'] and c[0]['pai'] == m[0]['passo']))
 FIM
+[ $? = 0 ] || { echo 'nota: O catálogo não recebeu o código da montra: ela não o envia, ou falta reinicia-montra.'; exit 1; }
 '''
 [[exercises.goals]]
 name = "Se o pedido já trouxer um código, a montra continua esse rasto"
 test = '''
+ss -ltnH 'sport = :8001' | grep -q . || { echo 'nota: A montra não está a responder. Corre reinicia-montra: diz porquê.'; exit 1; }
 python3 - <<'FIM'
 import json, secrets, subprocess, sys
 def pede(*a): subprocess.run(['curl', '-s', '-m3', *a, 'http://127.0.0.1:8001/livros'], stdout=subprocess.DEVNULL, check=True)
@@ -272,6 +275,7 @@ r, p = secrets.token_hex(16), secrets.token_hex(8); pede('-H', f'traceparent: 00
 v = [x for x in passos() if x['rasto'] == r]
 sys.exit(not (len(v) == 2 and any(x['servico'] == 'montra' and x['pai'] == p for x in v)))
 FIM
+[ $? = 0 ] || { echo 'nota: A montra não usou o código que lhe chegou: não o lê, ou falta reinicia-montra.'; exit 1; }
 '''
 [[exercises.goals]]
 name = "Duas visitas dão dois rastos diferentes"

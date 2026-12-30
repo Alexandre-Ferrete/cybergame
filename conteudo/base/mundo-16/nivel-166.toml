@@ -75,6 +75,7 @@ name = "Diz que falta o peixe.txt, e só esse"
 test = '''
 cd /home/ops
 [ "$(runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null | xargs)" = "FALTA peixe.txt" ] && exit 0
+! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' ver.py 2>/dev/null && { echo "nota: O Python não consegue ler ver.py. Corre-o: o erro diz a linha, e a seta ^ aponta o sítio. Se parecer bem, vê a linha de cima."; exit 1; }
 ! runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 ver.py e lê a última linha."; exit 1; }
 [ -z "$(runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null)" ] && { echo "nota: Ainda não diz nada. Se criaste o ficheiro que faltava, carrega em Recomeçar."; exit 1; }
 true && { echo "nota: Tem de aparecer só uma linha, tal e qual: FALTA peixe.txt"; exit 1; }
@@ -129,9 +130,18 @@ name = "Diz que faltam o peixe.txt e o bolo.txt"
 test = '''
 cd /home/ops
 [ "$(runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null | xargs)" = "FALTA peixe.txt FALTA bolo.txt" ] && exit 0
+! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' ver.py 2>/dev/null && { echo "nota: O Python não consegue ler ver.py. Corre-o: o erro diz a linha, e a seta ^ aponta o sítio. Se parecer bem, vê a linha de cima."; exit 1; }
 ! runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 ver.py e lê a última linha."; exit 1; }
 [ "$(runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null | xargs)" = "FALTA peixe.txt" ] && { echo "nota: Ainda para no primeiro que falta. O for vai na linha 1, e o try por baixo dele, com quatro espaços."; exit 1; }
 true && { echo "nota: Têm de aparecer só estas duas linhas: FALTA peixe.txt e FALTA bolo.txt"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "Diz os que faltarem, sejam quais forem"
+test = '''
+cd /home/ops
+D=$(mktemp -d); trap 'rm -r $D' EXIT; sed -e 's#/home/ops/##g'  ver.py > $D/ver.py; echo 'ok' > $D/bolo.txt; chmod -R a+rX $D; [ "$(cd $D && runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null | xargs)" = "FALTA sopa.txt FALTA peixe.txt" ] && exit 0
+true && { echo "nota: Com outros dados, o programa dá uma resposta errada: o nome tem de vir da variável nome, e não escrito à mão."; exit 1; }
 exit 1
 '''
 

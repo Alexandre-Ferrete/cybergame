@@ -102,6 +102,7 @@ test = '''
 cd /home/ops
 [ "$(xargs < quantos.txt 2>/dev/null)" = 3 ] && exit 0
 [ "$(xargs < quantos.txt 2>/dev/null)" = 5 ] && { echo "nota: Contaste todos. Os da montra não são do catálogo."; exit 1; }
+[ -f quantos.txt ] && [ ! -s quantos.txt ] && { echo "nota: quantos.txt está vazio. Falta um espaço entre o número e o sinal >"; exit 1; }
 [ -f quantos.txt ] && { echo "nota: Não é esse o número. São as linhas que começam por catalogo."; exit 1; }
 exit 1
 '''

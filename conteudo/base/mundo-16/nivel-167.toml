@@ -68,8 +68,9 @@ name = "numero.txt tem o número com que o programa acabou"
 test = '''
 cd /home/ops
 [ "$(xargs < numero.txt 2>/dev/null)" = 3 ] && exit 0
-[ "$(xargs < numero.txt 2>/dev/null)" = 0 ] && { echo "nota: 0 é o número da ordem que correste a seguir ao programa. Corre-o outra vez, e logo depois echo $?"; exit 1; }
-[ -f numero.txt ] && { echo "nota: Não é esse. Corre python3 ver.py e, logo a seguir, echo $?"; exit 1; }
+[ "$(xargs < numero.txt 2>/dev/null)" = 0 ] && { echo "nota: 0 é o número da ordem que correste a seguir ao programa. Corre-o outra vez, e logo depois echo \$?"; exit 1; }
+[ -f numero.txt ] && [ ! -s numero.txt ] && { echo "nota: numero.txt está vazio. Falta um espaço entre o número e o sinal >"; exit 1; }
+[ -f numero.txt ] && { echo "nota: Não é esse. Corre python3 ver.py e, logo a seguir, echo \$?"; exit 1; }
 exit 1
 '''
 
@@ -114,10 +115,20 @@ explanation = "Vê todos, diz quais faltam, e acaba com o número certo. É assi
 name = "Quando falta um ficheiro, diz qual e acaba com 1"
 test = '''
 cd /home/ops
-runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null >/tmp/.o; [ $? = 1 ] && grep -qx "FALTA peixe.txt" /tmp/.o && exit 0
+! runuser -u ops -- timeout 5 python3 ver.py 2>&1 | grep -q "Error" && { runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null >/tmp/.o; [ $? = 1 ]; } && grep -qx "FALTA peixe.txt" /tmp/.o && exit 0
+! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' ver.py 2>/dev/null && { echo "nota: O Python não consegue ler ver.py. Corre-o: o erro diz a linha, e a seta ^ aponta o sítio. Se parecer bem, vê a linha de cima."; exit 1; }
 runuser -u ops -- timeout 5 python3 ver.py 2>&1 | grep -q Error && { echo "nota: O programa dá erro. Corre-o com python3 ver.py e lê a última linha."; exit 1; }
 runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null >/dev/null && { echo "nota: Ainda acaba com 0. No fim do ficheiro falta o if faltas: e, por baixo, sys.exit(1)"; exit 1; }
 true && { echo "nota: Tem de acabar com 1 e continuar a mostrar FALTA peixe.txt"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "Quando faltam os dois, diz os dois"
+test = '''
+cd /home/ops
+D=$(mktemp -d); trap 'rm -r $D' EXIT; sed -e 's#/home/ops/##g'  ver.py > $D/ver.py; chmod -R a+rX $D; [ "$(cd $D && runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null | xargs)" = "FALTA sopa.txt FALTA peixe.txt" ] && exit 0
+grep -qE "^ +if +faltas" ver.py && { echo "nota: O programa sai na primeira falta: o if está dentro do ciclo. Encosta-o à margem."; exit 1; }
+true && { echo "nota: Tem de ver todos antes de acabar: FALTA sopa.txt e FALTA peixe.txt"; exit 1; }
 exit 1
 '''
 [[exercises.goals]]
@@ -125,6 +136,8 @@ name = "Quando não falta nenhum, acaba com 0"
 test = '''
 cd /home/ops
 mkdir -p /tmp/.w && cp ver.py /tmp/.w/ && touch /tmp/.w/sopa.txt /tmp/.w/peixe.txt && chmod -R a+rX /tmp/.w && (cd /tmp/.w && runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null >/dev/null) && exit 0
+! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' ver.py 2>/dev/null && { echo "nota: O Python não consegue ler ver.py. Corre-o: o erro diz a linha, e a seta ^ aponta o sítio. Se parecer bem, vê a linha de cima."; exit 1; }
+runuser -u ops -- timeout 5 python3 ver.py 2>&1 | grep -q Error && { echo "nota: O programa dá erro. Corre-o com python3 ver.py e lê a última linha."; exit 1; }
 true && { echo "nota: Só pode acabar com 1 se houver faltas. Falta o if antes do sys.exit(1)."; exit 1; }
 exit 1
 '''

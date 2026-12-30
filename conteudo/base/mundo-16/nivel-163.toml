@@ -15,7 +15,9 @@ O que está encostado à margem corre uma só vez.
 Antes do for: preparar, como total = 0.
 Dentro do for: o que se faz a cada um.
 Depois do for: mostrar o resultado.
-No nano, apagam-se espaços com Backspace. Ctrl+K corta uma linha, e Ctrl+U cola-a.
+No nano, Backspace apaga o que está antes do cursor. No princípio da linha, cola-a à de cima: se acontecer, carrega em Enter.
+Ao carregar em Enter, o nano repete os espaços da linha de cima. Conta-os antes de pores mais.
+Ctrl+K corta uma linha, e Ctrl+U cola-a.
 '''
 
 [[cards]]
@@ -46,7 +48,7 @@ type = "lab"
 prompt = '''
 soma.py mostra um total por cada multa. Muda-o para mostrar só o último, uma vez.
 1. python3 soma.py
-2. nano soma.py: tira os espaços do início da linha do print.
+2. nano soma.py: põe o cursor mesmo antes do p de print e carrega quatro vezes em Backspace.
 '''
 setup = '''
 cd /home/ops
@@ -66,9 +68,18 @@ name = "Mostra um só total, o certo"
 test = '''
 cd /home/ops
 [ "$(runuser -u ops -- timeout 5 python3 soma.py 2>/dev/null | xargs)" = "Total: 10" ] && exit 0
+! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' soma.py 2>/dev/null && { echo "nota: O Python não consegue ler soma.py. Corre-o: o erro diz a linha, e a seta ^ aponta o sítio. Se parecer bem, vê a linha de cima."; exit 1; }
 ! runuser -u ops -- timeout 5 python3 soma.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 soma.py e lê a última linha."; exit 1; }
 [ "$(runuser -u ops -- timeout 5 python3 soma.py 2>/dev/null | xargs)" = "Total: 3 Total: 8 Total: 10" ] && { echo "nota: O print ainda está dentro do for: tem espaços no início."; exit 1; }
 true && { echo "nota: Tem de mostrar uma só linha: Total: 10"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "O total vem da soma das multas"
+test = '''
+cd /home/ops
+D=$(mktemp -d); trap 'rm -r $D' EXIT; sed -e 's#/home/ops/##g' -e 's/3, 5, 2/4, 4, 4/' soma.py > $D/soma.py; chmod -R a+rX $D; [ "$(cd $D && runuser -u ops -- timeout 5 python3 soma.py 2>/dev/null | xargs)" = "Total: 12" ] && exit 0
+true && { echo "nota: Com outros dados, o programa dá uma resposta errada: o total tem de vir da conta, e não escrito à mão."; exit 1; }
 exit 1
 '''
 
@@ -108,6 +119,7 @@ test = '''
 cd /home/ops
 [ "$(runuser -u ops -- timeout 5 python3 soma.py 2>/dev/null | xargs)" = "Total: 10" ] && exit 0
 runuser -u ops -- timeout 5 python3 soma.py 2>/dev/null | grep -q "Total: 2$" && { echo "nota: Ainda começa do zero em cada volta: total = 0 continua dentro do for."; exit 1; }
+! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' soma.py 2>/dev/null && { echo "nota: O Python não consegue ler soma.py. Corre-o: o erro diz a linha, e a seta ^ aponta o sítio. Se parecer bem, vê a linha de cima."; exit 1; }
 ! runuser -u ops -- timeout 5 python3 soma.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 soma.py e lê a última linha."; exit 1; }
 true && { echo "nota: Tem de mostrar uma só linha: Total: 10"; exit 1; }
 exit 1

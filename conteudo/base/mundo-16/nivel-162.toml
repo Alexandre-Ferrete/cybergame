@@ -71,8 +71,9 @@ name = "Mostra só o Rui e o Ivo"
 test = '''
 cd /home/ops
 [ "$(runuser -u ops -- timeout 5 python3 avisos.py 2>/dev/null | xargs)" = "Rui Ivo" ] && exit 0
+! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' avisos.py 2>/dev/null && { echo "nota: O Python não consegue ler avisos.py. Corre-o: o erro diz a linha, e a seta ^ aponta o sítio. Se parecer bem, vê a linha de cima."; exit 1; }
 ! runuser -u ops -- timeout 5 python3 avisos.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 avisos.py e lê a última linha."; exit 1; }
-[ "$(runuser -u ops -- timeout 5 python3 avisos.py 2>/dev/null | xargs)" = "Rui Eva Ivo" ] && { echo "nota: A Eva tem 7 dias, e pediram-se mais de 7: é > e não >="; exit 1; }
+[ "$(runuser -u ops -- timeout 5 python3 avisos.py 2>/dev/null | xargs)" = "Rui Eva Ivo" ] && { echo "nota: A Eva tem exatamente 7 dias, e pediram-se mais de 7. Vê o sinal e o número."; exit 1; }
 true && { echo "nota: Corre-o e vê quem aparece: só pode ser quem tem mais de 7 dias."; exit 1; }
 exit 1
 '''
@@ -82,6 +83,14 @@ test = '''
 cd /home/ops
 [ "$(grep -c "\"dias\": \(3\|12\|7\|20\)," avisos.py)" = 4 ] && exit 0
 true && { echo "nota: Muda-se a condição, e não os dias dos sócios. Carrega em Recomeçar."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "Escolhe pelos dias, e não pelo nome"
+test = '''
+cd /home/ops
+D=$(mktemp -d); trap 'rm -r $D' EXIT; sed -e 's#/home/ops/##g' -e 's/"dias": 3,/"dias": 30,/' avisos.py > $D/avisos.py; chmod -R a+rX $D; [ "$(cd $D && runuser -u ops -- timeout 5 python3 avisos.py 2>/dev/null | xargs)" = "Ana Rui Ivo" ] && exit 0
+true && { echo "nota: Com outros dados, o programa dá uma resposta errada: tem de ver os dias de cada um."; exit 1; }
 exit 1
 '''
 
@@ -124,7 +133,9 @@ explanation = "Duas condições, uma linha."
 name = "Mostra só o Ivo"
 test = '''
 cd /home/ops
-[ "$(runuser -u ops -- timeout 5 python3 avisos.py 2>/dev/null | xargs)" = "Ivo" ] && exit 0
+[ "$(runuser -u ops -- timeout 5 python3 avisos.py 2>/dev/null | xargs)" = "Ivo" ] && [ "$(grep -c "\"dias\": \(3\|12\|7\|20\)," avisos.py)" = 4 ] && exit 0
+[ "$(grep -c "\"dias\": \(3\|12\|7\|20\)," avisos.py)" != 4 ] && { echo "nota: Muda-se a condição, e não os dias dos sócios. Carrega em Recomeçar."; exit 1; }
+! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' avisos.py 2>/dev/null && { echo "nota: O Python não consegue ler avisos.py. Corre-o: o erro diz a linha, e a seta ^ aponta o sítio. Se parecer bem, vê a linha de cima."; exit 1; }
 ! runuser -u ops -- timeout 5 python3 avisos.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 avisos.py e lê a última linha."; exit 1; }
 [ "$(runuser -u ops -- timeout 5 python3 avisos.py 2>/dev/null | xargs)" = "Ana Rui Eva Ivo" ] && { echo "nota: Com or basta uma das condições. Aqui têm de ser as duas: and"; exit 1; }
 [ "$(runuser -u ops -- timeout 5 python3 avisos.py 2>/dev/null | xargs)" = "Ana Eva Ivo" ] && { echo "nota: Perdeste a primeira condição: os dias também contam."; exit 1; }

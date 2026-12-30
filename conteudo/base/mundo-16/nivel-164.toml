@@ -74,17 +74,19 @@ test = '''
 cd /home/ops
 [ "$(runuser -u ops -- timeout 5 python3 socios.py 2>/dev/null | xargs)" = "Ana Rui" ] && exit 0
 [ ! -f leitores.json ] && { echo "nota: leitores.json desapareceu. É o programa que se muda. Carrega em Recomeçar."; exit 1; }
+! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' socios.py 2>/dev/null && { echo "nota: O Python não consegue ler socios.py. Corre-o: o erro diz a linha, e a seta ^ aponta o sítio. Se parecer bem, vê a linha de cima."; exit 1; }
 ! runuser -u ops -- timeout 5 python3 socios.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 socios.py e lê a última linha."; exit 1; }
 true && { echo "nota: Tem de mostrar só os dois nomes que estão no ficheiro."; exit 1; }
 exit 1
 '''
 [[exercises.goals]]
-name = "Os nomes vêm mesmo do ficheiro"
+name = "Com outro ficheiro, mostra outros nomes"
 test = '''
 cd /home/ops
-grep -q "leitores.json" socios.py && exit 0
+D=$(mktemp -d); trap 'rm -r $D' EXIT; sed -e 's#/home/ops/##g'  socios.py > $D/socios.py; echo '[{"nome": "Zeca", "multa": 1}, {"nome": "Lina", "multa": 8}]' > $D/leitores.json; chmod -R a+rX $D; [ "$(cd $D && runuser -u ops -- timeout 5 python3 socios.py 2>/dev/null | xargs)" = "Zeca Lina" ] && exit 0
 [ ! -f leitores.json ] && { echo "nota: Mudaste o nome do ficheiro. É o programa que se emenda. Carrega em Recomeçar."; exit 1; }
-true && { echo "nota: Em socios.py, o nome dentro de open tem de ser leitores.json"; exit 1; }
+! grep -q "leitores.json" socios.py && { echo "nota: Em socios.py, o nome dentro de open tem de ser leitores.json"; exit 1; }
+true && { echo "nota: Com outros dados, o programa dá uma resposta errada: os nomes têm de vir de leitores.json."; exit 1; }
 exit 1
 '''
 
@@ -128,16 +130,20 @@ test = '''
 cd /home/ops
 [ "$(runuser -u ops -- timeout 5 python3 multas.py 2>/dev/null | xargs)" = "Total: 8" ] && exit 0
 ! grep -q "\"multa\": 3" leitores.json && { echo "nota: Mudaste os dados. É o programa que se emenda. Carrega em Recomeçar."; exit 1; }
+! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' multas.py 2>/dev/null && { echo "nota: O Python não consegue ler multas.py. Corre-o: o erro diz a linha, e a seta ^ aponta o sítio. Se parecer bem, vê a linha de cima."; exit 1; }
 ! runuser -u ops -- timeout 5 python3 multas.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 multas.py e lê a última linha."; exit 1; }
 true && { echo "nota: Tem de mostrar uma só linha: Total: 8"; exit 1; }
 exit 1
 '''
 [[exercises.goals]]
-name = "Lê os dados do ficheiro"
+name = "Com outras multas, dá outro total"
 test = '''
 cd /home/ops
-grep -q "\[.multa.\]" multas.py && exit 0
-! grep -q ""multa": 3" leitores.json && { echo "nota: Mudaste os dados. É o programa que se emenda. Carrega em Recomeçar."; exit 1; }
+D=$(mktemp -d); trap 'rm -r $D' EXIT; sed -e 's#/home/ops/##g'  multas.py > $D/multas.py; echo '[{"nome": "Zeca", "multa": 1}, {"nome": "Lina", "multa": 8}]' > $D/leitores.json; chmod -R a+rX $D; [ "$(cd $D && runuser -u ops -- timeout 5 python3 multas.py 2>/dev/null | xargs)" = "Total: 9" ] && exit 0
+! grep -q "\"multa\": 3" leitores.json && { echo "nota: Mudaste os dados. É o programa que se emenda. Carrega em Recomeçar."; exit 1; }
+! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' multas.py 2>/dev/null && { echo "nota: O Python não consegue ler multas.py. Corre-o: o erro diz a linha, e a seta ^ aponta o sítio. Se parecer bem, vê a linha de cima."; exit 1; }
+! runuser -u ops -- timeout 5 python3 multas.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 multas.py e lê a última linha."; exit 1; }
+true && { echo "nota: Com outros dados, o programa dá uma resposta errada: o total tem de vir de leitores.json."; exit 1; }
 exit 1
 '''
 

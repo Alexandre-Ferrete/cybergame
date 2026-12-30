@@ -12,8 +12,10 @@ teaser = "Um programa de outra pessoa, e um erro de dez linhas."
 reference = '''
 python3 FICHEIRO.py corre um programa que está num ficheiro.
 print(...) mostra um valor no ecrã.
-Quando falha, o Python escreve um Traceback. Lê-se de baixo para cima.
+Quando falha a meio, o Python escreve um Traceback. Lê-se de baixo para cima.
 A última linha diz o que correu mal. Por cima está o ficheiro e a linha: line 4.
+Se o erro for de escrita (SyntaxError), conta a linha indicada, e a seta ^ que aponta o sítio.
+sum(precos) soma os números de uma lista.
 No nano, Ctrl+C mostra em que linha estás.
 f"Total: {total}" mete um valor num texto.
 '''
@@ -69,8 +71,17 @@ name = "O programa corre e mostra as duas linhas"
 test = '''
 cd /home/ops
 [ "$(runuser -u ops -- timeout 5 python3 aviso.py 2>/dev/null | xargs)" = "Biblioteca de Vale de Nabos Hoje ha contos" ] && exit 0
+! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' aviso.py 2>/dev/null && { echo "nota: O Python não consegue ler aviso.py. Corre-o: o erro diz a linha, e a seta ^ aponta o sítio. Se parecer bem, vê a linha de cima."; exit 1; }
 ! runuser -u ops -- timeout 5 python3 aviso.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 aviso.py e lê a última linha."; exit 1; }
 true && { echo "nota: Já corre, mas tem de mostrar as duas linhas: o nome da biblioteca e Hoje ha contos."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "A segunda linha vem do que está em mensagem"
+test = '''
+cd /home/ops
+D=$(mktemp -d); trap 'rm -r $D' EXIT; sed -e 's#/home/ops/##g' -e '1s/Hoje ha contos/Ha teatro/' aviso.py > $D/aviso.py; chmod -R a+rX $D; [ "$(cd $D && runuser -u ops -- timeout 5 python3 aviso.py 2>/dev/null | xargs)" = "Biblioteca de Vale de Nabos Ha teatro" ] && exit 0
+true && { echo "nota: Com outros dados, o programa dá uma resposta errada: o texto tem de vir da linha 1, e não escrito outra vez."; exit 1; }
 exit 1
 '''
 
@@ -108,6 +119,7 @@ name = "O programa mostra Total: 10"
 test = '''
 cd /home/ops
 [ "$(runuser -u ops -- timeout 5 python3 contas.py 2>/dev/null | xargs)" = "Total: 10" ] && exit 0
+! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' contas.py 2>/dev/null && { echo "nota: O Python não consegue ler contas.py. Corre-o: o erro diz a linha, e a seta ^ aponta o sítio. Se parecer bem, vê a linha de cima."; exit 1; }
 ! runuser -u ops -- timeout 5 python3 contas.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 contas.py e lê a última linha."; exit 1; }
 true && { echo "nota: Já corre, mas tem de mostrar tal e qual: Total: 10"; exit 1; }
 exit 1
