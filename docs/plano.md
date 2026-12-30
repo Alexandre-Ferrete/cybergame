@@ -25,6 +25,11 @@ Um capítulo que mais do que uma área peça vai para `conteudo/base/` (a biblio
 | backend 7 | Tempo real e IA no back end | backend | feito |
 | backend 8 | System design | backend | feito |
 | frontend 3 | Primeira página: a passagem do zero para o HTML | frontend | feito |
+| frontend 4 | Primeira cor: a passagem do zero para o CSS | frontend | feito |
+| base 11 | Primeiro terminal: a passagem para o Linux | cyber, devops, backend | feito |
+| base 12 | Primeira rede: a passagem para as Redes | cyber, devops, backend | feito |
+| base 13 | Primeiro programa: a passagem para o Python | cyber, devops, backend | feito |
+| base 14 | Ficheiros que mandam: configuração, YAML, JSON e jq | cyber, devops, backend | feito |
 | frontend 1 | HTML | frontend | feito |
 | frontend 2 | CSS | frontend | feito |
 | — | JavaScript; TypeScript; ferramentas e testes; frameworks; desempenho e segurança da página | frontend | por fazer |
