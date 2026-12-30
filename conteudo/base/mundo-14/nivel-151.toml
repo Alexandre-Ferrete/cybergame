@@ -15,7 +15,8 @@ nome: valor, com um espaço depois dos dois pontos.
 O que está dentro de outra coisa começa mais à direita, dois espaços.
 Linhas irmãs começam todas na mesma coluna.
 - no início é um ponto de uma lista.
-Só espaços: a tecla Tab não serve aqui.
+Usa espaços, e não a tecla Tab.
+No nano, o Enter já põe os espaços da linha de cima. Olha antes de escrever, para não ficarem a dobrar.
 Nesta máquina, horario lê o ficheiro horario.yaml e diz a linha do erro.
 '''
 
@@ -67,7 +68,7 @@ cat > /usr/local/bin/horario <<'FIM'
 import sys, yaml
 try: d = yaml.safe_load(open("/home/ops/horario.yaml"))
 except yaml.YAMLError as e:
-    m = getattr(e, "problem_mark", None); sys.exit(f"horario.yaml, perto da linha {m.line + 1 if m else '?'}: ha uma linha que nao esta alinhada com as vizinhas, ou faltam os dois pontos.")
+    m = getattr(e, "problem_mark", None); sys.exit(f"horario.yaml, perto da linha {min(m.line + 1, len(open('/home/ops/horario.yaml').read().splitlines())) if m else '?'}: ha uma linha que nao esta alinhada com as vizinhas, ou faltam os dois pontos.")
 if not isinstance(d, dict): sys.exit("horario.yaml: nao percebi. Cada linha leva nome, dois pontos, espaco e valor.")
 def mostra(x, n=0):
     for k, v in (x.items() if isinstance(x, dict) else ((None, v) for v in x)):
@@ -107,7 +108,7 @@ cat > /usr/local/bin/horario <<'FIM'
 import sys, yaml
 try: d = yaml.safe_load(open("/home/ops/horario.yaml"))
 except yaml.YAMLError as e:
-    m = getattr(e, "problem_mark", None); sys.exit(f"horario.yaml, perto da linha {m.line + 1 if m else '?'}: ha uma linha que nao esta alinhada com as vizinhas, ou faltam os dois pontos.")
+    m = getattr(e, "problem_mark", None); sys.exit(f"horario.yaml, perto da linha {min(m.line + 1, len(open('/home/ops/horario.yaml').read().splitlines())) if m else '?'}: ha uma linha que nao esta alinhada com as vizinhas, ou faltam os dois pontos.")
 if not isinstance(d, dict): sys.exit("horario.yaml: nao percebi. Cada linha leva nome, dois pontos, espaco e valor.")
 def mostra(x, n=0):
     for k, v in (x.items() if isinstance(x, dict) else ((None, v) for v in x)):
@@ -141,4 +142,4 @@ exit 1
 type = "truefalse"
 prompt = "Em YAML, tanto faz usar espaços ou a tecla Tab no início da linha."
 answer = false
-explanation = "Só espaços. Com Tab, o ficheiro não se lê."
+explanation = "Só espaços. Em muitos editores, com Tab o ficheiro deixa de se ler."

@@ -79,8 +79,9 @@ explanation = "Ficheiro, reler, confirmar. Vai ser sempre assim."
 name = "painel.conf diz cor=verde"
 test = '''
 cd /home/ops
-grep -qE "^ *cor *= *verde *$" painel.conf && exit 0
+painel testar >/dev/null 2>&1 && grep -qE "^ *cor *= *verde *$" painel.conf && exit 0
 painel testar 2>&1 | grep -q linha && { echo "nota: O ficheiro tem um erro. Escreve painel testar para saberes onde."; exit 1; }
+true && { echo "nota: A linha tem de ficar cor=verde, em minúsculas."; exit 1; }
 exit 1
 '''
 [[exercises.goals]]
@@ -88,7 +89,7 @@ name = "O painel está verde"
 test = '''
 cd /home/ops
 [ "$(painel | grep -c "^cor: verde$")" = 1 ] && exit 0
-grep -qE "^ *cor *= *verde *$" painel.conf && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
+painel testar >/dev/null 2>&1 && grep -qE "^ *cor *= *verde *$" painel.conf && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
 exit 1
 '''
 
@@ -148,7 +149,7 @@ name = "O painel diz que fecha às 20h"
 test = '''
 cd /home/ops
 [ "$(painel | grep -c "^fecha: 20h$")" = 1 ] && exit 0
-grep -qE "^ *fecha *= *20h *$" painel.conf && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
+painel testar >/dev/null 2>&1 && grep -qE "^ *fecha *= *20h *$" painel.conf && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
 true && { echo "nota: A linha tem de ficar fecha=20h"; exit 1; }
 exit 1
 '''
@@ -157,7 +158,7 @@ name = "O painel diz Boa tarde"
 test = '''
 cd /home/ops
 [ "$(painel | grep -c "^mensagem: Boa tarde$")" = 1 ] && exit 0
-grep -qE "^ *mensagem *= *Boa tarde *$" painel.conf && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
+painel testar >/dev/null 2>&1 && grep -qE "^ *mensagem *= *Boa tarde *$" painel.conf && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
 true && { echo "nota: A linha tem de ficar mensagem=Boa tarde"; exit 1; }
 exit 1
 '''

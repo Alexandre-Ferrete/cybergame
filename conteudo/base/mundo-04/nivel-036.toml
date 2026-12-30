@@ -106,6 +106,7 @@ chown -R ops:ops /home/ops
 '''
 example = '''
 # Já existe sopa.yaml. Falta o mesmo para o bolo.
+$ cd ~/cantina
 $ cp sopa.yaml bolo.yaml
 $ nano bolo.yaml
 # Muda-se sopa para bolo em todos os sítios: metadata, matchLabels,

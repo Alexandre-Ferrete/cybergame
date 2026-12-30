@@ -83,7 +83,7 @@ explanation = "A mensagem tinha tudo: o ficheiro, a linha e o sinal."
 name = "O ficheiro está bem escrito"
 test = '''
 cd /home/ops
-painel testar >/dev/null 2>&1 && grep -qE "^ *aviso *= *Hoje ha contos *$" painel.conf && exit 0
+painel testar >/dev/null 2>&1 && painel testar >/dev/null 2>&1 && grep -qE "^ *aviso *= *Hoje ha contos *$" painel.conf && exit 0
 ! painel testar >/dev/null 2>&1 && { echo "nota: Ainda há um erro. painel testar diz a linha."; exit 1; }
 true && { echo "nota: A linha do aviso tem de ficar como estava."; exit 1; }
 exit 1
@@ -93,7 +93,8 @@ name = "O painel diz Boa noite"
 test = '''
 cd /home/ops
 [ "$(painel | grep -c "^mensagem: Boa noite$")" = 1 ] && exit 0
-painel testar >/dev/null 2>&1 && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
+painel testar >/dev/null 2>&1 && grep -qE "^ *mensagem *= *Boa noite *$" painel.conf && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
+painel testar >/dev/null 2>&1 && { echo "nota: A linha tem de ficar mensagem=Boa noite"; exit 1; }
 exit 1
 '''
 
@@ -162,7 +163,7 @@ name = "O painel está verde e fecha às 20h"
 test = '''
 cd /home/ops
 [ "$(painel | grep -c "^cor: verde$")" = 1 ] && [ "$(painel | grep -c "^fecha: 20h$")" = 1 ] && exit 0
-painel testar >/dev/null 2>&1 && grep -qE "^ *cor *= *verde *$" painel.conf && grep -qE "^ *fecha *= *20h *$" painel.conf && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
+painel testar >/dev/null 2>&1 && painel testar >/dev/null 2>&1 && grep -qE "^ *cor *= *verde *$" painel.conf && painel testar >/dev/null 2>&1 && grep -qE "^ *fecha *= *20h *$" painel.conf && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
 painel testar >/dev/null 2>&1 && { echo "nota: O ficheiro tem de dizer cor=verde e fecha=20h"; exit 1; }
 exit 1
 '''

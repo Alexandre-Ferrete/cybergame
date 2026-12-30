@@ -114,7 +114,8 @@ test = '''
 cd /home/ops
 [ "$(sort mapas.txt 2>/dev/null | tr -d \" | xargs)" = "Ana Silva Eva Dias Zeca Pinto" ] && exit 0
 grep -q sala mapas.txt 2>/dev/null && { echo "nota: As fichas estão certas, mas inteiras. Para só o nome, acrescenta | .nome dentro das plicas."; exit 1; }
-[ -f mapas.txt ] && [ ! -s mapas.txt ] && { echo "nota: mapas.txt está vazio. São dois iguais, e Mapas entre aspas."; exit 1; }
+[ "$(wc -l < mapas.txt 2>/dev/null)" = 6 ] && { echo "nota: Saíram os seis sócios. Para comparar são dois iguais: =="; exit 1; }
+[ -f mapas.txt ] && [ ! -s mapas.txt ] && { echo "nota: mapas.txt está vazio. Vê três coisas: dois iguais, Mapas entre aspas, e | .nome dentro das plicas."; exit 1; }
 [ -f mapas.txt ] && { echo "nota: mapas.txt não tem só os nomes da sala Mapas."; exit 1; }
 exit 1
 '''

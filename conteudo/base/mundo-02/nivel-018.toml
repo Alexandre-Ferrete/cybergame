@@ -142,7 +142,7 @@ web 80 '<h1>Biblioteca</h1>'
 iptables -A INPUT -i lo -j ACCEPT; iptables -A INPUT -s 10.18.2.66 -j DROP; iptables -A INPUT -p tcp --dport 80 -j DROP; iptables -A INPUT -p tcp --dport 80 -s 10.18.2.31 -j ACCEPT; iptables -A INPUT -p tcp --dport 80 -s 10.18.2.32 -j ACCEPT
 '''
 example = '''
-$ sudo iptables -nL INPUT --line-numbers
+$ sudo iptables -nL INPUT --line-numbers     # (resumido)
 1  DROP    tcp  0.0.0.0/0      tcp dpt:631
 2  ACCEPT  tcp  192.168.5.10   tcp dpt:631
 # A 1 apanha toda a gente antes de se chegar à 2. Passa para o fim.
@@ -209,7 +209,8 @@ $ sudo iptables -A FORWARD -m conntrack \
     --ctstate ESTABLISHED,RELATED -j ACCEPT
 # Depois, só o que se quer: a impressora, na porta 631.
 $ sudo iptables -A FORWARD -p tcp -d 192.168.80.9 --dport 631 -j ACCEPT
-# Tudo o resto fica de fora: muda-se a política da cadeia.
+# Tudo o resto fica de fora: a política da mesma cadeia passa a DROP.
+# No lugar de CADEIA vai o nome dela.
 $ sudo iptables -P CADEIA DROP
 '''
 hints = ["Os pacotes só atravessam a tua máquina: a cadeia é FORWARD.", "Uma ligação tem ida e volta. Há uma regra no manual para as respostas.", "Três ACCEPT (respostas, site, base de dados) e muda a política da cadeia (-P) para deitar fora o resto."]

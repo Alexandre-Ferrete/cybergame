@@ -32,7 +32,10 @@ Cada linha acaba em ponto e vírgula. A chaveta fecha no fim.
 [[cards]]
 title = "Se faltar um ;"
 text = '''
-O nginx só dá por isso na linha a seguir. Se ele disser linha 4, vê também a 3.
+invalid number of arguments in "root" directive
+in /etc/nginx/conf.d/site.conf:4
+
+O número depois dos dois pontos é a linha: a 4. O nginx só dá pela falta na linha a seguir, por isso vê também a 3.
 '''
 
 [guess]
@@ -116,6 +119,7 @@ name = "Já não responde na porta 80"
 test = '''
 cd /home/ops
 ! curl -s -m2 http://localhost:80 >/dev/null && exit 0
+grep -qE "listen +80;" /etc/nginx/conf.d/site.conf && { echo "nota: Ainda atende na 80: a linha listen 80; é para mudar, e não para repetir."; exit 1; }
 exit 1
 '''
 

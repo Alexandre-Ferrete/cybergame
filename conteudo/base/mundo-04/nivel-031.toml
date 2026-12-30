@@ -119,6 +119,7 @@ FIM
 chown -R ops:ops /home/ops
 '''
 example = '''
+$ cd ~/cantina
 # hosts.ini, com uma máquina nova por baixo da que já lá estava:
 [cozinhas]
 cozinha1 ansible_host=192.0.2.11
@@ -253,6 +254,7 @@ FIM
 chown -R ops:ops /home/ops
 '''
 example = '''
+$ cd ~/cantina
 # Antes: junta uma linha de cada vez que corre.
     - name: Hora do pao
       shell: echo 'Pao as 8h' >> /etc/horas.txt
@@ -406,6 +408,7 @@ example = '''
       command: forno reler
 # notify começa na mesma coluna que copy, com o nome igual ao do handler.
 # Se desta vez o ficheiro já não muda, corre-se à mão, uma vez:
+$ cd ~/cantina
 $ ansible cozinhas -b -m command -a 'forno reler'
 '''
 hints = ["O handler já existe. Quem é que o devia avisar?", "notify fica ao nível do copy, com o nome exato do handler.", "Agora o ficheiro já está copiado: nada muda, e ninguém avisa. ansible balcoes -b -m command -a '...' corre um comando em todos, uma vez."]

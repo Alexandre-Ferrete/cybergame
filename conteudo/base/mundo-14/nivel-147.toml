@@ -75,8 +75,10 @@ name = "O painel mostra o aviso"
 test = '''
 cd /home/ops
 [ "$(painel | grep -c "^aviso: Hoje ha contos$")" = 1 ] && exit 0
-grep -q "^aviso=" painel.conf && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
-grep -q "^ *#aviso" painel.conf && { echo "nota: A linha do aviso ainda começa por #"; exit 1; }
+! painel testar >/dev/null 2>&1 && { echo "nota: O ficheiro tem um erro. painel testar diz a linha. Só se tira o # à linha do aviso."; exit 1; }
+painel testar >/dev/null 2>&1 && grep -qE "^ *aviso *= *Hoje ha contos *$" painel.conf && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
+grep -qE "^ *# *aviso" painel.conf && { echo "nota: A linha do aviso ainda começa por #"; exit 1; }
+true && { echo "nota: A linha tem de ficar aviso=Hoje ha contos"; exit 1; }
 exit 1
 '''
 
@@ -136,6 +138,7 @@ test = '''
 cd /home/ops
 grep -qE "^ *# *luz=acesa" painel.conf && exit 0
 ! grep -q luz painel.conf && { echo "nota: Apagaste a linha. Escreve-a outra vez, com o # à frente: #luz=acesa"; exit 1; }
+true && { echo "nota: A linha tem de ficar #luz=acesa"; exit 1; }
 exit 1
 '''
 [[exercises.goals]]
