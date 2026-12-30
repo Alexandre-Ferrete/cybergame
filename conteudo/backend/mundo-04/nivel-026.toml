@@ -81,7 +81,9 @@ t=$(redis-cli TTL aviso); [ "$t" -gt 0 ] && [ "$t" -le 3600 ]
 [[exercises.goals]]
 name = "bilhetes:hoje passou de 36 para 41"
 test = '''
-[ "$(redis-cli GET bilhetes:hoje)" = 41 ]
+[ "$(redis-cli GET bilhetes:hoje)" = 41 ] || exit 1
+redis-cli INFO commandstats | grep -q cmdstat_incr && exit 0
+echo 'nota: O número está certo, mas foi escrito por cima. Põe outra vez 36 e soma 5 com INCRBY.'; exit 1
 '''
 [[exercises.goals]]
 name = "Só teste:1 e teste:2 desapareceram"

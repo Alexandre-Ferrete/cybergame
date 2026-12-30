@@ -6,7 +6,7 @@ kind = "lesson"
 roadmap = "How To Approach System Design"
 format = "case"
 ticket = 51
-minutes = 26
+minutes = 29
 hook = "O teatro vai transmitir pela internet. A Graça pediu um sistema «que aguente toda a gente». O Simão perguntou quanta gente. A Graça abriu os braços."
 teaser = "O teatro cresceu. Antes de construir, convém fazer umas contas."
 reference = '''
@@ -61,6 +61,41 @@ best = 0
 teach = "Saber qual dos dois é poupa trabalho: mais máquinas não apressam um pedido que já é lento sozinho."
 
 [[exercises]]
+type = "code"
+prompt = '''
+horas tem a hora de cada pedido. Counter já conta quantas vezes aparece cada uma. Devolve a conta maior. Sem pedidos nenhuns, devolve 0.
+'''
+function = "mais_cheio"
+starter = '''
+from collections import Counter
+
+
+def mais_cheio(horas):
+    contas = Counter(horas)          # por exemplo {"21:00:07": 3, "21:00:08": 1}
+    return len(horas)
+'''
+hints = ["contas.values() são só os números. max dá o maior.", "Sem pedidos não há números, e max dá erro. Diz-lhe o que devolver nesse caso: default=0.", "No return, max recebe duas coisas, com uma vírgula no meio: contas.values() e default=0."]
+example = '''
+votos = Counter(["nabo", "couve", "nabo"])     {"nabo": 2, "couve": 1}
+max(votos.values())                            2
+max([], default=0)                             0, em vez de um erro
+'''
+explanation = "É este o número que interessa: o segundo mais cheio, e não a média."
+teach = "A seguir, as horas vêm no princípio de cada linha do registo."
+[[exercises.checks]]
+name = "Três no mesmo segundo"
+args = [["21:00:07", "21:00:08", "21:00:07", "21:00:07"]]
+expected = 3
+[[exercises.checks]]
+name = "Todos em segundos diferentes"
+args = [["9:00:00", "9:00:01"]]
+expected = 1
+[[exercises.checks]]
+name = "Sem pedidos"
+args = [[]]
+expected = 0
+
+[[exercises]]
 type = "lab"
 prompt = '''
 Completa ~/api/contas.py. pico(linhas) dá o maior número de pedidos num mesmo segundo: cada linha começa pela hora, como 21:00:07. servidores(pedidos, cada_um, ocupacao) dá quantos são precisos para nenhum passar dessa ocupação, e nunca menos de 1.
@@ -95,6 +130,14 @@ with open("/home/ops/acessos.log", "w") as f:
         for i in range(47 if s == 30 else random.randint(2, 9)): f.write(f"21:00:{s:02} GET /pecas/{random.randint(1, 9)}\n")
 FIM
 chown -R ops:ops /home/ops
+'''
+example = '''
+"08:15 pão com manteiga".split()[0]          "08:15"
+
+90 pães. Um forno coze 40, e só se enche até metade: 40 * 0.5 = 20.
+90 / 20 = 4.5 fornos
+math.ceil(4.5) são 5
+max(1, math.ceil(0)) é 1: há sempre um forno
 '''
 hints = ["linha.split()[0] dá a hora. Junta as horas todas e conta as repetidas.", "Counter(linha.split()[0] for linha in linhas) conta-as. Sem linhas, max dá erro: usa max(..., default=0).", "max(1, math.ceil(pedidos / (cada_um * ocupacao))). Experimenta com python3 ~/api/contas.py"]
 explanation = "A média escondia o segundo da abertura das portas. É para esse que se compram máquinas."

@@ -9,6 +9,11 @@ skill = "aplicar"
 topics = ["seletores de CSS", "cores"]
 tools = ["vscode:usar"]
 [[levels.exercises]]
+id = "fe2-peso"
+type = "choice"
+skill = "compreender"
+topics = ["especificidade"]
+[[levels.exercises]]
 id = "fe2-quem-ganha"
 type = "lab"
 skill = "analisar"
@@ -74,6 +79,12 @@ id = "fe2-transborda"
 type = "lab"
 skill = "analisar"
 topics = ["design responsivo", "imagens"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe2-variavel"
+type = "lab"
+skill = "aplicar"
+topics = ["variáveis de CSS"]
 tools = ["vscode:usar"]
 [[levels.exercises]]
 id = "fe2-escuro"

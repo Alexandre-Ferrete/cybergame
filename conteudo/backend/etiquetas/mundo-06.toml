@@ -3,6 +3,12 @@
 [[levels]]
 id = "m06-n041"
 [[levels.exercises]]
+id = "bk6-por-ordem"
+type = "code"
+skill = "aplicar"
+topics = ["microsserviços"]
+tools = ["python:escrever"]
+[[levels.exercises]]
 id = "bk6-uma-viagem"
 type = "lab"
 skill = "aplicar"

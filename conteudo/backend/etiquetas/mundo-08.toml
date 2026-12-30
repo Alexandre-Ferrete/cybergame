@@ -3,6 +3,12 @@
 [[levels]]
 id = "m08-n051"
 [[levels.exercises]]
+id = "bk8-mais-cheio"
+type = "code"
+skill = "aplicar"
+topics = ["estimar carga"]
+tools = ["python:escrever"]
+[[levels.exercises]]
 id = "bk8-picos"
 type = "lab"
 skill = "aplicar"

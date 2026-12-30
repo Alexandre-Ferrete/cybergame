@@ -6,7 +6,7 @@ kind = "lesson"
 roadmap = "CSS"
 format = "case"
 ticket = 6
-minutes = 24
+minutes = 25
 hook = "A Perpétua quer o site da cor das cortinas. O Firmino pintou o ecrã com um marcador. Ficou bonito até alguém mudar de página."
 teaser = "A página está certa e está cinzenta. Chega o CSS."
 reference = '''
@@ -138,6 +138,20 @@ const p = $$("p").filter((x) => !x.matches(".aviso")); ve(p.length === 2 && p.ev
 const n = document.createElement("p"); n.className = "aviso"; document.body.append(n); ve(estilo(n, "background-color") === "rgb(254, 243, 199)");
 JS
 '''
+
+[[exercises]]
+type = "choice"
+prompt = "Duas regras falam do mesmo parágrafo. De que cor fica o texto?"
+evidence = '''
+<p class="nota">Volto já.</p>
+
+.nota { color: green; }
+p     { color: black; }
+'''
+options = ["Preto: a regra p vem depois", "Verde: a classe pesa mais", "Uma mistura das duas"]
+answer = 1
+explanation = "Uma classe pesa mais do que uma etiqueta. Vir depois só conta quando o peso é igual."
+teach = "E um id pesa mais do que as classes todas. É o que se passa a seguir."
 
 [[exercises]]
 type = "lab"

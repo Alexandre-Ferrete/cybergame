@@ -6,7 +6,7 @@ kind = "lesson"
 roadmap = "Version Control Systems"
 format = "case"
 ticket = 36
-minutes = 24
+minutes = 27
 hook = "Na pasta do site há cartaz.html, cartaz2.html, cartaz_final.html e cartaz_final_MESMO.html. O que está no ar é o cartaz2. Ninguém sabe porquê, nem quem."
 teaser = "O programa cresceu. Já ninguém sabe quem mudou o quê, nem porquê."
 reference = '''
@@ -60,6 +60,42 @@ teach = "A história só ajuda se cada commit for pequeno e tiver uma mensagem q
 [[exercises]]
 type = "lab"
 prompt = '''
+Em ~/site, a cor em estilo.css já mudou, mas falta guardá-la na história.
+1. cd ~/site e git status
+2. git add estilo.css
+3. git commit -m e, entre aspas, o que mudou.
+4. git log --oneline
+'''
+setup = '''
+mkdir -p /home/ops/site; cd /home/ops/site
+printf '<h1>O Rei vai a nado</h1>\n<p>Sábado, 21h</p>\n' > cartaz.html; printf 'body { color: navy }\n' > estilo.css
+printf "[user]\n\tname = Ops\n\temail = ops@palco.test\n[init]\n\tdefaultBranch = main\n[core]\n\tpager = cat\n\teditor = nano\n[advice]\n\tdetachedHead = false\n" > /home/ops/.gitconfig; chown -R ops:ops /home/ops
+g() { runuser -u ops -- env HOME=/home/ops git "$@"; }
+g init -q; g add .; g commit -qm "Primeiro cartaz"
+sed -i 's/navy/maroon/' estilo.css; g rev-parse HEAD > /root/antes
+'''
+hints = ["git status diz sempre em que ponto estás, e o que fazer a seguir.", "A mensagem vai entre aspas, a seguir ao -m. Se te esqueceres dela, abre-se o nano: escreve-a lá, Ctrl+O, Enter e Ctrl+X.", "Um caso parecido: git add receita.txt e depois git commit -m \"Menos sal\""]
+explanation = "Preparar, guardar, ver na história. São sempre estes três passos."
+teach = "A seguir escolhes o que entra e o que fica de fora."
+[[exercises.goals]]
+name = "Há um commit novo, com a mudança em estilo.css"
+test = '''
+g() { runuser -u ops -- git -C /home/ops/site "$@"; }
+[ "$(g rev-parse HEAD~1 2>/dev/null)" = "$(cat /root/antes)" ] && [ "$(g diff --name-only HEAD~1 HEAD)" = estilo.css ] && g show HEAD:estilo.css | grep -q maroon && exit 0
+[ "$(g rev-parse HEAD)" != "$(cat /root/antes)" ] && { echo 'nota: Há mais do que a cor nesse commit, ou há commits a mais. Carrega em Recomeçar.'; exit 1; }
+grep -q maroon /home/ops/site/estilo.css || { echo 'nota: estilo.css já não tem a mudança. Carrega em Recomeçar.'; exit 1; }
+g diff --cached --quiet && { echo 'nota: Ainda não há nada preparado. Falta o git add estilo.css'; exit 1; }
+echo 'nota: Está preparado, mas ainda não está guardado. Falta o git commit.'; exit 1
+'''
+[[exercises.goals]]
+name = "O Git diz que não há nada por guardar"
+test = '''
+[ -z "$(runuser -u ops -- git -C /home/ops/site status --porcelain)" ]
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
 Em ~/site, o cartaz.html tem uma correção por guardar. Faz um só commit com ele e com um .gitignore novo, que mande ignorar notas.txt. As notas são tuas: não entram no commit, e continuam na pasta.
 '''
 setup = '''
@@ -78,7 +114,11 @@ teach = "Ignorar serve para o que é só teu ou se volta a fazer sozinho. O que 
 name = "Há um só commit novo, com cartaz.html e .gitignore, e mais nada"
 test = '''
 g() { runuser -u ops -- git -C /home/ops/site "$@"; }
-[ "$(g rev-parse HEAD~1 2>/dev/null)" = "$(cat /root/antes)" ] && [ "$(g diff --name-only HEAD~1 HEAD | sort | tr '\n' ' ')" = ".gitignore cartaz.html " ]
+[ "$(g rev-parse HEAD~1 2>/dev/null)" = "$(cat /root/antes)" ] && [ "$(g diff --name-only HEAD~1 HEAD | sort | tr '\n' ' ')" = ".gitignore cartaz.html " ] && exit 0
+[ "$(g rev-parse HEAD)" = "$(cat /root/antes)" ] && { echo 'nota: Ainda não há nenhum commit novo. git status diz o que já está preparado.'; exit 1; }
+g log --name-only --format= "$(cat /root/antes)..HEAD" | grep -q notas && { echo 'nota: As notas entraram num commit. Outro por cima não as tira da história: carrega em Recomeçar.'; exit 1; }
+[ "$(g rev-list --count "$(cat /root/antes)..HEAD")" -gt 1 ] && { echo 'nota: São commits a mais, e pede-se um só. Carrega em Recomeçar, e prepara os dois ficheiros antes do commit.'; exit 1; }
+echo 'nota: Vê o que entrou, com git show --stat. Têm de ser cartaz.html e .gitignore. Se falta um, carrega em Recomeçar.'; exit 1
 '''
 [[exercises.goals]]
 name = "O cartaz guardado diz 21h30"

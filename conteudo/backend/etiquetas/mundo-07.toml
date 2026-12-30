@@ -3,11 +3,29 @@
 [[levels]]
 id = "m07-n046"
 [[levels.exercises]]
+id = "bk7-lambda"
+type = "code"
+skill = "aplicar"
+topics = ["long polling"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "bk7-campainha"
+type = "lab"
+skill = "aplicar"
+topics = ["long polling"]
+tools = ["python:escrever"]
+[[levels.exercises]]
 id = "bk7-long-polling"
 type = "lab"
 skill = "aplicar"
 topics = ["long polling"]
 tools = ["flask:escrever"]
+[[levels.exercises]]
+id = "bk7-para-todos"
+type = "code"
+skill = "aplicar"
+topics = ["WebSockets"]
+tools = ["python:escrever"]
 [[levels.exercises]]
 id = "bk7-sala"
 type = "lab"

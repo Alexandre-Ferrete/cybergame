@@ -1,4 +1,1 @@
-cd ~/site
-echo notas.txt > .gitignore
-git add cartaz.html .gitignore
-git commit -m "Corrige a hora do espetáculo"
+cd ~/site && git add estilo.css && git commit -qm "Muda a cor do texto"

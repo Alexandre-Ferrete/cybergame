@@ -1,1 +1,1 @@
-echo 'SELECT titulo, preco FROM pecas WHERE preco < 10 ORDER BY preco, titulo;' > ~/baratas.sql
+echo "SELECT titulo FROM pecas WHERE sala = 'Cave';" > ~/cave.sql

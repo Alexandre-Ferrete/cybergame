@@ -6,7 +6,7 @@ kind = "lesson"
 roadmap = "Relational Databases"
 format = "case"
 ticket = 16
-minutes = 20
+minutes = 23
 hook = "O teatro trocou as gavetas por uma base de dados. Ninguém disse à Graça como se fala com ela. Já tentou por favor, com licença e um pontapé."
 teaser = "Até agora, os dados morriam quando o programa parava. Está na hora de os guardar."
 reference = '''
@@ -60,6 +60,56 @@ teach = "Com NULL usa-se IS NULL. Comparar com = nunca dá verdadeiro."
 [[exercises]]
 type = "lab"
 prompt = '''
+Que peças há na Cave?
+1. nano ~/cave.sql, e escreve lá a pergunta: o titulo, da tabela pecas, onde a sala é Cave.
+2. Grava e sai.
+3. psql palco -f ~/cave.sql mostra a resposta.
+'''
+setup = '''
+echo '-- Escreve aqui a pergunta' > /home/ops/cave.sql; chown ops:ops /home/ops/cave.sql
+liga-base <<'FIM'
+CREATE TABLE pecas (id int PRIMARY KEY, titulo text NOT NULL, sala text NOT NULL, preco int);
+INSERT INTO pecas VALUES (1, 'O Rei vai a nado', 'Grande', 12), (2, 'Medeia', 'Cave', 8), (3, 'Hamlet, mas depressa', 'Cave', 8),
+  (4, 'Ensaio aberto', 'Jardim', 0), (5, 'Otelo', 'Grande', 10), (6, 'À espera do eletricista', 'Grande', 9);
+FIM
+'''
+hints = ["São três partes: SELECT, que colunas; FROM, que tabela; WHERE, que linhas. No fim, ponto e vírgula.", "No WHERE, o nome da sala leva plicas, e basta um =", "SELECT titulo, depois FROM pecas, e por fim WHERE sala = 'Cave' com ponto e vírgula. Podem ficar em linhas separadas."]
+example = '''
+SELECT nome
+FROM bolos
+WHERE sabor = 'laranja';
+
+      nome
+---------------
+ Torta da Rosa
+ Queque
+'''
+explanation = "Colunas, tabela, linhas. Quase todas as perguntas começam assim."
+teach = "A seguir juntas uma parte: a ordem."
+[[exercises.goals]]
+name = "Saem os títulos das peças da Cave, e mais nada"
+test = '''
+copia-base <<'FIM' && exit 0
+[ -n "$(ficheiro /home/ops/cave.sql)" ] && [ "$(ficheiro /home/ops/cave.sql | sort)" = "$(q "SELECT titulo FROM pecas WHERE sala = 'Cave'" | sort)" ]
+FIM
+grep -q '"Cave"' /home/ops/cave.sql && { echo 'nota: Em SQL, o texto leva plicas e não aspas.'; exit 1; }
+grep -qi "'cave'" /home/ops/cave.sql && ! grep -q "'Cave'" /home/ops/cave.sql && { echo 'nota: O nome da sala tem de estar tal e qual: Cave, com maiúscula.'; exit 1; }
+[ -z "$(grep -v '^ *--' /home/ops/cave.sql | tr -d ' \n')" ] && { echo 'nota: cave.sql ainda não tem nenhuma pergunta. Grava com Ctrl+O e Enter.'; exit 1; }
+runuser -u ops -- psql -XAtq -v ON_ERROR_STOP=1 -c 'BEGIN READ ONLY' -f /home/ops/cave.sql palco >/dev/null 2>&1 || { echo 'nota: A base não percebe a pergunta. Corre psql palco -f ~/cave.sql e lê o erro.'; exit 1; }
+echo 'nota: Compara o que sai com o pedido: uma só coluna, titulo, e só as peças da Cave.'; exit 1
+'''
+[[exercises.goals]]
+name = "Continua certo quando entra uma peça na Cave"
+test = '''
+copia-base <<'FIM'
+q "INSERT INTO pecas VALUES (7, 'Antígona', 'Cave', 3), (8, 'Zorro', 'Grande', 8)"
+[ "$(ficheiro /home/ops/cave.sql | sort)" = "$(q "SELECT titulo FROM pecas WHERE sala = 'Cave'" | sort)" ]
+FIM
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
 Escreve em ~/baratas.sql a pergunta à base palco: titulo e preco das peças que custam menos de 10, da mais barata para a mais cara. Se o preço for igual, por ordem de titulo. Corre-a com psql palco -f ~/baratas.sql.
 '''
 setup = '''
@@ -69,6 +119,12 @@ CREATE TABLE pecas (id int PRIMARY KEY, titulo text NOT NULL, sala text NOT NULL
 INSERT INTO pecas VALUES (1, 'O Rei vai a nado', 'Grande', 12), (2, 'Medeia', 'Cave', 8), (3, 'Hamlet, mas depressa', 'Cave', 8),
   (4, 'Ensaio aberto', 'Jardim', 0), (5, 'Otelo', 'Grande', 10), (6, 'À espera do eletricista', 'Grande', 9);
 FIM
+'''
+example = '''
+SELECT nome, preco
+FROM bolos
+WHERE preco > 5
+ORDER BY preco DESC, nome;      o nome só desempata
 '''
 hints = ["psql palco e depois \\d pecas mostra as colunas.", "SELECT com as duas colunas, FROM, WHERE e ORDER BY, por esta ordem.", "ORDER BY preco, titulo"]
 explanation = "Dizes o que queres, e não como lá chegar. A base descobre o caminho."

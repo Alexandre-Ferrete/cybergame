@@ -3,6 +3,12 @@
 [[levels]]
 id = "m05-n036"
 [[levels.exercises]]
+id = "bk5-primeiro"
+type = "lab"
+skill = "aplicar"
+topics = ["Git"]
+tools = ["git:usar"]
+[[levels.exercises]]
 id = "bk5-commit"
 type = "lab"
 skill = "aplicar"

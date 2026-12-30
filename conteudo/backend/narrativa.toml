@@ -117,7 +117,7 @@ elenco = ["simao", "ermelinda", "simao", "graca"]
 [niveis.m03-n016]
 quem = "graca"
 fala = "Comprámos uma base de dados. Veio sem livro de instruções e olha para mim de lado."
-elenco = ["graca", "ermelinda", "simao"]
+elenco = ["ermelinda", "graca", "ermelinda", "simao"]
 [niveis.m03-n017]
 quem = "catraca"
 fala = "BOP. SESSÃO QUATRO. NÃO SEI O QUE É. ELES TAMBÉM NÃO."
@@ -197,7 +197,7 @@ elenco = ["graca", "simao", "ermelinda"]
 [niveis.m05-n036]
 quem = "simao"
 fala = "O cartaz_final_MESMO não é o final. O final é o cartaz2_NOVO_velho."
-elenco = ["simao", "ermelinda", "graca"]
+elenco = ["graca", "simao", "ermelinda", "graca"]
 [niveis.m05-n037]
 quem = "graca"
 fala = "Eu mudei para as nove e meia. Ele mudou para catorze euros. Agora ninguém sabe a que horas custa."
@@ -217,7 +217,7 @@ elenco = ["ermelinda", "simao", "graca"]
 [niveis.m06-n041]
 quem = "simao"
 fala = "Um dos catorze serviços só diz que horas são. Está adiantado."
-elenco = ["simao", "graca", "ermelinda"]
+elenco = ["ermelinda", "simao", "graca", "ermelinda"]
 [niveis.m06-n042]
 quem = "ermelinda"
 fala = "(sussurrando) O Abel pede desculpa. Diz que o recado tinha a palavra «fogo», ou «jogo»."
@@ -237,7 +237,7 @@ elenco = ["graca", "catraca", "simao"]
 [niveis.m07-n046]
 quem = "ermelinda"
 fala = "(sussurrando) Passei quarenta anos a dizer «é agora». Nunca ninguém me perguntou de segundo a segundo."
-elenco = ["ermelinda", "simao", "graca"]
+elenco = ["graca", "simao", "ermelinda", "graca", "simao", "graca"]
 [niveis.m07-n047]
 quem = "graca"
 fala = "A crítica da terceira fila pisca. É má, mas pisca muito bem."
@@ -257,7 +257,7 @@ elenco = ["ermelinda", "graca", "simao"]
 [niveis.m08-n051]
 quem = "graca"
 fala = "Toda a gente é toda a gente. Se quiserem números, perguntem ao senhor da bilheteira."
-elenco = ["graca", "simao", "ermelinda"]
+elenco = ["simao", "graca", "simao", "ermelinda"]
 [niveis.m08-n052]
 quem = "simao"
 fala = "Noventa e nove por cento soava tão bem. Até arredondei para baixo."

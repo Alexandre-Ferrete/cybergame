@@ -1,2 +1,4 @@
 cd ~/site
-git revert --no-edit "$(git log --format=%h --grep='^Alterações$')"
+echo notas.txt > .gitignore
+git add cartaz.html .gitignore
+git commit -m "Corrige a hora do espetáculo"

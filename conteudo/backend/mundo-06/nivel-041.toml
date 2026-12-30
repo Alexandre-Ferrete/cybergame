@@ -6,7 +6,7 @@ kind = "lesson"
 roadmap = "Microservices"
 format = "case"
 ticket = 41
-minutes = 28
+minutes = 31
 hook = "O Simão leu um artigo e partiu o programa em catorze serviços. A página inicial já telefona a todos. Atendem treze, e um deles é o talho."
 teaser = "Um programa, ou catorze? O Simão já escolheu. Não perguntou a ninguém."
 reference = '''
@@ -60,6 +60,44 @@ options = ["Um só programa, bem arrumado", "Catorze serviços, como os grandes"
 consequences = ["Certo: podem parti-lo no dia em que doer.", "Agora há catorze coisas para arrancar, e três pessoas."]
 best = 0
 teach = "Um monólito bem arrumado parte-se mais tarde. Catorze serviços mal cortados são difíceis de voltar a juntar."
+
+[[exercises]]
+type = "code"
+prompt = '''
+O serviço dá as peças baralhadas. por_id já tem cada ficha arrumada pelo seu id. Falta a última parte: devolver as fichas pela ordem dos números que estão em ordem.
+'''
+function = "por_ordem"
+starter = '''
+def por_ordem(lista, ordem):
+    por_id = {}
+    for ficha in lista:
+        por_id[ficha["id"]] = ficha       # por_id[7] é a ficha com o id 7
+    certas = []
+    return certas
+'''
+hints = ["Falta um ciclo que passe pelos números de ordem, um a um.", "Para cada id, por_id[id] é a ficha. Junta-a a certas com append.", "Entre certas = [] e o return entram duas linhas: um for sobre ordem e, por baixo, com mais quatro espaços, certas.append com a ficha desse id."]
+example = '''
+precos = {"pão": 1, "bolo": 3}
+conta = []
+for coisa in ["bolo", "pão"]:
+    conta.append(precos[coisa])
+
+conta fica [3, 1]
+'''
+explanation = "Com as fichas arrumadas por id, ir buscar uma é direto. A ordem decide-se depois."
+teach = "{p[\"id\"]: p for p in lista} faz o mesmo dicionário numa só linha."
+[[exercises.checks]]
+name = "Duas fichas trocadas"
+args = [[{ id = 2, titulo = "Medeia" }, { id = 7, titulo = "Fausto" }], [7, 2]]
+expected = [{ id = 7, titulo = "Fausto" }, { id = 2, titulo = "Medeia" }]
+[[exercises.checks]]
+name = "Três, por outra ordem"
+args = [[{ id = 1, titulo = "Otelo" }, { id = 3, titulo = "Hamlet" }, { id = 4, titulo = "Tartufo" }], [3, 4, 1]]
+expected = [{ id = 3, titulo = "Hamlet" }, { id = 4, titulo = "Tartufo" }, { id = 1, titulo = "Otelo" }]
+[[exercises.checks]]
+name = "Nenhuma"
+args = [[], []]
+expected = []
 
 [[exercises]]
 type = "lab"
@@ -203,6 +241,18 @@ ThreadingHTTPServer(("127.0.0.1", 7003), S).serve_forever()
 FIM
 setsid python3 /srv/nacional.py </dev/null >/dev/null 2>&1 &
 liga-api
+'''
+example = '''
+O mesmo, com o tempo que faz. Um Fault não traz Graus.
+
+try:
+    raiz = ET.fromstring(envia(PERGUNTA.format(terra=terra)))
+except urllib.error.URLError:
+    return jsonify({"erro": "sem resposta"}), 502
+graus = raiz.find(".//{urn:meteo}Graus")
+if graus is None:
+    return jsonify({"erro": "terra desconhecida"}), 502
+return jsonify({"terra": terra, "graus": int(graus.text)})
 '''
 hints = ["PEDIDO.format(codigo=codigo) põe o código no lugar, e envia(...) devolve o XML.", "O espaço de nomes está em ~/exemplo.xml: \".//{urn:bilheteira-nacional}Preco\"", "Há dois erros possíveis: o except urllib.error.URLError, e o find que dá None porque veio um Fault com código 200."]
 explanation = "Quem usa a tua API recebe JSON e nem sabe que há SOAP. Fica tudo escondido nesta rota."

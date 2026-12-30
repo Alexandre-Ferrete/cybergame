@@ -6,7 +6,7 @@ kind = "lesson"
 roadmap = "CSS"
 format = "case"
 ticket = 9
-minutes = 24
+minutes = 27
 hook = "O Firmino faz a ronda com um telemóvel de 2014. Mostrou o site à Perpétua. Ela viu três letras, meia colher e um dedo."
 teaser = "No computador está lindo. Falta experimentar no bolso."
 reference = '''
@@ -145,23 +145,62 @@ teach = "Os números certos não são os dos telemóveis da moda. São aqueles e
 [[exercises.goals]]
 name = "Até 479 px, uma coluna"
 test = '''
-pagina <<'JS'
+pagina <<'JS' && exit 0
 for (const n of [340, 390, 479]) { await largura(n); ve(new Set($$(".peca").map((p) => Math.round(caixa(p).left))).size === 1 && caixa($(".peca")).width > n - 60, n); }
 JS
+pagina <<'JS' 2>&1 | sed -n 's/.*NOTA /nota: /p' | head -n 1
+const todas = (l) => [...l].flatMap((r) => [r, ...(r.cssRules ? todas(r.cssRules) : [])]), folha = [...document.styleSheets].flatMap((f) => [...f.cssRules]), medias = folha.filter((r) => r.media);
+const nota = (sim, t) => { if (sim) throw new Error("NOTA " + t); };
+nota(!medias.length, "Ainda não há nenhum @media que o browser perceba em estilo.css.");
+nota(medias.some((r) => r.media.mediaText.includes("not all")), "Um dos @media não se percebe: a condição vai entre parênteses, como em @media (min-width: 700px).");
+nota(medias.some((r) => !r.cssRules.length), "Um dos @media está vazio para o browser: lá dentro falta a regra inteira, com .vitrina { } à volta.");
+const fora = folha.findLastIndex((r) => r.selectorText && r.selectorText.includes(".vitrina") && r.style.gridTemplateColumns), primeiro = folha.findIndex((r) => r.media);
+nota(fora > primeiro, "A regra .vitrina de fora está por baixo de um @media, e ganha-lhe. Os @media vão no fim.");
+const minimos = medias.map((r) => (r.media.mediaText.match(/min-width: *(\d+)px/) || [])[1]).filter(Boolean).map(Number);
+nota(minimos.some((n, i) => i && n < minimos[i - 1]), "O @media do ecrã maior está por cima do outro, e perde. Troca-os de lugar.");
+await largura(400); nota(estilo($(".vitrina"), "grid-template-columns").split(" ").length > 1, "Num ecrã pequeno ainda há várias colunas. Fora dos @media fica o caso do ecrã pequeno.");
+JS
+exit 1
 '''
 [[exercises.goals]]
 name = "Dos 480 aos 759 px, duas colunas iguais"
 test = '''
-pagina <<'JS'
+pagina <<'JS' && exit 0
 for (const n of [480, 620, 759]) { await largura(n); const c = $$(".peca").map(caixa); ve(new Set(c.map((p) => Math.round(p.left))).size === 2 && c[2].top > c[0].top && Math.abs(c[0].width - c[1].width) < 1, n); }
 JS
+pagina <<'JS' 2>&1 | sed -n 's/.*NOTA /nota: /p' | head -n 1
+const todas = (l) => [...l].flatMap((r) => [r, ...(r.cssRules ? todas(r.cssRules) : [])]), folha = [...document.styleSheets].flatMap((f) => [...f.cssRules]), medias = folha.filter((r) => r.media);
+const nota = (sim, t) => { if (sim) throw new Error("NOTA " + t); };
+nota(!medias.length, "Ainda não há nenhum @media que o browser perceba em estilo.css.");
+nota(medias.some((r) => r.media.mediaText.includes("not all")), "Um dos @media não se percebe: a condição vai entre parênteses, como em @media (min-width: 700px).");
+nota(medias.some((r) => !r.cssRules.length), "Um dos @media está vazio para o browser: lá dentro falta a regra inteira, com .vitrina { } à volta.");
+const fora = folha.findLastIndex((r) => r.selectorText && r.selectorText.includes(".vitrina") && r.style.gridTemplateColumns), primeiro = folha.findIndex((r) => r.media);
+nota(fora > primeiro, "A regra .vitrina de fora está por baixo de um @media, e ganha-lhe. Os @media vão no fim.");
+const minimos = medias.map((r) => (r.media.mediaText.match(/min-width: *(\d+)px/) || [])[1]).filter(Boolean).map(Number);
+nota(minimos.some((n, i) => i && n < minimos[i - 1]), "O @media do ecrã maior está por cima do outro, e perde. Troca-os de lugar.");
+await largura(400); nota(estilo($(".vitrina"), "grid-template-columns").split(" ").length > 1, "Num ecrã pequeno ainda há várias colunas. Fora dos @media fica o caso do ecrã pequeno.");
+JS
+exit 1
 '''
 [[exercises.goals]]
 name = "A partir dos 760 px, três colunas iguais"
 test = '''
-pagina <<'JS'
+pagina <<'JS' && exit 0
 for (const n of [760, 1000, 1400]) { await largura(n); const c = $$(".peca").map(caixa); ve(new Set(c.map((p) => Math.round(p.left))).size === 3 && Math.abs(c[0].width - c[2].width) < 1, n); }
 JS
+pagina <<'JS' 2>&1 | sed -n 's/.*NOTA /nota: /p' | head -n 1
+const todas = (l) => [...l].flatMap((r) => [r, ...(r.cssRules ? todas(r.cssRules) : [])]), folha = [...document.styleSheets].flatMap((f) => [...f.cssRules]), medias = folha.filter((r) => r.media);
+const nota = (sim, t) => { if (sim) throw new Error("NOTA " + t); };
+nota(!medias.length, "Ainda não há nenhum @media que o browser perceba em estilo.css.");
+nota(medias.some((r) => r.media.mediaText.includes("not all")), "Um dos @media não se percebe: a condição vai entre parênteses, como em @media (min-width: 700px).");
+nota(medias.some((r) => !r.cssRules.length), "Um dos @media está vazio para o browser: lá dentro falta a regra inteira, com .vitrina { } à volta.");
+const fora = folha.findLastIndex((r) => r.selectorText && r.selectorText.includes(".vitrina") && r.style.gridTemplateColumns), primeiro = folha.findIndex((r) => r.media);
+nota(fora > primeiro, "A regra .vitrina de fora está por baixo de um @media, e ganha-lhe. Os @media vão no fim.");
+const minimos = medias.map((r) => (r.media.mediaText.match(/min-width: *(\d+)px/) || [])[1]).filter(Boolean).map(Number);
+nota(minimos.some((n, i) => i && n < minimos[i - 1]), "O @media do ecrã maior está por cima do outro, e perde. Troca-os de lugar.");
+await largura(400); nota(estilo($(".vitrina"), "grid-template-columns").split(" ").length > 1, "Num ecrã pequeno ainda há várias colunas. Fora dos @media fica o caso do ecrã pequeno.");
+JS
+exit 1
 '''
 [[exercises.goals]]
 name = "Há 16 px entre as peças, e não se anda para o lado"
@@ -250,6 +289,78 @@ JS
 [[exercises]]
 type = "lab"
 prompt = '''
+A cor da casa, #9a3412, está escrita em três regras de estilo.css, e vai mudar todas as semanas. Guarda-a numa variável chamada --marca, em :root, e usa var(--marca) nas três. A página fica igual.
+'''
+setup = '''
+mkdir -p /home/ops/site; cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p class="aviso">Hoje fecha às 16h.</p>
+  <p><a href="#salas">Ver as salas</a></p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+h1 {
+  color: #9a3412;
+}
+
+.aviso {
+  border: 2px solid #9a3412;
+  padding: 12px;
+}
+
+a {
+  color: #9a3412;
+}
+FIM
+liga-site
+'''
+hints = ["Primeiro cria-se a variável, numa regra :root no princípio do ficheiro. Depois troca-se a cor em cada regra.", "Na borda, só muda a cor: 2px solid fica como está.", "Em :root, --marca: #9a3412; e nas três regras, em vez da cor, var(--marca)"]
+example = '''
+:root {
+  --parede: #14532d;
+}
+
+h2 {
+  color: var(--parede);
+}
+
+.caixa {
+  border: 1px solid var(--parede);
+}
+'''
+explanation = "A cor passou a viver num só sítio. Para a semana, muda-se uma linha."
+teach = "No próximo, as variáveis mudam sozinhas, conforme o modo."
+[[exercises.goals]]
+name = "A página continua com as cores de antes"
+test = '''
+pagina <<'JS'
+ve(estilo($("h1"), "color") === "rgb(154, 52, 18)" && estilo($(".aviso"), "border-top-color") === "rgb(154, 52, 18)" && estilo($("a"), "color") === "rgb(154, 52, 18)");
+JS
+'''
+[[exercises.goals]]
+name = "Mudar --marca muda as três"
+test = '''
+pagina <<'JS' && exit 0
+document.documentElement.style.setProperty("--marca", "rgb(1, 2, 3)", "important"); ve(estilo($("h1"), "color") === "rgb(1, 2, 3)" && estilo($(".aviso"), "border-top-color") === "rgb(1, 2, 3)" && estilo($("a"), "color") === "rgb(1, 2, 3)");
+JS
+F=/home/ops/site/estilo.css
+grep -q -- '--marca *:' $F || { echo 'nota: Falta criar a variável: em :root { }, uma linha com --marca, dois pontos e a cor.'; exit 1; }
+[ "$(grep -o 'var( *--marca *)' $F | wc -l)" -lt 3 ] && echo 'nota: Ainda há regras com a cor escrita à mão. São três: o título, a borda do aviso e as ligações.'
+exit 1
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
 Em estilo.css, dá um modo escuro à página. No claro fica como está. No escuro, o fundo passa a #1c1917, o texto a #f5f5f4 e as ligações a #fcd34d. Guarda as três cores em variáveis e usa-as nas regras que já existem.
 '''
 setup = '''
@@ -311,9 +422,21 @@ JS
 [[exercises.goals]]
 name = "No escuro, mudam as três"
 test = '''
-pagina <<'JS'
+pagina <<'JS' && exit 0
 await escuro(); await pausa(700); ve(estilo(document.body, "background-color") === "rgb(28, 25, 23)" && estilo($("p"), "color") === "rgb(245, 245, 244)" && estilo($("a"), "color") === "rgb(252, 211, 77)");
 JS
+pagina <<'JS' 2>&1 | sed -n 's/.*NOTA /nota: /p' | head -n 1
+const todas = (l) => [...l].flatMap((r) => [r, ...(r.cssRules ? todas(r.cssRules) : [])]), folha = [...document.styleSheets].flatMap((f) => [...f.cssRules]), medias = folha.filter((r) => r.media);
+const nota = (sim, t) => { if (sim) throw new Error("NOTA " + t); };
+nota(!medias.length, "Ainda não há nenhum @media que o browser perceba em estilo.css.");
+nota(medias.some((r) => r.media.mediaText.includes("not all")), "Um dos @media não se percebe: a condição vai entre parênteses, como em @media (min-width: 700px).");
+nota(!medias.some((r) => r.media.mediaText.includes("dark")), "Nenhum @media fala do modo escuro: a condição é (prefers-color-scheme: dark).");
+nota(medias.some((r) => !r.cssRules.length), "O @media está vazio para o browser: lá dentro, as variáveis também têm de estar em :root { }.");
+const texto_css = todas(folha).map((r) => r.style ? r.style.cssText : "").join(" ");
+nota(!/--[\w-]+:/.test(texto_css), "Ainda não há variáveis: o nome começa por dois traços, e vai em :root { }.");
+nota(!/var\(/.test(texto_css), "As variáveis existem, mas nenhuma regra as usa: color: var(--nome).");
+JS
+exit 1
 '''
 [[exercises.goals]]
 name = "As três cores vêm de variáveis, no claro e no escuro"

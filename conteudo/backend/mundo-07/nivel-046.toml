@@ -6,7 +6,7 @@ kind = "lesson"
 roadmap = "WebSockets"
 format = "case"
 ticket = 46
-minutes = 28
+minutes = 34
 hook = "O ecrã dos camarins pergunta, a cada segundo, se já é a vez da Medeia. São oitenta e seis mil perguntas por dia. A Medeia só entra à sexta."
 teaser = "O público quer saber logo. O servidor só fala quando lhe perguntam."
 reference = '''
@@ -65,6 +65,93 @@ options = ["Um WebSocket", "Uma pergunta por minuto"]
 consequences = ["Certo: cada risco segue logo, nos dois sentidos.", "Ele desenhou um gato. Um minuto depois, ela pintou-o de casa."]
 best = 0
 teach = "Se só o servidor tem novidades, o SSE chega e é mais simples."
+
+[[exercises]]
+type = "code"
+prompt = '''
+experimenta(teste) faz a pergunta quando quiser: por isso recebe uma função, e não a resposta. Dá-lhe uma lambda que diga se há mais chamadas do que as que já vi.
+'''
+function = "chegou"
+starter = '''
+def experimenta(teste):
+    return teste()                # é aqui que a pergunta se faz
+
+
+def chegou(chamadas, ja_vi):
+    return experimenta(lambda: False)
+'''
+hints = ["lambda: e a seguir a pergunta. Muda só o que está depois dos dois pontos.", "len(chamadas) diz quantas há. Compara com ja_vi.", "Em vez de False: len(chamadas) > ja_vi. A palavra lambda e os dois pontos ficam."]
+example = '''
+experimenta(lambda: len(bolos) > 3)     recebe a pergunta
+experimenta(len(bolos) > 3)             recebe só True ou False
+'''
+explanation = "A lambda guarda a pergunta para mais tarde. Quem a recebe repete-a as vezes que precisar."
+teach = "É isto que wait_for quer: uma pergunta para ir repetindo enquanto espera."
+[[exercises.checks]]
+name = "Já vi uma, e há duas"
+args = [["Medeia", "Coro"], 1]
+expected = true
+[[exercises.checks]]
+name = "Já vi todas"
+args = [["Medeia"], 1]
+expected = false
+[[exercises.checks]]
+name = "Ainda não há nenhuma"
+args = [[], 0]
+expected = false
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A Medeia é chamada ao fim de 1 segundo, mas quem espera só dá por isso aos 4. Corre python3 ~/campainha.py para veres.
+Em nano ~/campainha.py, falta uma linha em contrarregra: depois de juntar a chamada, avisa quem espera.
+'''
+setup = '''
+cat > /home/ops/campainha.py <<'FIM'
+import threading
+import time
+
+aviso = threading.Condition()
+chamadas = []
+
+
+def contrarregra():
+    time.sleep(1)
+    with aviso:
+        chamadas.append("Medeia")
+
+
+threading.Thread(target=contrarregra).start()
+inicio = time.time()
+with aviso:
+    aviso.wait_for(lambda: len(chamadas) > 0, timeout=4)
+print("Esperei", round(time.time() - inicio), "segundos:", chamadas)
+FIM
+chown ops:ops /home/ops/campainha.py
+'''
+hints = ["wait_for adormece até alguém avisar, ou até acabar o prazo. Aqui ninguém avisa.", "O aviso dá-se dentro do mesmo with, por baixo da linha que junta a chamada.", "A linha nova é aviso.notify_all(), com os mesmos oito espaços que tem chamadas.append."]
+explanation = "Juntar e avisar, dentro do mesmo with. Quem dorme acorda, repete a pergunta e segue."
+teach = "No próximo, o contrarregra é um POST, e quem espera é um GET."
+[[exercises.goals]]
+name = "Quem espera acorda ao fim de 1 segundo"
+test = '''
+D=$(mktemp -d); trap 'rm -r "$D"' EXIT; chmod 755 "$D"
+sed '' /home/ops/campainha.py > "$D/c.py"; runuser -u ops -- timeout 7 python3 "$D/c.py" > "$D/saiu" 2> "$D/erro"
+grep -qF "Esperei 1 segundos: ['Medeia']" "$D/saiu" && exit 0
+grep -q un-acquired "$D/erro" && { echo 'nota: O aviso está fora do with. Tem de levar os mesmos espaços que chamadas.append.'; exit 1; }
+grep -q Error "$D/erro" && { echo 'nota: O programa dá erro. Corre python3 ~/campainha.py e lê a última linha.'; exit 1; }
+echo 'nota: Ninguém acordou quem espera: falta aviso.notify_all() em contrarregra.'; exit 1
+'''
+[[exercises.goals]]
+name = "Se a chamada demorar 2 segundos, espera 2"
+test = '''
+D=$(mktemp -d); trap 'rm -r "$D"' EXIT; chmod 755 "$D"
+sed 's/time.sleep(1)/time.sleep(2)/' /home/ops/campainha.py > "$D/c.py"; runuser -u ops -- timeout 7 python3 "$D/c.py" > "$D/saiu" 2> "$D/erro"
+grep -qF "Esperei 2 segundos: ['Medeia']" "$D/saiu" && exit 0
+grep -q un-acquired "$D/erro" && { echo 'nota: O aviso está fora do with. Tem de levar os mesmos espaços que chamadas.append.'; exit 1; }
+grep -q Error "$D/erro" && { echo 'nota: O programa dá erro. Corre python3 ~/campainha.py e lê a última linha.'; exit 1; }
+grep -q 'timeout=4' /home/ops/campainha.py || echo 'nota: O prazo tem de continuar a ser 4. O que falta é avisar.'; exit 1
+'''
 
 [[exercises]]
 type = "lab"
@@ -127,6 +214,55 @@ import time
 t = time.time(); r = c.get("/chamadas?depois=0"); d = time.time() - t; assert r.status_code == 200 and J(r) == {"novas": [], "total": 0} and 4 < d < 6.5, d
 PY
 '''
+
+[[exercises]]
+type = "code"
+prompt = '''
+para_todos devia enviar o texto a todas as pessoas ligadas, e só envia à primeira. Muda-a com um for. As outras funções já estão certas.
+'''
+function = "experimenta"
+starter = '''
+import asyncio
+
+
+class Pessoa:
+    def __init__(self):
+        self.ouviu = []
+
+    async def send(self, texto):
+        self.ouviu.append(texto)
+
+
+async def para_todos(ligados, texto):
+    await ligados[0].send(texto)
+
+
+def experimenta(quantas, texto):
+    ligados = [Pessoa() for _ in range(quantas)]
+    asyncio.run(para_todos(ligados, texto))
+    return [pessoa.ouviu for pessoa in ligados]
+'''
+hints = ["Um for sobre ligados, como em qualquer lista.", "send é assíncrona: sem await à frente, a mensagem nunca chega a sair.", "Um for com pessoa in ligados e, por baixo, await pessoa.send com o texto."]
+example = '''
+for porta in portas:
+    await porta.abre()          espera que abra, e passa à seguinte
+
+porta.abre()                    sem await não abre nada
+'''
+explanation = "Um for e um await. O await espera por este envio sem parar o resto do servidor."
+teach = "Na sala a sério, as pessoas entram e saem. É só isso que falta juntar."
+[[exercises.checks]]
+name = "Três pessoas ouvem"
+args = [3, "É agora"]
+expected = [["É agora"], ["É agora"], ["É agora"]]
+[[exercises.checks]]
+name = "Uma só também"
+args = [1, "Silêncio"]
+expected = [["Silêncio"]]
+[[exercises.checks]]
+name = "Sem ninguém, não há erro"
+args = [0, "Olá"]
+expected = []
 
 [[exercises]]
 type = "lab"

@@ -134,6 +134,11 @@ test = '''
 pagina <<'JS'
 const p = caixa($(".painel")); ve($$(".ficha").length === 2 && $$(".ficha").every((f) => Math.abs(caixa(f).left - p.left) < 1 && Math.abs(caixa(f).right - p.right) < 1), caixa($(".ficha")).width);
 JS
+[ $? = 0 ] || exit 1
+pagina <<'JS' && exit 0
+$(".painel").style.setProperty("width", "420px", "important"); const q = caixa($(".painel")); ve($$(".ficha").every((f) => Math.abs(caixa(f).right - q.right) < 1));
+JS
+echo 'nota: Com 300 está certo, mas essa largura só serve para este painel. Se ele crescer, as fichas têm de ir atrás.'; exit 1
 '''
 [[exercises.goals]]
 name = "Continuam com 20 px por dentro e 5 px de borda"

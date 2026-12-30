@@ -157,7 +157,7 @@ elenco = ["perpetua", "firmino", "perpetua", "zeferina"]
 [niveis.m02-n006]
 quem = "perpetua"
 fala = "Quero o site da cor das cortinas. As cortinas ainda não chegaram, mas já lhe digo a cor."
-elenco = ["perpetua", "zeferina", "firmino"]
+elenco = ["perpetua", "firmino", "zeferina", "firmino"]
 [niveis.m02-n007]
 quem = "firmino"
 fala = "A ficha não cabia na vitrina. Pus a vitrina dentro da ficha. Também não ficou bem."
@@ -169,7 +169,7 @@ elenco = ["perpetua", "zeferina", "firmino"]
 [niveis.m02-n009]
 quem = "firmino"
 fala = "No meu telemóvel vejo meia colher. É a metade sem furos, que é a menos interessante."
-elenco = ["zeferina", "perpetua", "firmino"]
+elenco = ["zeferina", "perpetua", "firmino", "firmino"]
 [niveis.m02-n010]
 quem = "perpetua"
 fala = "O cartaz está aqui, neste guardanapo. Isto é uma seta. Isto é molho."

@@ -160,8 +160,11 @@ teach = "Nunca confies no que vem de fora, nem quando o formulário já confirma
 name = "Lugares em falta, em texto, a zero ou negativos dão 400"
 test = '''
 prova <<'FIM'
+import json
 for corpo in ({"espetaculo": 1}, {"espetaculo": 1, "lugares": "dois"}, {"espetaculo": 1, "lugares": 0}, {"espetaculo": 1, "lugares": -3}, {"espetaculo": 1, "lugares": 1.5}):
-    r = c.post("/reservas", json=corpo); assert r.status_code == 400 and J(r)["erro"], corpo
+    r = c.post("/reservas", json=corpo)
+    if r.status_code >= 500: print("nota: O corpo", json.dumps(corpo), "rebenta o programa (500). Envia-o com curl, e lê o fim de ~/servidor.log")
+    assert r.status_code == 400 and J(r)["erro"], corpo
 FIM
 '''
 [[exercises.goals]]

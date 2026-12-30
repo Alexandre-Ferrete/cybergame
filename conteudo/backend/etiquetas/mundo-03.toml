@@ -3,6 +3,12 @@
 [[levels]]
 id = "m03-n016"
 [[levels.exercises]]
+id = "bk3-cave"
+type = "lab"
+skill = "aplicar"
+topics = ["perguntas SQL"]
+tools = ["postgresql:usar"]
+[[levels.exercises]]
 id = "bk3-baratas"
 type = "lab"
 skill = "aplicar"
