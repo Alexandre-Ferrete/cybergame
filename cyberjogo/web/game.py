@@ -495,7 +495,7 @@ class WebGame:
             view = self.level_view()
             view["report"] = {
                 "status": report.status, "message": report.message,
-                "results": [{"name": r.name, "passed": r.passed, "detail": r.detail, "call": r.call}
+                "results": [{"name": r.name, "passed": r.passed, "detail": r.detail, "call": r.call, "note": r.note}
                             for r in report.results],
             }
             return view

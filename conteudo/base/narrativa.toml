@@ -472,3 +472,39 @@ elenco = ["leonor", "leonor", "leonor", "amilcar"]
 quem = "bibi"
 fala = "Mudei de morada três vezes esta manhã. Ainda não abri uma caixa."
 elenco = ["leonor", "leonor", "leonor", "amilcar"]
+[niveis.m13-n131]
+quem = "leonor"
+fala = "Eu pensava que programar era mais comprido. Também pensava isso das férias."
+elenco = ["leonor", "leonor", "amilcar", "leonor"]
+[niveis.m13-n132]
+quem = "amilcar"
+fala = "Pus uma etiqueta em cada caixa. Agora só me falta saber o que lá está."
+elenco = ["leonor", "leonor", "leonor", "amilcar"]
+[niveis.m13-n133]
+quem = "leonor"
+fala = "Entra uma moeda, sai um café. Às vezes só entra a moeda."
+elenco = ["leonor", "leonor", "leonor", "leonor"]
+[niveis.m13-n134]
+quem = "amilcar"
+fala = "O painel cumprimentou-me: «Olá, nome». Senti-me visto."
+elenco = ["leonor", "leonor", "leonor", "leonor"]
+[niveis.m13-n136]
+quem = "leonor"
+fala = "Tenho uma ficha para cada livro. E uma ficha para cada ficha perdida."
+elenco = ["leonor", "leonor", "leonor", "amilcar"]
+[niveis.m13-n137]
+quem = "amilcar"
+fala = "Se chover, trago o guarda-chuva. Se não chover, trago-o na mesma."
+elenco = ["leonor", "leonor", "leonor", "leonor"]
+[niveis.m13-n138]
+quem = "amilcar"
+fala = "Fui o primeiro da fila. O programa disse que era o zero. Fui-me embora."
+elenco = ["leonor", "leonor", "leonor", "leonor"]
+[niveis.m13-n139]
+quem = "leonor"
+fala = "Fiz a conta à mão três vezes. Deram três resultados, todos convincentes."
+elenco = ["leonor", "leonor", "leonor", "amilcar"]
+[niveis.m13-n141]
+quem = "amilcar"
+fala = "Só tirei um sinalzinho. Não me pareceu que estivesse a fazer nada."
+elenco = ["leonor", "leonor", "leonor", "leonor"]

@@ -1,0 +1,154 @@
+id = "m04-n034"
+world = 4
+number = 34
+title = "Lado a lado"
+kind = "lesson"
+roadmap = "CSS"
+format = "case"
+ticket = 34
+minutes = 8
+hook = "O museu tem três salas, lado a lado. No site aparecem umas em cima das outras, e já houve quem perguntasse pelo elevador."
+teaser = "Três salas empilhadas, e um elevador que não existe."
+reference = '''
+Normalmente, cada caixa fica por baixo da anterior.
+display: flex, na caixa de fora, põe as de dentro lado a lado.
+gap: 20px deixa espaço entre elas.
+A regra é para quem as contém, e não para cada uma.
+'''
+
+[[cards]]
+title = "Pôr lado a lado"
+text = '''
+No HTML:
+<div class="fila">
+  <p>Um</p>
+  <p>Dois</p>
+</div>
+
+No CSS:
+.fila {
+  display: flex;
+  gap: 10px;
+}
+'''
+
+[guess]
+prompt = "Queres três caixas lado a lado. A quem o dizes?"
+options = ["À caixa que as tem dentro", "A cada uma delas"]
+consequences = ["Certo: quem arruma é a de fora.", "Podia ser. Mas é a de fora que as arruma."]
+best = 0
+teach = "display: flex vai na caixa de fora, e arruma as de dentro."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em estilo.css, a regra .salas é a da caixa que tem as três salas. Acrescenta-lhe uma linha com display: flex
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <div class="salas">
+    <p>Sala dos Quase</p>
+    <p>Sala do Talvez</p>
+    <p>Sala do Depois</p>
+  </div>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+.salas {
+  background-color: #fef3c7;
+}
+FIM
+liga-site
+'''
+hints = ["Vai dentro das chavetas, por baixo da cor de fundo.", "Um caso parecido, noutra regra: .fila { display: flex; }", "A linha 3 fica assim:\n  display: flex;"]
+explanation = "Uma linha, e as três mudaram de sítio."
+[[exercises.goals]]
+name = "As regras estão bem escritas"
+test = '''
+css_bem_escrito estilo.css
+'''
+[[exercises.goals]]
+name = "As três salas estão lado a lado"
+test = '''
+F=/home/ops/site/estilo.css
+pagina <<'JS' && exit 0
+const p = $$(".salas p").map((x) => x.getBoundingClientRect()); ve(p.length === 3 && p[0].top === p[1].top && p[1].top === p[2].top && p[0].left < p[1].left && p[1].left < p[2].left);
+JS
+grep -qF 'display: flex;' $F || { grep -qiF 'display: flex;' $F && echo 'nota: Compara as maiúsculas e as minúsculas: display: flex;'; } || echo 'nota: Em estilo.css ainda não está: display: flex;'
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "As caixas estão lado a lado, mas coladas. Que linha as afasta?"
+options = ["gap: 10px;", "color: 10px;", "display: 10px;"]
+answer = 0
+explanation = "gap é o espaço entre as caixas de dentro."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em estilo.css, acrescenta à regra .salas um espaço de 30px entre as salas, com gap.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <div class="salas">
+    <p>Sala dos Quase</p>
+    <p>Sala do Talvez</p>
+    <p>Sala do Depois</p>
+  </div>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+.salas {
+  background-color: #fef3c7;
+  display: flex;
+}
+FIM
+liga-site
+'''
+hints = ["Mais uma linha na mesma regra, por baixo do display.", "Um caso parecido: gap: 5px;", "A linha 4 fica assim:\n  gap: 30px;"]
+explanation = "Já tens as peças: cor, tamanho, classe, espaço e fila. A seguir, juntas várias de cada vez."
+[[exercises.goals]]
+name = "As regras estão bem escritas"
+test = '''
+css_bem_escrito estilo.css
+'''
+[[exercises.goals]]
+name = "Há 30px entre as salas"
+test = '''
+F=/home/ops/site/estilo.css
+pagina <<'JS' && exit 0
+const p = $$(".salas p").map((x) => x.getBoundingClientRect()); ve(p.length === 3 && Math.abs(p[1].left - p[0].right - 30) < 1 && Math.abs(p[2].left - p[1].right - 30) < 1);
+JS
+grep -qF 'gap: 30px;' $F || { grep -qiF 'gap: 30px;' $F && echo 'nota: Compara as maiúsculas e as minúsculas: gap: 30px;'; } || echo 'nota: Em estilo.css ainda não está: gap: 30px;'
+exit 1
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "display: flex escreve-se na regra de cada caixa de dentro."
+answer = false
+explanation = "Escreve-se na de fora, que é quem as arruma."

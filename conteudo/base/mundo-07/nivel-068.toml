@@ -180,7 +180,7 @@ test = '''
 [[exercises]]
 type = "lab"
 prompt = '''
-A conta copias foi roubada, e há alguém lá dentro neste momento. Fecha-a: não entra com senha nem com chave, e nada dela fica a correr. Não apagues a conta nem os ficheiros. A máquina ensaio tem a chave roubada, para experimentares: ssh copias@10.68.3.10.
+A conta copias foi roubada, e há alguém lá dentro neste momento. Fecha-a: não entra com senha nem com chave, e nada dela fica a correr. Não apagues a conta nem os ficheiros.
 '''
 network = "10.68.3.0/24"
 address = "10.68.3.10"
@@ -209,7 +209,7 @@ ssh-keygen -y -f /tmp/par > /home/ops/.ssh/authorized_keys; rm -f /tmp/par; chmo
 useradd -m -s /bin/bash copias; echo 'copias:nabo' | chpasswd; mkdir -p /home/copias/.ssh; cp /home/ops/.ssh/authorized_keys /home/copias/.ssh/; echo 'lista de alvos' > /home/copias/notas.txt; chown -R copias: /home/copias; chmod 700 /home/copias/.ssh; chmod 600 /home/copias/.ssh/authorized_keys; sshd_liga
 setsid runuser -u copias -- sleep 91234 </dev/null >/dev/null 2>&1 &
 '''
-hints = ["Tranca a senha e experimenta da outra máquina. Ainda entra?", "ps -u copias mostra o que ela tem a correr."]
+hints = ["Trancar a senha não chega: quem tem a chave continua a entrar.", "ps -u copias mostra o que ela tem a correr."]
 explanation = "Trancar a senha não chegava: a chave continuava a abrir, e a sessão já lá estava."
 teach = "Por esta ordem: primeiro fecha-se a porta, depois põe-se fora quem está. Ao contrário, ele volta a entrar."
 [[exercises.hosts]]

@@ -133,7 +133,7 @@ test = '''
 [[exercises]]
 type = "lab"
 prompt = '''
-O SSH desta máquina aceita senhas, e aceita o root. Passa a aceitar só chaves, e nunca o root. A conta ops já tem uma chave, e tem de continuar a entrar. Experimenta a partir da máquina ensaio: ssh ops@10.61.2.10.
+O SSH desta máquina aceita senhas, e aceita o root. Passa a aceitar só chaves, e nunca o root. A conta ops já tem uma chave, e tem de continuar a entrar. Para experimentares, aqui mesmo: ssh ops@10.61.2.10.
 '''
 network = "10.61.2.0/24"
 address = "10.61.2.10"

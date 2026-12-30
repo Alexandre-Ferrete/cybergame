@@ -50,6 +50,10 @@ input, textarea {
   border: 1px solid var(--line); border-radius: 9px; padding: .65rem .8rem;
 }
 textarea { resize: vertical; min-height: 8rem; tab-size: 4; }
+.code-box { position: relative; }
+.gutter { position: absolute; inset: 1px auto 1px 0; width: 2.6rem; padding: .65rem .5rem .65rem 0; overflow: hidden; pointer-events: none;
+  font: .95rem/1.5 var(--mono); text-align: right; color: var(--muted); user-select: none; }
+.code-box textarea { padding-left: 3.2rem; }
 textarea.code { min-height: 17rem; white-space: pre; overflow: auto; }
 kbd {
   font: .75rem var(--mono); color: var(--muted); background: var(--deep); border: 1px solid var(--line);

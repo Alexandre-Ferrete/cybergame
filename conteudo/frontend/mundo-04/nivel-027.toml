@@ -1,0 +1,163 @@
+id = "m04-n027"
+world = 4
+number = 27
+title = "Mais uma linha"
+kind = "lesson"
+roadmap = "CSS"
+format = "case"
+ticket = 27
+minutes = 8
+hook = "O título está verde, mas do tamanho de uma formiga. A Zeferina lê-o com uma lupa que faz parte da coleção. Uma regra pode pedir mais do que uma coisa."
+teaser = "Um título que só se lê com uma lupa."
+reference = '''
+Uma regra pode ter várias linhas entre as chavetas. Cada uma acaba em ;
+font-size: 40px é o tamanho da letra. px são pontos do ecrã.
+text-align: center põe o texto ao meio.
+font-weight: bold põe a negrito.
+Se faltar o ; a linha a seguir também deixa de funcionar.
+'''
+
+[[cards]]
+title = "Várias linhas"
+text = '''
+h2 {
+  color: blue;
+  font-size: 30px;
+  text-align: center;
+}
+
+Cada linha: o que muda, dois pontos, para quê, e ; no fim.
+'''
+
+[guess]
+prompt = "O título deve ser verde e grande. São precisas duas regras?"
+options = ["Sim, uma para cada coisa", "Não, uma chega"]
+consequences = ["Também dava. Mas é escrever a dobrar.", "Certo: numa regra cabem as linhas que quiseres."]
+best = 1
+teach = "Entre as chavetas vai uma linha por cada coisa a mudar."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em estilo.css, acrescenta uma linha à regra do h1, por baixo da cor, para a letra ficar com 40px. A propriedade chama-se font-size.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Inventos que quase mudaram o mundo.</p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+h1 {
+  color: green;
+}
+FIM
+liga-site
+'''
+hints = ["Clica no fim da linha 2, carrega em Enter e escreve a linha nova.", "Um caso parecido: font-size: 25px;", "A linha 3 fica assim, antes da chaveta que fecha:\n  font-size: 40px;"]
+explanation = "Uma regra, duas coisas. A Zeferina devolveu a lupa."
+[[exercises.goals]]
+name = "As regras estão bem escritas"
+test = '''
+css_bem_escrito estilo.css
+'''
+[[exercises.goals]]
+name = "O título tem 40px"
+test = '''
+F=/home/ops/site/estilo.css
+pagina <<'JS' && exit 0
+ve(estilo($("h1"), "font-size") === "40px");
+JS
+grep -qF 'font-size: 40px;' $F || { grep -qiF 'font-size: 40px;' $F && echo 'nota: Compara as maiúsculas e as minúsculas: font-size: 40px;'; } || echo 'nota: Em estilo.css ainda não está: font-size: 40px;'
+exit 1
+'''
+[[exercises.goals]]
+name = "E continua verde"
+test = '''
+pagina <<'JS'
+ve(estilo($("h1"), "color") === "rgb(0, 128, 0)");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "A letra não ficou maior. O que falta?"
+evidence = '''
+h2 {
+  color: blue
+  font-size: 30px;
+}
+'''
+options = ["O ; no fim da linha da cor", "Outra chaveta", "Um título"]
+answer = 0
+explanation = "Sem o ; o browser lê as duas linhas como uma só, e não percebe nenhuma."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em estilo.css, põe também o título ao meio: acrescenta à regra do h1 a linha text-align com o valor center.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Inventos que quase mudaram o mundo.</p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+h1 {
+  color: green;
+  font-size: 40px;
+}
+FIM
+liga-site
+'''
+hints = ["Escreve-se como as outras: nome, dois pontos, valor e ;", "Um caso parecido: text-align: right;", "A linha 4 fica assim:\n  text-align: center;"]
+explanation = "Verde, grande e ao meio. O parágrafo ficou onde estava."
+[[exercises.goals]]
+name = "As regras estão bem escritas"
+test = '''
+css_bem_escrito estilo.css
+'''
+[[exercises.goals]]
+name = "O título está ao meio"
+test = '''
+F=/home/ops/site/estilo.css
+pagina <<'JS' && exit 0
+ve(estilo($("h1"), "text-align") === "center");
+JS
+grep -qF 'text-align: center;' $F || { grep -qiF 'text-align: center;' $F && echo 'nota: Compara as maiúsculas e as minúsculas: text-align: center;'; } || echo 'nota: Em estilo.css ainda não está: text-align: center;'
+exit 1
+'''
+[[exercises.goals]]
+name = "A cor e o tamanho continuam"
+test = '''
+pagina <<'JS'
+ve(estilo($("h1"), "color") === "rgb(0, 128, 0)"); ve(estilo($("h1"), "font-size") === "40px");
+JS
+'''
+
+[[exercises]]
+type = "order"
+prompt = "Põe por ordem as linhas de uma regra."
+items = ["h2 {", "color: blue;", "}"]
+explanation = "A quem, depois o que muda, e a chaveta a fechar."

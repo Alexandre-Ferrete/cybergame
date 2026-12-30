@@ -1,0 +1,193 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m13-n131"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma função"
+text = "return \"Azul\""
+items = [
+  { label = "def porta():", note = "o nome da função" },
+  { label = "return", note = "entrega" },
+  { label = "\"Azul\"", note = "isto, que é um texto" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Texto e número"
+text = "As aspas fazem a diferença."
+items = [
+  { label = "\"Azul\"", note = "um texto, com aspas" },
+  { label = "7", note = "um número, sem aspas" },
+]
+
+[[intros]]
+level = "m13-n132"
+[[intros.scenes]]
+kind = "parts"
+title = "Guardar um valor"
+text = "preco = 3"
+items = [
+  { label = "preco", note = "o nome da caixa" },
+  { label = "=", note = "guarda lá dentro" },
+  { label = "3", note = "este valor" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Contas"
+text = "Quase como na escola."
+items = [
+  { label = "+", note = "soma" },
+  { label = "-", note = "subtrai" },
+  { label = "*", note = "multiplica" },
+  { label = "/", note = "divide" },
+]
+
+[[intros]]
+level = "m13-n133"
+[[intros.scenes]]
+kind = "flow"
+title = "Entra e sai"
+text = "Como numa máquina de café."
+items = [
+  { label = "dobro(4)", note = "entra o 4" },
+  { label = "n * 2", note = "faz a conta" },
+  { label = "8", note = "sai o resultado" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "A primeira linha"
+text = "def dobro(n):"
+items = [
+  { label = "def", note = "começa uma função" },
+  { label = "dobro", note = "o nome dela" },
+  { label = "(n)", note = "o que recebe" },
+  { label = ":", note = "e agora as ordens" },
+]
+
+[[intros]]
+level = "m13-n134"
+[[intros.scenes]]
+kind = "parts"
+title = "Um texto com um lugar vago"
+text = "f\"Bom dia, {nome}\""
+items = [
+  { label = "f", note = "este texto tem lugares vagos" },
+  { label = "Bom dia, ", note = "sai tal e qual" },
+  { label = "{nome}", note = "é trocado pelo valor" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Onde estão as teclas"
+text = "Num teclado português."
+items = [
+  { label = "{", note = "AltGr e 7" },
+  { label = "}", note = "AltGr e 0" },
+  { label = "*", note = "Shift e a tecla +" },
+]
+
+[[intros]]
+level = "m13-n136"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma ficha"
+text = "{\"nome\": \"Tareco\", \"idade\": 3}"
+items = [
+  { label = "\"nome\"", note = "uma chave" },
+  { label = "\"Tareco\"", note = "o valor dela" },
+  { label = "\"idade\"", note = "outra chave" },
+  { label = "3", note = "o valor dela" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Ir buscar um valor"
+text = "gato[\"nome\"]"
+items = [
+  { label = "gato", note = "a ficha" },
+  { label = "[ ]", note = "AltGr e 8, AltGr e 9" },
+  { label = "\"nome\"", note = "a chave, com aspas" },
+]
+
+[[intros]]
+level = "m13-n137"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma pergunta"
+text = "if hora > 19:"
+items = [
+  { label = "if", note = "se" },
+  { label = "hora > 19", note = "isto for verdade" },
+  { label = ":", note = "faz o que está por baixo" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Comparar"
+text = "Dá sempre sim ou não."
+items = [
+  { label = "<", note = "é menor?" },
+  { label = ">", note = "é maior?" },
+  { label = "==", note = "é igual?" },
+  { label = ">=", note = "é maior ou igual?" },
+]
+
+[[intros]]
+level = "m13-n138"
+[[intros.scenes]]
+kind = "compare"
+title = "Posições"
+text = "cores = [\"azul\", \"verde\", \"rosa\"]"
+items = [
+  { label = "cores[0]", note = "azul" },
+  { label = "cores[1]", note = "verde" },
+  { label = "cores[2]", note = "rosa" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Quantos são"
+text = "len(cores)"
+items = [
+  { label = "len", note = "quantos há em" },
+  { label = "(cores)", note = "esta lista: 3" },
+]
+
+[[intros]]
+level = "m13-n139"
+[[intros.scenes]]
+kind = "parts"
+title = "Repetir"
+text = "for n in numeros:"
+items = [
+  { label = "for n", note = "para cada valor, a que chamo n" },
+  { label = "in numeros", note = "desta lista" },
+  { label = ":", note = "faz o que está por baixo" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Somar 4, 1 e 5"
+text = "O total vai crescendo."
+items = [
+  { label = "total = 0", note = "começa vazio" },
+  { label = "n = 4", note = "total 4" },
+  { label = "n = 1", note = "total 5" },
+  { label = "n = 5", note = "total 10" },
+]
+
+[[intros]]
+level = "m13-n141"
+[[intros.scenes]]
+kind = "flow"
+title = "Ler um erro"
+text = "Do fim para o princípio."
+items = [
+  { label = "SyntaxError", note = "falta ou sobra um sinal" },
+  { label = "na linha 3", note = "é por ali" },
+  { label = "Compara", note = "com uma linha que funcione" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Os do costume"
+text = "Um sinal pequeno em falta."
+items = [
+  { label = ":", note = "no fim de def, if e for" },
+  { label = "\"", note = "a abrir e a fechar" },
+  { label = "4 espaços", note = "no que está lá dentro" },
+]

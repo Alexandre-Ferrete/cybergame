@@ -86,6 +86,14 @@ def lugares_pagos(reservas):
     return total
 '''
 hints = ["Um for para passar por todas e, lá dentro, um if.", "reserva[\"paga\"] já é True ou False: chega escrever if reserva[\"paga\"]:", "Soma reserva[\"lugares\"], e não 1."]
+example = '''
+def fatias_vendidas(bolos):
+    total = 0
+    for bolo in bolos:
+        if bolo["vendido"]:
+            total = total + bolo["fatias"]
+    return total
+'''
 explanation = "O ciclo passa por todas, a condição escolhe, e o total cresce só com as pagas."
 teach = "O total nasce fora do ciclo. Lá dentro, voltava a zero em cada volta."
 [[exercises.checks]]

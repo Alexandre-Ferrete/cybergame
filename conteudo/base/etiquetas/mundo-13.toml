@@ -1,0 +1,228 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m13-n131"
+[[levels.exercises]]
+id = "b13-aviso"
+type = "code"
+skill = "aplicar"
+topics = ["funções"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-return"
+type = "choice"
+skill = "compreender"
+topics = ["funções"]
+[[levels.exercises]]
+id = "b13-numero"
+type = "code"
+skill = "aplicar"
+topics = ["funções"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-aspas"
+type = "truefalse"
+skill = "recordar"
+topics = ["textos e números"]
+
+[[levels]]
+id = "m13-n132"
+[[levels.exercises]]
+id = "b13-ultima-caixa"
+type = "choice"
+skill = "compreender"
+topics = ["variáveis"]
+[[levels.exercises]]
+id = "b13-dias"
+type = "code"
+skill = "aplicar"
+topics = ["variáveis"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-lugares"
+type = "code"
+skill = "aplicar"
+topics = ["variáveis"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-igual"
+type = "truefalse"
+skill = "recordar"
+topics = ["variáveis"]
+
+[[levels]]
+id = "m13-n133"
+[[levels.exercises]]
+id = "b13-dobro"
+type = "choice"
+skill = "compreender"
+topics = ["funções"]
+[[levels.exercises]]
+id = "b13-multa"
+type = "code"
+skill = "aplicar"
+topics = ["funções"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-ordem-args"
+type = "choice"
+skill = "compreender"
+topics = ["funções"]
+[[levels.exercises]]
+id = "b13-troco"
+type = "code"
+skill = "aplicar"
+topics = ["funções"]
+tools = ["python:escrever"]
+
+[[levels]]
+id = "m13-n134"
+[[levels.exercises]]
+id = "b13-ola"
+type = "code"
+skill = "aplicar"
+topics = ["textos"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-f"
+type = "choice"
+skill = "compreender"
+topics = ["textos"]
+[[levels.exercises]]
+id = "b13-prateleira"
+type = "code"
+skill = "aplicar"
+topics = ["textos"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-sem-f"
+type = "truefalse"
+skill = "recordar"
+topics = ["textos"]
+
+[[levels]]
+id = "m13-n136"
+[[levels.exercises]]
+id = "b13-chave"
+type = "choice"
+skill = "compreender"
+topics = ["dicionários"]
+[[levels.exercises]]
+id = "b13-autor"
+type = "code"
+skill = "aplicar"
+topics = ["dicionários"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-etiqueta"
+type = "code"
+skill = "aplicar"
+topics = ["dicionários"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-keyerror"
+type = "choice"
+skill = "analisar"
+topics = ["dicionários"]
+
+[[levels]]
+id = "m13-n137"
+[[levels.exercises]]
+id = "b13-ler-if"
+type = "choice"
+skill = "compreender"
+topics = ["decisões"]
+[[levels.exercises]]
+id = "b13-limite"
+type = "code"
+skill = "aplicar"
+topics = ["decisões"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-visita"
+type = "code"
+skill = "aplicar"
+topics = ["decisões"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-if-inteiro"
+type = "code"
+skill = "aplicar"
+topics = ["decisões"]
+tools = ["python:escrever"]
+
+[[levels]]
+id = "m13-n138"
+[[levels.exercises]]
+id = "b13-posicao"
+type = "choice"
+skill = "compreender"
+topics = ["listas"]
+[[levels.exercises]]
+id = "b13-primeiro"
+type = "code"
+skill = "aplicar"
+topics = ["listas"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-len"
+type = "code"
+skill = "aplicar"
+topics = ["listas"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-indexerror"
+type = "choice"
+skill = "analisar"
+topics = ["listas"]
+
+[[levels]]
+id = "m13-n139"
+[[levels.exercises]]
+id = "b13-voltas"
+type = "choice"
+skill = "compreender"
+topics = ["ciclos"]
+[[levels.exercises]]
+id = "b13-soma"
+type = "code"
+skill = "aplicar"
+topics = ["ciclos"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-contar"
+type = "code"
+skill = "aplicar"
+topics = ["ciclos", "decisões"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-ordem-for"
+type = "order"
+skill = "compreender"
+topics = ["ciclos"]
+
+[[levels]]
+id = "m13-n141"
+[[levels.exercises]]
+id = "b13-dois-pontos"
+type = "code"
+skill = "aplicar"
+topics = ["ler um erro"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-recuo"
+type = "code"
+skill = "aplicar"
+topics = ["ler um erro"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-aspa"
+type = "code"
+skill = "aplicar"
+topics = ["ler um erro"]
+tools = ["python:escrever"]
+[[levels.exercises]]
+id = "b13-nameerror"
+type = "choice"
+skill = "analisar"
+topics = ["ler um erro"]

@@ -67,7 +67,12 @@ def etiqueta(peca):
     # peca é uma ficha, por exemplo {"titulo": "Otelo", "sala": "Cave"}
     return ""
 '''
-hints = ["peca[\"titulo\"] dá o título e peca[\"sala\"] dá a sala.", "O cartão «Uma função e uma ficha» junta duas chaves num texto, com f\"...\".", "Dentro de f\"...\", usa plicas nas chaves: {peca['titulo']}"]
+hints = ["peca[\"titulo\"] dá o título e peca[\"sala\"] dá a sala.", "O cartão «Uma função e uma ficha» junta duas chaves num texto, com f\"...\".", "Dentro de f\"...\", usa plicas nas chaves. A linha fica assim:\n    return f\"{peca['titulo']}, na sala {peca['sala']}\""]
+example = '''
+def convite(festa):
+    # festa é {"nome": "Magusto", "dia": 11}
+    return f"{festa['nome']}, no dia {festa['dia']}"
+'''
 explanation = "A função vai buscar duas chaves à ficha e devolve um texto só."
 teach = "return entrega o resultado a quem chamou. Sem ele, a função trabalha e não entrega nada."
 [[exercises.checks]]
@@ -105,7 +110,12 @@ def total(peca, lugares):
     # peca é uma ficha com a chave "preco"; lugares é um número
     return 0
 '''
-hints = ["O preço está na ficha: peca[\"preco\"].", "Multiplicar escreve-se com *"]
+hints = ["O preço está na ficha: peca[\"preco\"].", "Multiplicar escreve-se com *", "A linha fica assim:\n    return peca[\"preco\"] * lugares"]
+example = '''
+def peso(caixa, quantas):
+    # caixa é {"nome": "Livros", "quilos": 7}
+    return caixa["quilos"] * quantas
+'''
 explanation = "O preço vem da ficha, os lugares vêm de quem chama, e a função junta os dois."
 teach = "Esta função é o coração de uma bilheteira. No capítulo a seguir, uma página pede-lhe o resultado pela rede."
 [[exercises.checks]]

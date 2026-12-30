@@ -8,6 +8,7 @@ jogador imprimir consegue alterar o resultado.
 
 import json
 import pickle
+import re
 import subprocess
 import sys
 import tempfile
@@ -133,6 +134,7 @@ class CheckResult:
     passed: bool
     detail: str      # "" se passou
     call: str = ""   # a chamada feita, por exemplo is_even(4)
+    note: str = ""   # o erro explicado a quem começa
 
 
 @dataclass(frozen=True)
@@ -285,7 +287,8 @@ def _read_result(result_path: Path) -> dict | None:
 def _report(exercise: Exercise, result: dict | None) -> RunReport:
     kind = result.get("kind") if result else None
     if kind == "import_error":
-        return _error(f"O teu ficheiro deu erro ao ser carregado: {_exception_text(result)}.")
+        said = f"O teu ficheiro deu erro ao ser carregado: {_exception_text(result)}."
+        return _error(" ".join(filter(None, (said, explain(result)))))
     if kind == "missing":
         return _error(f"O teu ficheiro não define a função {exercise.function}.")
     if kind == "not_callable":
@@ -295,7 +298,8 @@ def _report(exercise: Exercise, result: dict | None) -> RunReport:
         return _error(_UNFINISHED)
 
     results = tuple(
-        CheckResult(check.name, raw["passed"], _detail(check.expected, raw), _call(exercise.function, check.args))
+        CheckResult(check.name, raw["passed"], _detail(check.expected, raw), _call(exercise.function, check.args),
+                    "" if raw["passed"] else explain(raw, check.expected))
         for check, raw in zip(exercise.checks, raw_results)
     )
     status = "passed" if all(r.passed for r in results) else "failed"
@@ -328,6 +332,49 @@ def _exception_text(raw: dict) -> str:
     line = _line(raw)
     where = f"{name} na linha {line}" if line else name
     return f"{where}: {text}" if text else where
+
+
+# Os erros mais comuns de quem começa, por palavras simples: (exceção, pedaço da mensagem, o que quer dizer).
+_PLAIN = (
+    ("IndentationError", "expected an indented block",
+     "O que está dentro de uma função, de um if ou de um for começa 4 espaços mais à direita."),
+    ("IndentationError", "", "Essa linha não está alinhada com as vizinhas. Conta os espaços no início."),
+    ("TabError", "", "Essa linha não está alinhada com as vizinhas. Conta os espaços no início."),
+    ("SyntaxError", "expected ':'", "Faltam os dois pontos no fim dessa linha."),
+    ("SyntaxError", "unterminated", "Há uma aspa que abre e não fecha."),
+    ("SyntaxError", "was never closed", "Há um parêntese que abre e não fecha."),
+    ("SyntaxError", "instead of '='", "Para comparar são dois iguais: =="),
+    ("SyntaxError", "forgot a comma", "Falta alguma coisa a meio: uma vírgula, um sinal, ou as aspas à volta de um texto."),
+    ("SyntaxError", "", "O Python não percebeu essa linha. Vê as aspas, os parênteses e os dois pontos, nela e na de cima."),
+    ("KeyError", "", "A ficha não tem essa chave. Tem de estar escrita tal e qual."),
+    ("IndexError", "", "A lista não tem essa posição. A primeira é a 0."),
+)
+
+
+def explain(raw: dict, expected=None) -> str:
+    """Uma frase em português para quem ainda não lê os erros do Python; vazia quando não há nada seguro a dizer."""
+    name, text, got = (str(raw.get(key, "")) for key in ("exception", "text", "got"))
+    if name in ("NameError", "UnboundLocalError"):
+        found = re.search(r"'(\w+)'", text)
+        return found and name == "NameError" and (
+            f"O Python não conhece {found[1]}. Se é um texto, faltam-lhe as aspas. Se é um nome, vê se está escrito igual.") or ""
+    if name == "TypeError" and "str" in text and "int" in text and ("concatenate" in text or "operand" in text):
+        return "Juntaste um texto com um número. Para meter um número num texto, usa f\"...{numero}...\"."
+    for kind, piece, meaning in _PLAIN:
+        if name == kind and piece in text:
+            return meaning
+    if name or not got:
+        return ""
+    if got == "None" and expected is not None:
+        return "None quer dizer nada. É o que sai quando falta o return: print mostra, return devolve."
+    if isinstance(expected, str):
+        if got == repr(expected.strip()) or "".join(got.split()) == "".join(repr(expected).split()):
+            return "É quase isso: compara os espaços."
+        if got.lower() == repr(expected).lower():
+            return "É quase isso: compara as maiúsculas e as minúsculas."
+    elif type(expected) in (int, float) and got == repr(str(expected)):
+        return "Entre aspas é um texto. Aqui pede-se o número, sem aspas."
+    return ""
 
 
 def _detail(expected, raw: dict) -> str:

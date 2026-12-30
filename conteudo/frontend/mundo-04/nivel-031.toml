@@ -1,0 +1,144 @@
+id = "m04-n031"
+world = 4
+number = 31
+title = "Cores com número"
+kind = "lesson"
+roadmap = "CSS"
+format = "case"
+ticket = 31
+minutes = 8
+hook = "As cortinas não são bem verdes. São verde-garrafa-ao-fim-da-tarde, diz a Perpétua. Essa não tem nome em inglês, mas tem um número."
+teaser = "Verde-garrafa-ao-fim-da-tarde também é uma cor."
+reference = '''
+Uma cor pode escrever-se com # e seis algarismos ou letras de a a f: #14532d
+Chama-se hexadecimal. Não é preciso decorar: copia-se.
+Os dois primeiros são o vermelho, os do meio o verde, os últimos o azul.
+#000000 é preto. #ffffff é branco.
+Sem o # não funciona. Num teclado português, é Shift e 3.
+'''
+
+[[cards]]
+title = "Um número de cor"
+text = '''
+color: #1d4ed8;
+
+#     quer dizer: vem aí uma cor
+1d    quanto vermelho
+4e    quanto verde
+d8    quanto azul: muito, por isso é azul
+'''
+
+[guess]
+prompt = "O que quer dizer #14532d?"
+options = ["É uma cor", "É o número de um processo"]
+consequences = ["Certo: um verde-escuro, escrito em números.", "Parece. Mas é um verde-escuro."]
+best = 0
+teach = "Há milhões de cores e poucos nomes. Para as outras usam-se números."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em estilo.css, troca a cor do título, green, pela cor das cortinas: #14532d
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Inventos que quase mudaram o mundo.</p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+h1 {
+  color: green;
+}
+FIM
+liga-site
+'''
+hints = ["O # também faz parte. É Shift e 3.", "Um caso parecido: color: red; passa a color: #b91c1c;", "A linha 2 fica assim:\n  color: #14532d;"]
+explanation = "Verde-garrafa-ao-fim-da-tarde. A Perpétua aprovou, com um aceno."
+[[exercises.goals]]
+name = "As regras estão bem escritas"
+test = '''
+css_bem_escrito estilo.css
+'''
+[[exercises.goals]]
+name = "O título tem a cor das cortinas"
+test = '''
+pagina <<'JS'
+ve(estilo($("h1"), "color") === "rgb(20, 83, 45)");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Qual destas é o branco?"
+options = ["#ffffff", "#000000", "#ff0000"]
+answer = 0
+explanation = "ff é o máximo. Vermelho, verde e azul no máximo dão branco."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em estilo.css, o fundo do aviso devia ser #fef3c7, um amarelo claro. A linha está lá e não funciona. Falta um sinal.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Inventos que quase mudaram o mundo.</p>
+  <p class="aviso">Hoje fecha às 16h.</p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+.aviso {
+  color: #7c2d12;
+  background-color: fef3c7;
+}
+FIM
+liga-site
+'''
+hints = ["Compara a linha 3 com a linha 2.", "Um caso parecido: color: b91c1c; passa a color: #b91c1c;", "A linha 3 fica assim:\n  background-color: #fef3c7;"]
+explanation = "O CSS não se queixa quando não percebe uma linha: salta-a, e pronto."
+[[exercises.goals]]
+name = "As regras estão bem escritas"
+test = '''
+css_bem_escrito estilo.css
+'''
+[[exercises.goals]]
+name = "O aviso tem o fundo amarelo claro"
+test = '''
+pagina <<'JS'
+ve(estilo($(".aviso"), "background-color") === "rgb(254, 243, 199)");
+JS
+'''
+[[exercises.goals]]
+name = "A letra continua castanha"
+test = '''
+pagina <<'JS'
+ve(estilo($(".aviso"), "color") === "rgb(124, 45, 18)");
+JS
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Se uma linha de CSS estiver mal escrita, a página mostra um erro."
+answer = false
+explanation = "Não mostra nada: ignora essa linha. Por isso se compara com uma que funcione."

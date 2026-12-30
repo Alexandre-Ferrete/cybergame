@@ -94,6 +94,20 @@ def fecho(texto):
     return {"contas": contas, "estragadas": estragadas}
 '''
 hints = ["Por partes: loads, um for, e só depois os casos maus. Corre as verificações a cada passo.", "int(venda[\"lugares\"]) rebenta com KeyError se faltar e com ValueError se for «dois». except (KeyError, ValueError): apanha os dois.", "continue salta para a venda seguinte. Para somar: contas[titulo] = contas.get(titulo, 0) + lugares"]
+example = '''
+def inventario(caixas):
+    totais = {}
+    mas = 0
+    for caixa in caixas:
+        try:
+            nome = caixa["nome"]
+            quilos = int(caixa["quilos"])
+        except (KeyError, ValueError):
+            mas = mas + 1
+            continue
+        totais[nome] = totais.get(nome, 0) + quilos
+    return {"totais": totais, "mas": mas}
+'''
 explanation = "Cada venda é lida com cuidado. As boas juntam-se à conta da sua peça, as más contam-se e o programa chega ao fim."
 teach = "Ler o que vem de fora, confirmar, fazer a conta e responder: é o dia a dia de um backend."
 [[exercises.checks]]

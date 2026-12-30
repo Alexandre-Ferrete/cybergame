@@ -1,0 +1,101 @@
+id = "m13-n138"
+world = 13
+number = 138
+title = "A fila do balcão"
+kind = "lesson"
+roadmap = "Python"
+format = "case"
+ticket = 138
+minutes = 8
+hook = "O painel do balcão chama sempre a segunda pessoa da fila. A primeira está lá desde terça. Já trouxe uma cadeira e uma planta."
+teaser = "O painel nunca chama a primeira pessoa da fila."
+reference = '''
+Uma lista guarda vários valores por ordem: fila = ["Ana", "Rui"]
+Conta-se a partir do zero: fila[0] é a primeira, fila[1] a segunda.
+len(fila) diz quantos são.
+Pedir uma posição que não existe dá IndexError.
+'''
+
+[[cards]]
+title = "Uma lista"
+text = '''
+cores = ["azul", "verde", "rosa"]
+
+cores[0]      azul
+cores[1]      verde
+len(cores)    3
+'''
+
+[guess]
+prompt = "Numa lista, que número tem o primeiro?"
+options = ["O 0", "O 1"]
+consequences = ["Certo: conta quantos passos se dão desde o início.", "Era o que se esperava. Em Python é o 0."]
+best = 0
+teach = "fila[0] é a primeira pessoa. fila[1] já é a segunda."
+
+[[exercises]]
+type = "choice"
+prompt = "O que dá cores[1]?"
+evidence = '''
+cores = ["azul", "verde", "rosa"]
+'''
+options = ["azul", "verde", "rosa"]
+answer = 1
+explanation = "Começa em 0: azul é 0 e verde é 1."
+
+[[exercises]]
+type = "code"
+prompt = '''
+O painel chama a segunda pessoa. Muda a linha 2 para chamar a primeira.
+'''
+function = "chamar"
+starter = '''
+def chamar(fila):
+    return fila[1]
+'''
+hints = ["Conta-se a partir do zero.", "Um caso parecido: cores[2] passa a cores[1]", "A linha 2 fica assim, com os quatro espaços no início:\n    return fila[0]"]
+explanation = "A pessoa da planta foi finalmente atendida."
+[[exercises.checks]]
+name = "Ana, Rui e Eva"
+args = [["Ana", "Rui", "Eva"]]
+expected = "Ana"
+[[exercises.checks]]
+name = "Só dois"
+args = [["Zé", "Ivo"]]
+expected = "Zé"
+[[exercises.checks]]
+name = "Uma pessoa sozinha"
+args = [["Bia"]]
+expected = "Bia"
+
+[[exercises]]
+type = "code"
+prompt = '''
+Quantas pessoas há na fila? Muda a linha 2 para entregar o tamanho da lista, com len.
+'''
+function = "quantos"
+starter = '''
+def quantos(fila):
+    return 0
+'''
+hints = ["A lista vai entre parênteses, a seguir a len.", "Um caso parecido: return len(cores)", "A linha 2 fica assim, com os quatro espaços no início:\n    return len(fila)"]
+explanation = "len já vem com o Python. Também conta as letras de um texto."
+[[exercises.checks]]
+name = "Três pessoas"
+args = [["Ana", "Rui", "Eva"]]
+expected = 3
+[[exercises.checks]]
+name = "Uma pessoa"
+args = [["Bia"]]
+expected = 1
+[[exercises.checks]]
+name = "Ninguém"
+args = [[]]
+expected = 0
+
+[[exercises]]
+type = "choice"
+prompt = "A lista tem três nomes e pediste nomes[3]. O que acontece?"
+options = ["Dá o último", "Dá um IndexError", "Dá o primeiro"]
+answer = 1
+explanation = "As posições são 0, 1 e 2. Não há nada na 3."

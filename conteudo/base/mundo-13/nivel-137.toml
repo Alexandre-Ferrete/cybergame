@@ -1,0 +1,134 @@
+id = "m13-n137"
+world = 13
+number = 137
+title = "Se for menor de 12"
+kind = "lesson"
+roadmap = "Python"
+format = "case"
+ticket = 137
+minutes = 8
+hook = "A visita guiada é grátis para as crianças. O programa cobra a toda a gente. Um rapaz de sete anos pagou, e pediu fatura."
+teaser = "Um rapaz de sete anos pediu fatura."
+reference = '''
+if idade < 12: só faz o que está por baixo, recuado, se for verdade.
+Se não for, segue para a linha que já não está recuada.
+< menor, > maior, <= menor ou igual, >= maior ou igual, == igual.
+Um return acaba a função: o que vem depois já não corre.
+Ao fim da linha do if vão dois pontos.
+'''
+
+[[cards]]
+title = "Escolher"
+text = '''
+def porta(hora):
+    if hora > 19:
+        return "Fechada"
+    return "Aberta"
+
+porta(21)   21 é maior: entrega Fechada e acaba
+porta(10)   não é: salta, e entrega Aberta
+'''
+
+[guess]
+prompt = "Um programa pode responder de maneiras diferentes?"
+options = ["Não, faz sempre o mesmo", "Pode, conforme o que lhe derem"]
+consequences = ["Faz sempre o que está escrito, e pode lá estar uma escolha.", "Certo: com if, que quer dizer se."]
+best = 1
+teach = "if faz uma pergunta. Se for verdade, corre o que está recuado por baixo."
+
+[[exercises]]
+type = "choice"
+prompt = "O que entrega porta(10)?"
+evidence = '''
+def porta(hora):
+    if hora > 19:
+        return "Fechada"
+    return "Aberta"
+'''
+options = ["Fechada", "Aberta", "As duas"]
+answer = 1
+explanation = "10 não é maior do que 19. Salta a linha recuada e entrega Aberta."
+
+[[exercises]]
+type = "code"
+prompt = '''
+Cada sócio só pode levar 3 livros, e não 5. Muda o número na linha 2.
+'''
+function = "levar"
+starter = '''
+def levar(livros):
+    if livros > 5:
+        return "São demais"
+    return "Pode levar"
+'''
+hints = ["Só muda o 5.", "Um caso parecido: if hora > 19: passa a if hora > 20:", "A linha 2 fica assim, com os quatro espaços no início:\n    if livros > 3:"]
+explanation = "3 não é maior do que 3, por isso ainda pode."
+[[exercises.checks]]
+name = "Com 3 livros"
+args = [3]
+expected = "Pode levar"
+[[exercises.checks]]
+name = "Com 4 livros"
+args = [4]
+expected = "São demais"
+[[exercises.checks]]
+name = "Com 1 livro"
+args = [1]
+expected = "Pode levar"
+
+[[exercises]]
+type = "code"
+prompt = '''
+Quem tem menos de 12 anos entra grátis. As linhas já lá estão, mas a pergunta está errada. Muda a linha 2 para perguntar se idade é menor do que 12.
+'''
+function = "visita"
+starter = '''
+def visita(idade):
+    if idade == 0:
+        return "Grátis"
+    return "Paga"
+'''
+hints = ["Menor escreve-se < e fica ao lado do Z.", "Um caso parecido: if preco < 5:", "A linha 2 fica assim, com os quatro espaços no início:\n    if idade < 12:"]
+explanation = "Com 12 já paga: 12 não é menor do que 12."
+[[exercises.checks]]
+name = "Com 7 anos"
+args = [7]
+expected = "Grátis"
+[[exercises.checks]]
+name = "Com 11 anos"
+args = [11]
+expected = "Grátis"
+[[exercises.checks]]
+name = "Com 12 anos"
+args = [12]
+expected = "Paga"
+[[exercises.checks]]
+name = "Com 40 anos"
+args = [40]
+expected = "Paga"
+
+[[exercises]]
+type = "code"
+prompt = '''
+Escreve tu o if. Se dias for maior do que 0, entrega Atrasado. As duas linhas novas vão no lugar da linha 2.
+'''
+function = "estado"
+starter = '''
+def estado(dias):
+    # escreve aqui o if, em duas linhas
+    return "Em dia"
+'''
+hints = ["A primeira acaba em dois pontos. A segunda começa oito espaços mais à direita: o Enter põe-nos por ti.", "Um caso parecido:\n    if hora > 19:\n        return \"Fechada\"", "As duas linhas ficam assim:\n    if dias > 0:\n        return \"Atrasado\""]
+explanation = "Escreveste a primeira decisão. O resto da programação está cheio delas."
+[[exercises.checks]]
+name = "5 dias de atraso"
+args = [5]
+expected = "Atrasado"
+[[exercises.checks]]
+name = "1 dia de atraso"
+args = [1]
+expected = "Atrasado"
+[[exercises.checks]]
+name = "Sem atraso"
+args = [0]
+expected = "Em dia"

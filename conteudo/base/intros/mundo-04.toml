@@ -123,7 +123,7 @@ level = "m04-n036"
 [[intros.scenes]]
 kind = "flow"
 title = "Pediste três"
-text = "O Kubernetes conta, sem parar."
+text = "Um pod é um programa a correr. Pediste três cópias, e o Kubernetes conta-as sem parar."
 items = [
   { label = "Há três", note = "não faz nada" },
   { label = "Um cai", note = "há dois: falta um" },

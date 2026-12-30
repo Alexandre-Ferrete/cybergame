@@ -39,7 +39,7 @@ Comandos para começar (os níveis 9, 11 e 14 têm mais):
 - Windows (PowerShell): systeminfo, ipconfig /all (o MAC address vem na linha do endereço físico), Get-PSDrive, net user (contas locais), manage-bde -status (este pede um terminal de administrador). As atualizações veem-se em Definições, Windows Update.
 - Linux: lscpu, free -h, lsblk -f, lsblk -b (tamanhos em bytes), df -h, ip addr (o MAC address vem na linha link/ether), ip route, resolvectl status (ou, se não existir, cat /etc/resolv.conf), cat /etc/os-release, getent passwd (contas locais). Se o /etc/resolv.conf mostrar 127.0.0.53, esse é o stub local do systemd-resolved: os servidores de DNS reais vêm no resolvectl status. Em Ubuntu e Debian, apt list --upgradable mostra as atualizações por instalar.
 - macOS: system_profiler SPHardwareDataType, sw_vers, df -h, diskutil list, fdesetup status, ifconfig (o MAC address vem na linha ether), route -n get default, scutil --dns, dscl . list /Users (contas locais; as começadas por _ são do sistema), softwareupdate -l.
-- Para o plano de diagnóstico: os logs do sistema (Visualizador de Eventos, journalctl, Consola: nível 11), e os três testes de rede (ping ao teu default gateway, ping a um endereço IP público e nslookup: nível 14).
+- Para o plano de diagnóstico: os logs do sistema (Visualizador de Eventos, journalctl, Consola: nível 11), e os três testes de rede (ping ao teu default gateway, ping a um endereço IP público e nslookup: capítulo Redes).
 
 Como ler o resultado da cifra do disco:
 - Windows, manage-bde -status: procura a linha do estado da proteção (Protection Status). Protection On quer dizer que o BitLocker está a proteger essa unidade.

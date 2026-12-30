@@ -32,6 +32,8 @@ title = "Por nome do site"
 text = '''
 alert http any any -> any any (msg:"loja falsa";
  http.host; content:"loja-falsa.test"; sid:1000001;)
+
+No ficheiro, a regra vai toda numa só linha.
 '''
 
 [[cards]]
@@ -40,6 +42,8 @@ text = '''
 alert http any any -> any any (msg:"imagem que e zip";
  http.content_type; content:"image/png";
  file.data; content:"PK"; startswith; sid:1000002;)
+
+Também esta: uma só linha no ficheiro.
 '''
 
 [[cards]]
@@ -48,6 +52,8 @@ text = '''
 alert dns any any -> any any (msg:"familia loja";
  dns.query; dotprefix; content:".loja.test"; endswith;
  sid:1000003;)
+
+Uma só linha no ficheiro.
 '''
 
 [guess]

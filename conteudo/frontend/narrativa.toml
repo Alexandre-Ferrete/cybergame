@@ -122,6 +122,38 @@ elenco = ["perpetua", "firmino", "zeferina"]
 quem = "audio"
 fala = "AMANHÃ SOU EU A FAZER A VISITA. O SITE NÃO ME DIZ NADA. LITERALMENTE."
 elenco = ["zeferina", "audio", "perpetua"]
+[niveis.m04-n026]
+quem = "perpetua"
+fala = "Quero o título verde. O mundo já tem preto que chegue."
+elenco = ["perpetua", "zeferina", "perpetua", "firmino"]
+[niveis.m04-n027]
+quem = "zeferina"
+fala = "Letra grande, por favor. Os meus óculos também estão em exposição."
+elenco = ["zeferina", "perpetua", "zeferina", "firmino"]
+[niveis.m04-n028]
+quem = "firmino"
+fala = "Pediram-me para pintar uma porta. Pintei o corredor, para não haver ciúmes."
+elenco = ["firmino", "firmino", "perpetua", "zeferina"]
+[niveis.m04-n029]
+quem = "perpetua"
+fala = "É só o aviso a vermelho. Só o aviso. Repito: só o aviso."
+elenco = ["perpetua", "perpetua", "perpetua", "zeferina"]
+[niveis.m04-n031]
+quem = "firmino"
+fala = "Misturei tinta até ficar a cor certa. Agora só me falta saber o nome dela."
+elenco = ["perpetua", "zeferina", "perpetua", "firmino"]
+[niveis.m04-n032]
+quem = "zeferina"
+fala = "Fiz uma folha de estilo lindíssima. Está na gaveta, à espera."
+elenco = ["zeferina", "zeferina", "firmino", "perpetua"]
+[niveis.m04-n033]
+quem = "firmino"
+fala = "Encostei tudo à parede para caber mais. Agora não cabe ninguém."
+elenco = ["perpetua", "zeferina", "perpetua", "zeferina"]
+[niveis.m04-n034]
+quem = "perpetua"
+fala = "As salas ficam umas ao lado das outras. No site, estão empilhadas."
+elenco = ["perpetua", "firmino", "perpetua", "zeferina"]
 [niveis.m02-n006]
 quem = "perpetua"
 fala = "Quero o site da cor das cortinas. As cortinas ainda não chegaram, mas já lhe digo a cor."

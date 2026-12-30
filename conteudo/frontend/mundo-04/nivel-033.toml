@@ -1,0 +1,162 @@
+id = "m04-n033"
+world = 4
+number = 33
+title = "Espaço para respirar"
+kind = "lesson"
+roadmap = "CSS"
+format = "case"
+ticket = 33
+minutes = 8
+hook = "O aviso tem uma moldura, e a letra está colada a ela. A Perpétua diz que lhe falta o ar. Falta-lhe espaço, por dentro e por fora."
+teaser = "Letras coladas à moldura, a pedir ar."
+reference = '''
+Cada coisa da página é uma caixa.
+padding é o espaço por dentro, entre a borda e o texto.
+margin é o espaço por fora, entre esta caixa e as outras.
+border: 2px solid red é a borda: grossura, tipo e cor.
+Vai tudo em px: padding: 20px;
+'''
+
+[[cards]]
+title = "Por dentro e por fora"
+text = '''
+margin      o ar à volta do quadro
+border      a moldura
+padding     a cartolina entre a moldura e a pintura
+
+.quadro {
+  border: 2px solid black;
+  padding: 10px;
+  margin: 30px;
+}
+'''
+
+[guess]
+prompt = "A letra está colada à moldura. Que espaço falta?"
+options = ["O de dentro", "O de fora"]
+consequences = ["Certo: entre a moldura e a letra. Chama-se padding.", "Esse afasta a moldura das outras coisas."]
+best = 0
+teach = "padding por dentro da borda, margin por fora."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em estilo.css, a letra do aviso está colada à borda. Acrescenta à regra uma linha com padding de 20px.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Inventos que quase mudaram o mundo.</p>
+  <p class="aviso">Hoje fecha às 16h.</p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+.aviso {
+  border: 2px solid #7c2d12;
+}
+FIM
+liga-site
+'''
+hints = ["Vai por baixo da linha da borda, e acaba em ;", "Um caso parecido: padding: 5px;", "A linha 3 fica assim:\n  padding: 20px;"]
+explanation = "Já respira. O espaço nasceu do lado de dentro da borda."
+[[exercises.goals]]
+name = "As regras estão bem escritas"
+test = '''
+css_bem_escrito estilo.css
+'''
+[[exercises.goals]]
+name = "Há 20px de espaço por dentro"
+test = '''
+F=/home/ops/site/estilo.css
+pagina <<'JS' && exit 0
+ve(estilo($(".aviso"), "padding-top") === "20px"); ve(estilo($(".aviso"), "padding-left") === "20px");
+JS
+grep -q 'margin' $F && echo 'nota: margin é o espaço de fora. O de dentro é padding.'
+grep -qF 'padding: 20px;' $F || { grep -qiF 'padding: 20px;' $F && echo 'nota: Compara as maiúsculas e as minúsculas: padding: 20px;'; } || echo 'nota: Em estilo.css ainda não está: padding: 20px;'
+exit 1
+'''
+[[exercises.goals]]
+name = "A borda continua lá"
+test = '''
+pagina <<'JS'
+ve(estilo($(".aviso"), "border-top-width") === "2px");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Dois avisos estão encostados um ao outro. O que os afasta?"
+options = ["padding", "margin", "color"]
+answer = 1
+explanation = "margin é o espaço por fora, entre uma caixa e as outras."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em estilo.css, afasta o aviso do que está à volta: acrescenta à regra uma linha com margin de 40px. O resto fica.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Inventos que quase mudaram o mundo.</p>
+  <p class="aviso">Hoje fecha às 16h.</p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+.aviso {
+  border: 2px solid #7c2d12;
+  padding: 20px;
+}
+FIM
+liga-site
+'''
+hints = ["Escreve-se como o padding, com outro nome.", "Um caso parecido: margin: 10px;", "A linha 4 fica assim:\n  margin: 40px;"]
+explanation = "Por dentro e por fora. São os dois espaços que mais vais usar."
+[[exercises.goals]]
+name = "As regras estão bem escritas"
+test = '''
+css_bem_escrito estilo.css
+'''
+[[exercises.goals]]
+name = "Há 40px de espaço por fora"
+test = '''
+F=/home/ops/site/estilo.css
+pagina <<'JS' && exit 0
+ve(estilo($(".aviso"), "margin-top") === "40px"); ve(estilo($(".aviso"), "margin-left") === "40px");
+JS
+grep -qF 'margin: 40px;' $F || { grep -qiF 'margin: 40px;' $F && echo 'nota: Compara as maiúsculas e as minúsculas: margin: 40px;'; } || echo 'nota: Em estilo.css ainda não está: margin: 40px;'
+exit 1
+'''
+[[exercises.goals]]
+name = "Por dentro continuam os 20px"
+test = '''
+pagina <<'JS'
+ve(estilo($(".aviso"), "padding-top") === "20px");
+JS
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "padding é o espaço do lado de fora da borda."
+answer = false
+explanation = "É o de dentro, entre a borda e o texto. Por fora é margin."

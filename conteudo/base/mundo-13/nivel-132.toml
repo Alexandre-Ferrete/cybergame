@@ -1,0 +1,92 @@
+id = "m13-n132"
+world = 13
+number = 132
+title = "Caixas com nome"
+kind = "lesson"
+roadmap = "Python"
+format = "case"
+ticket = 132
+minutes = 8
+hook = "O Amílcar escreveu o preço das multas em doze sítios. Mudou o preço em onze. Há um sócio que ainda paga em escudos."
+teaser = "Um preço escrito em doze sítios, e mudado em onze."
+reference = '''
+dias = 4 guarda o 4 numa caixa chamada dias. Chama-se variável.
+A partir daí, escreves dias e o Python lê 4.
+Se lhe deres outro valor, o antigo desaparece.
++ soma, - subtrai, * multiplica, / divide.
+As linhas correm de cima para baixo.
+'''
+
+[[cards]]
+title = "Guardar e usar"
+text = '''
+preco = 3
+pessoas = 5
+total = preco * pessoas
+
+total fica com 15. O sinal * multiplica.
+'''
+
+[guess]
+prompt = "Para que serve dar um nome a um número?"
+options = ["Para o mudar num só sítio", "Para ficar mais bonito"]
+consequences = ["Certo: muda-se uma vez, e vale em todo o lado.", "Também fica. Mas o que poupa é trabalho."]
+best = 0
+teach = "dias = 4 guarda o número. Depois usa-se o nome."
+
+[[exercises]]
+type = "choice"
+prompt = "Que valor entrega esta função?"
+evidence = '''
+def preco():
+    valor = 3
+    valor = 5
+    return valor
+'''
+options = ["3", "5", "8"]
+answer = 1
+explanation = "A segunda linha guardou 5 na mesma caixa, e o 3 desapareceu."
+
+[[exercises]]
+type = "code"
+prompt = '''
+A multa é de 2 euros por dia. Afinal foram 6 dias e não 4. Muda só a linha dos dias.
+'''
+function = "multa"
+starter = '''
+def multa():
+    dias = 4
+    preco = 2
+    return dias * preco
+'''
+hints = ["A última linha faz a conta sozinha: não lhe mexas.", "Um caso parecido: pessoas = 5 passa a pessoas = 8", "A linha 2 fica assim, com os quatro espaços no início:\n    dias = 6"]
+explanation = "Mudaste um número, e a conta foi atrás."
+[[exercises.checks]]
+name = "São 12 euros"
+args = []
+expected = 12
+
+[[exercises]]
+type = "code"
+prompt = '''
+São 3 salas com 10 cadeiras cada. A função entrega só o número de salas. Na última linha, multiplica salas por cadeiras.
+'''
+function = "lugares"
+starter = '''
+def lugares():
+    salas = 3
+    cadeiras = 10
+    return salas
+'''
+hints = ["Multiplicar escreve-se com *", "Um caso parecido: return preco * pessoas", "A última linha fica assim, com os quatro espaços no início:\n    return salas * cadeiras"]
+explanation = "Usaste os nomes, e não os números. Se houver mais uma sala, a conta continua certa."
+[[exercises.checks]]
+name = "São 30 lugares"
+args = []
+expected = 30
+
+[[exercises]]
+type = "truefalse"
+prompt = "dias = 4 pergunta se dias é igual a 4."
+answer = false
+explanation = "Guarda o 4 em dias. Perguntar são dois iguais, e já lá vamos."

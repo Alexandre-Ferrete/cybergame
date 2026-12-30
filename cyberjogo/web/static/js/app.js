@@ -460,7 +460,7 @@ function practiceTools(body, data) {
     hints.replaceChildren(...ticket.hints.map((text, i) =>
       h("div", { class: "ruled gold" }, h("h3", null, "Pista " + (i + 1)), h("p", null, text))));
     if (ticket.example) example.replaceChildren(h("div", { class: "ruled gold" }, h("h3", null, "Um caso parecido"),
-      h("p", { class: "muted small" }, "Outra máquina, outros nomes. Adapta a ideia ao teu ticket."),
+      h("p", { class: "muted small" }, "Os nomes são outros. Adapta a ideia ao teu ticket."),
       h("pre", { class: "terminal example", tabindex: "0" }, ticket.example.split("\n").map((line) =>
         h("span", { class: line.startsWith("$ ") ? "command" : line.startsWith("# ") ? "comment" : "" }, line + "\n")))));
     const given = ticket.hints.length + (ticket.example ? 1 : 0);
@@ -553,19 +553,38 @@ function drawCode(body, data) {
     else render(got);
   });
   const run = h("button", { class: "primary", onclick: check }, "Testar ", h("kbd", null, "F5"));
-  const { hints, buttons } = practiceTools(body, data);
+  const { hints, example, buttons } = practiceTools(body, data);
   // As mesmas teclas do terminal, de que o conteúdo fala.
   keys.F5 = check;
   keys.F4 = () => area.focus();
   const load = async () => {
     const got = await request("code/reload", { attempt: data.attempt });
-    if (got) { area.value = clean = got.text; conflict = false; status.textContent = "Recarregado do ficheiro."; }
+    if (got) { area.value = clean = got.text; conflict = false; status.textContent = "Recarregado do ficheiro."; area.repaint(); }
   };
   const reload = h("button", { onclick: () => (area.value === clean ? load()
     : ask("Recarregar do ficheiro?", "Perdes o que escreveste aqui e ainda não foi guardado.", "Recarregar", load)) }, "Recarregar");
-  body.append(area, h("p", { class: "muted small" }, "Guarda-se sozinho em ", h("code", null, file.path),
+  body.append(numbered(area), h("p", { class: "muted small" }, "Guarda-se sozinho em ", h("code", null, file.path),
     ". Também podes editá-lo no teu editor. O print() não aparece aqui; conta o que a função devolve."),
-  h("div", { class: "row" }, run, reload, buttons, status), report, hints);
+  h("div", { class: "row" }, run, reload, buttons, status), report, hints, example);
+}
+
+/** A caixa de código com os números das linhas ao lado: os erros dizem em que linha estão. */
+function numbered(area) {
+  const gutter = h("pre", { class: "gutter", "aria-hidden": "true" });
+  const paint = () => {
+    const lines = area.value.split("\n").length;
+    if (gutter.dataset.lines !== String(lines)) {
+      gutter.dataset.lines = lines;
+      gutter.textContent = Array.from({ length: lines }, (_, i) => i + 1).join("\n") + "\n\n";
+    }
+    gutter.scrollTop = area.scrollTop;
+  };
+  area.addEventListener("input", paint);
+  area.addEventListener("keydown", () => requestAnimationFrame(paint));   // Tab e Enter mudam o texto sem 'input'
+  area.addEventListener("scroll", paint);
+  area.repaint = paint;
+  paint();
+  return h("div", { class: "code-box" }, gutter, area);
 }
 
 function editorKeys(area) {
@@ -593,7 +612,7 @@ function showReport(box, report) {
   }
   box.replaceChildren(h("p", null, h("b", null, `Passaram ${passed} de ${report.results.length} testes.`)),
     h("ul", { class: "checks" }, failed.map((r) => h("li", null, h("span", { class: "no" }, "✗ " + r.name),
-      h("pre", null, `  ${r.call}\n  ${r.detail}`)))));
+      h("pre", null, `  ${r.call}\n  ${r.detail}`), r.note && h("p", null, r.note)))));
 }
 
 // --- feedback ------------------------------------------------------------------------------

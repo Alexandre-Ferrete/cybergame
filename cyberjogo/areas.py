@@ -36,7 +36,7 @@ class Area:
     intro: int = 0                        # o mundo para quem começa do zero (0: não há)
     replaced: dict = field(default_factory=dict)   # nível próprio -> nível comum que ensina o mesmo
 
-    bridges: dict = field(default_factory=dict)    # mundo de passagem -> mundo que ele prepara, na mesma área
+    bridges: dict = field(default_factory=dict)    # mundo de passagem -> capítulos que ele prepara (`base:1`)
 
     def say(self, text: str) -> str:
         return self.texts.get(text, text)

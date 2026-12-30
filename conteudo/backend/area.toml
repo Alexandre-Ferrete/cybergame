@@ -1,6 +1,6 @@
 nome = "Back end"
 ordem = 3
-capitulos = ["base:10", "base:11", "base:1", "base:12", "base:2", "base:3", "2", "1", "3", "4", "5", "6", "base:5", "base:6", "7", "8"]
+capitulos = ["base:10", "base:11", "base:1", "base:12", "base:2", "base:3", "base:13", "2", "1", "3", "4", "5", "6", "base:5", "base:6", "7", "8"]
 # Pasta do progresso, na pasta do utilizador. Mudá-la faz recomeçar a área.
 estado = ".backendjogo"
 

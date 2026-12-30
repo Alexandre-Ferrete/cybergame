@@ -1,0 +1,2 @@
+def aviso():
+    return "Aberto"

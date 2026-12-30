@@ -4,6 +4,7 @@ import ipaddress
 import itertools
 import os
 import re
+import subprocess
 import tempfile
 import threading
 import unittest
@@ -79,6 +80,19 @@ class TestFormat(unittest.TestCase):
     def test_only_in_case_levels(self):
         with self.assertRaisesRegex(content.ContentError, "case"):
             self.parse(case=False)
+
+    def test_the_style_check_names_the_line_and_what_is_missing(self):
+        for css, piece in (("h1 {\n  color: green;\n  margin: 0\n}\n", ""), ("@media (min-width: 9px) {\n  .a {\n    color: #fff;\n  }\n}\n", ""),
+                           ("/* cor */\nh1 { color: red }\n\na:hover {\n  color: red;\n}\n", ""),
+                           ("h1 {\n  color: green\n  margin: 0;\n}\n", "linha 2, falta o sinal ;"),
+                           ("h1 {\n  color: 7c2d12;\n}\n", "linha 2, falta o sinal #"),
+                           ("h1 {\n  color green;\n}\n", "linha 2, falta o sinal :"),
+                           ("h1 {\n  color: green;\n\np {\n  color: red;\n}\n", "falta a chaveta }")):
+            with self.subTest(css), tempfile.TemporaryDirectory() as folder:
+                (Path(folder) / "e.css").write_text(css, encoding="utf-8")
+                done = subprocess.run(["bash", "-c", lab.CHECKS.replace("/home/ops/site", folder) + "\ncss_bem_escrito e.css"],
+                                      capture_output=True, text=True)
+                self.assertEqual((done.returncode, piece in done.stdout, bool(done.stdout)), (int(bool(piece)), True, bool(piece)))
 
     def test_the_check_functions_hide_no_program_of_the_exercises(self):
         """Vão à frente de todos os testes: com o nome de um programa, corriam em vez dele."""
@@ -314,6 +328,12 @@ class TestDesk(unittest.TestCase):
             return self.game.answer(attempt, value=exercise.answer)
         if exercise.type == "shell":
             return self.game.answer(attempt, text=exercise.answers[0])
+        if exercise.type == "code":
+            level = self.game.attempt.level
+            index = level.exercises.index(exercise) + 1
+            solution = BASE / f"mundo-{level.world:02d}" / "solucoes" / f"{level.id}-ex{index:02d}.py"
+            self.game.save_code(attempt, solution.read_text(encoding="utf-8"))
+            return self.game.check_code(attempt)
         self.assertEqual(exercise.type, "order")
         return self.game.answer(attempt, order=[shown.items.index(item) for item in exercise.items])
 

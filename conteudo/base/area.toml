@@ -9,8 +9,9 @@ estado = ".cyberjogo-base"
 
 # Capítulos de passagem: cada um prepara outro. Quem já fez níveis desse outro encontra-os saltados.
 [passagens]
-11 = 1
-12 = 2
+11 = ["base:1"]
+12 = ["base:2"]
+13 = ["backend:2", "cyber:1", "devops:1"]
 
 [mundos]
 1 = "Linux e terminal"
@@ -25,6 +26,7 @@ estado = ".cyberjogo-base"
 10 = "Do zero"
 11 = "Primeiro terminal"
 12 = "Primeira rede"
+13 = "Primeiro programa"
 
 # Textos do motor que esta área diz de outra maneira.
 [textos]

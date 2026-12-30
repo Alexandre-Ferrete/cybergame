@@ -1,0 +1,98 @@
+id = "m13-n131"
+world = 13
+number = 131
+title = "Um programa em duas linhas"
+kind = "lesson"
+roadmap = "Python"
+format = "case"
+ticket = 131
+minutes = 8
+hook = "O painel da entrada diz «Fechado», e a biblioteca está cheia. Quem manda no painel é um programa de duas linhas. É a tua vez de lhe mexer."
+teaser = "Um programa de duas linhas que diz a coisa errada."
+reference = '''
+Um programa é um texto com ordens, lido de cima para baixo.
+def aviso(): dá um nome a um conjunto de ordens. Chama-se função.
+return diz o que a função entrega.
+Texto vai entre aspas: "Aberto". Número não leva aspas: 40.
+Testar corre o programa e compara o que saiu com o que se pedia.
+'''
+
+[[cards]]
+title = "Ler um programa"
+text = '''
+def porta():
+    return "Azul"
+
+def porta():      aqui começa uma função chamada porta
+return            entrega
+"Azul"            isto
+'''
+
+[[cards]]
+title = "Testar não custa"
+text = '''
+Carrega em Testar as vezes que quiseres.
+
+esperado   o que se pedia
+obtido     o que o teu programa entregou
+'''
+
+[guess]
+prompt = "Um programa entrega a resposta errada. Quem se enganou?"
+options = ["O computador", "Quem escreveu o programa"]
+consequences = ["Ele só fez o que lá estava escrito.", "Certo: faz exatamente o que lhe escreveram."]
+best = 1
+teach = "Muda-se o programa e corre-se outra vez. As vezes que for preciso."
+
+[[exercises]]
+type = "code"
+prompt = '''
+O painel devia dizer Aberto.
+1. Na linha 2, apaga Fechado e escreve Aberto. As aspas ficam.
+2. Carrega em Testar.
+'''
+function = "aviso"
+starter = '''
+def aviso():
+    return "Fechado"
+'''
+hints = ["Muda só o que está entre as aspas.", "Um caso parecido: return \"Azul\" passa a return \"Verde\"", "A linha 2 fica assim, com os quatro espaços no início:\n    return \"Aberto\""]
+explanation = "Mudaste um programa, correste-o e viste o resultado. Programar é isto, muitas vezes."
+[[exercises.checks]]
+name = "O painel diz Aberto"
+args = []
+expected = "Aberto"
+
+[[exercises]]
+type = "choice"
+prompt = "O que entrega a função porta?"
+evidence = '''
+def porta():
+    return "Azul"
+'''
+options = ["porta", "return", "Azul"]
+answer = 2
+explanation = "return entrega o que vem a seguir, neste caso o texto Azul."
+
+[[exercises]]
+type = "code"
+prompt = '''
+A biblioteca tem agora 40 cadeiras. Muda o número na linha 2 e testa. Um número não leva aspas.
+'''
+function = "cadeiras"
+starter = '''
+def cadeiras():
+    return 12
+'''
+hints = ["Só muda o 12.", "Um caso parecido: return 3 passa a return 5", "A linha 2 fica assim, com os quatro espaços no início:\n    return 40"]
+explanation = "Sem aspas, porque é um número e com números fazem-se contas."
+[[exercises.checks]]
+name = "São 40 cadeiras"
+args = []
+expected = 40
+
+[[exercises]]
+type = "truefalse"
+prompt = "\"40\", com aspas, é um texto e não um número."
+answer = true
+explanation = "Com aspas é um texto que por acaso tem algarismos."

@@ -1,0 +1,114 @@
+id = "m13-n141"
+world = 13
+number = 141
+title = "Quem mexeu aqui?"
+kind = "lesson"
+roadmap = "Python"
+format = "case"
+ticket = 141
+minutes = 8
+hook = "O Amílcar limpou o pó ao teclado com o programa aberto. Agora nada corre, e falta pouco em cada sítio. O Python diz em que linha."
+teaser = "O Amílcar limpou o pó ao teclado, com o programa aberto."
+reference = '''
+Quando falta um sinal, o Python nem começa: diz SyntaxError e a linha.
+Os enganos do costume: faltam os dois pontos no fim de def, if ou for; falta uma aspa; faltam os espaços no início.
+IndentationError é sempre dos espaços no início da linha.
+NameError: usou-se um nome que não existe. Muitas vezes é um texto sem aspas.
+Se a linha indicada parecer bem, vê a de cima.
+'''
+
+[[cards]]
+title = "Três enganos"
+text = '''
+if hora > 19          faltam os dois pontos no fim
+
+return "Aberta        falta a aspa que fecha
+
+def porta():
+return "Aberta"       faltam os 4 espaços no início
+'''
+
+[guess]
+prompt = "O Python diz que há um erro na linha 3. O que fazes?"
+options = ["Apagas tudo e recomeças", "Lês a linha 3, e a de cima"]
+consequences = ["Por um sinal? Calma.", "Certo: quase sempre falta um sinal pequeno por ali."]
+best = 1
+teach = "O erro traz o número da linha. É a parte mais útil da mensagem."
+
+[[exercises]]
+type = "code"
+prompt = '''
+Este programa não corre.
+1. Carrega em Testar e lê em que linha está o erro.
+2. Emenda essa linha e testa outra vez.
+'''
+function = "domingo"
+starter = '''
+def domingo(dia):
+    if dia == "domingo"
+        return "Fechado"
+    return "Aberto"
+'''
+hints = ["A linha 2 é um if. Como acabam as linhas do if?", "Um caso parecido: if hora > 19:", "A linha 2 fica assim, com os quatro espaços no início:\n    if dia == \"domingo\":"]
+com_erro = true
+explanation = "Dois pontos no fim de def, de if e de for. Sempre."
+[[exercises.checks]]
+name = "Ao domingo"
+args = ["domingo"]
+expected = "Fechado"
+[[exercises.checks]]
+name = "À terça"
+args = ["terça"]
+expected = "Aberto"
+
+[[exercises]]
+type = "code"
+prompt = '''
+Aqui, alguém tirou espaços. Testa, lê o erro e emenda.
+'''
+function = "hora"
+starter = '''
+def hora():
+return 19
+'''
+hints = ["A linha 2 está dentro da função. Onde devia começar?", "A tecla Tab, no início da linha, põe quatro espaços.", "A linha 2 fica assim, com os quatro espaços no início:\n    return 19"]
+com_erro = true
+explanation = "Os espaços do início dizem ao Python o que está dentro de quê."
+[[exercises.checks]]
+name = "Fecha às 19"
+args = []
+expected = 19
+
+[[exercises]]
+type = "code"
+prompt = '''
+Falta mais um sinal, noutro sítio. Testa, lê e emenda.
+'''
+function = "porta"
+starter = '''
+def porta(numero):
+    nome = "Porta
+    return f"{nome} {numero}"
+'''
+hints = ["Um texto começa e acaba com aspas.", "Um caso parecido: cor = \"azul passa a cor = \"azul\"", "A linha 2 fica assim, com os quatro espaços no início:\n    nome = \"Porta\""]
+com_erro = true
+explanation = "Já lês os erros do Python. Quem programa há vinte anos faz o mesmo, todos os dias."
+[[exercises.checks]]
+name = "A porta 3"
+args = [3]
+expected = "Porta 3"
+[[exercises.checks]]
+name = "A porta 8"
+args = [8]
+expected = "Porta 8"
+
+[[exercises]]
+type = "choice"
+prompt = "A resposta foi NameError: name 'Aberto' is not defined. O que falta?"
+evidence = '''
+def aviso():
+    return Aberto
+'''
+options = ["Dois pontos", "As aspas à volta de Aberto", "Quatro espaços"]
+answer = 1
+explanation = "Sem aspas, o Python procura uma caixa chamada Aberto, e ela não existe."

@@ -1,0 +1,101 @@
+id = "m13-n134"
+world = 13
+number = 134
+title = "Juntar textos"
+kind = "lesson"
+roadmap = "Python"
+format = "case"
+ticket = 134
+minutes = 8
+hook = "O painel novo cumprimenta toda a gente da mesma maneira: «Olá, nome». Há quem ache simpático. A Leonor acha que falta qualquer coisa."
+teaser = "Um painel que diz «Olá, nome» a toda a gente."
+reference = '''
+"Olá, " + nome junta dois textos. O espaço também conta.
+f"Olá, {nome}" faz o mesmo: o f antes das aspas, e o nome entre chavetas.
+Com f serve texto e serve número. Com + só se juntam textos.
+Num teclado português, { é AltGr e 7, } é AltGr e 0.
+'''
+
+[[cards]]
+title = "Duas maneiras"
+text = '''
+"Bom dia, " + nome        junta com +
+f"Bom dia, {nome}"        mete o valor no meio do texto
+
+Com nome = "Rui", as duas dão: Bom dia, Rui
+'''
+
+[[cards]]
+title = "Com números"
+text = '''
+f"Mesa {n}"
+
+Com n = 7 dá: Mesa 7
+
+Sem o f, saía mesmo: Mesa {n}
+'''
+
+[guess]
+prompt = "Como se mete um nome no meio de um texto?"
+options = ["Escreve-se um texto para cada pessoa", "Deixa-se um lugar para ele"]
+consequences = ["São quatro mil sócios. Boa sorte.", "Certo: entre chavetas, num texto com um f antes."]
+best = 1
+teach = "f\"Olá, {nome}\" troca {nome} pelo valor dele."
+
+[[exercises]]
+type = "code"
+prompt = '''
+O painel recebe um nome e devia dizer, por exemplo, Olá, Ana. Na linha 2, junta o nome no fim, com +
+'''
+function = "ola"
+starter = '''
+def ola(nome):
+    return "Olá, "
+'''
+hints = ["Depois das aspas: o sinal + e o nome da caixa, sem aspas.", "Um caso parecido: return \"Adeus, \" + pessoa", "A linha 2 fica assim, com os quatro espaços no início:\n    return \"Olá, \" + nome"]
+explanation = "nome vai sem aspas, porque é a caixa e não a palavra."
+[[exercises.checks]]
+name = "Para a Ana"
+args = ["Ana"]
+expected = "Olá, Ana"
+[[exercises.checks]]
+name = "Para o Rui"
+args = ["Rui"]
+expected = "Olá, Rui"
+
+[[exercises]]
+type = "choice"
+prompt = "Se n for 7, o que entrega esta linha?"
+evidence = '''
+return f"Mesa {n}"
+'''
+options = ["Mesa {n}", "Mesa 7", "Mesa n"]
+answer = 1
+explanation = "O f manda trocar {n} pelo valor de n."
+
+[[exercises]]
+type = "code"
+prompt = '''
+Entrega, por exemplo, Prateleira 4. Na linha 2, acrescenta um f antes das aspas e {numero} no fim do texto.
+'''
+function = "prateleira"
+starter = '''
+def prateleira(numero):
+    return "Prateleira "
+'''
+hints = ["O f fica encostado às aspas, e {numero} fica dentro delas.", "Um caso parecido: return f\"Mesa {n}\"", "A linha 2 fica assim, com os quatro espaços no início:\n    return f\"Prateleira {numero}\""]
+explanation = "Um número no meio de um texto, sem contas nem mais."
+[[exercises.checks]]
+name = "A prateleira 4"
+args = [4]
+expected = "Prateleira 4"
+[[exercises.checks]]
+name = "A prateleira 12"
+args = [12]
+expected = "Prateleira 12"
+
+[[exercises]]
+type = "truefalse"
+prompt = "Sem o f antes das aspas, \"Mesa {n}\" sai tal e qual, com as chavetas."
+answer = true
+explanation = "É o engano mais comum. Se vires chavetas no resultado, falta o f."

@@ -37,7 +37,7 @@ class CareerCase(unittest.TestCase):
         self.folder = Path(folder.name)
         self.start()
         if self.knows_the_basics:
-            for key in (INTRO, "base:11", "base:12"):
+            for key in (INTRO, "base:11", "base:12", "base:13"):
                 self.devops.skip_chapter(key, True)
 
     def start(self):
@@ -109,8 +109,8 @@ class TestOnce(CareerCase):
         keys = lambda career: [chapter["key"] for chapter in career.hub()["chapters"]]
         for career, area in ((self.cyber, "cyber"), (self.devops, "devops")):
             self.assertEqual(keys(career), [key if ":" in key else f"{area}:{key}" for key in AREAS[area].chapters])
-        self.assertEqual(keys(self.cyber)[:6], [INTRO, "base:11", "base:1", "base:12", "base:2", "cyber:1"])
-        self.assertEqual(keys(self.devops)[:7], [INTRO, "base:11", "base:1", "base:12", "base:2", "devops:1", "base:3"])
+        self.assertEqual(keys(self.cyber)[:7], [INTRO, "base:11", "base:1", "base:12", "base:2", "base:13", "cyber:1"])
+        self.assertEqual(keys(self.devops)[:8], [INTRO, "base:11", "base:1", "base:12", "base:2", "base:13", "devops:1", "base:3"])
 
     def test_a_shared_level_done_in_one_area_is_done_in_the_others(self):
         view = self.play(self.devops, "base:m01-n001")
@@ -443,6 +443,13 @@ class TestBridges(CareerCase):
         self.before_the_bridges()
         self.start()
         self.assertEqual(self.state_of("base:11"), "skipped")
+
+    def test_a_chapter_can_prepare_others_in_several_areas(self):
+        progress.record_result(self.games["devops"].state, "m01-n004", 1.0, 2, NOW)
+        self.games["devops"].save()
+        self.before_the_bridges()
+        self.start()
+        self.assertEqual((self.state_of("base:13"), self.state_of("base:11")), ("skipped", "open"))
 
     def test_who_goes_back_to_it_is_not_sent_away_again(self):
         progress.record_result(self.games["base"].state, "m01-n001", 1.0, 2, NOW)

@@ -1,0 +1,159 @@
+id = "m04-n029"
+world = 4
+number = 29
+title = "Só este"
+kind = "lesson"
+roadmap = "CSS"
+format = "case"
+ticket = 29
+minutes = 8
+hook = "O aviso de que o museu fecha mais cedo tem de se ver bem. Pintaram os parágrafos todos de vermelho. Agora o museu parece uma emergência."
+teaser = "Um parágrafo a vermelho, e não o museu inteiro."
+reference = '''
+Para mudar só alguns, dá-se-lhes uma marca no HTML: <p class="aviso">. Chama-se classe.
+O nome da classe és tu que escolhes.
+No CSS, uma classe leva um ponto antes: .aviso { color: red; }
+No HTML não leva ponto.
+Vários elementos podem ter a mesma classe.
+'''
+
+[[cards]]
+title = "Uma classe"
+text = '''
+No HTML:   <p class="nota">Volto já.</p>
+
+No CSS:    .nota {
+             color: orange;
+           }
+
+Sem ponto no HTML, com ponto no CSS.
+'''
+
+[guess]
+prompt = "Como se muda um parágrafo sem mudar os outros?"
+options = ["Pede-se-lhe com jeito", "Dá-se-lhe uma marca"]
+consequences = ["Os parágrafos não ouvem. Já se tentou.", "Certo: a marca chama-se classe, e o CSS escolhe por ela."]
+best = 1
+teach = "class=\"aviso\" marca. No CSS, .aviso escolhe os que têm essa marca."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em estilo.css, a regra pinta todos os parágrafos. Muda o seletor da linha 1 para apanhar só o que tem class="aviso".
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Inventos que quase mudaram o mundo.</p>
+  <p class="aviso">Hoje fecha às 16h.</p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+p {
+  color: red;
+}
+FIM
+liga-site
+'''
+hints = ["No CSS, o nome de uma classe leva um ponto antes, sem espaço.", "Um caso parecido: .nota {", "A linha 1 fica assim:\n.aviso {"]
+explanation = "Só mudou quem tem a marca."
+[[exercises.goals]]
+name = "As regras estão bem escritas"
+test = '''
+css_bem_escrito estilo.css
+'''
+[[exercises.goals]]
+name = "O aviso está a vermelho"
+test = '''
+F=/home/ops/site/estilo.css
+pagina <<'JS' && exit 0
+ve(estilo($(".aviso"), "color") === "rgb(255, 0, 0)");
+JS
+grep -qE '^ *aviso' $F && echo 'nota: Falta o ponto antes de aviso.'; grep -qE '^ *[.] +aviso' $F && echo 'nota: O ponto fica encostado a aviso, sem espaço.'
+exit 1
+'''
+[[exercises.goals]]
+name = "O outro parágrafo voltou a preto"
+test = '''
+pagina <<'JS'
+ve(estilo($("p"), "color") === "rgb(0, 0, 0)");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Qual destas regras apanha <p class=\"nota\">?"
+options = ["nota { }", "class nota { }", ".nota { }"]
+answer = 2
+explanation = "No CSS, o ponto quer dizer: os que têm esta classe."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em index.html, o parágrafo da linha 12 também é um aviso. Põe-lhe a mesma marca que tem o da linha 11. O estilo já está feito.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Inventos que quase mudaram o mundo.</p>
+  <p class="aviso">Hoje fecha às 16h.</p>
+  <p>A sala 2 está em obras.</p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+.aviso {
+  color: red;
+}
+FIM
+liga-site
+'''
+hints = ["A marca vai dentro da primeira etiqueta, a seguir ao p, com um espaço.", "Um caso parecido: <p> passa a <p class=\"nota\">", "A linha 12 fica assim:\n  <p class=\"aviso\">A sala 2 está em obras.</p>"]
+explanation = "O estilo não mudou. Bastou marcar mais um."
+[[exercises.goals]]
+name = "Os dois avisos estão a vermelho"
+test = '''
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
+ve($$("p").length === 3 && $$("p").slice(1).every((x) => estilo(x, "color") === "rgb(255, 0, 0)"));
+JS
+grep -q 'class="[.]aviso' $F && echo 'nota: No HTML, a classe não leva ponto.'
+exit 1
+'''
+[[exercises.goals]]
+name = "O primeiro parágrafo continua preto"
+test = '''
+pagina <<'JS'
+ve(estilo($("p"), "color") === "rgb(0, 0, 0)");
+JS
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+html_bem_escrito index.html
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Vários parágrafos podem ter a mesma classe."
+answer = true
+explanation = "É para isso que serve: uma regra para todos os que têm a marca."

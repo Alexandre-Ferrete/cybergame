@@ -1,0 +1,162 @@
+id = "m04-n028"
+world = 4
+number = 28
+title = "A quem é que isto se aplica?"
+kind = "lesson"
+roadmap = "CSS"
+format = "case"
+ticket = 28
+minutes = 8
+hook = "A Perpétua pediu a lista das salas a azul. O Firmino pintou os títulos, os parágrafos e uma cadeira. A lista ficou preta. Escolher bem também é arte."
+teaser = "Pediram a lista a azul. Ficou azul tudo menos a lista."
+reference = '''
+A palavra antes da chaveta diz a quem se aplica a regra. Chama-se seletor.
+h1 apanha todos os títulos h1. p apanha todos os parágrafos. li apanha todos os pontos das listas.
+Escreve-se sem os sinais < e >: p, e não <p>.
+Cada regra tem as suas chavetas.
+'''
+
+[[cards]]
+title = "Do HTML ao CSS"
+text = '''
+<h2>Salas</h2>    escolhe-se com    h2
+<p>Texto</p>      escolhe-se com    p
+<li>Sala 1</li>   escolhe-se com    li
+'''
+
+[[cards]]
+title = "Duas regras"
+text = '''
+h2 {
+  color: blue;
+}
+
+p {
+  color: gray;
+}
+'''
+
+[guess]
+prompt = "Uma regra para p muda quantos parágrafos?"
+options = ["Todos", "Só o primeiro"]
+consequences = ["Certo: todos os que houver na página.", "Era injusto para os outros. Muda todos."]
+best = 0
+teach = "O seletor apanha todos os que têm esse nome."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em estilo.css, a regra é para o h1, mas devia ser para os parágrafos. Muda o seletor, na linha 1. O título volta a preto.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Inventos que quase mudaram o mundo.</p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+h1 {
+  color: blue;
+}
+FIM
+liga-site
+'''
+hints = ["No HTML, um parágrafo é <p>. No CSS, só a letra.", "Um caso parecido: h2 { passa a li {", "A linha 1 fica assim:\np {"]
+explanation = "A regra é a mesma. Mudou a quem se aplica."
+[[exercises.goals]]
+name = "As regras estão bem escritas"
+test = '''
+css_bem_escrito estilo.css
+'''
+[[exercises.goals]]
+name = "Os parágrafos são azuis"
+test = '''
+pagina <<'JS'
+ve(estilo($("p"), "color") === "rgb(0, 0, 255)");
+JS
+'''
+[[exercises.goals]]
+name = "O título já não é azul"
+test = '''
+pagina <<'JS'
+ve(estilo($("h1"), "color") === "rgb(0, 0, 0)");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Qual é o seletor certo para os títulos h2?"
+options = ["<h2>", "h2", "titulo"]
+answer = 1
+explanation = "É o nome da etiqueta, sem os sinais < e >."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em estilo.css, escreve por baixo uma regra nova, com três linhas: os pontos da lista (li) ficam com a letra azul (blue).
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Inventos que quase mudaram o mundo.</p>
+  <ul>
+    <li>Sala dos Quase</li>
+    <li>Sala do Talvez</li>
+  </ul>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+h1 {
+  color: green;
+}
+
+FIM
+liga-site
+'''
+hints = ["Copia a forma da regra de cima: seletor, chaveta, linha, chaveta.", "Um caso parecido:\nh2 {\n  color: red;\n}", "As três linhas:\nli {\n  color: blue;\n}"]
+explanation = "A tua primeira regra, escrita do princípio ao fim."
+[[exercises.goals]]
+name = "As regras estão bem escritas"
+test = '''
+css_bem_escrito estilo.css
+'''
+[[exercises.goals]]
+name = "Os pontos da lista são azuis"
+test = '''
+pagina <<'JS'
+ve($$("li").length === 2 && $$("li").every((x) => estilo(x, "color") === "rgb(0, 0, 255)"));
+JS
+'''
+[[exercises.goals]]
+name = "O título continua verde e o parágrafo preto"
+test = '''
+pagina <<'JS'
+ve(estilo($("h1"), "color") === "rgb(0, 128, 0)"); ve(estilo($("p"), "color") === "rgb(0, 0, 0)");
+JS
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Duas regras podem partilhar as mesmas chavetas."
+answer = false
+explanation = "Cada regra abre e fecha as suas."

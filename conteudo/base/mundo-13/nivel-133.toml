@@ -1,0 +1,106 @@
+id = "m13-n133"
+world = 13
+number = 133
+title = "O que entra e o que sai"
+kind = "lesson"
+roadmap = "Python"
+format = "case"
+ticket = 133
+minutes = 8
+hook = "A função das multas dá sempre a mesma multa, seja um dia ou um ano. O sócio do ano acha muito bem. O do dia, nem por isso."
+teaser = "Uma multa igual para um dia e para um ano."
+reference = '''
+def multa(dias): recebe um valor e chama-lhe dias.
+Quem a usa escreve multa(3), e lá dentro dias vale 3.
+Pode receber mais do que um: def troco(dado, preco):
+A ordem conta: troco(10, 4) dá dado = 10 e preco = 4.
+'''
+
+[[cards]]
+title = "Receber um valor"
+text = '''
+def dobro(n):
+    return n * 2
+
+dobro(4)    n vale 4, e entrega 8
+dobro(9)    n vale 9, e entrega 18
+'''
+
+[guess]
+prompt = "Como sabe a função quantos dias são?"
+options = ["Diz-lhe quem a usa", "Adivinha"]
+consequences = ["Certo: entre parênteses, multa(3).", "Se adivinhasse, não era preciso programar."]
+best = 0
+teach = "O que está entre parênteses entra na função, com o nome que lá estiver."
+
+[[exercises]]
+type = "choice"
+prompt = "O que entrega dobro(5)?"
+evidence = '''
+def dobro(n):
+    return n * 2
+'''
+options = ["5", "10", "n * 2"]
+answer = 1
+explanation = "n vale 5, e 5 * 2 são 10."
+
+[[exercises]]
+type = "code"
+prompt = '''
+A multa é de 2 euros por cada dia. Na linha 2, em vez de 2, entrega dias vezes 2.
+'''
+function = "multa"
+starter = '''
+def multa(dias):
+    return 2
+'''
+hints = ["Usa o nome dias: lá dentro está o número que veio.", "Um caso parecido: return n * 5", "A linha 2 fica assim, com os quatro espaços no início:\n    return dias * 2"]
+explanation = "A mesma função serve para qualquer número de dias. O Python faz a conta de cada vez."
+[[exercises.checks]]
+name = "3 dias são 6 euros"
+args = [3]
+expected = 6
+[[exercises.checks]]
+name = "10 dias são 20 euros"
+args = [10]
+expected = 20
+[[exercises.checks]]
+name = "Sem atraso não há multa"
+args = [0]
+expected = 0
+
+[[exercises]]
+type = "choice"
+prompt = "Chamas troco(10, 4). Quanto vale preco lá dentro?"
+evidence = '''
+def troco(dado, preco):
+    ...
+'''
+options = ["10", "4", "14"]
+answer = 1
+explanation = "Vão pela ordem: o primeiro é dado, o segundo é preco."
+
+[[exercises]]
+type = "code"
+prompt = '''
+Falta a conta do troco: o dinheiro dado menos o preço. Muda a linha 2.
+'''
+function = "troco"
+starter = '''
+def troco(dado, preco):
+    return 0
+'''
+hints = ["Subtrair escreve-se com -", "Um caso parecido: return total - gasto", "A linha 2 fica assim, com os quatro espaços no início:\n    return dado - preco"]
+explanation = "Duas coisas entram, uma sai."
+[[exercises.checks]]
+name = "Deu 10 para pagar 4"
+args = [10, 4]
+expected = 6
+[[exercises.checks]]
+name = "Deu 20 para pagar 13"
+args = [20, 13]
+expected = 7
+[[exercises.checks]]
+name = "Deu a conta certa"
+args = [5, 5]
+expected = 0

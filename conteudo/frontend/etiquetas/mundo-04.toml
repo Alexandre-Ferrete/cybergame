@@ -1,0 +1,201 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m04-n026"
+[[levels.exercises]]
+id = "fe4-cor"
+type = "lab"
+skill = "aplicar"
+topics = ["CSS"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe4-regra"
+type = "choice"
+skill = "compreender"
+topics = ["CSS"]
+[[levels.exercises]]
+id = "fe4-fundo"
+type = "lab"
+skill = "aplicar"
+topics = ["CSS"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe4-aspeto"
+type = "truefalse"
+skill = "recordar"
+topics = ["CSS"]
+
+[[levels]]
+id = "m04-n027"
+[[levels.exercises]]
+id = "fe4-tamanho"
+type = "lab"
+skill = "aplicar"
+topics = ["CSS"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe4-pv"
+type = "choice"
+skill = "analisar"
+topics = ["CSS"]
+[[levels.exercises]]
+id = "fe4-meio"
+type = "lab"
+skill = "aplicar"
+topics = ["CSS"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe4-ordem"
+type = "order"
+skill = "compreender"
+topics = ["CSS"]
+
+[[levels]]
+id = "m04-n028"
+[[levels.exercises]]
+id = "fe4-seletor"
+type = "lab"
+skill = "aplicar"
+topics = ["CSS"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe4-sinais"
+type = "choice"
+skill = "compreender"
+topics = ["CSS"]
+[[levels.exercises]]
+id = "fe4-regra-nova"
+type = "lab"
+skill = "aplicar"
+topics = ["CSS"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe4-chavetas"
+type = "truefalse"
+skill = "recordar"
+topics = ["CSS"]
+
+[[levels]]
+id = "m04-n029"
+[[levels.exercises]]
+id = "fe4-classe"
+type = "lab"
+skill = "aplicar"
+topics = ["CSS"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe4-ponto"
+type = "choice"
+skill = "compreender"
+topics = ["CSS"]
+[[levels.exercises]]
+id = "fe4-marcar"
+type = "lab"
+skill = "aplicar"
+topics = ["CSS"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe4-varios"
+type = "truefalse"
+skill = "recordar"
+topics = ["CSS"]
+
+[[levels]]
+id = "m04-n031"
+[[levels.exercises]]
+id = "fe4-hex"
+type = "lab"
+skill = "aplicar"
+topics = ["CSS"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe4-branco"
+type = "choice"
+skill = "compreender"
+topics = ["CSS"]
+[[levels.exercises]]
+id = "fe4-cardinal"
+type = "lab"
+skill = "aplicar"
+topics = ["CSS"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe4-calado"
+type = "truefalse"
+skill = "recordar"
+topics = ["CSS"]
+
+[[levels]]
+id = "m04-n032"
+[[levels.exercises]]
+id = "fe4-ligar"
+type = "lab"
+skill = "aplicar"
+topics = ["CSS"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe4-onde-link"
+type = "choice"
+skill = "compreender"
+topics = ["CSS"]
+[[levels.exercises]]
+id = "fe4-pasta"
+type = "lab"
+skill = "aplicar"
+topics = ["CSS"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe4-uma-folha"
+type = "truefalse"
+skill = "recordar"
+topics = ["CSS"]
+
+[[levels]]
+id = "m04-n033"
+[[levels.exercises]]
+id = "fe4-padding"
+type = "lab"
+skill = "aplicar"
+topics = ["CSS"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe4-qual-espaco"
+type = "choice"
+skill = "aplicar"
+topics = ["CSS"]
+[[levels.exercises]]
+id = "fe4-margin"
+type = "lab"
+skill = "aplicar"
+topics = ["CSS"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe4-padding-fora"
+type = "truefalse"
+skill = "recordar"
+topics = ["CSS"]
+
+[[levels]]
+id = "m04-n034"
+[[levels.exercises]]
+id = "fe4-flex"
+type = "lab"
+skill = "aplicar"
+topics = ["CSS"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe4-quem-flex"
+type = "choice"
+skill = "aplicar"
+topics = ["CSS"]
+[[levels.exercises]]
+id = "fe4-gap"
+type = "lab"
+skill = "aplicar"
+topics = ["CSS"]
+tools = ["vscode:usar"]
+[[levels.exercises]]
+id = "fe4-flex-dentro"
+type = "truefalse"
+skill = "recordar"
+topics = ["CSS"]

@@ -1,0 +1,101 @@
+id = "m13-n136"
+world = 13
+number = 136
+title = "A ficha do livro"
+kind = "lesson"
+roadmap = "Python"
+format = "case"
+ticket = 136
+minutes = 8
+hook = "Pediram o autor de um livro, e o programa respondeu com o título. A senhora agradeceu, e anda à procura de um escritor chamado Culinária Rápida."
+teaser = "Um escritor chamado Culinária Rápida."
+reference = '''
+Uma ficha guarda vários valores, cada um com a sua chave. Chama-se dicionário.
+livro = {"titulo": "Mapas", "paginas": 90}
+livro["titulo"] vai buscar Mapas. A chave leva aspas e parênteses retos.
+Num teclado português, [ é AltGr e 8, ] é AltGr e 9.
+'''
+
+[[cards]]
+title = "Uma ficha"
+text = '''
+gato = {"nome": "Tareco", "idade": 3}
+
+gato["nome"]     Tareco
+gato["idade"]    3
+
+A palavra entre aspas é a chave.
+'''
+
+[guess]
+prompt = "Numa ficha, como se encontra o autor?"
+options = ["Pelo nome do campo", "Pelo cheiro a papel"]
+consequences = ["Certo: o campo chama-se autor, e é por aí que se vai.", "Funciona com livros. Com fichas, menos."]
+best = 0
+teach = "livro[\"autor\"] vai à ficha e traz o que está nesse campo."
+
+[[exercises]]
+type = "choice"
+prompt = "O que dá gato[\"idade\"]?"
+evidence = '''
+gato = {"nome": "Tareco", "idade": 3}
+'''
+options = ["Tareco", "idade", "3"]
+answer = 2
+explanation = "Vai à ficha e traz o valor que está na chave idade."
+
+[[exercises]]
+type = "code"
+prompt = '''
+A função devia entregar o autor, e entrega o título. Muda a chave na linha 3.
+'''
+function = "autor"
+starter = '''
+def autor(livro):
+    # livro é uma ficha com duas chaves: titulo e autor
+    return livro["titulo"]
+'''
+hints = ["A linha 2 começa por #: é um comentário, para pessoas. O Python salta-a.", "Um caso parecido: gato[\"nome\"] passa a gato[\"idade\"]", "A linha 3 fica assim, com os quatro espaços no início:\n    return livro[\"autor\"]"]
+explanation = "A mesma ficha, outra chave."
+[[exercises.checks]]
+name = "Os Mapas, de Ana Reis"
+args = [{ titulo = "Mapas", autor = "Ana Reis" }]
+expected = "Ana Reis"
+[[exercises.checks]]
+name = "Pão, de Rui Dias"
+args = [{ titulo = "Pão", autor = "Rui Dias" }]
+expected = "Rui Dias"
+
+[[exercises]]
+type = "code"
+prompt = '''
+A etiqueta tem o título, mas falta a sala. Na linha 3, em vez de "?", vai buscar a chave sala da ficha.
+'''
+function = "etiqueta"
+starter = '''
+def etiqueta(livro):
+    titulo = livro["titulo"]
+    sala = "?"
+    return f"{titulo}, sala {sala}"
+'''
+hints = ["A linha 2 já faz o mesmo com o título.", "Um caso parecido: idade = gato[\"idade\"]", "A linha 3 fica assim, com os quatro espaços no início:\n    sala = livro[\"sala\"]"]
+explanation = "Tira-se da ficha para uma caixa, e a caixa usa-se no texto."
+[[exercises.checks]]
+name = "Mapas na sala 2"
+args = [{ titulo = "Mapas", sala = 2 }]
+expected = "Mapas, sala 2"
+[[exercises.checks]]
+name = "Pão na sala 5"
+args = [{ titulo = "Pão", sala = 5 }]
+expected = "Pão, sala 5"
+
+[[exercises]]
+type = "choice"
+prompt = "A resposta foi KeyError: 'Titulo'. O que aconteceu?"
+evidence = '''
+livro = {"titulo": "Mapas"}
+livro["Titulo"]
+'''
+options = ["A ficha não tem essa chave", "O livro perdeu-se", "Faltam páginas"]
+answer = 0
+explanation = "A chave é titulo, com t pequeno. Tem de estar escrita tal e qual."

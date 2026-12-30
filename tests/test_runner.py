@@ -1434,14 +1434,52 @@ def line_pattern(number: int) -> str:
     return rf"linha {number}(?!\d)"
 
 
+class TestExplain(unittest.TestCase):
+    """O erro dito por palavras simples. Sem certeza, não se diz nada."""
+
+    def explain(self, source, args=(), expected=1):
+        exercise = code_exercise("f", [("caso", args, expected)])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "codigo.py"
+            path.write_text(source, encoding="utf-8")
+            from cyberjogo import runner
+            report = runner.run_checks(path, exercise)
+        return report.message + (report.results[0].note if report.results else "")
+
+    def test_the_usual_mistakes(self):
+        for source, args, expected, piece in (
+                ("def f()\n    return 1\n", (), 1, "dois pontos"),
+                ("def f():\nreturn 1\n", (), 1, "4 espaços"),
+                ("def f():\n    a = 1\n      b = 2\n", (), 1, "não está alinhada"),
+                ("def f():\n    return \"a\n", (), "a", "aspa que abre"),
+                ("def f():\n    return (1\n", (), 1, "parêntese que abre"),
+                ("def f(n):\n    if n = 1:\n        return 1\n", (1,), 1, "dois iguais"),
+                ("def f():\n    return Aberto\n", (), "Aberto", "não conhece Aberto"),
+                ("def f(n):\n    return \"Mesa \" + n\n", (4,), "Mesa 4", "texto com um número"),
+                ("def f(x):\n    return x[\"b\"]\n", ({"a": 1},), 1, "não tem essa chave"),
+                ("def f(x):\n    return x[3]\n", ([1],), 1, "A primeira é a 0"),
+                ("def f():\n    print(1)\n", (), 1, "falta o return"),
+                ("def f():\n    return \"1\"\n", (), 1, "sem aspas"),
+                ("def f():\n    return \"aberto\"\n", (), "Aberto", "maiúsculas"),
+                ("def f():\n    return \"Olá,Ana\"\n", (), "Olá, Ana", "espaços")):
+            with self.subTest(source):
+                self.assertIn(piece, self.explain(source, args, expected))
+
+    def test_a_plain_wrong_answer_gets_no_guess(self):
+        for source, expected in (("def f():\n    return 2\n", 1), ("def f():\n    return \"b\"\n", "a"),
+                                 ("def f():\n    return 1\n", 1), ("def f():\n    return 1 / 0\n", 1)):
+            with self.subTest(source):
+                self.assertEqual(self.explain(source, (), expected), "")
+
+
 class TestCheckResultCallV4(RunnerCase):
     """[v4] `CheckResult.call`: a chamada feita, calculada a partir do conteúdo."""
 
-    def test_cod02_check_result_has_four_fields_in_order(self):
+    def test_cod02_check_result_has_its_fields_in_order(self):
         import dataclasses
 
         names = tuple(field.name for field in dataclasses.fields(self.runner.CheckResult))
-        self.assertEqual(names, ("name", "passed", "detail", "call"))
+        self.assertEqual(names, ("name", "passed", "detail", "call", "note"))
 
     def test_cod02_check_result_call_defaults_to_empty_text(self):
         self.assertEqual(self.runner.CheckResult("Teste 1", True, "").call, "")

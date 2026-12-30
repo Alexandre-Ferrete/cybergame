@@ -68,7 +68,7 @@ teach = "Num contador, o que interessa é a subida. Para isso há o rate."
 [[exercises]]
 type = "lab"
 prompt = '''
-O Prometheus recolhe as métricas do catálogo, mas não sabe que a montra existe. As dela estão em http://127.0.0.1:7002/metrics. Junta-a com o job_name montra, sem perder o catálogo.
+O Prometheus recolhe as métricas do catálogo, mas não sabe que a montra existe. As dela estão em http://127.0.0.1:7002/metrics. Junta-a ao ficheiro dele, com o job_name montra, sem perder o catálogo. No fim, corre recarrega.
 '''
 setup = '''
 solta() { setsid "$@" </dev/null >/dev/null 2>&1 & }
@@ -120,7 +120,7 @@ scrape_configs:
 FIM
 liga_prom
 '''
-hints = ["O job do catálogo serve de modelo.", "Guardar o ficheiro não chega: o Prometheus tem de o reler."]
+hints = ["O job do catálogo serve de modelo.", "Guardar o ficheiro não chega: o Prometheus tem de o reler.", "Neste ficheiro (YAML) os espaços contam. O job novo começa na mesma coluna que o de cima, e as linhas dele também."]
 explanation = "Um job novo, um alvo novo. O Prometheus passou a visitar a montra a cada segundo."
 teach = "O programa não envia nada: o Prometheus é que vai lá. Por isso também sabe quando não consegue chegar."
 [[exercises.goals]]

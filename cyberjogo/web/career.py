@@ -84,7 +84,7 @@ class Career:
         self.own.stands_in = self._stands_in
         self.spaced = SpacedDesk(self)
         self._skip_intro(games)
-        self._skip_bridges()
+        self._skip_bridges(games)
         for game in self.shared:
             game.listeners.append(self._credit)
         if self.own.sync_week():
@@ -109,18 +109,19 @@ class Career:
             else:
                 chapter.game.save()
 
-    def _skip_bridges(self) -> None:
+    def _skip_bridges(self, games: dict) -> None:
         """Um capítulo de passagem prepara outro. Quem já fez níveis desse outro encontra-o saltado, uma só vez."""
         for chapter in self.chapters:
             game = chapter.game
-            target = game.area.bridges.get(str(chapter.world))
+            targets = game.area.bridges.get(str(chapter.world))
             kept = game.state.get(BRIDGES_CHECKED)
             checked = kept if isinstance(kept, list) else []
-            if target is None or chapter.world in checked:
+            if not targets or chapter.world in checked:
                 continue
             game.state[BRIDGES_CHECKED] = [*checked, chapter.world]
-            ahead = next((found for found in self.chapters if found.game is game and found.world == target), None)
-            if ahead and not chapter.done and (ahead.done or ahead.skipped):
+            ahead = [Chapter(key, "", games[owner], int(world), True) for key in targets
+                     for owner, world in (key.split(":"),) if owner in games]
+            if not chapter.done and any(found.done or found.skipped for found in ahead):
                 self._mark(chapter, True)
             else:
                 game.save()

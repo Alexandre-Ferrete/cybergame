@@ -1,0 +1,136 @@
+id = "m04-n032"
+world = 4
+number = 32
+title = "A folha que ninguém ligou"
+kind = "lesson"
+roadmap = "CSS"
+format = "case"
+ticket = 32
+minutes = 8
+hook = "A Zeferina escreveu o estilo todo, e a página continua branca e triste. O estilo está perfeito. A página é que não sabe que ele existe."
+teaser = "Um estilo perfeito que ninguém disse à página."
+reference = '''
+A página só usa uma folha de estilos se o HTML a ligar.
+Liga-se dentro do head: <link rel="stylesheet" href="estilo.css">
+href é o caminho do ficheiro, a partir da pasta da página.
+Se estiver numa pasta: href="css/estilo.css"
+Nada muda na página? Vê primeiro se a folha está ligada.
+'''
+
+[[cards]]
+title = "A linha que liga"
+text = '''
+<link rel="stylesheet" href="loja.css">
+
+rel="stylesheet"    é uma folha de estilos
+href="loja.css"     está neste ficheiro
+
+Vai dentro do head, e não leva etiqueta de fecho.
+'''
+
+[guess]
+prompt = "O estilo está certo e a página não muda. O que falta?"
+options = ["Esperar um bocadinho", "Dizer à página onde ele está"]
+consequences = ["Já se esperou desde quinta.", "Certo: uma linha no HTML liga os dois ficheiros."]
+best = 1
+teach = "Sem a ligação, são dois ficheiros que nunca se viram."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em index.html, a linha 6 devia ligar a folha estilo.css, mas o href está vazio. Escreve lá o nome do ficheiro.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Inventos que quase mudaram o mundo.</p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+h1 {
+  color: #14532d;
+}
+FIM
+liga-site
+'''
+hints = ["O nome vai entre as aspas do href.", "Um caso parecido: href=\"loja.css\"", "A linha 6 fica assim:\n  <link rel=\"stylesheet\" href=\"estilo.css\">"]
+explanation = "Quando a cor aparece, sabes que a folha está ligada."
+[[exercises.goals]]
+name = "A página usa a folha de estilos"
+test = '''
+pagina <<'JS'
+ve(estilo($("h1"), "color") === "rgb(20, 83, 45)");
+JS
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+html_bem_escrito index.html
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Em que parte do HTML vai a linha que liga o estilo?"
+options = ["No fim, a seguir ao </html>", "Dentro do head", "Dentro do h1"]
+answer = 1
+explanation = "O head guarda o que é sobre a página, e não aparece nela."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em index.html, a linha 6 procura estilo.css ao lado da página. O Firmino arrumou-o na pasta css. Corrige o caminho.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Inventos que quase mudaram o mundo.</p>
+</body>
+</html>
+FIM
+mkdir -p /home/ops/site/css
+cat > /home/ops/site/css/estilo.css <<'FIM'
+h1 {
+  color: #14532d;
+}
+FIM
+liga-site
+'''
+hints = ["Primeiro a pasta, depois uma barra, depois o ficheiro.", "Um caso parecido: href=\"cores/loja.css\"", "A linha 6 fica assim:\n  <link rel=\"stylesheet\" href=\"css/estilo.css\">"]
+explanation = "É um caminho, como nas imagens: pasta, barra, ficheiro."
+[[exercises.goals]]
+name = "A página usa a folha que está na pasta css"
+test = '''
+pagina <<'JS'
+ve(estilo($("h1"), "color") === "rgb(20, 83, 45)"); ve([...document.styleSheets].some((f) => f.href && f.href.endsWith("/css/estilo.css")));
+JS
+'''
+[[exercises.goals]]
+name = "As etiquetas abrem e fecham bem"
+test = '''
+html_bem_escrito index.html
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "A mesma folha de estilos pode servir várias páginas."
+answer = true
+explanation = "Cada página liga a mesma folha. Muda-se num sítio e mudam todas."

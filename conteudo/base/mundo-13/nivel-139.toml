@@ -1,0 +1,110 @@
+id = "m13-n139"
+world = 13
+number = 139
+title = "Um de cada vez"
+kind = "lesson"
+roadmap = "Python"
+format = "case"
+ticket = 139
+minutes = 8
+hook = "O programa soma as multas do mês e diz sempre um euro e meio. É a última multa da lista. As outras, vê-as e esquece-as."
+teaser = "Um programa que se esquece de tudo menos da última multa."
+reference = '''
+for multa in multas: repete o que está recuado, uma vez por cada valor da lista.
+Em cada volta, multa vale o seguinte.
+Para somar: começa-se com total = 0, e em cada volta total = total + multa.
+O return fica fora do for, alinhado com ele, para só entregar no fim.
+'''
+
+[[cards]]
+title = "Somar uma lista"
+text = '''
+total = 0
+for n in [4, 1, 5]:
+    total = total + n
+
+volta 1   n = 4   total = 4
+volta 2   n = 1   total = 5
+volta 3   n = 5   total = 10
+'''
+
+[guess]
+prompt = "Para somar cem multas, quantas linhas são precisas?"
+options = ["Cem", "Duas ou três"]
+consequences = ["Também dava. Mas há quem tenha de jantar.", "Certo: a mesma linha, repetida para cada multa."]
+best = 1
+teach = "for repete as linhas recuadas, uma vez por cada valor da lista."
+
+[[exercises]]
+type = "choice"
+prompt = "Quantas vezes corre a linha recuada?"
+evidence = '''
+for n in [4, 1, 5]:
+    total = total + n
+'''
+options = ["Uma", "Três", "Nenhuma"]
+answer = 1
+explanation = "Uma vez por cada valor da lista, e a lista tem três."
+
+[[exercises]]
+type = "code"
+prompt = '''
+A linha 4 troca o total pela multa, em vez de a somar. Muda-a: o total passa a ser o total mais a multa.
+'''
+function = "soma"
+starter = '''
+def soma(multas):
+    total = 0
+    for multa in multas:
+        total = multa
+    return total
+'''
+hints = ["O total aparece dos dois lados do sinal igual.", "Um caso parecido: pontos = pontos + jogo", "A linha 4 fica assim, com oito espaços no início:\n        total = total + multa"]
+explanation = "Pega no que já havia, soma o novo e volta a guardar."
+[[exercises.checks]]
+name = "2, 3 e 5"
+args = [[2, 3, 5]]
+expected = 10
+[[exercises.checks]]
+name = "Uma só multa"
+args = [[4]]
+expected = 4
+[[exercises.checks]]
+name = "Sem multas"
+args = [[]]
+expected = 0
+
+[[exercises]]
+type = "code"
+prompt = '''
+Conta os livros com mais de 300 páginas. O if já lá está, mas a linha 5 soma 0. Tem de somar 1.
+'''
+function = "grandes"
+starter = '''
+def grandes(livros):
+    quantos = 0
+    for paginas in livros:
+        if paginas > 300:
+            quantos = quantos + 0
+    return quantos
+'''
+hints = ["Só muda o 0 do fim da linha 5.", "Um caso parecido: pontos = pontos + 5", "A linha 5 fica assim, com doze espaços no início:\n            quantos = quantos + 1"]
+explanation = "Um for que percorre e um if que escolhe: metade dos programas são isto."
+[[exercises.checks]]
+name = "Dois em três"
+args = [[120, 450, 301]]
+expected = 2
+[[exercises.checks]]
+name = "Nenhum"
+args = [[90, 300]]
+expected = 0
+[[exercises.checks]]
+name = "Todos"
+args = [[400, 500]]
+expected = 2
+
+[[exercises]]
+type = "order"
+prompt = "Põe por ordem o programa que soma uma lista."
+items = ["total = 0", "for n in numeros:", "    total = total + n", "return total"]
+explanation = "Começa vazio, repete a soma, e só no fim entrega."

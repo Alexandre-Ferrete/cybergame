@@ -1,0 +1,170 @@
+id = "m04-n026"
+world = 4
+number = 26
+title = "A cor das cortinas"
+kind = "lesson"
+roadmap = "CSS"
+format = "case"
+ticket = 26
+minutes = 8
+hook = "O site do museu é todo preto e branco. A Perpétua comprou cortinas verdes e quer condizer. O Firmino ofereceu-se para pintar o ecrã."
+teaser = "As cortinas são verdes, e o site ainda não."
+reference = '''
+O HTML diz o que está na página. O CSS diz que aspeto tem.
+O CSS vive noutro ficheiro: estilo.css.
+h1 { color: green; } quer dizer: os h1 ficam com a letra verde.
+color é a cor da letra. background-color é a do fundo.
+Cores com nome, em inglês: green, red, blue, yellow, black, white, orange.
+'''
+
+[[cards]]
+title = "Uma regra"
+text = '''
+h2 {
+  color: blue;
+}
+
+h2       a quem se aplica
+color    o que muda: a cor da letra
+blue     para quê: azul
+'''
+
+[[cards]]
+title = "Dois ficheiros"
+text = '''
+index.html    o que a página diz
+estilo.css    que aspeto tem
+
+Estão os dois à esquerda, em separadores. Clica num deles para o abrir.
+'''
+
+[guess]
+prompt = "Onde se escolhe a cor de um título?"
+options = ["Num ficheiro à parte, o do aspeto", "Na lata de tinta"]
+consequences = ["Certo: chama-se CSS, e trata só do aspeto.", "O Firmino concorda. O ecrã não."]
+best = 0
+teach = "O HTML diz o que lá está. O CSS diz que aspeto tem."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em estilo.css, o título está preto.
+1. Na linha 2, apaga black e escreve green.
+2. Olha para a página, à direita.
+3. Carrega em Verificar.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Inventos que quase mudaram o mundo.</p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+h1 {
+  color: black;
+}
+FIM
+liga-site
+'''
+hints = ["Muda só a palavra black. O sinal ; fica no fim.", "Um caso parecido: color: red; passa a color: blue;", "A linha 2 fica assim:\n  color: green;"]
+explanation = "Só o título mudou, porque a regra é só para o h1."
+[[exercises.goals]]
+name = "As regras estão bem escritas"
+test = '''
+css_bem_escrito estilo.css
+'''
+[[exercises.goals]]
+name = "O título ficou verde"
+test = '''
+F=/home/ops/site/estilo.css
+pagina <<'JS' && exit 0
+ve(estilo($("h1"), "color") === "rgb(0, 128, 0)");
+JS
+grep -qF 'color: green;' $F || { grep -qiF 'color: green;' $F && echo 'nota: Compara as maiúsculas e as minúsculas: color: green;'; } || echo 'nota: Em estilo.css ainda não está: color: green;'
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "A quem se aplica esta regra?"
+evidence = '''
+h2 {
+  color: blue;
+}
+'''
+options = ["A toda a página", "Aos títulos h2", "À cor azul"]
+answer = 1
+explanation = "O que vem antes da chaveta diz a quem se aplica."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em estilo.css, muda o fundo da página de branco (white) para amarelo (yellow). É a regra do body, que é a página toda.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Inventos que quase mudaram o mundo.</p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  background-color: white;
+}
+
+h1 {
+  color: green;
+}
+FIM
+liga-site
+'''
+hints = ["Está na linha 2.", "Um caso parecido: background-color: red; passa a background-color: blue;", "A linha 2 fica assim:\n  background-color: yellow;"]
+explanation = "Verde sobre amarelo. A Perpétua diz que era mesmo isto."
+[[exercises.goals]]
+name = "As regras estão bem escritas"
+test = '''
+css_bem_escrito estilo.css
+'''
+[[exercises.goals]]
+name = "O fundo da página é amarelo"
+test = '''
+F=/home/ops/site/estilo.css
+pagina <<'JS' && exit 0
+ve(estilo($("body"), "background-color") === "rgb(255, 255, 0)");
+JS
+grep -qF 'background-color: yellow;' $F || { grep -qiF 'background-color: yellow;' $F && echo 'nota: Compara as maiúsculas e as minúsculas: background-color: yellow;'; } || echo 'nota: Em estilo.css ainda não está: background-color: yellow;'
+exit 1
+'''
+[[exercises.goals]]
+name = "O título continua verde"
+test = '''
+pagina <<'JS'
+ve(estilo($("h1"), "color") === "rgb(0, 128, 0)");
+JS
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "O CSS serve para mudar o texto que a página diz."
+answer = false
+explanation = "O texto está no HTML. O CSS só trata do aspeto."

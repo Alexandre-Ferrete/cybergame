@@ -1,5 +1,23 @@
 # Funções que os testes dos objetivos podem usar (docs/laboratorio.md). Correm como root e não mudam nada.
 
+# css_bem_escrito FICHEIRO: falha no primeiro sinal em falta numa folha de estilos com uma propriedade por linha.
+css_bem_escrito() {
+  local n
+  n=$(awk '
+    { l = $0; gsub(/\/\*[^*]*\*\//, "", l); sub(/[ \t]+$/, "", l) }
+    l ~ /^[ \t]*$/ { next }
+    aberta && falta && l !~ /^[ \t]*[}]/ { print falta " o sinal ; no fim"; exit }
+    { falta = 0 }
+    l ~ /[{].*[}]/ { next }
+    l ~ /[{]$/ { if (aberta && l !~ /^[ \t]*[a-z-]+:/) { print NR - 1 " a chaveta } que fecha a regra de cima"; exit } if (l !~ /^[ \t]*@/) aberta = 1; next }
+    l ~ /^[ \t]*[}]/ { aberta = 0; next }
+    aberta && l !~ /:/ { print NR " o sinal : entre o nome e o valor"; exit }
+    aberta && l ~ /color: *([0-9a-fA-F][0-9a-fA-F][0-9a-fA-F])([0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]);?$/ && l ~ /[0-9]/ { print NR " o sinal # antes da cor"; exit }
+    aberta && l !~ /;$/ { falta = NR }
+  ' "/home/ops/site/$1")
+  [ -z "$n" ] || { echo "nota: Em ${1##*/}, na linha ${n%% *}, falta ${n#* }."; return 1; }
+}
+
 # html_bem_escrito FICHEIRO: falha se houver etiquetas mal escritas, e diz a primeira, por palavras simples.
 html_bem_escrito() {
   local f="/home/ops/site/$1" n found

@@ -1,0 +1,165 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m04-n026"
+[[intros.scenes]]
+kind = "compare"
+title = "Dois ficheiros"
+text = "A mesma página."
+items = [
+  { label = "index.html", note = "o que diz" },
+  { label = "estilo.css", note = "que aspeto tem" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Uma regra"
+text = "h2 { color: blue; }"
+items = [
+  { label = "h2", note = "a quem" },
+  { label = "color", note = "o que muda" },
+  { label = "blue", note = "para quê" },
+]
+
+[[intros]]
+level = "m04-n027"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma linha"
+text = "font-size: 30px;"
+items = [
+  { label = "font-size", note = "o que muda: o tamanho" },
+  { label = ":", note = "dois pontos" },
+  { label = "30px", note = "para quanto" },
+  { label = ";", note = "acaba a linha" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Outras coisas que se mudam"
+text = "Todas da mesma maneira."
+items = [
+  { label = "font-size: 30px;", note = "tamanho da letra" },
+  { label = "text-align: center;", note = "ao meio" },
+  { label = "font-weight: bold;", note = "a negrito" },
+]
+
+[[intros]]
+level = "m04-n028"
+[[intros.scenes]]
+kind = "compare"
+title = "O mesmo nome"
+text = "Sem os sinais < e >."
+items = [
+  { label = "<h2> no HTML", note = "h2 no CSS" },
+  { label = "<p> no HTML", note = "p no CSS" },
+  { label = "<li> no HTML", note = "li no CSS" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Escolher"
+text = "h2 { color: blue; }"
+items = [
+  { label = "h2", note = "todos os h2" },
+  { label = "{ }", note = "o que lhes acontece" },
+]
+
+[[intros]]
+level = "m04-n029"
+[[intros.scenes]]
+kind = "parts"
+title = "Marcar no HTML"
+text = "<p class=\"nota\">Volto já.</p>"
+items = [
+  { label = "class", note = "esta etiqueta tem uma marca" },
+  { label = "\"nota\"", note = "o nome, escolhido por ti" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "O ponto"
+text = "É o que mais se esquece."
+items = [
+  { label = "class=\"nota\"", note = "no HTML, sem ponto" },
+  { label = ".nota { }", note = "no CSS, com ponto" },
+]
+
+[[intros]]
+level = "m04-n031"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma cor por dentro"
+text = "#1d4ed8"
+items = [
+  { label = "#", note = "vem aí uma cor" },
+  { label = "1d", note = "vermelho" },
+  { label = "4e", note = "verde" },
+  { label = "d8", note = "azul" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "As que convém conhecer"
+text = "As outras copiam-se."
+items = [
+  { label = "#000000", note = "preto: nada de nada" },
+  { label = "#ffffff", note = "branco: tudo no máximo" },
+  { label = "#ff0000", note = "vermelho: só vermelho" },
+]
+
+[[intros]]
+level = "m04-n032"
+[[intros.scenes]]
+kind = "parts"
+title = "Ligar"
+text = "<link rel=\"stylesheet\" href=\"loja.css\">"
+items = [
+  { label = "link", note = "liga outro ficheiro" },
+  { label = "rel=\"stylesheet\"", note = "que é uma folha de estilos" },
+  { label = "href=\"loja.css\"", note = "e está aqui" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "O caminho"
+text = "A partir da pasta da página."
+items = [
+  { label = "loja.css", note = "ao lado da página" },
+  { label = "css/loja.css", note = "dentro da pasta css" },
+]
+
+[[intros]]
+level = "m04-n033"
+[[intros.scenes]]
+kind = "compare"
+title = "Um quadro na parede"
+text = "De dentro para fora."
+items = [
+  { label = "padding", note = "a cartolina à volta da pintura" },
+  { label = "border", note = "a moldura" },
+  { label = "margin", note = "a parede até ao quadro seguinte" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Uma borda"
+text = "border: 2px solid black;"
+items = [
+  { label = "2px", note = "a grossura" },
+  { label = "solid", note = "um traço contínuo" },
+  { label = "black", note = "a cor" },
+]
+
+[[intros]]
+level = "m04-n034"
+[[intros.scenes]]
+kind = "flow"
+title = "De cima para baixo, ou ao lado"
+text = "Quem decide é a caixa de fora."
+items = [
+  { label = "Normal", note = "umas por baixo das outras" },
+  { label = "display: flex", note = "lado a lado" },
+  { label = "gap: 10px", note = "com espaço no meio" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "A caixa de fora"
+text = "<div class=\"fila\">"
+items = [
+  { label = "div", note = "uma caixa sem mais nada" },
+  { label = "class=\"fila\"", note = "a marca, para o CSS a apanhar" },
+]

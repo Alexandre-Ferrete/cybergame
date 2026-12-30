@@ -176,7 +176,16 @@ def disk_status(percent):
 hints = [
   "Testa primeiro o caso mais grave: if percent >= 90.",
   "Depois do primeiro return, o if seguinte já só apanha valores abaixo de 90.",
+  "São três return: um dentro de cada if, e o último sem if nenhum. Se o relatório disser None, falta um return.",
 ]
+example = """
+def temperatura(graus):
+    if graus >= 30:
+        return "quente"
+    if graus >= 15:
+        return "ameno"
+    return "frio"
+"""
 explanation = "Os limites são onde os alarmes falham: 80 e 90 já contam."
 teach = "Avisar aos 80% dá tempo para agir. Um alarme que só toca aos 100% é uma notícia."
 [[exercises.checks]]

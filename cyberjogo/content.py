@@ -192,13 +192,21 @@ def _parse_timeout(data: dict, where: str) -> float:
     return float(value)
 
 
+def _parse_example(data: dict, where: str) -> str:
+    example = _optional_str(data, "example", where).strip("\n")
+    if example and (len(example.splitlines()) > EXAMPLE_MAX_LINES or max(map(len, example.splitlines())) > EXAMPLE_MAX_WIDTH):
+        raise ContentError(f"{where}: 'example' tem de caber em {EXAMPLE_MAX_LINES} linhas de {EXAMPLE_MAX_WIDTH} caracteres")
+    return example
+
+
 def _parse_code(data: dict, where: str, prompt: str, explanation: str) -> Exercise:
     function = _require(data, "function", str, where)
     if not function.isidentifier() or keyword.iskeyword(function):
         raise ContentError(f"{where}: 'function' tem de ser um nome de função Python válido")
     starter = _require(data, "starter", str, where)
     try:
-        compile(starter, "<starter>", "exec")
+        if not data.get("com_erro", False):       # há exercícios que são mesmo descobrir o erro
+            compile(starter, "<starter>", "exec")
     except (SyntaxError, ValueError) as exc:
         raise ContentError(f"{where}: o código de 'starter' não compila ({exc})") from exc
     if f"def {function}(" not in starter:
@@ -211,6 +219,7 @@ def _parse_code(data: dict, where: str, prompt: str, explanation: str) -> Exerci
         starter=starter,
         checks=_parse_checks(data, where),
         hints=_optional_text_list(data, "hints", where),
+        example=_parse_example(data, where),
         timeout=_parse_timeout(data, where),
     )
 
@@ -390,9 +399,7 @@ def _parse_lab(data: dict, where: str, prompt: str, explanation: str) -> Exercis
         goals.append(Goal(name, _text(raw, "test", spot), host))
     if not goals:
         raise ContentError(f"{where}: um exercício lab tem de ter pelo menos 1 tabela em 'goals'")
-    example = _optional_str(data, "example", where).strip("\n")
-    if example and (len(example.splitlines()) > EXAMPLE_MAX_LINES or max(map(len, example.splitlines())) > EXAMPLE_MAX_WIDTH):
-        raise ContentError(f"{where}: 'example' tem de caber em {EXAMPLE_MAX_LINES} linhas de {EXAMPLE_MAX_WIDTH} caracteres")
+    example = _parse_example(data, where)
     return Exercise("lab", prompt, explanation, hints=_optional_text_list(data, "hints", where), example=example,
                     setup=_text(data, "setup", where), goals=tuple(goals), network=network, cluster=cluster)
 
