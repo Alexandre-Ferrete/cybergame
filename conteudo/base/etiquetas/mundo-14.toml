@@ -1,0 +1,201 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m14-n146"
+[[levels.exercises]]
+id = "b14-cor"
+type = "lab"
+skill = "aplicar"
+topics = ["configuração"]
+tools = ["nano:usar"]
+[[levels.exercises]]
+id = "b14-esqueceu"
+type = "choice"
+skill = "analisar"
+topics = ["configuração"]
+[[levels.exercises]]
+id = "b14-duas"
+type = "lab"
+skill = "aplicar"
+topics = ["configuração"]
+tools = ["nano:usar"]
+[[levels.exercises]]
+id = "b14-reler"
+type = "truefalse"
+skill = "recordar"
+topics = ["configuração"]
+
+[[levels]]
+id = "m14-n147"
+[[levels.exercises]]
+id = "b14-ligar"
+type = "lab"
+skill = "aplicar"
+topics = ["configuração"]
+tools = ["nano:usar"]
+[[levels.exercises]]
+id = "b14-qual-conta"
+type = "choice"
+skill = "compreender"
+topics = ["configuração"]
+[[levels.exercises]]
+id = "b14-desligar"
+type = "lab"
+skill = "aplicar"
+topics = ["configuração"]
+tools = ["nano:usar"]
+[[levels.exercises]]
+id = "b14-comentario"
+type = "truefalse"
+skill = "recordar"
+topics = ["configuração"]
+
+[[levels]]
+id = "m14-n148"
+[[levels.exercises]]
+id = "b14-linha"
+type = "lab"
+skill = "aplicar"
+topics = ["configuração", "ler um erro"]
+tools = ["nano:usar"]
+[[levels.exercises]]
+id = "b14-ler"
+type = "choice"
+skill = "analisar"
+topics = ["ler um erro"]
+[[levels.exercises]]
+id = "b14-dois-erros"
+type = "lab"
+skill = "aplicar"
+topics = ["configuração", "ler um erro"]
+tools = ["nano:usar"]
+[[levels.exercises]]
+id = "b14-ordem-segura"
+type = "choice"
+skill = "compreender"
+topics = ["configuração"]
+
+[[levels]]
+id = "m14-n149"
+[[levels.exercises]]
+id = "b14-nginx"
+type = "lab"
+skill = "aplicar"
+topics = ["configuração", "ler um erro"]
+tools = ["nano:usar"]
+[[levels.exercises]]
+id = "b14-chaveta"
+type = "choice"
+skill = "compreender"
+topics = ["configuração"]
+[[levels.exercises]]
+id = "b14-porta"
+type = "lab"
+skill = "aplicar"
+topics = ["configuração"]
+tools = ["nano:usar"]
+[[levels.exercises]]
+id = "b14-ordem-nginx"
+type = "order"
+skill = "compreender"
+topics = ["configuração"]
+
+[[levels]]
+id = "m14-n151"
+[[levels.exercises]]
+id = "b14-yaml-dentro"
+type = "choice"
+skill = "compreender"
+topics = ["YAML"]
+[[levels.exercises]]
+id = "b14-yaml-alinhar"
+type = "lab"
+skill = "aplicar"
+topics = ["YAML"]
+tools = ["nano:usar"]
+[[levels.exercises]]
+id = "b14-yaml-lista"
+type = "lab"
+skill = "aplicar"
+topics = ["YAML"]
+tools = ["nano:usar"]
+[[levels.exercises]]
+id = "b14-yaml-tab"
+type = "truefalse"
+skill = "recordar"
+topics = ["YAML"]
+
+[[levels]]
+id = "m14-n152"
+[[levels.exercises]]
+id = "b14-fichas"
+type = "choice"
+skill = "compreender"
+topics = ["YAML"]
+[[levels.exercises]]
+id = "b14-bloco"
+type = "lab"
+skill = "aplicar"
+topics = ["YAML"]
+tools = ["nano:usar"]
+[[levels.exercises]]
+id = "b14-bloco-erro"
+type = "choice"
+skill = "analisar"
+topics = ["YAML"]
+[[levels.exercises]]
+id = "b14-mudar-dentro"
+type = "lab"
+skill = "aplicar"
+topics = ["YAML"]
+tools = ["nano:usar"]
+
+[[levels]]
+id = "m14-n153"
+[[levels.exercises]]
+id = "b14-jq-ver"
+type = "lab"
+skill = "aplicar"
+topics = ["JSON"]
+tools = ["jq:usar"]
+[[levels.exercises]]
+id = "b14-jq-campo"
+type = "choice"
+skill = "compreender"
+topics = ["JSON"]
+[[levels.exercises]]
+id = "b14-jq-dentro"
+type = "lab"
+skill = "aplicar"
+topics = ["JSON"]
+tools = ["jq:usar"]
+[[levels.exercises]]
+id = "b14-jq-null"
+type = "choice"
+skill = "analisar"
+topics = ["JSON"]
+
+[[levels]]
+id = "m14-n154"
+[[levels.exercises]]
+id = "b14-select-ler"
+type = "choice"
+skill = "compreender"
+topics = ["JSON"]
+[[levels.exercises]]
+id = "b14-select"
+type = "lab"
+skill = "aplicar"
+topics = ["JSON"]
+tools = ["jq:usar"]
+[[levels.exercises]]
+id = "b14-select-texto"
+type = "lab"
+skill = "aplicar"
+topics = ["JSON"]
+tools = ["jq:usar"]
+[[levels.exercises]]
+id = "b14-plicas"
+type = "truefalse"
+skill = "recordar"
+topics = ["JSON"]

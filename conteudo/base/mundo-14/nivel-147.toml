@@ -1,0 +1,161 @@
+id = "m14-n147"
+world = 14
+number = 147
+title = "Linhas adormecidas"
+kind = "lesson"
+roadmap = "Infraestrutura como código"
+format = "case"
+ticket = 147
+minutes = 8
+hook = "A linha do aviso está no ficheiro, escrita e certinha, e o painel não a mostra. Tem um cardinal à frente. O Amílcar pensava que era enfeite."
+teaser = "Uma linha que está lá, e não conta."
+reference = '''
+Uma linha que começa por # é um comentário: o programa salta-a.
+Serve para deixar recados, ou para desligar uma linha sem a apagar.
+Tirar o # volta a ligá-la.
+# é Shift e 3.
+'''
+
+[[cards]]
+title = "Ligar e desligar"
+text = '''
+# O volume vai de 0 a 10        um recado para pessoas
+#volume=7                       desligada
+volume=7                        ligada
+'''
+
+[guess]
+prompt = "Queres desligar uma linha, mas talvez precises dela amanhã. O que fazes?"
+options = ["Apago-a e logo se vê", "Ponho-lhe um # à frente"]
+consequences = ["Amanhã vais querer lembrar-te do que lá estava.", "Certo: fica lá, a dormir."]
+best = 1
+teach = "O programa salta as linhas que começam por #."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Liga a linha do aviso em painel.conf: tira-lhe o # do início. Depois manda o painel reler.
+'''
+setup = '''
+cat > /usr/local/bin/painel <<'FIM'
+#!/usr/bin/env python3
+import json, pathlib, sys
+casa = pathlib.Path("/home/ops"); conf = casa / "painel.conf"; estado = casa / ".painel"
+CONHECE = ("cor", "fecha", "mensagem", "aviso", "luz")
+def ler():
+    valores = {}
+    for n, linha in enumerate(conf.read_text().splitlines(), 1):
+        linha = linha.strip()
+        if not linha or linha.startswith("#"): continue
+        if "=" not in linha: sys.exit(f"painel.conf, linha {n}: falta o sinal = em: {linha}")
+        nome, valor = (x.strip() for x in linha.split("=", 1))
+        if nome not in CONHECE: sys.exit(f"painel.conf, linha {n}: nao conheco {nome}. Conheco: {', '.join(CONHECE)}")
+        valores[nome] = valor
+    return valores
+que = sys.argv[1] if len(sys.argv) > 1 else "ver"
+if que == "testar": ler(); print("painel.conf esta bem escrito.")
+elif que == "reler": estado.write_text(json.dumps(ler())); print("Configuracao relida.")
+elif que == "ver":
+    for nome, valor in json.loads(estado.read_text()).items(): print(f"{nome}: {valor}")
+else: sys.exit("Uso: painel, painel testar ou painel reler")
+FIM
+chmod 755 /usr/local/bin/painel
+printf '%s' '# Painel da entrada
+cor=verde
+fecha=20h
+#aviso=Hoje ha contos
+' > /home/ops/painel.conf
+painel reler > /dev/null
+chown -R ops:ops /home/ops
+'''
+hints = ["É a última linha do ficheiro.", "Um caso parecido: #volume=7 passa a volume=7", "A linha fica assim, e depois é painel reler:\naviso=Hoje ha contos"]
+explanation = "A linha acordou. O recado da primeira linha pode ficar a dormir."
+[[exercises.goals]]
+name = "O painel mostra o aviso"
+test = '''
+cd /home/ops
+[ "$(painel | grep -c "^aviso: Hoje ha contos$")" = 1 ] && exit 0
+grep -q "^aviso=" painel.conf && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
+grep -q "^ *#aviso" painel.conf && { echo "nota: A linha do aviso ainda começa por #"; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Que volume usa o programa?"
+evidence = '''
+# Volume da sala
+#volume=3
+volume=7
+'''
+options = ["3", "7", "Nenhum"]
+answer = 1
+explanation = "A linha do 3 começa por #, por isso o programa salta-a."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A luz do painel tem de ficar desligada até vir o eletricista. Não apagues a linha luz=acesa: põe-lhe um # à frente, e manda reler.
+'''
+setup = '''
+cat > /usr/local/bin/painel <<'FIM'
+#!/usr/bin/env python3
+import json, pathlib, sys
+casa = pathlib.Path("/home/ops"); conf = casa / "painel.conf"; estado = casa / ".painel"
+CONHECE = ("cor", "fecha", "mensagem", "aviso", "luz")
+def ler():
+    valores = {}
+    for n, linha in enumerate(conf.read_text().splitlines(), 1):
+        linha = linha.strip()
+        if not linha or linha.startswith("#"): continue
+        if "=" not in linha: sys.exit(f"painel.conf, linha {n}: falta o sinal = em: {linha}")
+        nome, valor = (x.strip() for x in linha.split("=", 1))
+        if nome not in CONHECE: sys.exit(f"painel.conf, linha {n}: nao conheco {nome}. Conheco: {', '.join(CONHECE)}")
+        valores[nome] = valor
+    return valores
+que = sys.argv[1] if len(sys.argv) > 1 else "ver"
+if que == "testar": ler(); print("painel.conf esta bem escrito.")
+elif que == "reler": estado.write_text(json.dumps(ler())); print("Configuracao relida.")
+elif que == "ver":
+    for nome, valor in json.loads(estado.read_text()).items(): print(f"{nome}: {valor}")
+else: sys.exit("Uso: painel, painel testar ou painel reler")
+FIM
+chmod 755 /usr/local/bin/painel
+printf '%s' 'cor=verde
+luz=acesa
+fecha=20h
+' > /home/ops/painel.conf
+painel reler > /dev/null
+chown -R ops:ops /home/ops
+'''
+hints = ["O # vai colado ao princípio da linha.", "Um caso parecido: volume=7 passa a #volume=7", "A linha fica assim, e depois é painel reler:\n#luz=acesa"]
+explanation = "Desligada, e pronta para quando fizer falta."
+[[exercises.goals]]
+name = "A linha da luz está lá, com # à frente"
+test = '''
+cd /home/ops
+grep -qE "^ *# *luz=acesa" painel.conf && exit 0
+! grep -q luz painel.conf && { echo "nota: Apagaste a linha. Escreve-a outra vez, com o # à frente: #luz=acesa"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "O painel já não mostra a luz"
+test = '''
+cd /home/ops
+! painel | grep -q "^luz" && exit 0
+grep -qE "^ *# *luz" painel.conf && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "A cor e a hora continuam"
+test = '''
+cd /home/ops
+[ "$(painel | grep -c "^cor: verde$")" = 1 ] && [ "$(painel | grep -c "^fecha: 20h$")" = 1 ] && exit 0
+exit 1
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Um comentário muda o que o programa faz."
+answer = false
+explanation = "O programa salta-o. É só para pessoas."

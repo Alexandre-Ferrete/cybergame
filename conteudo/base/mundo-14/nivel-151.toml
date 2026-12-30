@@ -1,0 +1,144 @@
+id = "m14-n151"
+world = 14
+number = 151
+title = "Os espaços contam"
+kind = "lesson"
+roadmap = "Infraestrutura como código"
+format = "case"
+ticket = 151
+minutes = 8
+hook = "O horário da biblioteca está num ficheiro YAML. O Amílcar alinhou as linhas a olho, porque ficava mais bonito. Agora o programa não o lê."
+teaser = "Um horário estragado por um espaço."
+reference = '''
+YAML é uma maneira de escrever listas e fichas em texto.
+nome: valor, com um espaço depois dos dois pontos.
+O que está dentro de outra coisa começa mais à direita, dois espaços.
+Linhas irmãs começam todas na mesma coluna.
+- no início é um ponto de uma lista.
+Só espaços: a tecla Tab não serve aqui.
+Nesta máquina, horario lê o ficheiro horario.yaml e diz a linha do erro.
+'''
+
+[[cards]]
+title = "Ler um YAML"
+text = '''
+loja: Pão Quente
+mesas: 6
+morada:
+  rua: Rua do Forno
+  porta: 12
+bolos:
+  - broa
+  - queque
+
+rua e porta estão dentro de morada. broa e queque são uma lista.
+'''
+
+[guess]
+prompt = "Em YAML, como se sabe que uma linha está dentro de outra?"
+options = ["Tem uma seta", "Começa mais à direita"]
+consequences = ["Era simpático. Mas só há espaços.", "Certo: dois espaços, por hábito."]
+best = 1
+teach = "Quem está dentro começa mais à direita. Irmãs ficam alinhadas."
+
+[[exercises]]
+type = "choice"
+prompt = "O que está dentro de morada?"
+evidence = '''
+loja: Pão Quente
+morada:
+  rua: Rua do Forno
+  porta: 12
+'''
+options = ["loja e rua", "rua e porta", "Só porta"]
+answer = 1
+explanation = "São as linhas de baixo que começam mais à direita."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+1. Escreve horario e lê o erro.
+2. Em horario.yaml, a linha do sábado tem espaços a mais. Alinha-a com a da semana.
+3. Escreve horario outra vez.
+'''
+setup = '''
+cat > /usr/local/bin/horario <<'FIM'
+#!/usr/bin/env python3
+import sys, yaml
+try: d = yaml.safe_load(open("/home/ops/horario.yaml"))
+except yaml.YAMLError as e:
+    m = getattr(e, "problem_mark", None); sys.exit(f"horario.yaml, perto da linha {m.line + 1 if m else '?'}: ha uma linha que nao esta alinhada com as vizinhas, ou faltam os dois pontos.")
+if not isinstance(d, dict): sys.exit("horario.yaml: nao percebi. Cada linha leva nome, dois pontos, espaco e valor.")
+def mostra(x, n=0):
+    for k, v in (x.items() if isinstance(x, dict) else ((None, v) for v in x)):
+        if isinstance(v, (dict, list)): print(" " * n + (f"{k}:" if k is not None else "-")); mostra(v, n + 4)
+        else: print(" " * n + (f"{k}: {v}" if k is not None else f"- {v}"))
+mostra(d)
+FIM
+chmod 755 /usr/local/bin/horario
+cat > /home/ops/horario.yaml <<'FIM'
+sala: Leitura
+horas:
+  semana: 9h as 19h
+    sabado: 10h as 13h
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["Tira espaços no início da linha 4 até o s de sabado ficar por baixo do s de semana.", "Um caso parecido, com duas linhas irmãs:\n  rua: Rua do Forno\n  porta: 12", "As duas últimas linhas ficam assim:\n  semana: 9h as 19h\n  sabado: 10h as 13h"]
+explanation = "Irmãs alinhadas. Em YAML, os espaços são gramática."
+[[exercises.goals]]
+name = "O horário lê-se, com o sábado ao lado da semana"
+test = '''
+cd /home/ops
+python3 -c 'import yaml,sys; d=yaml.safe_load(open("horario.yaml")); sys.exit(0 if (d == {"sala": "Leitura", "horas": {"semana": "9h as 19h", "sabado": "10h as 13h"}}) else 1)' 2>/dev/null && exit 0
+! horario >/dev/null 2>&1 && { echo "nota: O horario.yaml tem um erro. Escreve horario para saberes em que linha."; exit 1; }
+true && { echo "nota: O sábado tem de começar na mesma coluna que a semana, com dois espaços."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Falta uma sala na lista de horario.yaml. Acrescenta Infantil no fim da lista, da mesma maneira que as outras duas.
+'''
+setup = '''
+cat > /usr/local/bin/horario <<'FIM'
+#!/usr/bin/env python3
+import sys, yaml
+try: d = yaml.safe_load(open("/home/ops/horario.yaml"))
+except yaml.YAMLError as e:
+    m = getattr(e, "problem_mark", None); sys.exit(f"horario.yaml, perto da linha {m.line + 1 if m else '?'}: ha uma linha que nao esta alinhada com as vizinhas, ou faltam os dois pontos.")
+if not isinstance(d, dict): sys.exit("horario.yaml: nao percebi. Cada linha leva nome, dois pontos, espaco e valor.")
+def mostra(x, n=0):
+    for k, v in (x.items() if isinstance(x, dict) else ((None, v) for v in x)):
+        if isinstance(v, (dict, list)): print(" " * n + (f"{k}:" if k is not None else "-")); mostra(v, n + 4)
+        else: print(" " * n + (f"{k}: {v}" if k is not None else f"- {v}"))
+mostra(d)
+FIM
+chmod 755 /usr/local/bin/horario
+cat > /home/ops/horario.yaml <<'FIM'
+biblioteca: Vale de Nabos
+salas:
+  - Leitura
+  - Mapas
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["Uma linha nova: dois espaços, um traço, um espaço e o nome.", "Um caso parecido:\n  - broa\n  - queque", "A linha nova fica assim, por baixo de Mapas:\n  - Infantil"]
+explanation = "Um ponto novo na lista. Escreve horario e confirma."
+[[exercises.goals]]
+name = "A lista tem as três salas"
+test = '''
+cd /home/ops
+python3 -c 'import yaml,sys; d=yaml.safe_load(open("horario.yaml")); sys.exit(0 if (d == {"biblioteca": "Vale de Nabos", "salas": ["Leitura", "Mapas", "Infantil"]}) else 1)' 2>/dev/null && exit 0
+grep -qE "^ *-Infantil" horario.yaml && { echo "nota: Falta um espaço entre o traço e o nome."; exit 1; }
+! horario >/dev/null 2>&1 && { echo "nota: O horario.yaml tem um erro. Escreve horario para saberes em que linha."; exit 1; }
+true && { echo "nota: Tem de ficar com um traço, alinhado com os de cima, e escrita assim: Infantil"; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Em YAML, tanto faz usar espaços ou a tecla Tab no início da linha."
+answer = false
+explanation = "Só espaços. Com Tab, o ficheiro não se lê."

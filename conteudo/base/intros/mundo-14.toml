@@ -1,0 +1,171 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m14-n146"
+[[intros.scenes]]
+kind = "flow"
+title = "Mudar uma escolha"
+text = "São sempre três passos."
+items = [
+  { label = "Ficheiro", note = "muda-se o valor" },
+  { label = "Reler", note = "o programa lê outra vez" },
+  { label = "Confirmar", note = "ver se ficou" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Uma linha"
+text = "volume=7"
+items = [
+  { label = "volume", note = "o nome da escolha" },
+  { label = "=", note = "fica com" },
+  { label = "7", note = "este valor" },
+]
+
+[[intros]]
+level = "m14-n147"
+[[intros.scenes]]
+kind = "compare"
+title = "A mesma linha"
+text = "O # faz a diferença."
+items = [
+  { label = "volume=7", note = "conta" },
+  { label = "#volume=7", note = "não conta: está desligada" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Para que serve"
+text = "Dois usos."
+items = [
+  { label = "# Não mexer", note = "um recado" },
+  { label = "#volume=7", note = "uma escolha guardada para depois" },
+]
+
+[[intros]]
+level = "m14-n148"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma mensagem de erro"
+text = "radio.conf, linha 3: falta o sinal ="
+items = [
+  { label = "radio.conf", note = "o ficheiro" },
+  { label = "linha 3", note = "o sítio" },
+  { label = "falta o sinal =", note = "o problema" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "A ordem segura"
+text = "O painel só muda no fim."
+items = [
+  { label = "Mudar", note = "no nano" },
+  { label = "Testar", note = "diz a linha do erro" },
+  { label = "Emendar", note = "e testar outra vez" },
+  { label = "Reler", note = "agora sim" },
+]
+
+[[intros]]
+level = "m14-n149"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma linha do nginx"
+text = "listen 80;"
+items = [
+  { label = "listen", note = "o nome: a porta onde atende" },
+  { label = "80", note = "o valor" },
+  { label = ";", note = "acaba a linha" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "O mesmo, outros comandos"
+text = "Testar, reler, confirmar."
+items = [
+  { label = "sudo nginx -t", note = "testa" },
+  { label = "sudo nginx -s reload", note = "manda reler" },
+  { label = "curl http://localhost", note = "mostra a página" },
+]
+
+[[intros]]
+level = "m14-n151"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma linha"
+text = "mesas: 6"
+items = [
+  { label = "mesas", note = "o nome" },
+  { label = ":", note = "dois pontos e um espaço" },
+  { label = "6", note = "o valor" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Quem está dentro"
+text = "Conta-se pelos espaços."
+items = [
+  { label = "morada:", note = "a de fora" },
+  { label = "  rua: Rua do Forno", note = "dentro, dois espaços" },
+  { label = "  porta: 12", note = "irmã da rua, alinhada" },
+]
+
+[[intros]]
+level = "m14-n152"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma ficha da lista"
+text = "- nome: broa"
+items = [
+  { label = "-", note = "começa uma ficha nova" },
+  { label = "nome: broa", note = "a primeira linha dela" },
+  { label = "preco: 2", note = "por baixo de nome, alinhada" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Copiar um bloco no nano"
+text = "Sem rato."
+items = [
+  { label = "Ctrl+K", note = "corta uma linha" },
+  { label = "Outra vez", note = "corta a seguinte" },
+  { label = "Ctrl+U", note = "cola as duas" },
+  { label = "Ctrl+U", note = "cola a cópia" },
+]
+
+[[intros]]
+level = "m14-n153"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma ficha em JSON"
+text = "{\"nome\": \"Tareco\", \"idade\": 3}"
+items = [
+  { label = "{ }", note = "uma ficha" },
+  { label = "\"nome\"", note = "o nome do campo" },
+  { label = "\"Tareco\"", note = "o valor, um texto" },
+  { label = "3", note = "um número, sem aspas" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Um valor só"
+text = "jq -r .nome gato.json"
+items = [
+  { label = "jq", note = "lê JSON" },
+  { label = "-r", note = "sem aspas" },
+  { label = ".nome", note = "este campo, com ponto" },
+  { label = "gato.json", note = "neste ficheiro" },
+]
+
+[[intros]]
+level = "m14-n154"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma condição"
+text = "'select(.preco < 3)'"
+items = [
+  { label = "' '", note = "o filtro vai entre plicas" },
+  { label = "select", note = "deixa passar só" },
+  { label = ".preco < 3", note = "as que cumprem isto" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Condições"
+text = "Como nos programas."
+items = [
+  { label = ".preco < 3", note = "menor do que" },
+  { label = ".preco > 3", note = "maior do que" },
+  { label = ".tipo == \"seco\"", note = "igual a este texto" },
+]

@@ -37,7 +37,7 @@ class CareerCase(unittest.TestCase):
         self.folder = Path(folder.name)
         self.start()
         if self.knows_the_basics:
-            for key in (INTRO, "base:11", "base:12", "base:13"):
+            for key in (INTRO, "base:11", "base:12", "base:13", "base:14"):
                 self.devops.skip_chapter(key, True)
 
     def start(self):
@@ -110,7 +110,7 @@ class TestOnce(CareerCase):
         for career, area in ((self.cyber, "cyber"), (self.devops, "devops")):
             self.assertEqual(keys(career), [key if ":" in key else f"{area}:{key}" for key in AREAS[area].chapters])
         self.assertEqual(keys(self.cyber)[:7], [INTRO, "base:11", "base:1", "base:12", "base:2", "base:13", "cyber:1"])
-        self.assertEqual(keys(self.devops)[:8], [INTRO, "base:11", "base:1", "base:12", "base:2", "base:13", "devops:1", "base:3"])
+        self.assertEqual(keys(self.devops)[:9], [INTRO, "base:11", "base:1", "base:12", "base:2", "base:13", "devops:1", "base:14", "base:3"])
 
     def test_a_shared_level_done_in_one_area_is_done_in_the_others(self):
         view = self.play(self.devops, "base:m01-n001")

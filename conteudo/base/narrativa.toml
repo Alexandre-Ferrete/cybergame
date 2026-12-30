@@ -508,3 +508,35 @@ elenco = ["leonor", "leonor", "leonor", "amilcar"]
 quem = "amilcar"
 fala = "Só tirei um sinalzinho. Não me pareceu que estivesse a fazer nada."
 elenco = ["leonor", "leonor", "leonor", "leonor"]
+[niveis.m14-n146]
+quem = "amilcar"
+fala = "Mudei a cor no ficheiro e fiquei a olhar para o painel. Uma hora. Nada."
+elenco = ["leonor", "leonor", "leonor", "amilcar"]
+[niveis.m14-n147]
+quem = "leonor"
+fala = "Pus um cardinal antes de segunda-feira. Não resultou. Só funciona em ficheiros."
+elenco = ["leonor", "leonor", "leonor", "amilcar"]
+[niveis.m14-n148]
+quem = "bibi"
+fala = "Eu digo sempre onde está o erro. As pessoas é que olham para outro lado."
+elenco = ["leonor", "leonor", "leonor", "leonor"]
+[niveis.m14-n149]
+quem = "amilcar"
+fala = "Falta um ponto e vírgula. Um. Estou aqui desde o almoço."
+elenco = ["leonor", "leonor", "leonor", "leonor"]
+[niveis.m14-n151]
+quem = "leonor"
+fala = "Um espaço a mais e fico sem quarta-feira. Já me aconteceu com menos."
+elenco = ["leonor", "leonor", "leonor", "amilcar"]
+[niveis.m14-n152]
+quem = "leonor"
+fala = "Ninguém decora isto. Copia-se o de cima e muda-se o que é diferente."
+elenco = ["leonor", "leonor", "leonor", "leonor"]
+[niveis.m14-n153]
+quem = "amilcar"
+fala = "Imprimi o ficheiro. São onze metros, e só queria um telefone."
+elenco = ["leonor", "leonor", "leonor", "leonor"]
+[niveis.m14-n154]
+quem = "leonor"
+fala = "Não quero ver tudo. Quero ver os que devem mais do que o café custa."
+elenco = ["leonor", "leonor", "leonor", "amilcar"]

@@ -1,0 +1,126 @@
+id = "m14-n149"
+world = 14
+number = 149
+title = "Chavetas e ponto e vírgula"
+kind = "lesson"
+roadmap = "Infraestrutura como código"
+format = "case"
+ticket = 149
+minutes = 8
+hook = "O site da biblioteca vem de um programa chamado nginx. Tem um ficheiro como o do painel, com outra maneira de escrever: cada linha acaba em ponto e vírgula."
+teaser = "Um site inteiro parado por um ponto e vírgula."
+reference = '''
+O nginx é um servidor web: entrega páginas a quem as pede.
+O ficheiro deste site é /etc/nginx/conf.d/site.conf. É do sistema: usa sudo nano.
+server { ... } é um bloco: tudo o que é deste site vai entre as chavetas.
+Cada linha lá dentro acaba em ;
+listen é a porta. root é a pasta das páginas.
+sudo nginx -t testa. sudo nginx -s reload manda reler. curl http://localhost mostra a página.
+'''
+
+[[cards]]
+title = "Um site"
+text = '''
+server {
+    listen 80;            a porta onde atende
+    root /srv/loja;       a pasta das páginas
+}
+
+Cada linha acaba em ponto e vírgula. A chaveta fecha no fim.
+'''
+
+[[cards]]
+title = "Se faltar um ;"
+text = '''
+O nginx só dá por isso na linha a seguir. Se ele disser linha 4, vê também a 3.
+'''
+
+[guess]
+prompt = "O nginx aponta a linha 4, e ela parece bem. Onde olhas?"
+options = ["Na linha 3", "Na linha 40"]
+consequences = ["Certo: se falta o ; no fim da 3, só se nota na 4.", "Não há tantas. O engano costuma estar logo acima."]
+best = 0
+teach = "Quando falta um sinal no fim de uma linha, o erro aparece na seguinte."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O site não arranca: falta um sinal em /etc/nginx/conf.d/site.conf.
+1. sudo nginx -t diz a linha.
+2. sudo nano e o ficheiro, para emendar.
+3. sudo nginx arranca o site.
+'''
+setup = '''
+mkdir -p /srv/www; echo '<h1>Biblioteca</h1>' > /srv/www/index.html
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+printf 'server {\n    listen 80;\n    root /srv/www%s\n    index index.html;\n}\n' '' > /etc/nginx/conf.d/site.conf
+'''
+hints = ["Ele aponta a linha 4, mas o que falta está no fim da 3.", "Um caso parecido: listen 80 passa a listen 80;", "A linha 3 fica assim, e depois é sudo nginx:\n    root /srv/www;"]
+explanation = "Um sinal, e o site está no ar."
+[[exercises.goals]]
+name = "A configuração está bem escrita"
+test = '''
+cd /home/ops
+nginx -t >/dev/null 2>&1 && exit 0
+grep -qE "root /srv/www *$" /etc/nginx/conf.d/site.conf && { echo "nota: A linha do root ainda não acaba em ponto e vírgula."; exit 1; }
+true && { echo "nota: Ainda há um erro. sudo nginx -t diz a linha."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "O site responde em http://localhost"
+test = '''
+cd /home/ops
+curl -s -m2 http://localhost | grep -q Biblioteca && exit 0
+nginx -t >/dev/null 2>&1 && { echo "nota: A configuração está bem. Falta arrancar: sudo nginx"; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Para que servem as chavetas em server { }?"
+evidence = '''
+server {
+    listen 80;
+    root /srv/loja;
+}
+'''
+options = ["Dizem o que pertence a este site", "São um comentário", "Fecham a porta"]
+answer = 0
+explanation = "Tudo o que está entre elas é deste site."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O site atende na porta 80 e tem de passar para a 8080. Muda a linha do listen em /etc/nginx/conf.d/site.conf, testa, e manda reler com sudo nginx -s reload.
+'''
+setup = '''
+mkdir -p /srv/www; echo '<h1>Biblioteca</h1>' > /srv/www/index.html
+rm -f /etc/nginx/sites-enabled/*; sed -i 's/worker_processes auto/worker_processes 1/' /etc/nginx/nginx.conf
+printf 'server {\n    listen 80;\n    root /srv/www%s\n    index index.html;\n}\n' ';' > /etc/nginx/conf.d/site.conf
+nginx
+'''
+hints = ["É a linha 2 do ficheiro. Não percas o ponto e vírgula.", "Um caso parecido: listen 9000; passa a listen 9001;", "A linha 2 fica assim, e depois é sudo nginx -s reload:\n    listen 8080;"]
+explanation = "Mudar, testar, reler, confirmar. Era o mesmo com o painel."
+[[exercises.goals]]
+name = "O site responde em http://localhost:8080"
+test = '''
+cd /home/ops
+curl -s -m2 http://localhost:8080 | grep -q Biblioteca && exit 0
+! nginx -t >/dev/null 2>&1 && { echo "nota: O ficheiro tem um erro. sudo nginx -t diz a linha."; exit 1; }
+grep -qE "listen +8080;" /etc/nginx/conf.d/site.conf && { echo "nota: O ficheiro está certo. Falta mandar reler: sudo nginx -s reload"; exit 1; }
+true && { echo "nota: A linha tem de ficar listen 8080;"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "Já não responde na porta 80"
+test = '''
+cd /home/ops
+! curl -s -m2 http://localhost:80 >/dev/null && exit 0
+exit 1
+'''
+
+[[exercises]]
+type = "order"
+prompt = "Põe por ordem uma mudança bem feita no nginx."
+items = ["sudo nano no ficheiro", "sudo nginx -t", "sudo nginx -s reload", "curl http://localhost"]
+explanation = "Mudar, testar, reler e confirmar."

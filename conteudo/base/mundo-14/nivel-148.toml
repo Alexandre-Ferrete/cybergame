@@ -1,0 +1,175 @@
+id = "m14-n148"
+world = 14
+number = 148
+title = "Linha 3"
+kind = "lesson"
+roadmap = "Infraestrutura como código"
+format = "case"
+ticket = 148
+minutes = 8
+hook = "O painel recusou o ficheiro novo e escreveu porquê, com o número da linha. O Amílcar fechou a mensagem para se concentrar."
+teaser = "A mensagem dizia tudo, e alguém a fechou."
+reference = '''
+painel testar lê o ficheiro e diz o primeiro erro, sem mudar nada no painel.
+Um erro de configuração traz quase sempre o nome do ficheiro e o número da linha.
+No nano, Ctrl+C mostra em que linha estás.
+Emenda-se um erro e testa-se outra vez: pode haver outro a seguir.
+Testar primeiro, reler depois.
+'''
+
+[[cards]]
+title = "Ler um erro de configuração"
+text = '''
+radio.conf, linha 3: falta o sinal = em: volume 7
+
+radio.conf    o ficheiro
+linha 3       o sítio
+o resto       o que lhe falta
+'''
+
+[guess]
+prompt = "Há um erro no ficheiro. Quando o queres descobrir?"
+options = ["Antes de o programa o usar", "Quando alguém telefonar"]
+consequences = ["Certo: testa-se primeiro, e só depois se manda reler.", "Funciona, mas quem telefona vem zangado."]
+best = 0
+teach = "Quase todos os programas têm uma maneira de testar sem mudar nada."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O painel.conf tem um erro.
+1. painel testar diz-te a linha.
+2. Emenda-a com o nano.
+3. Testa outra vez e, se estiver bem, painel reler.
+'''
+setup = '''
+cat > /usr/local/bin/painel <<'FIM'
+#!/usr/bin/env python3
+import json, pathlib, sys
+casa = pathlib.Path("/home/ops"); conf = casa / "painel.conf"; estado = casa / ".painel"
+CONHECE = ("cor", "fecha", "mensagem", "aviso", "luz")
+def ler():
+    valores = {}
+    for n, linha in enumerate(conf.read_text().splitlines(), 1):
+        linha = linha.strip()
+        if not linha or linha.startswith("#"): continue
+        if "=" not in linha: sys.exit(f"painel.conf, linha {n}: falta o sinal = em: {linha}")
+        nome, valor = (x.strip() for x in linha.split("=", 1))
+        if nome not in CONHECE: sys.exit(f"painel.conf, linha {n}: nao conheco {nome}. Conheco: {', '.join(CONHECE)}")
+        valores[nome] = valor
+    return valores
+que = sys.argv[1] if len(sys.argv) > 1 else "ver"
+if que == "testar": ler(); print("painel.conf esta bem escrito.")
+elif que == "reler": estado.write_text(json.dumps(ler())); print("Configuracao relida.")
+elif que == "ver":
+    for nome, valor in json.loads(estado.read_text()).items(): print(f"{nome}: {valor}")
+else: sys.exit("Uso: painel, painel testar ou painel reler")
+FIM
+chmod 755 /usr/local/bin/painel
+printf '%s' 'cor=azul
+fecha=18h
+' > /home/ops/painel.conf
+painel reler > /dev/null
+printf '%s' 'cor=verde
+fecha=20h
+mensagem Boa noite
+aviso=Hoje ha contos
+' > /home/ops/painel.conf
+chown -R ops:ops /home/ops
+'''
+hints = ["Compara essa linha com as outras: que sinal têm todas?", "Um caso parecido: volume 7 passa a volume=7", "A linha 3 fica assim, e depois é painel reler:\nmensagem=Boa noite"]
+explanation = "A mensagem tinha tudo: o ficheiro, a linha e o sinal."
+[[exercises.goals]]
+name = "O ficheiro está bem escrito"
+test = '''
+cd /home/ops
+painel testar >/dev/null 2>&1 && grep -qE "^ *aviso *= *Hoje ha contos *$" painel.conf && exit 0
+! painel testar >/dev/null 2>&1 && { echo "nota: Ainda há um erro. painel testar diz a linha."; exit 1; }
+true && { echo "nota: A linha do aviso tem de ficar como estava."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "O painel diz Boa noite"
+test = '''
+cd /home/ops
+[ "$(painel | grep -c "^mensagem: Boa noite$")" = 1 ] && exit 0
+painel testar >/dev/null 2>&1 && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O que está mal neste ficheiro?"
+evidence = '''
+$ radio testar
+radio.conf, linha 2: nao conheco volme. Conheco: volume, posto
+'''
+options = ["O 7 é demasiado alto", "O nome volme está mal escrito", "Falta uma linha"]
+answer = 1
+explanation = "O programa não conhece volme. Conhece volume."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Aqui há dois erros, e o painel só diz um de cada vez. Emenda os dois, testando a seguir a cada um. No fim, painel reler.
+'''
+setup = '''
+cat > /usr/local/bin/painel <<'FIM'
+#!/usr/bin/env python3
+import json, pathlib, sys
+casa = pathlib.Path("/home/ops"); conf = casa / "painel.conf"; estado = casa / ".painel"
+CONHECE = ("cor", "fecha", "mensagem", "aviso", "luz")
+def ler():
+    valores = {}
+    for n, linha in enumerate(conf.read_text().splitlines(), 1):
+        linha = linha.strip()
+        if not linha or linha.startswith("#"): continue
+        if "=" not in linha: sys.exit(f"painel.conf, linha {n}: falta o sinal = em: {linha}")
+        nome, valor = (x.strip() for x in linha.split("=", 1))
+        if nome not in CONHECE: sys.exit(f"painel.conf, linha {n}: nao conheco {nome}. Conheco: {', '.join(CONHECE)}")
+        valores[nome] = valor
+    return valores
+que = sys.argv[1] if len(sys.argv) > 1 else "ver"
+if que == "testar": ler(); print("painel.conf esta bem escrito.")
+elif que == "reler": estado.write_text(json.dumps(ler())); print("Configuracao relida.")
+elif que == "ver":
+    for nome, valor in json.loads(estado.read_text()).items(): print(f"{nome}: {valor}")
+else: sys.exit("Uso: painel, painel testar ou painel reler")
+FIM
+chmod 755 /usr/local/bin/painel
+printf '%s' 'cor=azul
+fecha=18h
+' > /home/ops/painel.conf
+painel reler > /dev/null
+printf '%s' 'corr=verde
+fecha 20h
+mensagem=Boa noite
+' > /home/ops/painel.conf
+chown -R ops:ops /home/ops
+'''
+hints = ["Emenda o primeiro, grava e volta a testar: aparece o segundo.", "Um caso parecido: volme=7 passa a volume=7", "As duas primeiras linhas ficam assim, e depois é painel reler:\ncor=verde\nfecha=20h"]
+explanation = "Um erro escondia o outro. É normal: emenda-se, testa-se, repete-se."
+[[exercises.goals]]
+name = "O ficheiro está bem escrito"
+test = '''
+cd /home/ops
+painel testar >/dev/null 2>&1 && exit 0
+true && { echo "nota: Ainda há um erro. painel testar diz a linha."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "O painel está verde e fecha às 20h"
+test = '''
+cd /home/ops
+[ "$(painel | grep -c "^cor: verde$")" = 1 ] && [ "$(painel | grep -c "^fecha: 20h$")" = 1 ] && exit 0
+painel testar >/dev/null 2>&1 && grep -qE "^ *cor *= *verde *$" painel.conf && grep -qE "^ *fecha *= *20h *$" painel.conf && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
+painel testar >/dev/null 2>&1 && { echo "nota: O ficheiro tem de dizer cor=verde e fecha=20h"; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Porque se testa antes de mandar reler?"
+options = ["Para o programa ficar mais rápido", "Para poupar luz", "Para não pôr em uso um ficheiro com erros"]
+answer = 2
+explanation = "Se houver erro, sabes antes de estragar o que está a funcionar."

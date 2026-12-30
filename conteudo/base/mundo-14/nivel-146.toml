@@ -1,0 +1,176 @@
+id = "m14-n146"
+world = 14
+number = 146
+title = "O ficheiro manda"
+kind = "lesson"
+roadmap = "Infraestrutura como código"
+format = "case"
+ticket = 146
+minutes = 8
+hook = "O painel da entrada tem a cor errada. Não se muda no painel, mas num ficheiro de texto que ele lê. É assim com quase tudo num servidor."
+teaser = "Um painel que obedece a um ficheiro de texto."
+reference = '''
+Muitos programas leem as suas escolhas de um ficheiro de texto. Chama-se configuração.
+Neste, cada linha é nome=valor, sem espaços à volta do sinal.
+Mudar o ficheiro não chega: o programa tem de o ler outra vez.
+painel mostra o que o painel tem agora. painel reler manda-o ler o ficheiro.
+nano FICHEIRO abre, Ctrl+O e Enter gravam, Ctrl+X sai.
+'''
+
+[[cards]]
+title = "Mudar uma escolha"
+text = '''
+1. nano radio.conf       muda-se o valor
+2. radio reler           o programa lê outra vez
+3. radio                 confirma-se
+
+O passo 2 esquece-se muito.
+'''
+
+[guess]
+prompt = "Mudaste o ficheiro, gravaste, e o programa continua igual. Porquê?"
+options = ["Ainda está a usar o que leu antes", "Não gostou da mudança"]
+consequences = ["Certo: leu o ficheiro quando arrancou, e nunca mais lá voltou.", "Os programas não têm gostos. Ainda não releu."]
+best = 0
+teach = "Muda-se o ficheiro, e depois manda-se o programa ler outra vez."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O painel está azul e devia estar verde.
+1. nano painel.conf
+2. Muda azul para verde. Ctrl+O, Enter, Ctrl+X.
+3. painel reler
+'''
+setup = '''
+cat > /usr/local/bin/painel <<'FIM'
+#!/usr/bin/env python3
+import json, pathlib, sys
+casa = pathlib.Path("/home/ops"); conf = casa / "painel.conf"; estado = casa / ".painel"
+CONHECE = ("cor", "fecha", "mensagem", "aviso", "luz")
+def ler():
+    valores = {}
+    for n, linha in enumerate(conf.read_text().splitlines(), 1):
+        linha = linha.strip()
+        if not linha or linha.startswith("#"): continue
+        if "=" not in linha: sys.exit(f"painel.conf, linha {n}: falta o sinal = em: {linha}")
+        nome, valor = (x.strip() for x in linha.split("=", 1))
+        if nome not in CONHECE: sys.exit(f"painel.conf, linha {n}: nao conheco {nome}. Conheco: {', '.join(CONHECE)}")
+        valores[nome] = valor
+    return valores
+que = sys.argv[1] if len(sys.argv) > 1 else "ver"
+if que == "testar": ler(); print("painel.conf esta bem escrito.")
+elif que == "reler": estado.write_text(json.dumps(ler())); print("Configuracao relida.")
+elif que == "ver":
+    for nome, valor in json.loads(estado.read_text()).items(): print(f"{nome}: {valor}")
+else: sys.exit("Uso: painel, painel testar ou painel reler")
+FIM
+chmod 755 /usr/local/bin/painel
+printf '%s' 'cor=azul
+fecha=18h
+mensagem=Bom dia
+' > /home/ops/painel.conf
+painel reler > /dev/null
+chown -R ops:ops /home/ops
+'''
+hints = ["Escreve painel para veres o que ele mostra agora.", "Um caso parecido, noutro programa: nano radio.conf, e depois radio reler", "A primeira linha do ficheiro fica assim, e depois é painel reler:\ncor=verde"]
+explanation = "Ficheiro, reler, confirmar. Vai ser sempre assim."
+[[exercises.goals]]
+name = "painel.conf diz cor=verde"
+test = '''
+cd /home/ops
+grep -qE "^ *cor *= *verde *$" painel.conf && exit 0
+painel testar 2>&1 | grep -q linha && { echo "nota: O ficheiro tem um erro. Escreve painel testar para saberes onde."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "O painel está verde"
+test = '''
+cd /home/ops
+[ "$(painel | grep -c "^cor: verde$")" = 1 ] && exit 0
+grep -qE "^ *cor *= *verde *$" painel.conf && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O ficheiro diz cor=verde e o painel continua azul. O que falta?"
+evidence = '''
+$ cat painel.conf
+cor=verde
+$ painel
+cor: azul
+'''
+options = ["Escrever verde com maiúscula", "Desligar o ecrã", "Mandar o painel ler o ficheiro outra vez"]
+answer = 2
+explanation = "O painel ainda usa o que leu da última vez."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A biblioteca passou a fechar às 20h, e a mensagem agora é Boa tarde. Muda as duas linhas em painel.conf e faz com que o painel as mostre.
+'''
+setup = '''
+cat > /usr/local/bin/painel <<'FIM'
+#!/usr/bin/env python3
+import json, pathlib, sys
+casa = pathlib.Path("/home/ops"); conf = casa / "painel.conf"; estado = casa / ".painel"
+CONHECE = ("cor", "fecha", "mensagem", "aviso", "luz")
+def ler():
+    valores = {}
+    for n, linha in enumerate(conf.read_text().splitlines(), 1):
+        linha = linha.strip()
+        if not linha or linha.startswith("#"): continue
+        if "=" not in linha: sys.exit(f"painel.conf, linha {n}: falta o sinal = em: {linha}")
+        nome, valor = (x.strip() for x in linha.split("=", 1))
+        if nome not in CONHECE: sys.exit(f"painel.conf, linha {n}: nao conheco {nome}. Conheco: {', '.join(CONHECE)}")
+        valores[nome] = valor
+    return valores
+que = sys.argv[1] if len(sys.argv) > 1 else "ver"
+if que == "testar": ler(); print("painel.conf esta bem escrito.")
+elif que == "reler": estado.write_text(json.dumps(ler())); print("Configuracao relida.")
+elif que == "ver":
+    for nome, valor in json.loads(estado.read_text()).items(): print(f"{nome}: {valor}")
+else: sys.exit("Uso: painel, painel testar ou painel reler")
+FIM
+chmod 755 /usr/local/bin/painel
+printf '%s' 'cor=verde
+fecha=18h
+mensagem=Bom dia
+' > /home/ops/painel.conf
+painel reler > /dev/null
+chown -R ops:ops /home/ops
+'''
+hints = ["As duas mudanças fazem-se de uma vez no nano.", "Um caso parecido: volume=7 passa a volume=9", "No ficheiro:\nfecha=20h\nmensagem=Boa tarde\nE depois: painel reler"]
+explanation = "Duas mudanças, uma leitura."
+[[exercises.goals]]
+name = "O painel diz que fecha às 20h"
+test = '''
+cd /home/ops
+[ "$(painel | grep -c "^fecha: 20h$")" = 1 ] && exit 0
+grep -qE "^ *fecha *= *20h *$" painel.conf && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
+true && { echo "nota: A linha tem de ficar fecha=20h"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "O painel diz Boa tarde"
+test = '''
+cd /home/ops
+[ "$(painel | grep -c "^mensagem: Boa tarde$")" = 1 ] && exit 0
+grep -qE "^ *mensagem *= *Boa tarde *$" painel.conf && { echo "nota: O ficheiro está certo, mas o painel ainda não o releu: painel reler"; exit 1; }
+true && { echo "nota: A linha tem de ficar mensagem=Boa tarde"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "A cor continua verde"
+test = '''
+cd /home/ops
+[ "$(painel | grep -c "^cor: verde$")" = 1 ] && exit 0
+exit 1
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Muitos programas só leem a configuração quando arrancam ou quando lho pedem."
+answer = true
+explanation = "Por isso se recarrega, ou se reinicia, depois de mudar."

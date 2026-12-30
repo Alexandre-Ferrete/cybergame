@@ -12,6 +12,7 @@ estado = ".cyberjogo-base"
 11 = ["base:1"]
 12 = ["base:2"]
 13 = ["backend:2", "cyber:1", "devops:1"]
+14 = ["base:3", "base:5"]
 
 [mundos]
 1 = "Linux e terminal"
@@ -27,6 +28,7 @@ estado = ".cyberjogo-base"
 11 = "Primeiro terminal"
 12 = "Primeira rede"
 13 = "Primeiro programa"
+14 = "Ficheiros que mandam"
 
 # Textos do motor que esta área diz de outra maneira.
 [textos]

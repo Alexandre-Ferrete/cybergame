@@ -1,0 +1,126 @@
+id = "m14-n154"
+world = 14
+number = 154
+title = "Só os que interessam"
+kind = "lesson"
+roadmap = "Infraestrutura como código"
+format = "case"
+ticket = 154
+minutes = 8
+hook = "São centenas de sócios num ficheiro, um por linha. A Leonor só quer os que têm multa grande. O Amílcar já ia na letra B, com um marcador."
+teaser = "Centenas de linhas, e só interessam três."
+reference = '''
+Muitos ficheiros têm uma ficha JSON por linha. O jq lê-as uma a uma.
+jq .nome socios.jsonl mostra o nome de cada uma.
+jq 'select(.multa > 5)' socios.jsonl mostra só as que têm multa maior do que 5.
+Para um texto: select(.sala == "Mapas"), com dois iguais e aspas.
+O filtro vai entre plicas: ' é a tecla ao lado do 0.
+select(...) | .nome: escolhe as fichas e, de cada uma, mostra só o nome.
+'''
+
+[[cards]]
+title = "Escolher fichas"
+text = '''
+jq 'select(.preco < 3)' bolos.jsonl
+
+'...'          o filtro, entre plicas
+select         deixa passar só
+(.preco < 3)   as que têm preco menor do que 3
+'''
+
+[[cards]]
+title = "Escolher e tirar um campo"
+text = '''
+jq -r 'select(.preco < 3) | .nome' bolos.jsonl
+
+Primeiro escolhe. Depois, de cada uma, mostra o nome.
+'''
+
+[guess]
+prompt = "De trezentas fichas, queres as que têm multa. O que fazes?"
+options = ["Dás uma condição ao programa", "Lês todas com atenção"]
+consequences = ["Certo: ele lê as trezentas, e mostra só as que cumprem.", "Chegas ao fim com sono, e com duas a menos."]
+best = 0
+teach = "select(condição) deixa passar só as fichas que cumprem."
+
+[[exercises]]
+type = "choice"
+prompt = "Que bolos mostra esta ordem?"
+evidence = '''
+$ cat bolos.jsonl
+{"nome": "broa", "preco": 2}
+{"nome": "queque", "preco": 1}
+$ jq 'select(.preco < 2)' bolos.jsonl
+'''
+options = ["broa", "queque", "Os dois"]
+answer = 1
+explanation = "Só o queque tem preco menor do que 2."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Guarda em multas.txt as fichas de socios.jsonl que têm multa maior do que 5. Experimenta primeiro sem o > multas.txt, para veres o resultado.
+'''
+setup = '''
+python3 - <<'FIM'
+import json
+n = ['Ana Silva', 'Rui Costa', 'Eva Dias', 'Ivo Reis', 'Bia Lopes', 'Zeca Pinto']
+m = [0, 7, 5, 12, 3, 9]
+s = ['Mapas', 'Leitura', 'Mapas', 'Infantil', 'Leitura', 'Mapas']
+open('/home/ops/socios.jsonl', 'w').write(''.join(json.dumps({'nome': a, 'multa': b, 'sala': c}) + '\n' for a, b, c in zip(n, m, s)))
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["Há dois sinais >: o de dentro das plicas compara, o de fora guarda no ficheiro.", "Um caso parecido: jq 'select(.preco > 2)' bolos.jsonl > caros.txt", "Fica assim:\njq 'select(.multa > 5)' socios.jsonl > multas.txt"]
+explanation = "Uma condição, e as outras fichas nem aparecem."
+[[exercises.goals]]
+name = "multas.txt tem os três sócios com multa maior do que 5"
+test = '''
+cd /home/ops
+[ "$(jq -r .nome multas.txt 2>/dev/null | sort | xargs)" = "Ivo Reis Rui Costa Zeca Pinto" ] || [ "$(sort multas.txt 2>/dev/null | tr -d \" | xargs)" = "Ivo Reis Rui Costa Zeca Pinto" ] && exit 0
+[ -f multas.txt ] && [ ! -s multas.txt ] && { echo "nota: multas.txt está vazio. O jq mostra o erro no ecrã: vê as plicas e o ponto antes de multa."; exit 1; }
+grep -q Eva multas.txt 2>/dev/null && { echo "nota: A Eva deve 5, e pediram-se as maiores do que 5: o sinal é > e não >="; exit 1; }
+[ -f multas.txt ] && { echo "nota: multas.txt não tem só os três certos. A condição é .multa > 5"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "socios.jsonl não mudou"
+test = '''
+cd /home/ops
+[ "$(wc -l < socios.jsonl)" = 6 ] && exit 0
+true && { echo "nota: Escreveste por cima de socios.jsonl. Carrega em Recomeçar."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Guarda em mapas.txt só os nomes dos sócios da sala Mapas, a partir de socios.jsonl.
+'''
+setup = '''
+python3 - <<'FIM'
+import json
+n = ['Ana Silva', 'Rui Costa', 'Eva Dias', 'Ivo Reis', 'Bia Lopes', 'Zeca Pinto']
+s = ['Mapas', 'Leitura', 'Mapas', 'Infantil', 'Leitura', 'Mapas']
+open('/home/ops/socios.jsonl', 'w').write(''.join(json.dumps({'nome': a, 'sala': c}) + '\n' for a, c in zip(n, s)))
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["São duas partes, com um | no meio: escolher as fichas e tirar o nome.", "Um caso parecido: jq -r 'select(.tipo == \"seco\") | .nome' bolos.jsonl", "Fica assim:\njq -r 'select(.sala == \"Mapas\") | .nome' socios.jsonl > mapas.txt"]
+explanation = "Escolher e tirar o que interessa. É metade do trabalho com registos."
+[[exercises.goals]]
+name = "mapas.txt tem só os três nomes"
+test = '''
+cd /home/ops
+[ "$(sort mapas.txt 2>/dev/null | tr -d \" | xargs)" = "Ana Silva Eva Dias Zeca Pinto" ] && exit 0
+grep -q sala mapas.txt 2>/dev/null && { echo "nota: As fichas estão certas, mas inteiras. Para só o nome, acrescenta | .nome dentro das plicas."; exit 1; }
+[ -f mapas.txt ] && [ ! -s mapas.txt ] && { echo "nota: mapas.txt está vazio. São dois iguais, e Mapas entre aspas."; exit 1; }
+[ -f mapas.txt ] && { echo "nota: mapas.txt não tem só os nomes da sala Mapas."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "No jq, para comparar com um texto usam-se dois iguais e aspas."
+answer = true
+explanation = ".sala == \"Mapas\". Sem aspas, o jq procurava outra coisa."

@@ -1,0 +1,168 @@
+id = "m14-n152"
+world = 14
+number = 152
+title = "Copiar um bloco"
+kind = "lesson"
+roadmap = "Infraestrutura como código"
+format = "case"
+ticket = 152
+minutes = 8
+hook = "Abriu uma sala nova, e falta no ficheiro. Quem trabalha nisto há vinte anos não a escreve de memória: copia a de cima. É permitido."
+teaser = "Copiar pelo de cima, com autorização."
+reference = '''
+Uma lista de fichas: cada ficha começa com um traço, e as linhas dela ficam alinhadas com a primeira palavra.
+Para acrescentar uma, copia-se um bloco inteiro e muda-se o que é diferente.
+No nano: põe-te no princípio da linha, Ctrl+K corta-a. Ctrl+U cola-a, quantas vezes quiseres.
+Corta as linhas do bloco, cola uma vez para o repor, e outra para a cópia.
+'''
+
+[[cards]]
+title = "Uma lista de fichas"
+text = '''
+bolos:
+  - nome: broa
+    preco: 2
+  - nome: queque
+    preco: 1
+
+Cada traço é um bolo. preco fica por baixo de nome.
+'''
+
+[[cards]]
+title = "Copiar no nano"
+text = '''
+Ctrl+K    corta a linha onde estás
+Ctrl+U    cola o que cortaste
+
+Corta duas linhas seguidas e cola duas vezes: ficas com o bloco repetido.
+'''
+
+[guess]
+prompt = "Precisas de um bloco quase igual ao de cima. O que fazes?"
+options = ["Escreves tudo de cor", "Copias e mudas o que é diferente"]
+consequences = ["Também dá. E é aí que nascem os enganos.", "Certo: o que já funciona é o melhor modelo."]
+best = 1
+teach = "Copiar um bloco que funciona, e mudar pouco, é um bom método."
+
+[[exercises]]
+type = "choice"
+prompt = "Quantos bolos há nesta lista?"
+evidence = '''
+bolos:
+  - nome: broa
+    preco: 2
+  - nome: queque
+    preco: 1
+'''
+options = ["2", "4", "1"]
+answer = 0
+explanation = "Cada traço começa um bolo novo, e há dois traços."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em horario.yaml, acrescenta uma terceira sala, a seguir às outras duas e com a mesma forma: nome Infantil e lugares 12.
+'''
+setup = '''
+cat > /usr/local/bin/horario <<'FIM'
+#!/usr/bin/env python3
+import sys, yaml
+try: d = yaml.safe_load(open("/home/ops/horario.yaml"))
+except yaml.YAMLError as e:
+    m = getattr(e, "problem_mark", None); sys.exit(f"horario.yaml, perto da linha {m.line + 1 if m else '?'}: ha uma linha que nao esta alinhada com as vizinhas, ou faltam os dois pontos.")
+if not isinstance(d, dict): sys.exit("horario.yaml: nao percebi. Cada linha leva nome, dois pontos, espaco e valor.")
+def mostra(x, n=0):
+    for k, v in (x.items() if isinstance(x, dict) else ((None, v) for v in x)):
+        if isinstance(v, (dict, list)): print(" " * n + (f"{k}:" if k is not None else "-")); mostra(v, n + 4)
+        else: print(" " * n + (f"{k}: {v}" if k is not None else f"- {v}"))
+mostra(d)
+FIM
+chmod 755 /usr/local/bin/horario
+cat > /home/ops/horario.yaml <<'FIM'
+salas:
+  - nome: Leitura
+    lugares: 40
+  - nome: Mapas
+    lugares: 8
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["São duas linhas no fim do ficheiro. A primeira tem o traço, a segunda não.", "Um caso parecido:\n  - nome: queque\n    preco: 1", "As duas linhas novas:\n  - nome: Infantil\n    lugares: 12"]
+explanation = "O bloco de cima serviu de molde."
+[[exercises.goals]]
+name = "Há uma terceira sala, a Infantil, com 12 lugares"
+test = '''
+cd /home/ops
+python3 -c 'import yaml,sys; d=yaml.safe_load(open("horario.yaml")); sys.exit(0 if (d["salas"][2] == {"nome": "Infantil", "lugares": 12} and len(d["salas"]) == 3) else 1)' 2>/dev/null && exit 0
+! horario >/dev/null 2>&1 && { echo "nota: O horario.yaml tem um erro. Escreve horario para saberes em que linha."; exit 1; }
+[ "$(grep -c "^ *- " horario.yaml)" -lt 3 ] && { echo "nota: Falta o traço que começa a ficha nova: - nome: Infantil"; exit 1; }
+true && { echo "nota: Cada sala tem duas linhas, nome e lugares, uma por baixo da outra. Compara com as de cima."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "As outras duas não mudaram"
+test = '''
+cd /home/ops
+python3 -c 'import yaml,sys; d=yaml.safe_load(open("horario.yaml")); sys.exit(0 if (d["salas"][:2] == [{"nome": "Leitura", "lugares": 40}, {"nome": "Mapas", "lugares": 8}]) else 1)' 2>/dev/null && exit 0
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Porque é que este ficheiro não se lê?"
+evidence = '''
+bolos:
+  - nome: queque
+   preco: 1
+'''
+options = ["O 1 devia ter aspas", "preco não está por baixo de nome", "Falta um traço no fim"]
+answer = 1
+explanation = "preco pertence à ficha, por isso começa na mesma coluna que nome."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em horario.yaml, a sala dos Mapas passou a ter 10 lugares. Muda só esse número. Cuidado: há outra sala com 8.
+'''
+setup = '''
+cat > /usr/local/bin/horario <<'FIM'
+#!/usr/bin/env python3
+import sys, yaml
+try: d = yaml.safe_load(open("/home/ops/horario.yaml"))
+except yaml.YAMLError as e:
+    m = getattr(e, "problem_mark", None); sys.exit(f"horario.yaml, perto da linha {m.line + 1 if m else '?'}: ha uma linha que nao esta alinhada com as vizinhas, ou faltam os dois pontos.")
+if not isinstance(d, dict): sys.exit("horario.yaml: nao percebi. Cada linha leva nome, dois pontos, espaco e valor.")
+def mostra(x, n=0):
+    for k, v in (x.items() if isinstance(x, dict) else ((None, v) for v in x)):
+        if isinstance(v, (dict, list)): print(" " * n + (f"{k}:" if k is not None else "-")); mostra(v, n + 4)
+        else: print(" " * n + (f"{k}: {v}" if k is not None else f"- {v}"))
+mostra(d)
+FIM
+chmod 755 /usr/local/bin/horario
+cat > /home/ops/horario.yaml <<'FIM'
+salas:
+  - nome: Musica
+    lugares: 8
+  - nome: Mapas
+    lugares: 8
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["Procura a linha nome: Mapas. O número dela está logo por baixo.", "Um caso parecido, no queque: preco: 1 passa a preco: 3", "A última linha do ficheiro fica assim:\n    lugares: 10"]
+explanation = "Antes de mudar um valor, vê a que ficha pertence."
+[[exercises.goals]]
+name = "Os Mapas têm 10 lugares"
+test = '''
+cd /home/ops
+python3 -c 'import yaml,sys; d=yaml.safe_load(open("horario.yaml")); sys.exit(0 if ([x["lugares"] for x in d["salas"] if x["nome"] == "Mapas"] == [10]) else 1)' 2>/dev/null && exit 0
+! horario >/dev/null 2>&1 && { echo "nota: O horario.yaml tem um erro. Escreve horario para saberes em que linha."; exit 1; }
+true && { echo "nota: O número a mudar é o que está por baixo de nome: Mapas."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "A Música continua com 8"
+test = '''
+cd /home/ops
+python3 -c 'import yaml,sys; d=yaml.safe_load(open("horario.yaml")); sys.exit(0 if ([x["lugares"] for x in d["salas"] if x["nome"] == "Musica"] == [8] and len(d["salas"]) == 2) else 1)' 2>/dev/null && exit 0
+exit 1
+'''

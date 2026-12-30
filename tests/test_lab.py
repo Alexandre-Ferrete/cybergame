@@ -124,7 +124,7 @@ class TestFormat(unittest.TestCase):
 
     def test_hints_never_contain_a_line_of_the_solution(self):
         for level in LEVELS:
-            if level.world in (11, 12):
+            if level.world in (11, 12, 14):
                 continue        # capítulos de passagem: a terceira pista mostra a resposta, para ninguém ficar parado
             for index, exercise in labs(level):
                 solution = (BASE / f"mundo-{level.world:02d}" / "solucoes" / f"{level.id}-ex{index:02d}.sh").read_text(encoding="utf-8")

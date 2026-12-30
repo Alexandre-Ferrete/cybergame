@@ -1,0 +1,1 @@
+echo '  - Infantil' >> ~/horario.yaml

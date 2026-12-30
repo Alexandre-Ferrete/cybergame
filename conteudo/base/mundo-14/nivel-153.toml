@@ -1,0 +1,102 @@
+id = "m14-n153"
+world = 14
+number = 153
+title = "Uma ficha entre chavetas"
+kind = "lesson"
+roadmap = "Infraestrutura como código"
+format = "case"
+ticket = 153
+minutes = 8
+hook = "O catálogo respondeu com a ficha de um livro, tudo numa linha só, cheia de aspas e chavetas. O Amílcar foi buscar a lupa. Há uma ordem para isto."
+teaser = "Uma ficha inteira numa linha só, e nem um espaço."
+reference = '''
+JSON é a maneira como os programas trocam fichas: {"titulo": "Mapas", "ano": 1990}
+jq . FICHEIRO mostra-o arrumado, uma coisa por linha.
+jq .titulo FICHEIRO mostra só esse valor. Leva um ponto antes do nome.
+jq .autor.nome FICHEIRO vai ao que está dentro de autor.
+jq -r tira as aspas.
+ORDEM > FICHEIRO guarda o resultado.
+'''
+
+[[cards]]
+title = "Ir buscar um valor"
+text = '''
+gato.json tem:   {"nome": "Tareco", "dono": {"nome": "Rui"}}
+
+jq .nome gato.json          "Tareco"
+jq -r .nome gato.json       Tareco
+jq .dono.nome gato.json     "Rui"
+'''
+
+[guess]
+prompt = "Uma ficha vem toda numa linha. Como a lês melhor?"
+options = ["Com uma lupa", "Pede-se a um programa que a arrume"]
+consequences = ["Aumenta, mas não arruma.", "Certo: chama-se jq, e também vai buscar um valor só."]
+best = 1
+teach = "jq . arruma. jq .nome vai buscar só o nome."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+1. Escreve cat livro.json e vê a confusão.
+2. Escreve jq . livro.json e vê-o arrumado.
+3. Guarda só o título em titulo.txt: jq -r .titulo livro.json > titulo.txt
+'''
+setup = '''
+printf '{"id":88,"titulo":"Pao e Mapas","ano":1990,"autor":{"nome":"Ana Reis","terra":"Vale de Nabos"},"sala":2}\n' > /home/ops/livro.json; chown -R ops:ops /home/ops
+'''
+hints = ["No jq, a seguir há um espaço e um ponto.", "Um caso parecido: jq -r .nome gato.json > nome.txt", "Fica assim:\njq -r .titulo livro.json > titulo.txt"]
+explanation = "De uma linha confusa, tiraste só o que interessava."
+[[exercises.goals]]
+name = "titulo.txt tem o título do livro"
+test = '''
+cd /home/ops
+grep -qxE "\"?Pao e Mapas\"?" titulo.txt 2>/dev/null && exit 0
+grep -qx null titulo.txt 2>/dev/null && { echo "nota: A resposta null quer dizer que esse campo não existe. É .titulo, em minúsculas."; exit 1; }
+[ -f titulo.txt ] && { echo "nota: titulo.txt não tem só o título. O campo é .titulo"; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Que ordem mostra a idade do gato?"
+evidence = '''
+{"nome": "Tareco", "idade": 3}
+'''
+options = ["jq idade gato.json", "jq .idade gato.json", "jq gato.idade"]
+answer = 1
+explanation = "Um ponto e o nome do campo, e depois o ficheiro."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O nome do autor está dentro de autor. Guarda-o em autor.txt, a partir de livro.json.
+'''
+setup = '''
+printf '{"id":88,"titulo":"Pao e Mapas","ano":1990,"autor":{"nome":"Ana Reis","terra":"Vale de Nabos"},"sala":2}\n' > /home/ops/livro.json; chown -R ops:ops /home/ops
+'''
+hints = ["Vê primeiro a ficha arrumada: jq . livro.json", "Um caso parecido: jq -r .dono.nome gato.json", "Fica assim:\njq -r .autor.nome livro.json > autor.txt"]
+explanation = "Um ponto por cada passo para dentro."
+[[exercises.goals]]
+name = "autor.txt tem o nome do autor"
+test = '''
+cd /home/ops
+grep -qxE "\"?Ana Reis\"?" autor.txt 2>/dev/null && exit 0
+grep -qx null autor.txt 2>/dev/null && { echo "nota: A resposta null quer dizer que esse campo não existe aí. O nome está dentro de autor."; exit 1; }
+grep -q terra autor.txt 2>/dev/null && { echo "nota: Guardaste a ficha inteira do autor. Falta mais um ponto e nome."; exit 1; }
+[ -f autor.txt ] && { echo "nota: autor.txt tem de ter só o nome do autor."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O jq respondeu null. O que aconteceu?"
+evidence = '''
+$ cat gato.json
+{"nome": "Tareco"}
+$ jq .Nome gato.json
+null
+'''
+options = ["Não há nenhum campo Nome", "O gato não tem nome", "O ficheiro está vazio"]
+answer = 0
+explanation = "O campo é nome, com n pequeno. Tem de estar escrito tal e qual."
