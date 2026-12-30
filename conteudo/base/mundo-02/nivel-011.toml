@@ -73,6 +73,15 @@ address = "10.11.1.20"
 setup = '''
 ip addr flush dev eth0 && ip addr add 10.11.1.20/30 dev eth0
 '''
+example = '''
+$ ip addr show eth0 | grep inet
+    inet 192.168.5.8/28 brd 192.168.5.15 scope global eth0
+# Devia ser /24. Primeiro tira-se o errado, depois põe-se o certo.
+$ sudo ip addr del 192.168.5.8/28 dev eth0
+$ sudo ip addr add 192.168.5.8/24 dev eth0
+$ ping -c 1 192.168.5.77
+64 bytes from 192.168.5.77: icmp_seq=1 ttl=64 time=0.1 ms
+'''
 hints = ["ip addr mostra o endereço com a máscara no fim.", "Acrescentar o endereço certo não tira o errado: são dois passos.", "sudo ip addr del ENDEREÇO/MÁSCARA dev eth0, e depois add."]
 explanation = "Com /30, a tua rede ia de .20 a .23. A impressora .50 ficava de fora."
 teach = "Quanto maior o número da máscara, menor a rede: /24 tem 254 máquinas, /30 tem 2."
@@ -106,6 +115,14 @@ espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return;
 morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
 morada 10.112.2.20/24 10.112.2.99
+'''
+example = '''
+$ ip route
+default via 192.168.5.9 dev eth0
+# O router certo é o 192.168.5.1.
+$ sudo ip route replace default via 192.168.5.1
+$ ip route
+default via 192.168.5.1 dev eth0
 '''
 hints = ["ip route: que endereço está na linha default?", "ping a esse endereço: há lá alguém?", "ip route replace troca o gateway num só comando, com sudo."]
 explanation = "O gateway apontava para uma máquina que não existe."
@@ -156,6 +173,14 @@ network = "10.11.3.0/24"
 address = "10.11.3.20"
 setup = '''
 true
+'''
+example = '''
+# Procura-se a máquina com o MAC que acaba em a1:22.
+$ nmap -sn 192.168.5.0/24
+$ ip neigh
+192.168.5.12 dev eth0 lladdr 02:00:00:00:b7:10 REACHABLE
+192.168.5.40 dev eth0 lladdr 02:00:00:00:a1:22 REACHABLE
+$ echo 192.168.5.40 > ~/achada.txt
 '''
 hints = ["Primeiro faz com que todas as máquinas te respondam: nmap -sn com a rede toda.", "Depois de falares com elas, a tabela de vizinhos tem os MAC.", "ip neigh, e procura o fim do MAC."]
 explanation = "O nmap falou com todas, e a tabela ARP ficou com o MAC de cada uma."

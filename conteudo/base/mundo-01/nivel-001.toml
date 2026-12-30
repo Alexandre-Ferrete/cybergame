@@ -96,7 +96,11 @@ teach = "Muitos programas guardam a configuração em ficheiros escondidos. Quan
 [[exercises.goals]]
 name = "A cópia está em ~/encontrada.txt"
 test = '''
-cmp -s /home/ops/encontrada.txt /home/ops/cartas/recebidas/.gaveta/importante.txt
+cmp -s /home/ops/encontrada.txt /home/ops/cartas/recebidas/.gaveta/importante.txt && exit 0
+cd /home/ops
+[ -f encontrada.txt ] && { echo "nota: encontrada.txt existe, mas não é uma cópia da carta escondida."; exit 1; }
+find cartas -name encontrada.txt | grep -q . && { echo "nota: Há uma encontrada.txt, mas noutra pasta. Tem de ficar na tua pasta pessoal: ~/encontrada.txt"; exit 1; }
+exit 1
 '''
 [[exercises.goals]]
 name = "A carta original não saiu do sítio"

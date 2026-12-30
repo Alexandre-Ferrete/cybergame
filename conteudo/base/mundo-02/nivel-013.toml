@@ -72,6 +72,15 @@ address = "10.13.1.20"
 setup = '''
 echo 'nameserver 10.13.1.35' > /etc/resolv.conf
 '''
+example = '''
+$ dig @192.168.5.53 +short ementa.cantina.test
+192.168.5.30
+# O servidor responde. E a máquina, a quem pergunta?
+$ cat /etc/resolv.conf
+nameserver 192.168.5.35
+# Tem os algarismos trocados.
+$ sudo nano /etc/resolv.conf
+'''
 hints = ["dig @10.13.1.53 catalogo.biblioteca.test: o servidor responde?", "Compara com o endereço que está em /etc/resolv.conf.", "sudo nano /etc/resolv.conf. Olha bem para os dois últimos algarismos."]
 explanation = "Estava 35 em vez de 53. A máquina perguntava a ninguém."
 teach = "Quando nenhum nome funciona, o suspeito é o servidor de nomes. Quando falha só um, é esse nome."
@@ -120,6 +129,16 @@ network = "10.13.2.0/24"
 address = "10.13.2.20"
 setup = '''
 echo 'nameserver 10.13.2.53' > /etc/resolv.conf; echo '10.13.2.70 catalogo.biblioteca.test catalogo' >> /etc/hosts; echo '10.13.2.90 impressora' >> /etc/hosts
+'''
+example = '''
+$ dig +short ementa.cantina.test
+192.168.5.30
+$ getent hosts ementa.cantina.test
+192.168.5.12    ementa.cantina.test
+# Não concordam: alguém escreveu o nome à mão, em /etc/hosts.
+$ grep ementa /etc/hosts
+192.168.5.12 ementa.cantina.test
+$ sudo nano /etc/hosts
 '''
 hints = ["Compara dig +short com getent hosts para o mesmo nome.", "Se não concordam, alguém escreveu o nome à mão nesta máquina.", "sudo nano /etc/hosts e tira só essa linha."]
 explanation = "Uma linha antiga em /etc/hosts ganhava à resposta certa do DNS."
@@ -179,6 +198,15 @@ network = "10.13.3.0/24"
 address = "10.13.3.20"
 setup = '''
 echo 'nameserver 10.13.3.53' > /etc/resolv.conf
+'''
+example = '''
+$ dig +short cantina.test MX
+20 reserva.cantina.test.
+10 panela.cantina.test.
+# Ganha o número mais baixo. Falta o IP dela.
+$ dig +short panela.cantina.test
+192.168.5.25
+$ echo "panela.cantina.test 192.168.5.25" > ~/quem.txt
 '''
 hints = ["O registo que diz quem recebe o correio é o MX.", "A resposta traz um número (a prioridade) e um nome. Ganha o número mais baixo.", "Com o nome, faz outra pergunta para saberes o IP."]
 explanation = "O MX dá um nome, e o A desse nome dá o IP."

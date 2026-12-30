@@ -88,6 +88,14 @@ socketserver.ThreadingTCPServer(("", 21), H).serve_forever()
 FIM
 solta python3 /srv/f.py; espera 21; solta nc -lk 2121
 '''
+example = '''
+# Ver o que chega à porta 25, em texto. Ctrl+C para.
+$ sudo tcpdump -n -A -i eth0 port 25
+IP 192.168.5.40.51022 > 192.168.5.8.25: Flags [P.]
+HELO cozinha
+# Quem fala é o 192.168.5.40, e apresenta-se como cozinha.
+$ echo '192.168.5.40 cozinha' > ~/quem.txt
+'''
 hints = ["tcpdump precisa de sudo, da placa eth0 e de um filtro para a porta.", "-A mostra o texto. Espera uns segundos por uma ligação.", "Procura a linha que começa por USER. O IP de origem está na linha do pacote."]
 explanation = "O FTP manda USER e PASS em texto. Quem estiver no caminho lê os dois."
 teach = "A palavra-passe que viste tem de ser trocada, e o FTP também: SFTP faz o mesmo, cifrado."
@@ -146,6 +154,16 @@ for i in range(420):
 FIM
 chown ops:ops /home/ops/noite.pcap
 '''
+example = '''
+$ tcpdump -n -r ~/tarde.pcap | head -n 3
+$ tcpdump -n -r ~/tarde.pcap | grep 'Flags \[R' > ~/recusas.txt
+$ head -n 1 ~/recusas.txt
+14:02:01 IP 10.9.0.5.81 > 10.9.0.77.40112: Flags [R.], ...
+# O 5º campo é quem foi recusado. Conta-se quantas vezes aparece cada um.
+$ cut -d' ' -f5 ~/recusas.txt | cut -d. -f1-4 | sort | uniq -c
+      2 10.9.0.12
+     61 10.9.0.77
+'''
 hints = ["Lê a captura para o ecrã com -n -r e vê umas linhas.", "Quem recusa responde com [R.]. A quem é que o catálogo recusou tantas vezes?", "Filtra com grep 'Flags \\[R', corta a coluna do destino, e conta com sort e uniq -c."]
 explanation = "O catálogo recusou dezenas de ligações, todas à mesma máquina."
 teach = "A que mais fala não é sempre a suspeita: aqui havia cinco com mais tráfego. O padrão é que conta."
@@ -170,6 +188,16 @@ address = "10.19.3.20"
 setup = '''
 ip route add default via 10.19.3.254; echo 'Router 10.19.3.254, MAC 02:4e:41:42:4f:fe' > /home/ops/router.txt; chown ops:ops /home/ops/router.txt
 for i in $(seq 60); do ping -c1 -W1 10.19.3.254 >/dev/null; ping -c1 -W1 10.19.3.66 >/dev/null; ip neigh show 10.19.3.254 | grep -q 4f:66 && exit 0; sleep 0.1; done; exit 1
+'''
+example = '''
+$ cat ~/etiqueta.txt
+192.168.5.1 02:00:00:00:00:01
+$ ip neigh
+192.168.5.1 dev eth0 lladdr 02:00:00:00:00:66
+192.168.5.66 dev eth0 lladdr 02:00:00:00:00:66
+# O mesmo MAC em dois IP: quem se faz passar pelo router é o .66.
+$ sudo ip neigh replace 192.168.5.1 lladdr 02:00:00:00:00:01 \
+    nud permanent dev eth0
 '''
 hints = ["ip neigh: que MAC tem o 10.19.3.254? É o da etiqueta?", "Que outro IP tem esse mesmo MAC? Se não aparecer, faz nmap -sn à rede e volta a ver.", "O manual tem o comando ip neigh replace. nud permanent impede que volte a mudar."]
 explanation = "O impostor respondia pelo router, e a tua máquina acreditava."

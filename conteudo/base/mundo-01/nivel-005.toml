@@ -60,12 +60,21 @@ teach = "Guarda as provas antes de mexer no sistema. Um log pode rodar ou ser ap
 [[exercises.goals]]
 name = "~/suspeito.txt tem o IP certo"
 test = '''
-[ "$(xargs < /home/ops/suspeito.txt)" = 203.0.113.45 ]
+[ "$(xargs < /home/ops/suspeito.txt)" = 203.0.113.45 ] && exit 0
+cd /home/ops
+[ "$(xargs < suspeito.txt 2>/dev/null)" = ip=203.0.113.45 ] && { echo "nota: O IP é esse. Falta tirar o ip= do início."; exit 1; }
+grep -q "203.0.113.45" suspeito.txt 2>/dev/null && { echo "nota: O IP está lá. No ficheiro, tem de ficar só ele."; exit 1; }
+[ -s suspeito.txt ] && { echo "nota: Não é esse que tem mais tentativas FALHOU."; exit 1; }
+exit 1
 '''
 [[exercises.goals]]
 name = "~/provas.txt tem todas as linhas desse IP, e só essas"
 test = '''
-grep -F 'ip=203.0.113.45 ' /var/log/biblioteca/entradas.log | cmp -s - /home/ops/provas.txt
+grep -F 'ip=203.0.113.45 ' /var/log/biblioteca/entradas.log | cmp -s - /home/ops/provas.txt && exit 0
+cd /home/ops
+[ -s provas.txt ] && ! grep -q ENTROU provas.txt && { echo "nota: Em provas.txt faltam linhas desse IP: são todas, e não só as que dizem FALHOU."; exit 1; }
+[ -s provas.txt ] && { echo "nota: Em provas.txt têm de estar as linhas desse IP, tal como estão no log, e mais nenhuma."; exit 1; }
+exit 1
 '''
 [[exercises.goals]]
 name = "O log não foi alterado"

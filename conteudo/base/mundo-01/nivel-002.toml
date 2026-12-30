@@ -85,7 +85,11 @@ teach = "Para sair um caminho completo, dá ao find uma pasta com caminho comple
 [[exercises.goals]]
 name = "~/culpado.txt tem só o caminho completo do ficheiro"
 test = '''
-[ "$(tr -d '\r' < /home/ops/culpado.txt | xargs)" = /srv/biblioteca/som/2024/hora-do-conto.wav ]
+[ "$(tr -d '\r' < /home/ops/culpado.txt | xargs)" = /srv/biblioteca/som/2024/hora-do-conto.wav ] && exit 0
+cd /home/ops
+grep -q "hora-do-conto.wav" culpado.txt 2>/dev/null && ! grep -q "^/srv/biblioteca/som/2024/hora-do-conto.wav" culpado.txt && { echo "nota: O ficheiro é esse. Falta o caminho completo, que começa por /srv, e mais nada na linha."; exit 1; }
+[ -s culpado.txt ] && { echo "nota: Em culpado.txt tem de estar só o caminho completo do ficheiro com mais de 5 MB."; exit 1; }
+exit 1
 '''
 [[exercises.goals]]
 name = "O ficheiro continua no sítio"

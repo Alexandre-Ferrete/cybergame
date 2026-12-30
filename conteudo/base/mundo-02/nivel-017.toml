@@ -79,6 +79,14 @@ morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip 
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
 morada 10.171.1.20/24 10.171.1.254
 '''
+example = '''
+$ ip route
+default via 192.168.5.1 dev eth0
+# A cozinha, 192.168.70.0/24, fica atrás de outro router: o 192.168.5.2.
+$ sudo ip route add 192.168.70.0/24 via 192.168.5.2
+$ ip route get 192.168.70.9
+192.168.70.9 via 192.168.5.2 dev eth0
+'''
 hints = ["ip route get 10.171.70.10: por onde iria agora?", "É uma linha nova na tabela, para uma rede inteira.", "sudo ip route add REDE/24 via ROUTER"]
 explanation = "Uma linha mais específica do que o default manda a sala pelo router certo."
 teach = "Em redes grandes, ninguém escreve isto à mão: os routers contam uns aos outros que redes conhecem."
@@ -154,6 +162,15 @@ morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip 
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
 morada 10.172.1.20/24 10.172.1.254
 '''
+example = '''
+$ traceroute -n -w 1 -m 6 192.168.90.9
+ 1  192.168.5.1  0.1 ms
+ 2  192.168.20.1  0.3 ms
+ 3  * * *
+ 4  * * *
+# O último a responder foi o da linha 2.
+$ echo 192.168.20.1 > ~/parou.txt
+'''
 hints = ["traceroute com -n não perde tempo com nomes.", "Cada linha é um router. Procura a última que tem um endereço.", "Se a espera for longa, -w 1 -m 8 encurta-a."]
 explanation = "Três routers responderam, e depois só asteriscos."
 teach = "O problema está no último que respondeu ou logo a seguir. Alguns routers não respondem de propósito: * a meio do caminho não é avaria."
@@ -209,6 +226,13 @@ espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return;
 morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
 morada 10.173.1.20/24; ip addr add 10.173.60.1/24 dev eth0
+'''
+example = '''
+# A rede 192.168.60.0/24 sai por esta máquina, com o endereço dela.
+$ sudo iptables -t nat -A POSTROUTING -s 192.168.60.0/24 -j MASQUERADE
+$ sudo iptables -t nat -L POSTROUTING -n
+target      prot  source            destination
+MASQUERADE  all   192.168.60.0/24   0.0.0.0/0
 '''
 hints = ["O NAT da saída faz-se na tabela nat, na cadeia POSTROUTING.", "A regra diz de que rede: -s 10.173.60.0/24.", "O que fazer com esses pacotes: -j MASQUERADE."]
 explanation = "O catálogo passou a ver pedidos da tua máquina, que já conhece, e as respostas voltam."

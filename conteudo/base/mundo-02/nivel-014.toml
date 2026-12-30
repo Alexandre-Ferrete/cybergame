@@ -73,6 +73,16 @@ address = "10.14.1.20"
 setup = '''
 for p in horario regras mapa eventos infantil contactos noticias catalogo multas clube sala-de-estudo ajuda; do echo http://10.14.1.80/$p; done > /home/ops/enderecos.txt; chown ops:ops /home/ops/enderecos.txt
 '''
+example = '''
+$ curl -s -o /dev/null -w '%{http_code}' http://ementa.test/sopa
+200
+# Para uma lista inteira, com o código e o endereço em cada linha:
+$ for u in $(cat ~/pratos.txt); do
+>   echo "$(curl -s -o /dev/null -w '%{http_code}' "$u") $u"
+> done > ~/tudo.txt
+$ grep '^500 ' ~/tudo.txt | cut -d' ' -f2
+http://ementa.test/peixe
+'''
 hints = ["curl com -w '%{http_code}' mostra só o código. Experimenta com um endereço.", "Um ciclo repete o pedido: for u in $(cat FICHEIRO); do ... done", "Escreve o código e o endereço na mesma linha, e filtra depois com grep."]
 explanation = "Doze pedidos, um código para cada, e três eram 404."
 teach = "Um 301 não está partido: diz onde a página está agora. Um 500 é uma avaria, e é outro problema."
@@ -114,6 +124,15 @@ network = "10.14.2.0/24"
 address = "10.14.2.20"
 setup = '''
 true
+'''
+example = '''
+$ curl -i http://192.168.5.30/pratos
+HTTP/1.1 200 OK
+[]
+# Enviar: -d leva a ficha, e -H diz em que formato vai.
+$ curl -i -H 'Content-Type: application/json' \
+    -d '{"nome": "Sopa", "preco": 2}' http://192.168.5.30/pratos
+HTTP/1.1 201 Created
 '''
 hints = ["Começa por curl -i ao endereço, para veres o que lá está.", "Para enviar, usa -d com JSON. O serviço quer saber o formato: falta um cabeçalho.", "Em JSON, o texto leva aspas e o número não."]
 explanation = "POST para enviar, um cabeçalho com o formato, e o ano como número."

@@ -92,7 +92,11 @@ teach = "O ./ diz à shell para usar o ficheiro desta pasta. Por segurança, ela
 [[exercises.goals]]
 name = "O dono pode executar abrir.sh, e mais ninguém ganhou permissões"
 test = '''
-[ "$(stat -c %a /home/ops/abrir.sh)" = 740 ]
+[ "$(stat -c %a /home/ops/abrir.sh)" = 740 ] && exit 0
+cd /home/ops
+[ "$(stat -c %a abrir.sh)" = 640 ] && { echo "nota: O dono ainda não o pode executar."; exit 1; }
+[ -x abrir.sh ] && { echo "nota: Já se executa, mas mudaste mais do que a permissão do dono. As letras têm de ser rwxr-----."; exit 1; }
+exit 1
 '''
 [[exercises.goals]]
 name = "O script correu: existe ~/estado.txt"

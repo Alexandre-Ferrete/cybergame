@@ -69,6 +69,16 @@ address = "10.12.1.20"
 setup = '''
 true
 '''
+example = '''
+$ nmap -p- 192.168.5.30
+PORT      STATE SERVICE
+22/tcp    open  ssh
+9443/tcp  open  tungsten-https
+# Uma porta estranha. Que responde ela?
+$ curl http://192.168.5.30:9443
+<h1>Ementa da cantina</h1>
+$ curl http://192.168.5.30:9443 > ~/ementa.html
+'''
 hints = ["O nmap simples só vê as portas mais comuns. Há uma opção para todas.", "Há mais do que uma porta aberta. Experimenta-as com curl.", "curl http://ENDEREÇO:PORTA > ~/catalogo.html"]
 explanation = "Das portas abertas, só uma servia o catálogo."
 teach = "Mudar a porta não esconde um serviço: quem procurar em todas encontra-o em segundos."
@@ -118,6 +128,17 @@ FIM
 configura() { printf 'ESCUTA=%s\nPORTA=%s\n' "$1" "$2" > /home/ops/catalogo.conf; chown -R ops:ops /home/ops; chmod 755 /home/ops/catalogo.sh; }
 configura 127.0.0.1 8080
 runuser -u ops -- /home/ops/catalogo.sh arrancar
+'''
+example = '''
+$ ss -ltn
+State   Local Address:Port
+LISTEN  127.0.0.1:9000
+# Só atende a própria máquina. No ficheiro, muda-se o endereço para 0.0.0.0.
+$ nano ~/ementa.conf
+$ ~/ementa.sh parar
+$ ~/ementa.sh arrancar
+$ ss -ltn
+LISTEN  0.0.0.0:9000
 '''
 hints = ["ss -ltn: em que endereço está à escuta a porta 8080?", "127.0.0.1 só atende quem está dentro da máquina.", "0.0.0.0 quer dizer todas as placas. Depois de mudares, para e volta a arrancar."]
 explanation = "O serviço estava à escuta só em 127.0.0.1, o loopback."
@@ -171,6 +192,14 @@ mkdir -p /srv/antigo; echo '<h1>Teste de 2019</h1>' > /srv/antigo/index.html; ch
 solta setpriv --reuid ops --regid ops --init-groups python3 -m http.server -d /srv/antigo 8080
 solta setpriv --reuid ops --regid ops --init-groups python3 -m http.server -d /srv/antigo 8081
 espera 8080 && espera 8081
+'''
+example = '''
+$ ss -ltnp
+LISTEN  0.0.0.0:9000   users:(("python3",pid=412,fd=3))
+LISTEN  0.0.0.0:9001   users:(("python3",pid=415,fd=3))
+# Quem ocupa a 9000 é o processo 412. O outro fica.
+$ kill 412
+$ ~/ementa.sh arrancar
 '''
 hints = ["ss tem uma opção que mostra o processo de cada porta.", "Há dois programas parecidos. Olha para a porta antes do PID.", "kill ao PID certo, e depois ~/catalogo.sh arrancar."]
 explanation = "Um teste antigo tinha ficado a correr na mesma porta."

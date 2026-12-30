@@ -80,6 +80,13 @@ web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m htt
 sshd_liga() { mkdir -p /run/sshd; rm -f /etc/ssh/ssh_host_*; ssh-keygen -A >/dev/null 2>&1; /usr/sbin/sshd -o UseDNS=no; espera 22; }
 web 80 '<h1>Biblioteca</h1>'; sshd_liga; solta nc -lk 3306; espera 3306
 '''
+example = '''
+# A impressora (631) é só para a secretária, 192.168.5.10.
+$ sudo iptables -A INPUT -p tcp --dport 631 -s 192.168.5.10 -j ACCEPT
+$ sudo iptables -A INPUT -p tcp --dport 631 -j DROP
+# A porta 9000 é só para a própria máquina: fecha-se a tudo menos à lo.
+$ sudo iptables -A INPUT -p tcp --dport 9000 ! -i lo -j DROP
+'''
 hints = ["Pensa primeiro na lista: quem pode, a que porta. O resto é DROP.", "-s escolhe a origem. Sem -s, a regra serve para todos.", "Cuidado com um DROP a tudo: a própria máquina fala consigo pela placa lo (-i lo)."]
 explanation = "Uma lista de quem pode o quê, e o resto fica à porta."
 teach = "Uma lista destas chama-se ACL. Se o servidor for remoto, abre a tua entrada SSH antes do DROP, ou ficas do lado de fora."
@@ -134,6 +141,14 @@ web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m htt
 web 80 '<h1>Biblioteca</h1>'
 iptables -A INPUT -i lo -j ACCEPT; iptables -A INPUT -s 10.18.2.66 -j DROP; iptables -A INPUT -p tcp --dport 80 -j DROP; iptables -A INPUT -p tcp --dport 80 -s 10.18.2.31 -j ACCEPT; iptables -A INPUT -p tcp --dport 80 -s 10.18.2.32 -j ACCEPT
 '''
+example = '''
+$ sudo iptables -L INPUT -n --line-numbers
+1  DROP    tcp  0.0.0.0/0      tcp dpt:631
+2  ACCEPT  tcp  192.168.5.10   tcp dpt:631
+# A 1 apanha toda a gente antes de se chegar à 2. Passa para o fim.
+$ sudo iptables -D INPUT 1
+$ sudo iptables -A INPUT -p tcp --dport 631 -j DROP
+'''
 hints = ["--line-numbers mostra a ordem. Que regra apanha primeiro o balcão?", "A regra que aceita está certa, mas está tarde demais.", "Apaga a regra geral de DROP da porta 80 e volta a juntá-la no fim."]
 explanation = "O DROP geral vinha antes das exceções, que nunca eram lidas."
 teach = "Quando uma regra parece não funcionar, procura acima dela."
@@ -187,6 +202,15 @@ espera() { for i in $(seq 100); do ss -ltnH "sport = :$1" | grep -q . && return;
 morada() { ip addr flush dev eth0; ip addr add "$1" dev eth0; [ -z "$2" ] || ip route add default via "$2"; }
 web() { mkdir -p /srv/www; echo "$2" > /srv/www/index.html; solta python3 -m http.server -d /srv/www "$1"; espera "$1"; }
 morada 10.183.1.20/24; ip addr add 10.183.80.1/24 dev eth0; ip addr add 10.183.90.1/24 dev eth0
+'''
+example = '''
+# O que atravessa a máquina passa por FORWARD. Primeiro, as respostas.
+$ sudo iptables -A FORWARD -m conntrack \\
+    --ctstate ESTABLISHED,RELATED -j ACCEPT
+# Depois, só o que se quer: a impressora, na porta 631.
+$ sudo iptables -A FORWARD -p tcp -d 192.168.80.9 --dport 631 -j ACCEPT
+# Tudo o resto fica de fora.
+$ sudo iptables -P FORWARD DROP
 '''
 hints = ["Os pacotes só atravessam a tua máquina: a cadeia é FORWARD.", "Uma ligação tem ida e volta. Há uma regra no manual para as respostas.", "Três ACCEPT (respostas, site, base de dados) e muda a política da cadeia (-P) para deitar fora o resto."]
 explanation = "Só atravessa o que tem regra, e as respostas voltam pela ligação já aceite."
