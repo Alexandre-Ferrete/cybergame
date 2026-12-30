@@ -118,6 +118,16 @@ cat > site.yml <<'FIM'
 FIM
 chown -R ops:ops /home/ops
 '''
+example = '''
+# hosts.ini, com uma máquina nova por baixo da que já lá estava:
+[cozinhas]
+cozinha1 ansible_host=192.0.2.11
+cozinha2 ansible_host=192.0.2.12 ansible_port=2200
+$ ansible cozinhas -m ping
+cozinha1 | SUCCESS => ...
+cozinha2 | SUCCESS => ...
+$ ansible-playbook ementa.yml
+'''
 hints = ["Uma linha por máquina em hosts.ini.", "O manual mostra como se diz o endereço e a porta.", "ansible balcoes -m ping confirma se chegas aos dois."]
 explanation = "Com a máquina no inventário, a mesma receita serviu para as duas."
 teach = "O décimo balcão custa uma linha. É essa a diferença entre uma receita e um guardanapo."
@@ -241,6 +251,17 @@ cat > aviso.yml <<'FIM'
       shell: echo 'Feira do livro no sabado' >> /etc/avisos.txt
 FIM
 chown -R ops:ops /home/ops
+'''
+example = '''
+# Antes: junta uma linha de cada vez que corre.
+    - name: Hora do pao
+      shell: echo 'Pao as 8h' >> /etc/horas.txt
+# Depois: garante que a linha está lá, uma vez.
+    - name: Hora do pao
+      lineinfile:
+        path: /etc/horas.txt
+        line: Pao as 8h
+        create: true
 '''
 hints = ["shell corre sempre: o Ansible não sabe o que ele faz.", "Há um módulo que garante uma linha num ficheiro.", "O ficheiro pode ainda não existir: create: true."]
 explanation = "lineinfile descreve o resultado, e por isso sabe quando não há nada a fazer."
@@ -372,6 +393,20 @@ cat > site.yml <<'FIM'
       command: nginx -s reload
 FIM
 chown -R ops:ops /home/ops
+'''
+example = '''
+  tasks:
+    - name: Regras do forno
+      copy:
+        src: forno.conf
+        dest: /etc/forno.conf
+      notify: Reler o forno
+  handlers:
+    - name: Reler o forno
+      command: forno reler
+# notify começa na mesma coluna que copy, com o nome igual ao do handler.
+# Se desta vez o ficheiro já não muda, corre-se à mão, uma vez:
+$ ansible cozinhas -b -m command -a 'forno reler'
 '''
 hints = ["O handler já existe. Quem é que o devia avisar?", "notify fica ao nível do copy, com o nome exato do handler.", "Agora o ficheiro já está copiado: nada muda, e ninguém avisa. ansible balcoes -b -m command -a '...' corre um comando em todos, uma vez."]
 explanation = "Faltava o notify. E, como o ficheiro já lá estava, foi preciso reler o nginx uma vez à parte."

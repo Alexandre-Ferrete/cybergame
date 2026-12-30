@@ -125,6 +125,16 @@ cat > /home/ops/rastos.jsonl <<'FIM'
 FIM
 chmod 644 /home/ops/rastos.jsonl
 '''
+example = '''
+# Um pedido na cantina. Mais à direita quer dizer: chamado pelo de cima.
+balcao         900 ms
+  cozinha      850 ms
+    forno      800 ms
+# Tempo próprio: o total menos o que os chamados gastaram.
+# balcao    900 - 850 = 50
+# cozinha   850 - 800 = 50
+# forno     800 - 0   = 800     é este
+'''
 hints = ["rasto ~/rastos.jsonl", "O catálogo demora muito, mas quase tudo é espera. Desconta o que ele chamou.", "Faz a conta para cada passo que chama outros."]
 explanation = "Dos 2700 ms do serviço de preços, só 700 são da base. Os outros dois segundos são dele."
 teach = "Os passos de cima demoram sempre mais: incluem tudo o que está por baixo."

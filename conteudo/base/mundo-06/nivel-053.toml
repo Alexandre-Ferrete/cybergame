@@ -97,6 +97,19 @@ cat > /home/ops/politica.json <<'FIM'
 FIM
 chown ops: /home/ops/politica.json
 '''
+example = '''
+# O estagiário só pode listar o bucket ementas e ler o que lá está.
+{"Version": "2012-10-17",
+ "Statement": [
+  {"Effect": "Allow", "Action": "s3:ListBucket",
+   "Resource": "arn:aws:s3:::ementas"},
+  {"Effect": "Allow", "Action": "s3:GetObject",
+   "Resource": "arn:aws:s3:::ementas/*"}
+]}
+# Listar é sobre o bucket. Ler é sobre os ficheiros: por isso o /*.
+$ aws iam put-user-policy --user-name estagiario --policy-name leitura \
+    --policy-document file://$HOME/leitura.json
+'''
 hints = ["Listar é uma ação sobre o bucket. Ler é sobre os ficheiros.", "Podem ser duas regras, ou uma com duas ações e dois recursos.", "Depois de gravar com put-user-policy, experimenta: aws --profile catalogo s3 ls s3://capas-nabos"]
 explanation = "Duas ações, dois recursos. O resto ficou fechado sem precisares de o proibir."
 teach = "Se esta chave for roubada, o ladrão pode ver capas de livros. Que lhe façam bom proveito."

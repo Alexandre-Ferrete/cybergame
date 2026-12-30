@@ -116,6 +116,19 @@ pagina /srv/biblioteca index.html 'Biblioteca de Vale de Nabos'; pagina /srv/inf
 printf 'server {\n    listen 80 default_server;\n    server_name biblioteca.test;\n    root /srv/biblioteca;\n}\n' > /etc/nginx/conf.d/biblioteca.conf
 echo '127.0.0.1 biblioteca.test infantil.test' >> /etc/hosts; liga_nginx
 '''
+example = '''
+# Um site só para a cantina, na mesma máquina, noutro ficheiro da pasta.
+$ sudo nano /etc/nginx/conf.d/cantina.conf
+server {
+    listen 80;
+    server_name cantina.test;
+    root /srv/cantina;
+}
+$ sudo nginx -t
+$ sudo nginx -s reload
+# Pedir pelo nome, sem mexer em mais nada:
+$ curl -H 'Host: cantina.test' http://localhost
+'''
 hints = ["Cada site é um bloco server. Podes pôr o novo noutro ficheiro da mesma pasta.", "Só um dos blocos pode ter default_server.", "Depois de gravar: verifica e manda reler."]
 explanation = "Dois blocos server partilham a porta 80, e o nome pedido escolhe entre eles."
 teach = "Um só endereço IP pode servir centenas de sites. É assim que funciona o alojamento barato."

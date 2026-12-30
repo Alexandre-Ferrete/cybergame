@@ -169,6 +169,15 @@ cat > /run/mais.json <<'FIM'
 FIM
 chmod 644 /run/mais.json
 '''
+example = '''
+# Nos endereços, um espaço vem como + e o ã como %C3%A3.
+$ python3
+>>> from urllib.parse import unquote_plus
+>>> unquote_plus('p%C3%A3o+quente.txt')
+'pão quente.txt'
+# Num programa: o import vai para o topo, e a função à volta do valor.
+prato = unquote_plus(pedido['prato'])
+'''
 hints = ["Compara o nome no evento com o nome no bucket: aws s3 ls s3://capas-nabos --recursive.", "O manual diz como vêm os nomes, e que função os descodifica."]
 explanation = "O nome vinha codificado no evento. unquote_plus devolve-lhe os espaços e os acentos."
 teach = "É um engano que só aparece com o primeiro ficheiro com espaços. Testa sempre com nomes feios."

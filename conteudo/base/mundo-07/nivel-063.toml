@@ -93,6 +93,16 @@ o.sort(); open("/home/ops/auth.log", "w").write("".join(x + "\n" for _, x in o))
 FIM
 chown ops: /home/ops/auth.log
 '''
+example = '''
+# Quem tentou muitas vezes abrir a porta da cave, e acabou por entrar?
+$ grep ABRIU porta.log
+09:02 ABRIU cartao=12
+23:47 ABRIU cartao=77
+$ grep RECUSOU porta.log | grep -o 'cartao=.*' | sort | uniq -c
+      1 cartao=12
+    212 cartao=77
+# O 12 enganou-se uma vez. O 77 tentou 212 vezes.
+'''
 hints = ["São centenas de falhas e meia dúzia de entradas. Começa pelas entradas.", "Uma pessoa também se engana na senha. Quantas falhas teve cada endereço antes de entrar?"]
 explanation = "Teve 160 falhas e uma entrada, às 03:51. O que tentou mais, com 420, nunca conseguiu."
 teach = "O barulho maior raramente é o problema. Procura a falha que acabou em sucesso."

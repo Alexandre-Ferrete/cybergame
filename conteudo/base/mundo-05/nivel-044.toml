@@ -99,6 +99,16 @@ open("/home/ops/catalogo.log", "w").write("".join(json.dumps(x) + "\n" for x in 
 FIM
 chown ops: /home/ops/catalogo.log
 '''
+example = '''
+$ head -n 1 ~/cantina.log
+{"hora": "2026-05-02T12:01:09", "nivel": "info", "prato": "sopa"}
+# Só as linhas das 12 horas:
+$ grep 'T12:' ~/cantina.log > ~/doze.log
+# Dessas, só os avisos, e de cada um só o prato. Depois conta-se.
+$ jq -r 'select(.nivel == "aviso") | .prato' ~/doze.log | sort | uniq -c
+      3 bolo
+     41 peixe
+'''
 hints = ["head -n 1 ~/catalogo.log mostra os campos.", "Precisas de duas condições: a hora e o nível.", "Um aviso não é um erro."]
 explanation = "Das 15 horas, 34 erros eram da base lenta. As sessões expiradas pareciam mais, mas quase todas eram avisos."
 teach = "Contar por campo demora segundos. Procurar palavras com o grep apanharia também os avisos."

@@ -104,6 +104,18 @@ for i in $(seq 60); do [ "$(kubectl get deployment catalogo -o jsonpath='{.statu
 
 chown -R ops:ops /home/ops
 '''
+example = '''
+# Já existe sopa.yaml. Falta o mesmo para o bolo.
+$ cp sopa.yaml bolo.yaml
+$ nano bolo.yaml
+# Muda-se sopa para bolo em todos os sítios: metadata, matchLabels,
+# labels, o nome do contentor e a imagem. E o número em replicas.
+$ grep -n sopa bolo.yaml
+# Nada: já não sobra nenhum.
+$ kubectl apply -f bolo.yaml
+deployment.apps/bolo created
+$ kubectl get pods
+'''
 hints = ["Copia o ficheiro do catálogo e muda o que é diferente.", "O nome aparece em mais do que um sítio, também nos labels.", "Se o kubectl disser field is immutable, os labels foram à primeira com outro nome: kubectl delete deployment horario, e aplica outra vez."]
 explanation = "Descreveste o que querias, e o Kubernetes escolheu os nós e pôs os pods a correr."
 teach = "O ficheiro fica guardado. É ele que diz o que deve existir, e não o que alguém escreveu num terminal."

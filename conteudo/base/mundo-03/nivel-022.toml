@@ -92,6 +92,17 @@ app() { solta python3 /srv/app.py "$@"; espera "$3"; }
 pagina /srv/biblioteca index.html 'Biblioteca de Vale de Nabos'; app catalogo 127.0.0.1 5000
 printf 'server {\n    listen 80 default_server;\n    root /srv/biblioteca;\n}\n' > /etc/nginx/conf.d/biblioteca.conf; liga_nginx
 '''
+example = '''
+# Um programa de reservas responde em http://127.0.0.1:6000/mesas.
+# Dentro do server que já existe, antes da última chaveta:
+    location /reservas/ {
+        proxy_pass http://127.0.0.1:6000/;
+    }
+# A barra no fim do proxy_pass tira o /reservas do caminho.
+$ sudo nginx -t
+$ sudo nginx -s reload
+$ curl http://localhost/reservas/mesas
+'''
 hints = ["Falta um bloco location dentro do server.", "O programa conhece /livros, e não /catalogo/livros. Repara na barra final do proxy_pass."]
 explanation = "A location apanha /catalogo/, e a barra no fim do proxy_pass tira esse bocado antes de passar o pedido."
 teach = "Sem a barra, o programa receberia /catalogo/livros e responderia 404."

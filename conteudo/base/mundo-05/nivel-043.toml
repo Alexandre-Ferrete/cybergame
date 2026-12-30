@@ -81,6 +81,19 @@ groups:
 FIM
 chown ops: /home/ops/alertas.yml
 '''
+example = '''
+# Avisar quando o job forno tem mais de 90 graus há 10 minutos.
+groups:
+  - name: cozinha
+    rules:
+      - alert: FornoQuente
+        expr: temperatura{job="forno"} > 90
+        for: 10m
+        labels:
+          severity: ticket
+$ promtool check rules cozinha.yml
+  SUCCESS: 1 rules found
+'''
 hints = ["O exemplo do manual tem a forma toda: muda-lhe o nome, a expressão e o tempo.", "rules: [] é uma lista vazia. Tira os parênteses e escreve por baixo."]
 explanation = "Cinco minutos chegam para separar um soluço de uma avaria."
 teach = "O que não testas não sabes se toca. O promtool testa alertas como se testa código."

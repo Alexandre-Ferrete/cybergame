@@ -120,6 +120,18 @@ scrape_configs:
 FIM
 liga_prom
 '''
+example = '''
+# Já há o job da sopa. Junta-se o do forno, com a mesma forma.
+scrape_configs:
+  - job_name: sopa
+    static_configs:
+      - targets: ['127.0.0.1:6001']
+  - job_name: forno
+    static_configs:
+      - targets: ['127.0.0.1:6002']
+# O traço do forno fica por baixo do traço da sopa.
+$ recarrega
+'''
 hints = ["O job do catálogo serve de modelo.", "Guardar o ficheiro não chega: o Prometheus tem de o reler.", "Neste ficheiro (YAML) os espaços contam. O job novo começa na mesma coluna que o de cima, e as linhas dele também."]
 explanation = "Um job novo, um alvo novo. O Prometheus passou a visitar a montra a cada segundo."
 teach = "O programa não envia nada: o Prometheus é que vai lá. Por isso também sabe quando não consegue chegar."

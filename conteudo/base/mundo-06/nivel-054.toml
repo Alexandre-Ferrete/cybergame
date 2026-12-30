@@ -104,6 +104,18 @@ def maquina(n, s, g, publica=False, **k):
 v, i = rede(); w = grupo(v, "web", porta(443, "0.0.0.0/0")); grupo(v, "dados", porta(5432, "0.0.0.0/0"), porta(5432, "10.0.9.5/32")); grupo(v, "impressoras", porta(9100, "10.0.0.0/16"))
 FIM
 '''
+example = '''
+$ aws ec2 describe-security-groups --output text \
+    --query 'SecurityGroups[].[GroupName,GroupId]'
+fornos    sg-0aaa
+balcao    sg-0bbb
+# A porta 7000 dos fornos passa a aceitar só o grupo do balcão.
+$ aws ec2 authorize-security-group-ingress --group-id sg-0aaa \
+    --protocol tcp --port 7000 --source-group sg-0bbb
+# E deixa de aceitar toda a gente.
+$ aws ec2 revoke-security-group-ingress --group-id sg-0aaa \
+    --protocol tcp --port 7000 --cidr 0.0.0.0/0
+'''
 hints = ["Vê primeiro os GroupId dos dois grupos.", "A origem da regra nova é outro grupo, e não um endereço.", "Depois de abrir a quem deve, fecha a toda a gente."]
 explanation = "A regra fala do grupo, e não de endereços. Uma máquina web nova já nasce com acesso."
 teach = "Bases de dados abertas a 0.0.0.0/0 são encontradas em minutos. Há quem as procure o dia inteiro."

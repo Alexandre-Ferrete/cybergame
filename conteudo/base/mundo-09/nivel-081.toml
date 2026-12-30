@@ -102,6 +102,22 @@ FIM
 chown -R ops: /home/ops/verifica.py /home/ops/sites.json
 web 8001 horario
 '''
+example = '''
+# Um programa que lê todos os pratos, mesmo que um deles falhe.
+import sys
+
+maus = []
+for prato in ["sopa.txt", "peixe.txt", "bolo.txt"]:
+    try:
+        open(prato).read()
+    except OSError:
+        maus.append(prato)
+        print("FALTA", prato)
+if maus:
+    sys.exit(1)
+print("Estao todos.")
+# O try está dentro do ciclo: um erro não impede os seguintes.
+'''
 hints = ["O try está à volta do ciclo inteiro. O que acontece aos sites depois do primeiro que falha?", "Apanha OSError, e não Exception. Um site que atende e se cala só se descobre com timeout=3.", "Junta os nomes que falharam numa lista. No fim, se a lista não estiver vazia, sys.exit(1)."]
 explanation = "O try passou para dentro do ciclo, e o número de saída diz a verdade."
 teach = "Sem timeout, um só site calado parava a ronda toda."
