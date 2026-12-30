@@ -81,14 +81,14 @@ await pausa(150); ve(!w.__erros.length, "ERRO " + w.__erros[0] + " FIM");
 JS
   ) && return 0
   onde=$(sed -n 's/.*ERRO \(.*\) FIM.*/\1/p' <<< "$onde" | head -1)
-  [ -n "$onde" ] && echo "nota: O programa dá erro${onde:+ na linha ${onde##*:} de ${onde%%:*}}. A consola, por baixo da página, explica-o." | sed 's/ na linha 0 de [^ ]*//'
+  [ -n "$onde" ] && echo "nota: O programa dá erro${onde:+ na linha ${onde##*:} de ${onde%%:*}}. A consola, por baixo da página, explica-o. Se não a vires, usa a página: há erros que só aparecem ao carregar num botão." | sed 's/ na linha 0 de [^ ]*//'
   return 1
 }
 
-# falta_codigo FICHEIRO TEXTO: se o texto não estiver lá, sem olhar a espaços, dá a nota e sai com 1.
+# falta_codigo FICHEIRO TEXTO: se o texto não estiver lá, sem olhar a espaços nem ao tipo de aspas, dá a nota e sai com 1.
 falta_codigo() {
   local todo procura
-  todo=$(tr -d ' \t\r\n;' < "/home/ops/site/$1"); procura=$(tr -d ' ;' <<< "$2")
+  todo=$(tr -d ' \t\r\n;' < "/home/ops/site/$1" | tr "'" '"'); procura=$(tr -d ' ;' <<< "$2")
   case "$todo" in *"$procura"*) return 0;; esac
   case "${todo,,}" in *"${procura,,}"*) echo "nota: Compara as maiúsculas e as minúsculas: $2"; return 1;; esac
   echo "nota: Em $1 ainda não está: $2"; return 1

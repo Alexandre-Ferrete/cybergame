@@ -166,11 +166,14 @@ falta_codigo app.js 'const preco = 5' || exit 1
 exit 1
 '''
 [[exercises.goals]]
-name = "O 5 vem de preco"
+name = "O 5 vem de preco, e é um número"
 test = '''
-pagina_js <<'JS'
-const w = await noutra("", (c) => c.replace(/(preco\s*=\s*)["'`]?5["'`]?/, "$1 8")); ve(texto($("p", w.document)) === "Bilhete: 8 euros");
+pagina_js <<'JS' && exit 0
+const w = await noutra("", (c) => c.replace(/(preco\s*=\s*)["'`]?5["'`]?/, "$1 8")); ve(texto($("p", w.document)) === "Bilhete: 8 euros"); ve(typeof preco === "number");
 JS
+F=/home/ops/site/app.js; J=$(tr -d ' \t\r\n' < $F)
+grep -qE "preco=[\"'\`]" <<< "$J" && echo 'nota: Com aspas, "5" é um texto. O número 5 escreve-se sem elas.'
+exit 1
 '''
 
 [[exercises]]

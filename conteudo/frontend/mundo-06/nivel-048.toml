@@ -96,7 +96,7 @@ document.querySelector("form").addEventListener("submit", calcula);
 FIM
 liga-site
 '''
-hints = ["A função recebe evento. É a ele que se pede.", "No primeiro cartão está a linha, dentro de envia.", "A linha chama preventDefault, com parênteses, em evento."]
+hints = ["A função recebe evento. É a ele que se pede.", "No Manual, em Ficar na página, está a linha, dentro de envia.", "A linha chama preventDefault, com parênteses, em evento."]
 example = '''
 Uma ligação que não deve sair da página:
 

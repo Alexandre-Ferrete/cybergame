@@ -106,9 +106,12 @@ exit 1
 [[exercises.goals]]
 name = "Antes disso, está apagada"
 test = '''
-pagina_js <<'JS'
+pagina_js <<'JS' && exit 0
 ve(texto($("p")) === "A luz está apagada.", texto($("p")));
 JS
+F=/home/ops/site/app.js; J=$(tr -d ' \t\r\n' < $F)
+grep -qE ',acende[(][)][)]' <<< "$J" && echo 'nota: Com parênteses, acende corre logo ao abrir a página. Ali dentro, vai sem eles.'
+exit 1
 '''
 
 [[exercises]]
@@ -164,7 +167,7 @@ function acende() {
 FIM
 liga-site
 '''
-hints = ["É a linha do cartão, com outra função. Fica no fim, fora das chavetas.", "Um caso parecido: botao.addEventListener(\"click\", toca);", "A última linha fica assim:\n  botao.addEventListener(\"click\", acende);"]
+hints = ["É a última linha do cartão do Manual, com outra função. Fica no fim, fora das chavetas.", "Um caso parecido: botao.addEventListener(\"click\", toca);", "A última linha fica assim:\n  botao.addEventListener(\"click\", acende);"]
 explanation = "É a linha que mais vais escrever: a quem, o quê, e o que fazer."
 [[exercises.goals]]
 name = "O programa corre sem erros"
@@ -177,18 +180,19 @@ test = '''
 pagina_js <<'JS' && exit 0
 await clica($("button")); await pausa(30); ve(texto($("p")) === "A luz está acesa.");
 JS
-grep -q 'acende() *)' /home/ops/site/app.js && { echo 'nota: Com parênteses, acende corre logo ao abrir a página. Ali dentro, vai sem eles.'; exit 1; }
 falta_codigo app.js 'botao.addEventListener(' || exit 1
 falta_codigo app.js '"click"' || exit 1
 exit 1
 '''
 [[exercises.goals]]
-name = "Antes disso, está apagada"
+name = "Só acende com o botão"
 test = '''
 pagina_js <<'JS' && exit 0
-ve(texto($("p")) === "A luz está apagada.", texto($("p")));
+await clica($("h1")); await pausa(30); ve(texto($("p")) === "A luz está apagada.");
 JS
-grep -q 'acende() *)' /home/ops/site/app.js && echo 'nota: Com parênteses, acende corre logo ao abrir a página. Ali dentro, vai sem eles.'
+F=/home/ops/site/app.js; J=$(tr -d ' \t\r\n' < $F)
+grep -qE ',acende[(][)][)]' <<< "$J" && { echo 'nota: Com parênteses, acende corre logo ao abrir a página. Ali dentro, vai sem eles.'; exit 1; }
+grep -qF 'botao.addEventListener' <<< "$J" || echo 'nota: A linha começa por botao e um ponto. Sem isso, a luz acende ao carregar em qualquer sítio da página.'
 exit 1
 '''
 

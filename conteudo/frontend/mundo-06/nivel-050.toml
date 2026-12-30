@@ -197,7 +197,7 @@ mostra();
 FIM
 liga-site
 '''
-hints = ["Guardar: a seguir ao push, com setItem e JSON.stringify. São os do segundo cartão.", "Ir buscar: na linha 1, com getItem e JSON.parse.", "Se não houver nada, JSON.parse(null) dá null. a ?? b dá b quando a é null: acaba a linha 1 com ?? [];"]
+hints = ["Guardar: a seguir ao push, com setItem e JSON.stringify. No Manual, é o cartão Uma coisa nova.", "Ir buscar: na linha 1, com getItem e JSON.parse.", "Se não houver nada, JSON.parse(null) dá null. a ?? b dá b quando a é null: acaba a linha 1 com ?? [];"]
 example = '''
 O nome do gato, de uma visita para a outra:
 
@@ -215,12 +215,13 @@ js_sem_erros
 name = "Depois de recarregar, as salas continuam lá"
 test = '''
 pagina_js <<'JS' && exit 0
-for (const b of $$("button")) await clica(b); await pausa(40); const w = await noutra(); ve($$("ul > li", w.document).map(texto).join() === "Cave,Sótão");
+for (const b of $$("button")) await clica(b); await pausa(40); const w = await noutra(); ve($$("ul > li", w.document).map(texto).join() === "Cave,Sótão"); ve((localStorage.getItem("vistas") || "").includes("Cave"), "nome");
 JS
 grep -q 'setItem' /home/ops/site/app.js || { echo 'nota: Ainda nada se guarda. Falta localStorage.setItem, a seguir ao push.'; exit 1; }
 grep -q 'getItem' /home/ops/site/app.js || { echo 'nota: Guardar já guarda. Falta ir buscar com localStorage.getItem, na linha 1.'; exit 1; }
 grep -q 'stringify' /home/ops/site/app.js || { echo 'nota: O localStorage só guarda textos. A lista passa a texto com JSON.stringify.'; exit 1; }
 grep -q 'JSON.parse' /home/ops/site/app.js || { echo 'nota: O que vem de getItem é texto. Volta a ser lista com JSON.parse.'; exit 1; }
+tr -d ' ' < /home/ops/site/app.js | grep -qE 'setItem[(].vistas.,' || { echo 'nota: O nome com que se guarda é vistas, entre aspas.'; exit 1; }
 exit 1
 '''
 [[exercises.goals]]
@@ -344,15 +345,24 @@ test = '''
 pagina_js <<'JS' && exit 0
 const w = await noutra(`window.fetch = async () => { return new Response('[{ "nome": "Vela", "sala": "Sótão", "ano": 1900 }, { "nome": "Mapa", "sala": "Cave", "ano": 1901 }, { "nome": "Luva", "sala": "Cave", "ano": 1902 }]', { status: 200 }); };`); await pausa(150); ve($$("ul > li", w.document).map(texto).join() === "Vela,Mapa,Luva"); await pausa(100); ve($$("ul > li").length === 3);
 JS
-grep -q 'pecas *= *await' /home/ops/site/app.js && grep -qE '(const|let) +pecas *= *await' /home/ops/site/app.js && echo 'nota: Dentro da função, const cria outra pecas, e a de fora fica vazia. Usa só pecas = …'
+grep -q 'pecas *= *await' /home/ops/site/app.js && grep -qE '(const|let) +pecas *= *await' /home/ops/site/app.js && { echo 'nota: Dentro da função, const cria outra pecas, e a de fora fica vazia. Usa só pecas = …'; exit 1; }
+sed -n '/function carrega/,$p' /home/ops/site/app.js | grep -q 'fetch' || { echo 'nota: Começa por carrega: falta pedir dados/pecas.json, como no nível anterior.'; exit 1; }
+sed -n '/function carrega/,$p' /home/ops/site/app.js | grep -qE 'mostra *[(]|escolhe *[(][)]' || { echo 'nota: Nada manda mostrar a lista quando ela chega. No fim de carrega, chama escolhe();'; exit 1; }
+pagina_js >/dev/null 2>&1 <<'JS' && { echo 'nota: O ficheiro existe, e a página diz que não chegou: há um engano teu dentro do try. Põe console.log(erro) no catch, e a Consola mostra-o.'; exit 1; }
+await pausa(200); ve(texto($("#aviso")) !== "");
+JS
+grep -qE '=== *sala *[);]' /home/ops/site/app.js && { echo 'nota: sala é a caixa inteira. O que está escolhido lê-se em sala.value.'; exit 1; }
+grep -q 'Todas' /home/ops/site/app.js || echo 'nota: Ao abrir, está escolhido Todas, e nenhuma peça tem essa sala. Trata Todas à parte, com um if.'
 exit 1
 '''
 [[exercises.goals]]
 name = "Ao escolher uma sala, só ficam as dela"
 test = '''
-pagina_js <<'JS'
+pagina_js <<'JS' && exit 0
 await pausa(150); const s = $("#sala"); for (const [v, n] of [["Cave", "Bule sem bico,Escada de dois degraus"], ["Sótão", "Sapato sem par"], ["Todas", "Bule sem bico,Sapato sem par,Escada de dois degraus"]]) { s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); await pausa(40); ve($$("ul > li").map(texto).join() === n, v); }
 JS
+grep -qE '=== *sala *[);]' /home/ops/site/app.js && echo 'nota: sala é a caixa inteira. O que está escolhido lê-se em sala.value.'
+exit 1
 '''
 [[exercises.goals]]
 name = "A conta acompanha, no singular e no plural"

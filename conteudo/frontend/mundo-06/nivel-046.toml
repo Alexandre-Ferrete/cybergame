@@ -94,7 +94,7 @@ for (const peca of pecas) {
 FIM
 liga-site
 '''
-hints = ["A sala está em peca.sala. Junta-a com +, como no primeiro cartão.", "Os parênteses são texto, por isso levam aspas: \" (\" e \")\".", "São quatro bocados, com três sinais +: o nome, o texto que abre, a sala e o texto que fecha."]
+hints = ["A sala está em peca.sala. Junta-a com +, como no Manual, em Um objeto.", "Os parênteses são texto, por isso levam aspas: \" (\" e \")\".", "São quatro bocados, com três sinais +: o nome, o texto que abre, a sala e o texto que fecha."]
 example = '''
 Uma lista de frutas, com o preço:
 
@@ -120,9 +120,12 @@ exit 1
 [[exercises.goals]]
 name = "Com outras peças, mostra as salas delas"
 test = '''
-pagina_js <<'JS'
+pagina_js <<'JS' && exit 0
 const w = await noutra("", (c) => c.replace(/const pecas = \[[^\]]*\]/, 'const pecas = [{ nome: "Vela", sala: "Sótão", ano: 1900 }, { nome: "Mapa", sala: "Cave", ano: 1901 }, { nome: "Luva", sala: "Cave", ano: 1902 }]')); ve($$("ul > li", w.document).map(texto).join() === "Vela (Sótão),Mapa (Cave),Luva (Cave)");
 JS
+F=/home/ops/site/app.js; J=$(tr -d ' \t\r\n' < $F)
+grep -qF 'peca.sala' <<< "$J" && echo 'nota: Compara com o pedido, sinal a sinal: Bule sem bico (Cave). Há um espaço antes do parêntese.'
+exit 1
 '''
 
 [[exercises]]
@@ -217,9 +220,9 @@ test = '''
 pagina_js <<'JS' && exit 0
 ve($$("ul > li").map(texto).join() === "Bule sem bico,Escada de dois degraus");
 JS
+grep -qE 'sala *= *[^= ]' /home/ops/site/app.js && { echo 'nota: Um só = guarda. Para perguntar se é igual, são três: ==='; exit 1; }
 falta_codigo app.js 'pecas.filter(' || exit 1
 falta_codigo app.js '"Cave"' || exit 1
-falta_codigo app.js === || exit 1
 exit 1
 '''
 [[exercises.goals]]

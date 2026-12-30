@@ -113,10 +113,10 @@ test = '''
 pagina_js <<'JS' && exit 0
 const campo = $("input"); campo.focus(); campo.select(); await escreve("bu"); await pausa(40); ve(texto($("p")) === "Procuras: bu"); await escreve("le"); await pausa(40); ve(texto($("p")) === "Procuras: bule");
 JS
+grep -qE 'keyup|keydown|keypress' /home/ops/site/app.js && { echo 'nota: Nem tudo o que muda o campo vem das teclas: também se cola com o rato. O que apanha tudo é input.'; exit 1; }
 grep -q '"change"' /home/ops/site/app.js && { echo 'nota: change só acontece ao sair do campo. A cada letra, é input.'; exit 1; }
-grep -q 'mudou() *)' /home/ops/site/app.js && { echo 'nota: Ali dentro, mudou vai sem parênteses: não é para agora.'; exit 1; }
-falta_codigo app.js 'campo.addEventListener(' || exit 1
-falta_codigo app.js '"input"' || exit 1
+grep -qE ', *mudou *[(][)] *[)]' /home/ops/site/app.js && { echo 'nota: Ali dentro, mudou vai sem parênteses: não é para agora.'; exit 1; }
+falta_codigo app.js 'campo.addEventListener("input"' || exit 1
 exit 1
 '''
 
@@ -126,7 +126,7 @@ prompt = "Alguém escreve bule no campo. A peça chama-se Bule sem bico. Que per
 options = ["\"Bule sem bico\".includes(\"bule\")", "\"Bule sem bico\".toLowerCase().includes(\"bule\")", "\"bule\".includes(\"Bule sem bico\")"]
 answer = 1
 explanation = "Em minúsculas, o nome passa a bule sem bico, e aí já lá está bule."
-teach = "A última está ao contrário: pergunta se o texto curto contém o comprido."
+teach = "\"bule\".includes(\"Bule sem bico\") está ao contrário: pergunta se o texto curto contém o comprido."
 
 [[exercises]]
 type = "lab"
@@ -223,6 +223,13 @@ name = "SEM encontra as duas que têm sem no nome"
 test = '''
 pagina_js <<'JS'
 const campo = $("input"); campo.focus(); campo.select(); await escreve("SEM"); await pausa(40); ve($$("ul > li").map(texto).join() === "Bule sem bico,Sapato sem par");
+JS
+'''
+[[exercises.goals]]
+name = "Procura no nome, e não na sala"
+test = '''
+pagina_js <<'JS'
+const campo = $("input"); campo.focus(); campo.select(); await escreve("cave"); await pausa(40); ve($$("ul > li").length === 0);
 JS
 '''
 [[exercises.goals]]

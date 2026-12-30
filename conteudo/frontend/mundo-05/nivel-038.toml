@@ -99,6 +99,8 @@ test = '''
 pagina_js <<'JS' && exit 0
 ve(texto($("p")) === "Aberto até às seis.", texto($("p")));
 JS
+F=/home/ops/site/app.js; J=$(tr -d ' \t\r\n' < $F)
+grep -qE 'abre[(][)];?[}]' <<< "$J" && { echo 'nota: abre(); está dentro das chavetas, e ali ninguém a lê. Passa-a para baixo da última chaveta.'; exit 1; }
 [ $(grep -o 'abre *()' /home/ops/site/app.js | wc -l) -lt 2 ] && echo 'nota: Falta a linha abre(); no fim do ficheiro, fora das chavetas.'
 exit 1
 '''
@@ -176,6 +178,6 @@ JS
 
 [[exercises]]
 type = "order"
-prompt = "Põe por ordem, para a página dizer Olá."
+prompt = "Põe por ordem: primeiro escreve-se a função toda, e só depois se chama."
 items = ["function sauda() {", "document.querySelector(\"p\").textContent = \"Olá\";", "}", "sauda();"]
 explanation = "Primeiro a função inteira, com a chaveta fechada. Depois, chamá-la."

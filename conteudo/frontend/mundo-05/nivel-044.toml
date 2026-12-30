@@ -104,6 +104,8 @@ test = '''
 pagina_js <<'JS' && exit 0
 ve($$("li").map(texto).join() === "Bule,Sapato,Escada");
 JS
+F=/home/ops/site/app.js; J=$(tr -d ' \t\r\n' < $F)
+grep -qE 'textContent=pecas' <<< "$J" && { echo 'nota: pecas é a lista toda. A de cada vez é peca, no singular.'; exit 1; }
 falta_codigo app.js 'textContent = peca' || exit 1
 exit 1
 '''
@@ -171,7 +173,7 @@ for (const peca of pecas) {
 FIM
 liga-site
 '''
-hints = ["São as três linhas do segundo cartão, com os nomes daqui: peca e lista.", "Um caso parecido:\n  const li = document.createElement(\"li\");\n  li.textContent = fruta;\n  mesa.append(li);", "As três linhas ficam assim:\n  const li = document.createElement(\"li\");\n  li.textContent = peca;\n  lista.append(li);"]
+hints = ["No Manual, em Pôr na página, estão as três linhas. Aqui os nomes são: peca e lista.", "Um caso parecido:\n  const li = document.createElement(\"li\");\n  li.textContent = fruta;\n  mesa.append(li);", "As três linhas ficam assim:\n  const li = document.createElement(\"li\");\n  li.textContent = peca;\n  lista.append(li);"]
 explanation = "É assim que quase todas as páginas mostram listas: resultados, mensagens, produtos."
 [[exercises.goals]]
 name = "O programa corre sem erros"
@@ -184,6 +186,8 @@ test = '''
 pagina_js <<'JS' && exit 0
 ve($$("ul > li").map(texto).join() === "Bule,Sapato,Escada");
 JS
+F=/home/ops/site/app.js; J=$(tr -d ' \t\r\n' < $F)
+grep -qE 'textContent=pecas' <<< "$J" && { echo 'nota: pecas é a lista toda. A de cada vez é peca, no singular.'; exit 1; }
 falta_codigo app.js 'createElement("li")' || exit 1
 falta_codigo app.js 'textContent = peca' || exit 1
 falta_codigo app.js 'lista.append(li)' || exit 1
@@ -199,6 +203,6 @@ JS
 
 [[exercises]]
 type = "order"
-prompt = "Põe por ordem, para cada fruta aparecer na página."
+prompt = "Põe por ordem: para cada fruta, cria a etiqueta, escreve nela e só depois a põe na página."
 items = ["for (const fruta of frutas) {", "const li = document.createElement(\"li\");", "li.textContent = fruta;", "mesa.append(li);", "}"]
 explanation = "Criar, escrever e pôr na página, uma vez por cada fruta."

@@ -24,20 +24,31 @@
 
 /** O que um erro de JavaScript quer dizer, para quem nunca viu nenhum. O Chrome e o Firefox dizem-no de maneiras diferentes. */
 const JS_ERRORS = [
-  [/is not valid JSON|JSON\.parse/, () => "A resposta não é JSON. Confirma o caminho do ficheiro."],
-  [/(\S+) is not defined/, (name) => `${name} não existe. Confirma o nome letra a letra, com as maiúsculas. Se for texto, faltam as aspas.`],
-  [/Cannot (?:read|set) properties of null|(?:is|of) null\b/, () => "O querySelector não encontrou nada na página. Compara o que está entre aspas com o index.html."],
-  [/Cannot (?:read|set) properties of undefined|is undefined\b/, () => "O que está antes do ponto ainda não tem valor nenhum."],
-  [/(\S+) is not a function/, (name) => `${name} não é uma função. Confirma o nome, letra a letra.`],
+  [/JSON input|is not valid JSON|JSON\.parse/, () => "Isto não é JSON. Se veio de um pedido, confirma o caminho. Se veio do localStorage, confirma se o guardaste com JSON.stringify."],
+  [/await is only valid/, () => "O await só funciona dentro de uma função que comece por async."],
+  [/(?:access|declaration) '(\S+)' before initialization/, (name) => `${name} é usado antes da linha que o cria. Se é um texto, faltam as aspas. Se já existia lá fora, tira o let ou o const desta linha.`],
+  [/(\S+) is not defined/, (name) => `${name} não existe aqui. Confirma o nome letra a letra, com as maiúsculas. Se for texto, faltam as aspas. Se foi criado dentro de outras chavetas, só existe lá.`],
+  [/properties of null|(?:is|of) null\b/, () => "O que está antes do ponto é null, ou seja, nada: o querySelector não o encontrou na página, ou ainda não estava guardado."],
+  [/properties of undefined|is undefined\b/, () => "O que está antes do ponto ainda não tem valor nenhum."],
+  [/(\S+\.(?:json|filter|map|forEach|find|includes|push|toLowerCase)) is not a function/, (name) => `${name} não se pode usar aqui. Ou o nome está mal escrito, ou o que está antes do ponto não é o que parece: pode faltar um await.`],
+  [/(\S+) is not a function/, (name) => `${name} não é uma função. Confirma o nome, letra a letra. Se for uma lista, usa parênteses retos: [0].`],
   [/(\S+) is not iterable/, (name) => `${name} não é uma lista, e o for só percorre listas.`],
   [/Assignment to constant variable|invalid assignment to const/, () => "Uma const não muda de valor. Para mudar, cria-se com let."],
   [/Identifier '(.+)' has already been declared|redeclaration of \S+ (\S+)/, (one, other) => `${one || other} já foi criado. O const e o let só se escrevem da primeira vez.`],
   [/Missing initializer in const|missing = in const/, () => "Uma const precisa logo de um valor: falta o sinal = e o que vem a seguir."],
-  [/missing \) after argument list/, () => "Falta um ) no fim, ou um + ou uma vírgula entre duas coisas."],
-  [/Unexpected end of input|missing } /, () => "O ficheiro acaba com uma chaveta } por fechar."],
+  [/Missing catch|missing catch/, () => "Um try precisa sempre de um catch { } a seguir à sua chaveta."],
+  [/Illegal return|return not in function/, () => "O return só se usa dentro de uma função. Confirma onde fecham as chavetas."],
+  [/missing \) after argument list/, () => "Falta um ) no fim, as aspas à volta de um texto, ou um + ou uma vírgula entre duas coisas."],
+  [/Unterminated template/, () => "Há uma crase ` por fechar."],
+  [/Unexpected end of input|missing } /, () => "O ficheiro acaba a meio. Algures, talvez mais acima, falta fechar uma chaveta }, um ) ou um ]."],
+  [/Invalid left-hand side|invalid assignment left/, () => "À esquerda do = só pode estar onde se guarda: um nome, ou .textContent quando é na página."],
+  [/parameter 2 is not of type|Argument 2 (?:is not an object|does not implement)/, () => "A função vai sem aspas e sem parênteses: só o nome dela."],
+  [/Unexpected token 'else'|got keyword 'else'/, () => "Antes do else falta a chaveta } que fecha o if."],
+  [/Unexpected token ';'|got ';'/, () => "Antes do ; falta qualquer coisa: um ) ou um ]. Para chamar uma função, escreve-se só o nome dela, sem a palavra function."],
+  [/Unexpected token '\)'|got '\)'/, () => "Há um ) a mais, ou falta alguma coisa antes dele."],
   [/Unexpected token '}'|got '}'/, () => "Há uma chaveta } a mais, ou falta alguma coisa antes dela."],
   [/Invalid or unexpected token|string literal contains|unterminated string/i, () => "Há umas aspas por fechar, ou um sinal que não devia estar aqui."],
-  [/Unexpected (?:identifier|string|number)|unexpected token/i, () => "Falta alguma coisa antes disto: umas aspas, um +, uma vírgula ou um parêntese."],
+  [/Unexpected (?:identifier|string|number)|unexpected token/i, () => "Falta alguma coisa antes disto: umas aspas, um +, uma vírgula ou um parêntese. E const, let e function escrevem-se em minúsculas."],
   [/Failed to fetch|NetworkError/, () => "O pedido não chegou a ter resposta."],
 ];
 
@@ -46,13 +57,15 @@ function pageConsole(frame, address) {
   const lines = h("div", { class: "console-lines", role: "log" }), node = h("div", { class: "page-console", hidden: true }, h("h4", null, "Consola"), lines);
   const hear = ({ source, origin, data }) => {
     if (source !== frame.contentWindow || origin + "/" !== address() || typeof data?.consola !== "string") return;
-    const text = String(data.texto), [file, line] = String(data.onde).split(":");
+    const text = String(data.texto).slice(0, 500), [file, line] = String(data.onde).slice(0, 100).split(":");
+    if (lines.childElementCount > 130) return;     // a página pode mandar as que quiser
     if (data.consola === "inicio") { lines.replaceChildren(); node.hidden = true; return; }
     let shown;
     if (data.consola === "falta") shown = [h("span", null, `Não encontrei ${text}. Confirma o nome e a pasta.`)];
+    else if (data.consola === "fora") shown = [h("span", null, `${text} vem de fora do site. Aqui, a página só usa os ficheiros dela.`)];
     else if (data.consola === "erro") {
       const known = JS_ERRORS.map(([pattern, tell]) => { const found = pattern.exec(text); return found && tell(...found.slice(1)); }).find(Boolean);
-      shown = [h("strong", null, line ? `${file}, linha ${line}: ` : ""), h("span", null, known || "O programa parou aqui."), h("code", { class: "muted small" }, text)];
+      shown = [h("strong", null, line ? `${file}, linha ${line}: ` : ""), h("span", null, known || "Há um erro aqui. O original, em inglês, é este:"), h("code", { class: "muted small" }, text)];
     } else shown = [h("code", null, text)];
     lines.append(h("p", { class: data.consola === "log" ? "" : "bad" }, ...shown));
     node.hidden = false;

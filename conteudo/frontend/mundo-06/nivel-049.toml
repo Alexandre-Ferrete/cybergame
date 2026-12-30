@@ -38,12 +38,14 @@ try {
   const resposta = await fetch("frutas.json");
   if (!resposta.ok) throw new Error(resposta.status);
   mostra(await resposta.json());
-} catch {
+} catch (erro) {
+  console.log(erro);
   nota.textContent = "Hoje não há fruta.";
 }
 
-!        não
-throw    desiste, e salta para o catch
+!            não
+throw        desiste, e salta para o catch
+catch        apanha tudo, até os teus enganos: o console.log mostra-os
 '''
 
 [guess]
@@ -330,7 +332,7 @@ carrega();
 FIM
 liga-site
 '''
-hints = ["Tudo o que a função faz hoje vai para dentro de try { }.", "A seguir à chaveta do try vem catch { }, com a linha do aviso lá dentro.", "O catch não precisa de parênteses: } catch {"]
+hints = ["Tudo o que a função faz hoje vai para dentro de try { }.", "A seguir à chaveta do try vem catch { }, com a linha do aviso lá dentro.", "} catch (erro) { e, lá dentro, console.log(erro); e o aviso. A const resposta também fica dentro do try."]
 example = '''
 A previsão do tempo, com a trovoada em cima:
 
@@ -338,12 +340,13 @@ try {
   const chegou = await fetch("tempo.json");
   const dias = await chegou.json();
   console.log(dias.length);
-} catch {
+} catch (erro) {
+  console.log(erro);
   nota.textContent = "Olhe pela janela.";
 }
 '''
 explanation = "Quem está do outro lado não quer saber se foi 500 ou a rede. Quer saber que não chegou."
-teach = "Com throw dentro do if, como no segundo cartão, o aviso escreve-se uma só vez."
+teach = "Sem console.log(erro), um nome mal escrito dentro do try também dizia só que a lista não chegou."
 [[exercises.goals]]
 name = "O programa corre sem erros"
 test = '''
@@ -355,7 +358,7 @@ test = '''
 pagina_js <<'JS' && exit 0
 const w = await noutra(`window.fetch = async () => { throw new TypeError("Failed to fetch"); };`); await pausa(120); ve(texto($("#aviso", w.document)) === "A lista não chegou."); ve(!w.__erros.length, "erros");
 JS
-grep -q 'catch' /home/ops/site/app.js && echo 'nota: Sem rede, salta-se para o catch. É lá dentro que o aviso também tem de ser escrito.'
+grep -q 'catch' /home/ops/site/app.js && { tr -d '\n' < /home/ops/site/app.js | grep -qE 'catch[^{]*[{][^}]*aviso' && echo 'nota: O catch já escreve o aviso, mas este erro nasceu fora do try. O fetch, e tudo o que usa a resposta, fica lá dentro, na função carrega.' || echo 'nota: Sem rede, salta-se para o catch. É lá dentro que o aviso também tem de ser escrito.'; }
 falta_codigo app.js 'try {' || exit 1
 falta_codigo app.js catch || exit 1
 exit 1

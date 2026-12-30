@@ -23,19 +23,28 @@ HEAD = re.compile(rb"<head[^>]*>|<!doctype[^>]*>", re.I)
 # Conta ao jogo o que a página escreve na consola e os erros que dá: quem começa não sabe abrir a do browser.
 # O Chrome não avisa a página dos erros que nascem dentro do fetch e do json: lançados outra vez daqui (own), já avisa, e com a linha.
 # Vai numa linha só, para os números das linhas de index.html não mudarem, e apaga-se a si próprio.
-SPY = """<script>(() => {
-let left = 100;
-const say = (kind, text, where = "") => { if (left-- > 0) parent.postMessage({ consola: kind, texto: String(text).slice(0, 500), onde: where }, "*"); };
-const place = (file, line) => (file || "").split(/[?#]/)[0].split("/").pop() + (line ? ":" + line : "");
-const show = (value) => { if (typeof value === "string") return value; if (value instanceof Element) return "<" + value.localName + ">"; if (value instanceof Error || typeof value === "function") return String(value); try { return JSON.stringify(value) ?? String(value); } catch { return String(value); } };
-say("inicio", "");
+SPY = r"""<script>(() => {
+let logs = 100, errors = 20;
+const send = (kind, text, where = "") => parent.postMessage({ consola: kind, texto: String(text).slice(0, 500), onde: where }, "*");
+const say = (kind, ...rest) => { if (kind === "log" ? logs-- > 0 : errors-- > 0) send(kind, ...rest); else if (logs === -1) send("log", "… e mais linhas"); };
+const inside = (error) => { const [, file, line] = /([^\/(\s]+\.js):(\d+)/.exec(error?.stack || "") || []; return file ? file + ":" + line : ""; };
+const failed = (error) => say("erro", error, inside(error));
+const show = (value) => {
+  if (typeof value !== "object" || value === null) return typeof value === "function" ? "função " + value.name : String(value);
+  if (value instanceof Element) return "<" + value.localName + ">";
+  const kind = value.constructor?.name || "Object", size = value instanceof NodeList || value instanceof HTMLCollection ? value.length : value.size;
+  if (!Array.isArray(value) && !["Object", "String", "Number", "Date"].includes(kind)) return kind + (typeof size === "number" ? "(" + size + ")" : "");
+  try { return JSON.stringify(value); } catch { return kind; }
+};
+send("inicio", "");
 addEventListener("error", (event) => {
-  if (event instanceof ErrorEvent) say("erro", event.message, event.lineno ? place(event.filename, event.lineno) || "index.html:" + event.lineno : "");
-  else if (event.target.localName) say("falta", place(event.target.src || event.target.href));
+  const { target, filename, lineno, message, error } = event;
+  if (event instanceof ErrorEvent) say("erro", message, inside(error) || (lineno && !/JSON/.test(message) ? ((filename || "").split(/[?#]/)[0].split("/").pop() || "index.html") + ":" + lineno : ""));
+  else if (target.localName) { const url = new URL(target.src || target.href || "", location.href); say(url.origin === location.origin || url.protocol === "file:" ? "falta" : "fora", url.pathname.split("/").pop() || url.host); }
 }, true);
-addEventListener("unhandledrejection", ({ reason }) => { const [, file, line] = /([^/(\\s]+\\.js):(\\d+)/.exec(reason?.stack || "") || []; say("erro", reason, file ? file + ":" + line : ""); });
-const own = (at, name) => { const real = at[name]; at[name] = async function (...all) { try { return await real.apply(this, all); } catch (error) { throw new error.constructor(error.message); } }; };
-for (const name of ["log", "info", "warn", "error"]) { const real = console[name]; console[name] = (...all) => { say("log", all.map(show).join(" ")); real.apply(console, all); }; }
+addEventListener("unhandledrejection", ({ reason }) => failed(reason));
+const own = (at, name) => { const real = at[name]; at[name] = async function (...all) { try { return await real.apply(this, all); } catch (error) { throw error instanceof DOMException ? error : new error.constructor(error.message); } }; };
+for (const name of ["log", "info", "warn", "error"]) { const real = console[name]; console[name] = (...all) => { if (all.length === 1 && all[0] instanceof Error) failed(all[0]); else say("log", all.map(show).join(" ")); real.apply(console, all); }; }
 own(window, "fetch");
 own(Response.prototype, "json");
 document.currentScript.remove();

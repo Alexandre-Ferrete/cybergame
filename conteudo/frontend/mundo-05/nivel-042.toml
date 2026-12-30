@@ -26,7 +26,7 @@ if (graus > 30) {
 }
 
 if     se
-else   se não
+else   senão
 '''
 
 [[cards]]
@@ -108,15 +108,20 @@ test = '''
 pagina_js <<'JS' && exit 0
 for (let i = 0; i < 3; i++) await clica($("button")); await pausa(30); ve(texto($("#aviso")) === "Sala cheia.");
 JS
-falta_codigo app.js 'pessoas >= 3)' || exit 1
+F=/home/ops/site/app.js; J=$(tr -d ' \t\r\n' < $F)
+grep -qE 'if[(]pessoas(=[^=]|=>)' <<< "$J" && { echo 'nota: Um só = guarda, e => é outra coisa. Maior ou igual escreve-se >='; exit 1; }
+falta_codigo app.js '(pessoas >= 3)' || exit 1
 exit 1
 '''
 [[exercises.goals]]
 name = "Com duas, ainda se pode entrar"
 test = '''
-pagina_js <<'JS'
+pagina_js <<'JS' && exit 0
 for (let i = 0; i < 2; i++) await clica($("button")); await pausa(30); ve(texto($("#conta")) === "2" && texto($("#aviso")) === "Pode entrar.");
 JS
+F=/home/ops/site/app.js; J=$(tr -d ' \t\r\n' < $F)
+grep -qE 'if[(]pessoas(=[^=]|=>)' <<< "$J" && { echo 'nota: Um só = guarda, e => é outra coisa. Maior ou igual escreve-se >='; exit 1; }
+exit 1
 '''
 
 [[exercises]]

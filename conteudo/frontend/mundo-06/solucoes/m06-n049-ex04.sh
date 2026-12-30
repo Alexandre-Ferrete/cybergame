@@ -20,7 +20,8 @@ async function carrega() {
     }
     const pecas = await resposta.json();
     mostra(pecas);
-  } catch {
+  } catch (erro) {
+    console.log(erro);
     aviso.textContent = "A lista não chegou.";
   }
 }

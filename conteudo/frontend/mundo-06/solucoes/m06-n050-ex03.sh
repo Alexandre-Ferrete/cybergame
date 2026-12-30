@@ -34,7 +34,8 @@ async function carrega() {
     if (!resposta.ok) throw new Error(resposta.status);
     pecas = await resposta.json();
     escolhe();
-  } catch {
+  } catch (erro) {
+    console.log(erro);
     aviso.textContent = "A lista não chegou.";
   }
 }
