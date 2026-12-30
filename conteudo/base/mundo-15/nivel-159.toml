@@ -1,0 +1,202 @@
+id = "m15-n159"
+world = 15
+number = 159
+title = "O nome em quatro sítios"
+kind = "lesson"
+roadmap = "Infraestrutura como código"
+format = "case"
+ticket = 159
+minutes = 8
+hook = "Copiou-se o ficheiro do catálogo para fazer o da montra. Mudou-se o nome em quase todos os sítios. O Kubernetes respondeu com uma linha comprida, em inglês."
+teaser = "Quatro sítios para mudar, e mudaram-se três."
+reference = '''
+Um Deployment tem de saber quais são os seus pods. Usa uma etiqueta, chamada label.
+labels, dentro de template, é a etiqueta que os pods levam.
+matchLabels é a etiqueta que o Deployment procura.
+As duas têm de ser iguais. Se não forem, o apply é recusado.
+selector does not match template labels quer dizer isso mesmo.
+Para encontrar uma palavra num ficheiro, com o número da linha: grep -n PALAVRA FICHEIRO
+'''
+
+[[cards]]
+title = "Os dois que têm de bater"
+text = '''
+  selector:
+    matchLabels:
+      app: padaria        procura esta
+  template:
+    metadata:
+      labels:
+        app: padaria      levam esta
+'''
+
+[[cards]]
+title = "Copiar um pedido"
+text = '''
+cp padaria.yaml talho.yaml
+Muda-se padaria para talho em todos os sítios.
+grep -n padaria talho.yaml
+
+Se não aparecer nada, já não sobra nenhum.
+'''
+
+[guess]
+prompt = "Como sabe um Deployment quais são os pods dele?"
+options = ["Conhece-os pela cara", "Pela etiqueta que levam"]
+consequences = ["São todos iguais. É mesmo esse o objetivo.", "Certo: procura os que têm a etiqueta dele."]
+best = 1
+teach = "A etiqueta que ele procura e a que os pods levam têm de ser iguais."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+1. cd loja
+2. kubectl apply -f montra.yaml, e lê a resposta.
+3. Emenda montra.yaml: a etiqueta em labels tem de ser igual à de matchLabels.
+4. Entrega-o outra vez.
+'''
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/montra:1.0": {"port": 5000, "text": "Montra"}, "registo.test/horario:1.0": {"port": 5000, "text": "Horario {HORARIO}", "needs": ["HORARIO"]}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > montra.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: montra
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: montra
+  template:
+    metadata:
+      labels:
+        app: catalogo
+    spec:
+      containers:
+        - name: montra
+          image: registo.test/montra:1.0
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["Por baixo de labels está o nome de outro programa.", "Um caso parecido: app: talho, por baixo de labels, passa a app: padaria", "A linha 13, por baixo de labels, fica assim:\n        app: montra"]
+cluster = true
+explanation = "A linha comprida em inglês dizia só isto: as etiquetas não batem."
+[[exercises.goals]]
+name = "A montra está pronta"
+test = '''
+cd /home/ops
+{ for i in $(seq 10); do [ "$(kubectl get deployment montra -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ] && break; sleep 0.2; done; [ "$(kubectl get deployment montra -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ]; } && exit 0
+kubectl apply --dry-run=server -f loja/montra.yaml 2>&1 | grep -q "does not match" && { echo "nota: As duas etiquetas ainda não são iguais: uma está em matchLabels, a outra em labels."; exit 1; }
+! kubectl apply --dry-run=server -f loja/montra.yaml >/dev/null 2>&1 && { echo "nota: O ficheiro ainda não se lê bem. kubectl apply -f montra.yaml diz porquê."; exit 1; }
+true && { echo "nota: O ficheiro já é aceite. Falta entregá-lo: kubectl apply -f montra.yaml"; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Este pedido é recusado. O que se muda?"
+evidence = '''
+kind: Deployment
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: padaria
+  template:
+    metadata:
+      labels:
+        app: talho
+'''
+options = ["app: talho passa a app: padaria", "replicas passa a 1", "kind passa a Pod"]
+answer = 0
+explanation = "A etiqueta dos pods tem de ser a que o Deployment procura."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Alguém copiou catalogo.yaml para montra.yaml, na pasta loja, e só mudou metade. Muda para montra o que ainda diz catalogo, e entrega montra.yaml. O catálogo não se mexe.
+'''
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/montra:1.0": {"port": 5000, "text": "Montra"}, "registo.test/horario:1.0": {"port": 5000, "text": "Horario {HORARIO}", "needs": ["HORARIO"]}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > catalogo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: catalogo
+  template:
+    metadata:
+      labels:
+        app: catalogo
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:1.0
+FIM
+cat > montra.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: montra
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: montra
+  template:
+    metadata:
+      labels:
+        app: montra
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:1.0
+FIM
+kubectl apply -f catalogo.yaml >/dev/null || exit 1
+for i in $(seq 80); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 1 ] && break; sleep 0.2; done
+chown -R ops:ops /home/ops
+'''
+hints = ["grep -n catalogo montra.yaml mostra as linhas que faltam.", "Um caso parecido: image: registo.test/padaria:1.0 passa a image: registo.test/talho:1.0", "As duas últimas linhas ficam assim, e depois é kubectl apply -f montra.yaml:\n        - name: montra\n          image: registo.test/montra:1.0"]
+cluster = true
+explanation = "Copiar, mudar tudo, confirmar com grep e entregar. A seguir fazes um inteiro."
+[[exercises.goals]]
+name = "Em montra.yaml já não há nada do catálogo"
+test = '''
+cd /home/ops
+! grep -q catalogo loja/montra.yaml && grep -q montra loja/montra.yaml && exit 0
+true && { echo "nota: Ainda sobra pelo menos um: grep -n catalogo montra.yaml diz a linha."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "A montra está pronta, com a imagem dela"
+test = '''
+cd /home/ops
+{ for i in $(seq 10); do kubectl get deployment montra -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -q 'montra:1.0' && [ "$(kubectl get deployment montra -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ] && break; sleep 0.2; done; kubectl get deployment montra -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -q 'montra:1.0' && [ "$(kubectl get deployment montra -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ]; } && exit 0
+! grep -q catalogo loja/montra.yaml && { echo "nota: O ficheiro está certo? Entrega-o: kubectl apply -f montra.yaml"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "O catálogo continua como estava"
+test = '''
+cd /home/ops
+[ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ] && kubectl get deployment catalogo -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -q 'catalogo:1.0' && exit 0
+exit 1
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "matchLabels e os labels do template têm de ser iguais."
+answer = true
+explanation = "É assim que o Deployment reconhece os seus pods."

@@ -1,0 +1,124 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m16-n161"
+[[intros.scenes]]
+kind = "parts"
+title = "As partes de um erro"
+text = "line 2 ... NameError: name 'pratto' is not defined"
+items = [
+  { label = "line 2", note = "a linha" },
+  { label = "NameError", note = "que género de erro" },
+  { label = "name 'pratto'", note = "o nome que não conhece" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Emendar um programa"
+text = "As vezes que for preciso."
+items = [
+  { label = "Correr", note = "python3 e o ficheiro" },
+  { label = "Ler", note = "a última linha" },
+  { label = "Emendar", note = "no nano" },
+  { label = "Correr", note = "outra vez" },
+]
+
+[[intros]]
+level = "m16-n162"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma condição"
+text = "if prato[\"preco\"] > 5:"
+items = [
+  { label = "prato[\"preco\"]", note = "o valor da ficha" },
+  { label = ">", note = "maior do que" },
+  { label = "5", note = "o limite" },
+  { label = ":", note = "a seguir vem o que fazer" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Juntar condições"
+text = "Uma palavra muda tudo."
+items = [
+  { label = "and", note = "têm de ser as duas" },
+  { label = "or", note = "basta uma" },
+]
+
+[[intros]]
+level = "m16-n163"
+[[intros.scenes]]
+kind = "compare"
+title = "Os espaços decidem"
+text = "A mesma linha, em dois sítios."
+items = [
+  { label = "    print(pontos)", note = "dentro do for: em cada volta" },
+  { label = "print(pontos)", note = "fora: uma vez, no fim" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Um programa que soma"
+text = "Três partes."
+items = [
+  { label = "Antes", note = "pontos = 0" },
+  { label = "Dentro", note = "somar cada um" },
+  { label = "Depois", note = "mostrar" },
+]
+
+[[intros]]
+level = "m16-n164"
+[[intros.scenes]]
+kind = "parts"
+title = "Ler um ficheiro"
+text = "pratos = json.load(open(\"ementa.json\"))"
+items = [
+  { label = "open(\"ementa.json\")", note = "abre o ficheiro" },
+  { label = "json.load", note = "lê o que lá está" },
+  { label = "pratos", note = "e guarda aqui" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Dois nomes a conferir"
+text = "O erro diz qual deles falhou."
+items = [
+  { label = "FileNotFoundError", note = "o nome do ficheiro" },
+  { label = "KeyError", note = "o nome da chave" },
+]
+
+[[intros]]
+level = "m16-n166"
+[[intros.scenes]]
+kind = "flow"
+title = "Uma tentativa"
+text = "Só se usa o except se for preciso."
+items = [
+  { label = "try", note = "tenta" },
+  { label = "Correu bem", note = "segue em frente" },
+  { label = "Falhou", note = "except: trata do assunto" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Onde pôr o try"
+text = "Faz toda a diferença."
+items = [
+  { label = "Dentro do for", note = "falha um, os outros continuam" },
+  { label = "À volta do for", note = "falha um, acaba tudo" },
+]
+
+[[intros]]
+level = "m16-n167"
+[[intros.scenes]]
+kind = "compare"
+title = "O número do fim"
+text = "Vê-se com echo $?"
+items = [
+  { label = "0", note = "correu bem" },
+  { label = "1, ou outro", note = "correu mal" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Ver todos, decidir no fim"
+text = "Assim nenhum fica por ver."
+items = [
+  { label = "Antes", note = "faltas = []" },
+  { label = "Dentro do for", note = "faltas.append(nome)" },
+  { label = "No fim", note = "if faltas: sys.exit(1)" },
+]

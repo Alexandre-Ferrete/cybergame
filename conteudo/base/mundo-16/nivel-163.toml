@@ -1,0 +1,128 @@
+id = "m16-n163"
+world = 16
+number = 163
+title = "Dentro ou fora"
+kind = "lesson"
+roadmap = "Python"
+format = "case"
+ticket = 163
+minutes = 8
+hook = "O programa das contas mostra um total por cada multa, em vez de um só no fim. As linhas estão todas certas. Uma delas está no sítio errado."
+teaser = "Linhas todas certas, e uma no sítio errado."
+reference = '''
+O que está recuado por baixo do for repete-se em cada volta.
+O que está encostado à margem corre uma só vez.
+Antes do for: preparar, como total = 0.
+Dentro do for: o que se faz a cada um.
+Depois do for: mostrar o resultado.
+No nano, apagam-se espaços com Backspace. Ctrl+K corta uma linha, e Ctrl+U cola-a.
+'''
+
+[[cards]]
+title = "Antes, dentro, depois"
+text = '''
+pontos = 0                  uma vez
+for jogo in jogos:
+    pontos = pontos + jogo  em cada volta
+print(pontos)               uma vez, no fim
+'''
+
+[[cards]]
+title = "Se estiver no sítio errado"
+text = '''
+print dentro do for: mostra muitas vezes.
+pontos = 0 dentro do for: esquece tudo em cada volta.
+'''
+
+[guess]
+prompt = "O programa mostra dez totais em vez de um. O que aconteceu?"
+options = ["O computador entusiasmou-se", "O print está dentro do ciclo"]
+consequences = ["Só faz o que lhe mandam, dez vezes se for preciso.", "Certo: o que está recuado repete-se."]
+best = 1
+teach = "São os espaços do início que dizem se a linha se repete."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+soma.py mostra um total por cada multa. Muda-o para mostrar só o último, uma vez.
+1. python3 soma.py
+2. nano soma.py: tira os espaços do início da linha do print.
+'''
+setup = '''
+cd /home/ops
+cat > soma.py <<'FIM'
+multas = [3, 5, 2]
+total = 0
+for multa in multas:
+    total = total + multa
+    print(f"Total: {total}")
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["É a última linha. Tem quatro espaços a mais.", "Um caso parecido: a linha print(pontos), do cartão, encostada à margem.", "A última linha fica assim, sem espaços no início:\nprint(f\"Total: {total}\")"]
+explanation = "Quatro espaços, e o total passou a sair uma vez."
+[[exercises.goals]]
+name = "Mostra um só total, o certo"
+test = '''
+cd /home/ops
+[ "$(runuser -u ops -- timeout 5 python3 soma.py 2>/dev/null | xargs)" = "Total: 10" ] && exit 0
+! runuser -u ops -- timeout 5 python3 soma.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 soma.py e lê a última linha."; exit 1; }
+[ "$(runuser -u ops -- timeout 5 python3 soma.py 2>/dev/null | xargs)" = "Total: 3 Total: 8 Total: 10" ] && { echo "nota: O print ainda está dentro do for: tem espaços no início."; exit 1; }
+true && { echo "nota: Tem de mostrar uma só linha: Total: 10"; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Quantas vezes aparece Fim?"
+evidence = '''
+for dia in ["seg", "ter", "qua"]:
+    abrir(dia)
+print("Fim")
+'''
+options = ["Três", "Uma", "Nenhuma"]
+answer = 1
+explanation = "O print está encostado à margem: só corre depois de o ciclo acabar."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+soma.py devia mostrar Total: 10, e mostra Total: 2. Em cada volta esquece o que já tinha somado. Passa a linha total = 0 para antes do for.
+'''
+setup = '''
+cd /home/ops
+cat > soma.py <<'FIM'
+multas = [3, 5, 2]
+for multa in multas:
+    total = 0
+    total = total + multa
+print(f"Total: {total}")
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["Ctrl+K na linha total = 0 corta-a. Sobe até à linha do for, Ctrl+U cola-a por cima. Depois tira-lhe os espaços do início.", "Um caso parecido: pontos = 0, no cartão, está antes do for e encostado à margem.", "O princípio do ficheiro fica assim:\nmultas = [3, 5, 2]\ntotal = 0\nfor multa in multas:"]
+explanation = "Preparar antes, somar dentro, mostrar depois."
+[[exercises.goals]]
+name = "Mostra Total: 10"
+test = '''
+cd /home/ops
+[ "$(runuser -u ops -- timeout 5 python3 soma.py 2>/dev/null | xargs)" = "Total: 10" ] && exit 0
+runuser -u ops -- timeout 5 python3 soma.py 2>/dev/null | grep -q "Total: 2$" && { echo "nota: Ainda começa do zero em cada volta: total = 0 continua dentro do for."; exit 1; }
+! runuser -u ops -- timeout 5 python3 soma.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 soma.py e lê a última linha."; exit 1; }
+true && { echo "nota: Tem de mostrar uma só linha: Total: 10"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "O total continua a ser somado pelo programa"
+test = '''
+cd /home/ops
+sed "s/3, 5, 2/4, 4, 4/" soma.py > /tmp/.s.py; chmod 644 /tmp/.s.py; [ "$(runuser -u ops -- timeout 5 python3 /tmp/.s.py 2>/dev/null | xargs)" = "Total: 12" ] && exit 0
+true && { echo "nota: O total tem de vir da soma das multas, sejam elas quais forem."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "order"
+prompt = "Põe por ordem o programa que soma os jogos."
+items = ["pontos = 0", "for jogo in jogos:", "    pontos = pontos + jogo", "print(pontos)"]
+explanation = "Antes, dentro e depois do ciclo."

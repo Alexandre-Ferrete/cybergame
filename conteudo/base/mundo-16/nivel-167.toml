@@ -1,0 +1,136 @@
+id = "m16-n167"
+world = 16
+number = 167
+title = "Dizer que correu mal"
+kind = "lesson"
+roadmap = "Python"
+format = "case"
+ticket = 167
+minutes = 8
+hook = "O programa escreve que falta um ficheiro, e a máquina que o corre todas as noites acha que está tudo bem. Ela não lê português. Lê um número."
+teaser = "A máquina não lê o aviso. Lê um número."
+reference = '''
+Quando um programa acaba, deixa um número: 0 correu bem, qualquer outro correu mal.
+echo $? mostra o número da última ordem. Tem de ser logo a seguir.
+import sys, no topo, e sys.exit(1) acaba o programa com o número 1.
+faltas = [] é uma lista vazia. faltas.append(nome) junta-lhe um.
+if faltas: é verdade se a lista tiver alguma coisa.
+'''
+
+[[cards]]
+title = "O número do fim"
+text = '''
+$ python3 ver.py
+FALTA bolo.txt
+$ echo $?
+1
+'''
+
+[[cards]]
+title = "Juntar e decidir no fim"
+text = '''
+faltas = []
+for prato in pratos:
+    if prato not in feitos:
+        faltas.append(prato)
+if faltas:
+    sys.exit(1)
+'''
+
+[guess]
+prompt = "Como sabe uma máquina que um programa correu mal?"
+options = ["Lê a mensagem no ecrã", "Vê o número com que acabou"]
+consequences = ["Não percebe a mensagem, por muito clara que seja.", "Certo: 0 é bem, qualquer outro é mal."]
+best = 1
+teach = "sys.exit(1) acaba o programa a dizer que correu mal."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+1. python3 ver.py
+2. Logo a seguir: echo $?
+3. Guarda esse número em numero.txt: echo, o número e > numero.txt
+'''
+setup = '''
+cd /home/ops
+cat > ver.py <<'FIM'
+import sys
+
+print("FALTA peixe.txt")
+sys.exit(3)
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["echo $? fala só da última ordem. Se fizeres outra pelo meio, corre o programa outra vez.", "Um caso parecido: echo 7 > cadeiras.txt", "O número é 3:\necho 3 > numero.txt"]
+explanation = "É este número que as outras máquinas leem."
+[[exercises.goals]]
+name = "numero.txt tem o número com que o programa acabou"
+test = '''
+cd /home/ops
+[ "$(xargs < numero.txt 2>/dev/null)" = 3 ] && exit 0
+[ "$(xargs < numero.txt 2>/dev/null)" = 0 ] && { echo "nota: 0 é o número da ordem que correste a seguir ao programa. Corre-o outra vez, e logo depois echo $?"; exit 1; }
+[ -f numero.txt ] && { echo "nota: Não é esse. Corre python3 ver.py e, logo a seguir, echo $?"; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Um programa acabou com 0. O que quer dizer?"
+evidence = '''
+$ python3 ver.py
+$ echo $?
+0
+'''
+options = ["Não fez nada", "Encontrou zero ficheiros", "Correu bem"]
+answer = 2
+explanation = "0 é correu bem. Qualquer outro número é um erro."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+ver.py já junta em faltas os ficheiros que faltam, mas acaba sempre com 0. No fim do ficheiro, acrescenta duas linhas: se houver faltas, acaba com 1.
+'''
+setup = '''
+cd /home/ops
+cat > sopa.txt <<'FIM'
+ok
+FIM
+cat > ver.py <<'FIM'
+import sys
+
+faltas = []
+for nome in ["sopa.txt", "peixe.txt"]:
+    try:
+        open(nome)
+    except OSError:
+        print("FALTA", nome)
+        faltas.append(nome)
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["O if fica encostado à margem, depois do ciclo. O sys.exit fica por baixo, com quatro espaços.", "Um caso parecido:\nif sobras:\n    sys.exit(2)", "As duas linhas novas, no fim:\nif faltas:\n    sys.exit(1)"]
+explanation = "Vê todos, diz quais faltam, e acaba com o número certo. É assim que se faz um programa de confiança."
+[[exercises.goals]]
+name = "Quando falta um ficheiro, diz qual e acaba com 1"
+test = '''
+cd /home/ops
+runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null >/tmp/.o; [ $? = 1 ] && grep -qx "FALTA peixe.txt" /tmp/.o && exit 0
+runuser -u ops -- timeout 5 python3 ver.py 2>&1 | grep -q Error && { echo "nota: O programa dá erro. Corre-o com python3 ver.py e lê a última linha."; exit 1; }
+runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null >/dev/null && { echo "nota: Ainda acaba com 0. No fim do ficheiro falta o if faltas: e, por baixo, sys.exit(1)"; exit 1; }
+true && { echo "nota: Tem de acabar com 1 e continuar a mostrar FALTA peixe.txt"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "Quando não falta nenhum, acaba com 0"
+test = '''
+cd /home/ops
+mkdir -p /tmp/.w && cp ver.py /tmp/.w/ && touch /tmp/.w/sopa.txt /tmp/.w/peixe.txt && chmod -R a+rX /tmp/.w && (cd /tmp/.w && runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null >/dev/null) && exit 0
+true && { echo "nota: Só pode acabar com 1 se houver faltas. Falta o if antes do sys.exit(1)."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "order"
+prompt = "Põe por ordem um programa que verifica tudo."
+items = ["faltas = []", "for nome in nomes:", "    if falta(nome): faltas.append(nome)", "if faltas:", "    sys.exit(1)"]
+explanation = "Preparar, ver todos, e só no fim decidir."

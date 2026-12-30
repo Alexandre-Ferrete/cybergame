@@ -540,3 +540,43 @@ elenco = ["leonor", "leonor", "leonor", "leonor"]
 quem = "leonor"
 fala = "Não quero ver tudo. Quero ver os que devem mais do que o café custa."
 elenco = ["leonor", "leonor", "leonor", "amilcar"]
+[niveis.m15-n156]
+quem = "amilcar"
+fala = "Já o desliguei quatro vezes. Aparece sempre outro, com um nome pior."
+elenco = ["leonor", "leonor", "leonor", "leonor"]
+[niveis.m15-n157]
+quem = "leonor"
+fala = "Escrevi que queria três. Não disse como. É o melhor pedido que já fiz."
+elenco = ["amilcar", "amilcar", "amilcar", "amilcar"]
+[niveis.m15-n158]
+quem = "bibi"
+fala = "Ele diz o que lhe falta. Está escrito. Ninguém lhe pergunta."
+elenco = ["leonor", "leonor", "leonor", "leonor"]
+[niveis.m15-n159]
+quem = "amilcar"
+fala = "Mudei três dos quatro. Achei que por maioria passava."
+elenco = ["leonor", "leonor", "leonor", "leonor"]
+[niveis.m16-n161]
+quem = "bibi"
+fala = "Escrevo dez linhas de erro, e a que importa é a última. É um hábito meu."
+elenco = ["leonor", "leonor", "leonor", "leonor"]
+[niveis.m16-n162]
+quem = "leonor"
+fala = "O programa avisa quem se atrasa um dia. Recebi flores, e duas ameaças."
+elenco = ["amilcar", "amilcar", "amilcar", "amilcar"]
+[niveis.m16-n163]
+quem = "amilcar"
+fala = "Imprimiu trezentos totais. Gastei a resma, mas o último estava certo."
+elenco = ["leonor", "leonor", "leonor", "leonor"]
+[niveis.m16-n164]
+quem = "amilcar"
+fala = "O programa procura um ficheiro que nunca existiu. Compreendo-o perfeitamente."
+elenco = ["leonor", "leonor", "leonor", "leonor"]
+[niveis.m16-n166]
+quem = "leonor"
+fala = "Falhou um, e o programa desistiu dos outros todos. Já tive colegas assim."
+elenco = ["amilcar", "amilcar", "amilcar", "amilcar"]
+[niveis.m16-n167]
+quem = "bibi"
+fala = "Eu não leio o que escreves no ecrã. Eu leio o número no fim."
+elenco = ["leonor", "leonor", "leonor", "leonor"]

@@ -1,0 +1,148 @@
+id = "m16-n164"
+world = 16
+number = 164
+title = "Os dados vêm de fora"
+kind = "lesson"
+roadmap = "Python"
+format = "case"
+ticket = 164
+minutes = 8
+hook = "Os sócios já não estão escritos no programa. Estão num ficheiro ao lado, e o programa vai lê-lo. Dá para trocar os dados sem mexer no código."
+teaser = "O programa num ficheiro, os dados noutro."
+reference = '''
+import json traz as ordens para ler ficheiros JSON.
+socios = json.load(open("socios.json")) lê o ficheiro e entrega uma lista de fichas.
+FileNotFoundError: não há nenhum ficheiro com esse nome. Vê com ls.
+KeyError: a ficha não tem essa chave. Vê os nomes no ficheiro.
+jq . FICHEIRO mostra um JSON arrumado.
+'''
+
+[[cards]]
+title = "Ler um ficheiro"
+text = '''
+import json
+
+pratos = json.load(open("ementa.json"))
+for prato in pratos:
+    print(prato["nome"])
+'''
+
+[[cards]]
+title = "Dois erros do costume"
+text = '''
+FileNotFoundError: ... 'ementas.json'     o nome do ficheiro
+KeyError: 'nomes'                         o nome da chave
+
+Nos dois casos compara-se o programa com o que lá está.
+'''
+
+[guess]
+prompt = "Os dados estão num ficheiro à parte. O que se ganha?"
+options = ["Muda-se um sem mexer no outro", "Mais um ficheiro para perder"]
+consequences = ["Certo: o programa serve para qualquer lista.", "Também. Mas compensa."]
+best = 0
+teach = "O programa sabe o que fazer. O ficheiro diz com quê."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+socios.py não encontra os dados.
+1. python3 socios.py, e lê a última linha.
+2. ls mostra o nome verdadeiro do ficheiro.
+3. Emenda o nome em socios.py.
+'''
+setup = '''
+cd /home/ops
+cat > leitores.json <<'FIM'
+[{"nome": "Ana", "multa": 3},
+ {"nome": "Rui", "multa": 5}]
+FIM
+cat > socios.py <<'FIM'
+import json
+
+socios = json.load(open("leitor.json"))
+for socio in socios:
+    print(socio["nome"])
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["O nome está na linha 3, entre aspas.", "Um caso parecido: open(\"ementas.json\") passa a open(\"ementa.json\")", "A linha 3 fica assim:\nsocios = json.load(open(\"leitores.json\"))"]
+explanation = "O programa estava bom. Procurava no sítio errado."
+[[exercises.goals]]
+name = "Mostra os dois nomes"
+test = '''
+cd /home/ops
+[ "$(runuser -u ops -- timeout 5 python3 socios.py 2>/dev/null | xargs)" = "Ana Rui" ] && exit 0
+[ ! -f leitores.json ] && { echo "nota: leitores.json desapareceu. É o programa que se muda. Carrega em Recomeçar."; exit 1; }
+! runuser -u ops -- timeout 5 python3 socios.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 socios.py e lê a última linha."; exit 1; }
+true && { echo "nota: Tem de mostrar só os dois nomes que estão no ficheiro."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "Os nomes vêm mesmo do ficheiro"
+test = '''
+cd /home/ops
+grep -q "leitores.json" socios.py && exit 0
+[ ! -f leitores.json ] && { echo "nota: Mudaste o nome do ficheiro. É o programa que se emenda. Carrega em Recomeçar."; exit 1; }
+true && { echo "nota: Em socios.py, o nome dentro de open tem de ser leitores.json"; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O programa dá KeyError: 'preço'. Porquê?"
+evidence = '''
+[{"nome": "Sopa", "preco": 2}]
+'''
+options = ["O ficheiro não existe", "Falta um for", "A chave no ficheiro é preco, sem cedilha"]
+answer = 2
+explanation = "A chave tem de estar escrita tal e qual, até nos acentos."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+multas.py lê leitores.json e devia mostrar o total das multas. Dá erro. Lê a última linha, vê os nomes com jq . leitores.json e emenda o programa.
+'''
+setup = '''
+cd /home/ops
+cat > leitores.json <<'FIM'
+[{"nome": "Ana", "multa": 3},
+ {"nome": "Rui", "multa": 5}]
+FIM
+cat > multas.py <<'FIM'
+import json
+
+socios = json.load(open("leitores.json"))
+total = 0
+for socio in socios:
+    total = total + socio["multas"]
+print(f"Total: {total}")
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["No ficheiro, a chave tem menos uma letra.", "Um caso parecido: prato[\"precos\"] passa a prato[\"preco\"]", "A linha 6 fica assim, com quatro espaços no início:\n    total = total + socio[\"multa\"]"]
+explanation = "O programa e o ficheiro têm de chamar o mesmo nome às coisas."
+[[exercises.goals]]
+name = "Mostra Total: 8"
+test = '''
+cd /home/ops
+[ "$(runuser -u ops -- timeout 5 python3 multas.py 2>/dev/null | xargs)" = "Total: 8" ] && exit 0
+! grep -q "\"multa\": 3" leitores.json && { echo "nota: Mudaste os dados. É o programa que se emenda. Carrega em Recomeçar."; exit 1; }
+! runuser -u ops -- timeout 5 python3 multas.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 multas.py e lê a última linha."; exit 1; }
+true && { echo "nota: Tem de mostrar uma só linha: Total: 8"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "Lê os dados do ficheiro"
+test = '''
+cd /home/ops
+grep -q "\[.multa.\]" multas.py && exit 0
+! grep -q ""multa": 3" leitores.json && { echo "nota: Mudaste os dados. É o programa que se emenda. Carrega em Recomeçar."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Com os dados num ficheiro, é preciso mudar o programa sempre que há um sócio novo."
+answer = false
+explanation = "Muda-se só o ficheiro. O programa lê o que lá estiver."

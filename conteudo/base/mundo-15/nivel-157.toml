@@ -1,0 +1,182 @@
+id = "m15-n157"
+world = 15
+number = 157
+title = "O pedido por escrito"
+kind = "lesson"
+roadmap = "Infraestrutura como código"
+format = "case"
+ticket = 157
+minutes = 8
+hook = "É Natal, e um só pod não chega para o catálogo. Não se liga outro à mão: muda-se um número num ficheiro, e entrega-se o ficheiro."
+teaser = "Mudar um número, e aparecem mais dois."
+reference = '''
+O pedido escreve-se num ficheiro YAML. Chama-se manifesto.
+kind: Deployment é um pedido de cópias de um programa.
+replicas é quantas cópias.
+image é a imagem: o nome, dois pontos e a versão.
+kubectl apply -f FICHEIRO entrega o pedido. Mudar o ficheiro, só por si, não muda nada.
+kubectl get deployments mostra o que se pediu e o que está pronto. Com -o wide, mostra a imagem.
+Neste nível os ficheiros estão na pasta loja: cd loja
+'''
+
+[[cards]]
+title = "As linhas que importam"
+text = '''
+kind: Deployment
+metadata:
+  name: padaria
+spec:
+  replicas: 2
+  ...
+          image: registo.test/padaria:1.4
+
+Duas cópias da padaria, na versão 1.4. O resto é a moldura.
+'''
+
+[[cards]]
+title = "Mudar e entregar"
+text = '''
+nano padaria.yaml               muda-se
+kubectl apply -f padaria.yaml   entrega-se
+kubectl get deployments         confirma-se
+'''
+
+[guess]
+prompt = "Mudaste o número no ficheiro e gravaste. Já há mais pods?"
+options = ["Sim, ele está sempre a ler", "Ainda não"]
+consequences = ["Ele não anda a espreitar a tua pasta.", "Certo: falta entregar o pedido, com apply."]
+best = 1
+teach = "kubectl apply -f entrega o ficheiro ao Kubernetes."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O catálogo corre num só pod, e precisa de 3.
+1. cd loja
+2. nano catalogo.yaml, e muda o número em replicas.
+3. kubectl apply -f catalogo.yaml
+'''
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/montra:1.0": {"port": 5000, "text": "Montra"}, "registo.test/horario:1.0": {"port": 5000, "text": "Horario {HORARIO}", "needs": ["HORARIO"]}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > catalogo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: catalogo
+  template:
+    metadata:
+      labels:
+        app: catalogo
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:1.0
+FIM
+kubectl apply -f catalogo.yaml >/dev/null || exit 1
+for i in $(seq 80); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 1 ] && break; sleep 0.2; done
+chown -R ops:ops /home/ops
+'''
+hints = ["replicas está na linha 6.", "Um caso parecido: replicas: 4 passa a replicas: 5", "A linha 6 fica assim, e depois é kubectl apply -f catalogo.yaml:\n  replicas: 3"]
+cluster = true
+explanation = "Pediste três, e ele tratou do resto."
+[[exercises.goals]]
+name = "O ficheiro pede 3 cópias"
+test = '''
+cd /home/ops
+grep -qE "^  replicas: *3 *$" loja/catalogo.yaml && exit 0
+true && { echo "nota: Em catalogo.yaml, a linha tem de ficar replicas: 3, com os mesmos dois espaços no início."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "Há 3 pods prontos"
+test = '''
+cd /home/ops
+{ for i in $(seq 10); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 3 ] && break; sleep 0.2; done; [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 3 ]; } && exit 0
+grep -qE "^  replicas: *3 *$" loja/catalogo.yaml && { echo "nota: O ficheiro está certo. Falta entregá-lo: kubectl apply -f catalogo.yaml"; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Que pedido é este?"
+evidence = '''
+kind: Deployment
+metadata:
+  name: padaria
+spec:
+  replicas: 4
+  ...
+          image: registo.test/padaria:2.1
+'''
+options = ["Quatro cópias da padaria, na versão 2.1", "Duas cópias da padaria, na versão 4", "Uma cópia, com quatro versões"]
+answer = 0
+explanation = "replicas diz quantas. A versão vem a seguir aos dois pontos da imagem."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Saiu a versão 2.0 do catálogo. Na pasta loja, muda a versão na linha image de catalogo.yaml e entrega o ficheiro. Confirma com kubectl get deployments -o wide
+'''
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/montra:1.0": {"port": 5000, "text": "Montra"}, "registo.test/horario:1.0": {"port": 5000, "text": "Horario {HORARIO}", "needs": ["HORARIO"]}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > catalogo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: catalogo
+  template:
+    metadata:
+      labels:
+        app: catalogo
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:1.0
+FIM
+kubectl apply -f catalogo.yaml >/dev/null || exit 1
+for i in $(seq 80); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 2 ] && break; sleep 0.2; done
+chown -R ops:ops /home/ops
+'''
+hints = ["É a última linha do ficheiro.", "Um caso parecido: image: registo.test/padaria:1.4 passa a image: registo.test/padaria:1.5", "O fim da última linha fica assim, e depois é kubectl apply -f catalogo.yaml:\nimage: registo.test/catalogo:2.0"]
+cluster = true
+explanation = "Trocou os pods um a um, sem desligar o catálogo."
+[[exercises.goals]]
+name = "O ficheiro pede a versão 2.0"
+test = '''
+cd /home/ops
+grep -q "image: registo.test/catalogo:2.0 *$" loja/catalogo.yaml && exit 0
+true && { echo "nota: A linha tem de acabar em catalogo:2.0"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "As 2 cópias correm a versão 2.0"
+test = '''
+cd /home/ops
+{ for i in $(seq 10); do kubectl get deployment catalogo -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -q 'catalogo:2.0' && kubectl rollout status deployment/catalogo --timeout=5s >/dev/null 2>&1 && break; sleep 0.2; done; kubectl get deployment catalogo -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -q 'catalogo:2.0' && kubectl rollout status deployment/catalogo --timeout=5s >/dev/null 2>&1; } && exit 0
+grep -q "catalogo:2.0 *$" loja/catalogo.yaml && { echo "nota: O ficheiro está certo. Falta entregá-lo: kubectl apply -f catalogo.yaml"; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "order"
+prompt = "Põe por ordem uma mudança de versão."
+items = ["Mudar a versão no ficheiro", "kubectl apply -f catalogo.yaml", "kubectl get deployments -o wide"]
+explanation = "Mudar, entregar, confirmar."

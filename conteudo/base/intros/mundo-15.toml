@@ -1,0 +1,85 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m15-n156"
+[[intros.scenes]]
+kind = "flow"
+title = "Do programa ao pod"
+text = "A mesma coisa, em três momentos."
+items = [
+  { label = "Imagem", note = "o programa embrulhado" },
+  { label = "Container", note = "o programa a correr" },
+  { label = "Pod", note = "o container, dentro do Kubernetes" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Uma linha da lista"
+text = "padaria-7c9f-x2x  1/1  Running"
+items = [
+  { label = "padaria", note = "o programa" },
+  { label = "7c9f-x2x", note = "um fim inventado" },
+  { label = "1/1", note = "pronto" },
+  { label = "Running", note = "a correr" },
+]
+
+[[intros]]
+level = "m15-n157"
+[[intros.scenes]]
+kind = "parts"
+title = "O que se pede"
+text = "image: registo.test/padaria:1.4"
+items = [
+  { label = "image", note = "que programa" },
+  { label = "registo.test/padaria", note = "o nome da imagem" },
+  { label = "1.4", note = "a versão" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Mudar um pedido"
+text = "Como na configuração."
+items = [
+  { label = "nano", note = "muda-se o ficheiro" },
+  { label = "kubectl apply -f", note = "entrega-se" },
+  { label = "kubectl get", note = "confirma-se" },
+]
+
+[[intros]]
+level = "m15-n158"
+[[intros.scenes]]
+kind = "compare"
+title = "Dois problemas diferentes"
+text = "O STATUS separa-os."
+items = [
+  { label = "ImagePullBackOff", note = "não encontrou a imagem" },
+  { label = "CrashLoopBackOff", note = "arrancou e morreu" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Descobrir a causa"
+text = "Três ordens, por esta ordem."
+items = [
+  { label = "get pods", note = "que estado?" },
+  { label = "describe ou logs", note = "porquê?" },
+  { label = "Ficheiro", note = "emendar e entregar" },
+]
+
+[[intros]]
+level = "m15-n159"
+[[intros.scenes]]
+kind = "compare"
+title = "Duas etiquetas iguais"
+text = "No mesmo ficheiro."
+items = [
+  { label = "matchLabels", note = "a que o Deployment procura" },
+  { label = "labels, no template", note = "a que os pods levam" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Fazer um pedido novo"
+text = "A partir de um que funciona."
+items = [
+  { label = "cp", note = "copia-se" },
+  { label = "nano", note = "muda-se o nome em todos os sítios" },
+  { label = "grep -n", note = "já não sobra nenhum?" },
+  { label = "apply", note = "entrega-se" },
+]

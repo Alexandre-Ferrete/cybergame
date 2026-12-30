@@ -1,0 +1,151 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m16-n161"
+[[levels.exercises]]
+id = "b16-nome"
+type = "lab"
+skill = "aplicar"
+topics = ["Python"]
+tools = ["python:usar", "nano:usar"]
+[[levels.exercises]]
+id = "b16-ler"
+type = "choice"
+skill = "analisar"
+topics = ["Python"]
+[[levels.exercises]]
+id = "b16-juntar"
+type = "lab"
+skill = "aplicar"
+topics = ["Python"]
+tools = ["python:usar", "nano:usar"]
+[[levels.exercises]]
+id = "b16-ultima"
+type = "truefalse"
+skill = "recordar"
+topics = ["Python"]
+
+[[levels]]
+id = "m16-n162"
+[[levels.exercises]]
+id = "b16-limite"
+type = "lab"
+skill = "aplicar"
+topics = ["Python"]
+tools = ["python:usar", "nano:usar"]
+[[levels.exercises]]
+id = "b16-and"
+type = "choice"
+skill = "compreender"
+topics = ["Python"]
+[[levels.exercises]]
+id = "b16-duas"
+type = "lab"
+skill = "aplicar"
+topics = ["Python"]
+tools = ["python:usar", "nano:usar"]
+[[levels.exercises]]
+id = "b16-igual"
+type = "truefalse"
+skill = "recordar"
+topics = ["Python"]
+
+[[levels]]
+id = "m16-n163"
+[[levels.exercises]]
+id = "b16-print"
+type = "lab"
+skill = "aplicar"
+topics = ["Python"]
+tools = ["python:usar", "nano:usar"]
+[[levels.exercises]]
+id = "b16-quantas"
+type = "choice"
+skill = "compreender"
+topics = ["Python"]
+[[levels.exercises]]
+id = "b16-zero"
+type = "lab"
+skill = "aplicar"
+topics = ["Python"]
+tools = ["python:usar", "nano:usar"]
+[[levels.exercises]]
+id = "b16-ordem-soma"
+type = "order"
+skill = "compreender"
+topics = ["Python"]
+
+[[levels]]
+id = "m16-n164"
+[[levels.exercises]]
+id = "b16-ficheiro"
+type = "lab"
+skill = "aplicar"
+topics = ["Python"]
+tools = ["python:usar", "nano:usar"]
+[[levels.exercises]]
+id = "b16-chave"
+type = "choice"
+skill = "analisar"
+topics = ["Python"]
+[[levels.exercises]]
+id = "b16-chave-lab"
+type = "lab"
+skill = "aplicar"
+topics = ["Python"]
+tools = ["python:usar", "nano:usar"]
+[[levels.exercises]]
+id = "b16-trocar"
+type = "truefalse"
+skill = "recordar"
+topics = ["Python"]
+
+[[levels]]
+id = "m16-n166"
+[[levels.exercises]]
+id = "b16-avisar"
+type = "lab"
+skill = "aplicar"
+topics = ["Python"]
+tools = ["python:usar", "nano:usar"]
+[[levels.exercises]]
+id = "b16-onde"
+type = "choice"
+skill = "analisar"
+topics = ["Python"]
+[[levels.exercises]]
+id = "b16-dentro"
+type = "lab"
+skill = "aplicar"
+topics = ["Python"]
+tools = ["python:usar", "nano:usar"]
+[[levels.exercises]]
+id = "b16-pass"
+type = "truefalse"
+skill = "recordar"
+topics = ["Python"]
+
+[[levels]]
+id = "m16-n167"
+[[levels.exercises]]
+id = "b16-numero"
+type = "lab"
+skill = "aplicar"
+topics = ["Python"]
+tools = ["python:usar", "nano:usar"]
+[[levels.exercises]]
+id = "b16-zero-bem"
+type = "choice"
+skill = "compreender"
+topics = ["Python"]
+[[levels.exercises]]
+id = "b16-exit"
+type = "lab"
+skill = "aplicar"
+topics = ["Python"]
+tools = ["python:usar", "nano:usar"]
+[[levels.exercises]]
+id = "b16-ordem-fim"
+type = "order"
+skill = "compreender"
+topics = ["Python"]

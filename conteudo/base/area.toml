@@ -13,6 +13,8 @@ estado = ".cyberjogo-base"
 12 = ["base:2"]
 13 = ["backend:2", "cyber:1", "devops:1"]
 14 = ["base:3", "base:5"]
+15 = ["base:4"]
+16 = ["base:5", "base:9"]
 
 [mundos]
 1 = "Linux e terminal"
@@ -29,6 +31,8 @@ estado = ".cyberjogo-base"
 12 = "Primeira rede"
 13 = "Primeiro programa"
 14 = "Ficheiros que mandam"
+15 = "Do container ao pod"
+16 = "Mudar um programa que já existe"
 
 # Textos do motor que esta área diz de outra maneira.
 [textos]

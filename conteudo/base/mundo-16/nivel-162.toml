@@ -1,0 +1,147 @@
+id = "m16-n162"
+world = 16
+number = 162
+title = "Mudar a condição"
+kind = "lesson"
+roadmap = "Python"
+format = "case"
+ticket = 162
+minutes = 8
+hook = "O programa que avisa os atrasados funciona sem erros. Só avisa gente a mais. Não está avariado: está a fazer o que lhe pediram há dez anos."
+teaser = "Um programa sem erros, que faz a coisa errada."
+reference = '''
+for socio in socios: passa pelas fichas, uma a uma.
+if CONDIÇÃO: só faz o que está por baixo se for verdade.
+> maior do que, >= maior ou igual, == igual.
+and junta duas condições: têm de ser as duas verdade.
+or aceita uma ou outra.
+Para um texto: ficha["sala"] == "Mapas", com aspas dos dois lados.
+'''
+
+[[cards]]
+title = "Encontrar a linha certa"
+text = '''
+for prato in pratos:
+    if prato["preco"] > 5:
+        print(prato["nome"])
+
+Quem decide é a linha do if. As outras repetem e mostram.
+'''
+
+[[cards]]
+title = "Duas condições"
+text = '''
+if prato["preco"] > 5 and prato["tipo"] == "peixe":
+
+Só os de peixe que custam mais do que 5.
+'''
+
+[guess]
+prompt = "O programa avisa gente a mais. Que linha procuras?"
+options = ["A do if", "A do print"]
+consequences = ["Certo: é a que decide quem passa.", "Essa só mostra quem já foi escolhido."]
+best = 0
+teach = "Para mudar quem passa, muda-se a condição."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+avisos.py mostra todos os sócios com atraso. Muda-o para mostrar só os que têm mais de 7 dias. Corre-o com python3 avisos.py para veres.
+'''
+setup = '''
+cd /home/ops
+cat > avisos.py <<'FIM'
+socios = [
+    {"nome": "Ana", "dias": 3, "sala": "Mapas"},
+    {"nome": "Rui", "dias": 12, "sala": "Leitura"},
+    {"nome": "Eva", "dias": 7, "sala": "Mapas"},
+    {"nome": "Ivo", "dias": 20, "sala": "Mapas"},
+]
+
+for socio in socios:
+    if socio["dias"] > 0:
+        print(socio["nome"])
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["É a linha do if.", "Um caso parecido: if prato[\"preco\"] > 5: passa a if prato[\"preco\"] > 9:", "A linha do if fica assim, com quatro espaços no início:\n    if socio[\"dias\"] > 7:"]
+explanation = "Uma linha, e o programa passou a pensar de outra maneira."
+[[exercises.goals]]
+name = "Mostra só o Rui e o Ivo"
+test = '''
+cd /home/ops
+[ "$(runuser -u ops -- timeout 5 python3 avisos.py 2>/dev/null | xargs)" = "Rui Ivo" ] && exit 0
+! runuser -u ops -- timeout 5 python3 avisos.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 avisos.py e lê a última linha."; exit 1; }
+[ "$(runuser -u ops -- timeout 5 python3 avisos.py 2>/dev/null | xargs)" = "Rui Eva Ivo" ] && { echo "nota: A Eva tem 7 dias, e pediram-se mais de 7: é > e não >="; exit 1; }
+true && { echo "nota: Corre-o e vê quem aparece: só pode ser quem tem mais de 7 dias."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "Os dados dos sócios não mudaram"
+test = '''
+cd /home/ops
+[ "$(grep -c "\"dias\": \(3\|12\|7\|20\)," avisos.py)" = 4 ] && exit 0
+true && { echo "nota: Muda-se a condição, e não os dias dos sócios. Carrega em Recomeçar."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Que pratos mostra este programa?"
+evidence = '''
+for prato in pratos:
+    if prato["preco"] > 5 and prato["tipo"] == "peixe":
+        print(prato["nome"])
+'''
+options = ["Todos os de peixe", "Os de peixe que custam mais do que 5", "Todos os que custam mais do que 5"]
+answer = 1
+explanation = "Com and, as duas condições têm de ser verdade."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Agora só interessam os da sala Mapas. Em avisos.py, junta essa condição à que já lá está: mais de 7 dias, e sala igual a Mapas.
+'''
+setup = '''
+cd /home/ops
+cat > avisos.py <<'FIM'
+socios = [
+    {"nome": "Ana", "dias": 3, "sala": "Mapas"},
+    {"nome": "Rui", "dias": 12, "sala": "Leitura"},
+    {"nome": "Eva", "dias": 7, "sala": "Mapas"},
+    {"nome": "Ivo", "dias": 20, "sala": "Mapas"},
+]
+
+for socio in socios:
+    if socio["dias"] > 7:
+        print(socio["nome"])
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["Junta-se com and, antes dos dois pontos.", "Um caso parecido:\nif prato[\"preco\"] > 5 and prato[\"tipo\"] == \"peixe\":", "A linha do if fica assim, com quatro espaços no início:\n    if socio[\"dias\"] > 7 and socio[\"sala\"] == \"Mapas\":"]
+explanation = "Duas condições, uma linha."
+[[exercises.goals]]
+name = "Mostra só o Ivo"
+test = '''
+cd /home/ops
+[ "$(runuser -u ops -- timeout 5 python3 avisos.py 2>/dev/null | xargs)" = "Ivo" ] && exit 0
+! runuser -u ops -- timeout 5 python3 avisos.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 avisos.py e lê a última linha."; exit 1; }
+[ "$(runuser -u ops -- timeout 5 python3 avisos.py 2>/dev/null | xargs)" = "Ana Rui Eva Ivo" ] && { echo "nota: Com or basta uma das condições. Aqui têm de ser as duas: and"; exit 1; }
+[ "$(runuser -u ops -- timeout 5 python3 avisos.py 2>/dev/null | xargs)" = "Ana Eva Ivo" ] && { echo "nota: Perdeste a primeira condição: os dias também contam."; exit 1; }
+true && { echo "nota: Corre-o e vê quem aparece. Só o Ivo tem mais de 7 dias e é da sala Mapas."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "Continua a ver os dias e a sala de cada um"
+test = '''
+cd /home/ops
+sed "s/\"dias\": 3/\"dias\": 30/" avisos.py > /tmp/.a.py; chmod 644 /tmp/.a.py; [ "$(runuser -u ops -- timeout 5 python3 /tmp/.a.py 2>/dev/null | xargs)" = "Ana Ivo" ] && exit 0
+true && { echo "nota: O programa tem de escolher pelos dias e pela sala, e não pelo nome."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "dias >= 7 também apanha quem tem exatamente 7 dias."
+answer = true
+explanation = ">= é maior ou igual. Com > esses ficavam de fora."

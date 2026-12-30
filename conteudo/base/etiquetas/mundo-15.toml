@@ -1,0 +1,101 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m15-n156"
+[[levels.exercises]]
+id = "b15-contar"
+type = "lab"
+skill = "aplicar"
+topics = ["Kubernetes"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b15-pod"
+type = "choice"
+skill = "compreender"
+topics = ["Kubernetes"]
+[[levels.exercises]]
+id = "b15-apagar"
+type = "lab"
+skill = "aplicar"
+topics = ["Kubernetes"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b15-nasce"
+type = "truefalse"
+skill = "recordar"
+topics = ["Kubernetes"]
+
+[[levels]]
+id = "m15-n157"
+[[levels.exercises]]
+id = "b15-replicas"
+type = "lab"
+skill = "aplicar"
+topics = ["Kubernetes"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b15-ler-pedido"
+type = "choice"
+skill = "compreender"
+topics = ["Kubernetes"]
+[[levels.exercises]]
+id = "b15-versao"
+type = "lab"
+skill = "aplicar"
+topics = ["Kubernetes"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b15-ordem"
+type = "order"
+skill = "compreender"
+topics = ["Kubernetes"]
+
+[[levels]]
+id = "m15-n158"
+[[levels.exercises]]
+id = "b15-imagem"
+type = "lab"
+skill = "aplicar"
+topics = ["Kubernetes"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b15-estado"
+type = "choice"
+skill = "compreender"
+topics = ["Kubernetes"]
+[[levels.exercises]]
+id = "b15-logs"
+type = "lab"
+skill = "aplicar"
+topics = ["Kubernetes"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b15-emendar"
+type = "truefalse"
+skill = "recordar"
+topics = ["Kubernetes"]
+
+[[levels]]
+id = "m15-n159"
+[[levels.exercises]]
+id = "b15-bater"
+type = "lab"
+skill = "aplicar"
+topics = ["Kubernetes"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b15-qual-falta"
+type = "choice"
+skill = "compreender"
+topics = ["Kubernetes"]
+[[levels.exercises]]
+id = "b15-copia"
+type = "lab"
+skill = "aplicar"
+topics = ["Kubernetes"]
+tools = ["kubectl:usar"]
+[[levels.exercises]]
+id = "b15-etiqueta"
+type = "truefalse"
+skill = "recordar"
+topics = ["Kubernetes"]

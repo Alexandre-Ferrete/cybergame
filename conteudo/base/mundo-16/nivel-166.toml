@@ -1,0 +1,142 @@
+id = "m16-n166"
+world = 16
+number = 166
+title = "Quando um falha"
+kind = "lesson"
+roadmap = "Python"
+format = "case"
+ticket = 166
+minutes = 8
+hook = "O programa abre três ficheiros, um a um. O segundo não existe. O programa para ali, e ninguém chega a saber do terceiro, que estava ótimo."
+teaser = "Falha o segundo, e o terceiro nunca é visto."
+reference = '''
+try: tenta fazer o que está por baixo.
+except OSError: corre só se algo do sistema falhar, como um ficheiro que não existe.
+Se não falhar nada, o except não corre.
+pass quer dizer: não faças nada. Num except, esconde o erro.
+Dentro do for: cada um tem a sua tentativa, e os outros continuam.
+À volta do for: ao primeiro erro, acaba tudo.
+'''
+
+[[cards]]
+title = "Tentar"
+text = '''
+for prato in pratos:
+    try:
+        open(prato)
+    except OSError:
+        print("FALTA", prato)
+
+Se um falhar, diz qual, e passa ao seguinte.
+'''
+
+[[cards]]
+title = "Esconder não é resolver"
+text = '''
+    except OSError:
+        pass
+
+Falhou, e ninguém ficou a saber.
+'''
+
+[guess]
+prompt = "Um de três ficheiros não existe. O que deve o programa fazer?"
+options = ["Fingir que correu bem", "Dizer qual falta e continuar"]
+consequences = ["Fica bonito, até alguém precisar do ficheiro.", "Certo: try dentro do ciclo, e um aviso no except."]
+best = 1
+teach = "try tenta, except trata do que falhou."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+ver.py abre três ficheiros. Falta um, e o programa não diz nada, por causa do pass. Troca o pass por um print que mostre FALTA e o nome do ficheiro.
+'''
+setup = '''
+cd /home/ops
+cat > sopa.txt <<'FIM'
+ok
+FIM
+cat > bolo.txt <<'FIM'
+ok
+FIM
+cat > ver.py <<'FIM'
+for nome in ["sopa.txt", "peixe.txt", "bolo.txt"]:
+    try:
+        open(nome)
+    except OSError:
+        pass
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["O nome do ficheiro está na variável nome.", "Um caso parecido: print(\"SOBRA\", prato)", "A última linha fica assim, com oito espaços no início:\n        print(\"FALTA\", nome)"]
+explanation = "O erro já lá estava. Agora alguém fica a saber."
+[[exercises.goals]]
+name = "Diz que falta o peixe.txt, e só esse"
+test = '''
+cd /home/ops
+[ "$(runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null | xargs)" = "FALTA peixe.txt" ] && exit 0
+! runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 ver.py e lê a última linha."; exit 1; }
+[ -z "$(runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null)" ] && { echo "nota: Ainda não diz nada. Se criaste o ficheiro que faltava, carrega em Recomeçar."; exit 1; }
+true && { echo "nota: Tem de aparecer só uma linha, tal e qual: FALTA peixe.txt"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "Diz o nome do que faltar, seja qual for"
+test = '''
+cd /home/ops
+mkdir -p /tmp/.v && cp ver.py bolo.txt /tmp/.v/ && chmod -R a+rX /tmp/.v && [ "$(cd /tmp/.v && runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null | xargs)" = "FALTA sopa.txt FALTA peixe.txt" ] && exit 0
+true && { echo "nota: O nome tem de vir da variável nome, sem aspas, e não escrito à mão."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Não existe a.txt nem b.txt. O que aparece?"
+evidence = '''
+try:
+    for nome in ["a.txt", "b.txt"]:
+        open(nome)
+except OSError:
+    print("FALHOU")
+'''
+options = ["FALHOU duas vezes", "FALHOU uma vez", "Nada"]
+answer = 1
+explanation = "O try está à volta do ciclo: ao primeiro erro sai, e b.txt nem é visto."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Faltam dois ficheiros, e ver.py só diz um: o try está à volta do for. Passa o for para a primeira linha e põe o resto lá dentro, para ele dizer todos os que faltam.
+'''
+setup = '''
+cd /home/ops
+cat > sopa.txt <<'FIM'
+ok
+FIM
+cat > ver.py <<'FIM'
+try:
+    for nome in ["sopa.txt", "peixe.txt", "bolo.txt"]:
+        open(nome)
+except OSError:
+    print("FALTA", nome)
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["São as mesmas cinco linhas, com outros espaços. O for fica encostado à margem.", "Um caso parecido é o primeiro cartão do manual: for, e lá dentro try e except.", "O ficheiro fica assim:\nfor nome in [\"sopa.txt\", \"peixe.txt\", \"bolo.txt\"]:\n    try:\n        open(nome)\n    except OSError:\n        print(\"FALTA\", nome)"]
+explanation = "As mesmas linhas, por outra ordem. Agora um erro não esconde o seguinte."
+[[exercises.goals]]
+name = "Diz que faltam o peixe.txt e o bolo.txt"
+test = '''
+cd /home/ops
+[ "$(runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null | xargs)" = "FALTA peixe.txt FALTA bolo.txt" ] && exit 0
+! runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 ver.py e lê a última linha."; exit 1; }
+[ "$(runuser -u ops -- timeout 5 python3 ver.py 2>/dev/null | xargs)" = "FALTA peixe.txt" ] && { echo "nota: Ainda para no primeiro que falta. O for vai na linha 1, e o try por baixo dele, com quatro espaços."; exit 1; }
+true && { echo "nota: Têm de aparecer só estas duas linhas: FALTA peixe.txt e FALTA bolo.txt"; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Com pass dentro do except, o erro fica resolvido."
+answer = false
+explanation = "Fica escondido. O ficheiro continua a faltar."

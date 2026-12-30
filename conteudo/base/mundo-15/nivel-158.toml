@@ -1,0 +1,175 @@
+id = "m15-n158"
+world = 15
+number = 158
+title = "O pod que não arranca"
+kind = "lesson"
+roadmap = "Infraestrutura como código"
+format = "case"
+ticket = 158
+minutes = 8
+hook = "Pediu-se um pod, e ele não fica pronto. O Amílcar sugeriu apagar e rezar. Há duas ordens que perguntam ao pod o que se passa."
+teaser = "Duas perguntas a fazer antes de apagar e rezar."
+reference = '''
+STATUS, em kubectl get pods, já diz o género de problema.
+ErrImagePull ou ImagePullBackOff: não encontrou a imagem. O nome ou a versão está errado.
+Error ou CrashLoopBackOff: arrancou e morreu. Tenta outra vez, com pausas.
+kubectl describe pod NOME conta o que aconteceu. O que interessa está no fim, em Events.
+kubectl logs NOME mostra o que o programa escreveu antes de morrer.
+env: são valores que se dão ao programa, com name e value.
+'''
+
+[[cards]]
+title = "Qual das duas ordens?"
+text = '''
+ImagePullBackOff     nem chegou a arrancar     kubectl describe pod
+CrashLoopBackOff     arrancou e morreu         kubectl logs
+'''
+
+[[cards]]
+title = "Dar um valor ao programa"
+text = '''
+          env:
+            - name: MORADA
+              value: "Rua do Forno"
+
+O programa lê MORADA. Se o nome estiver errado, para ele não existe.
+'''
+
+[guess]
+prompt = "Um pod arranca e morre, sempre. A quem se pergunta porquê?"
+options = ["Ao programa", "A quem lá esteve antes"]
+consequences = ["Certo: kubectl logs mostra o que ele escreveu.", "Essa pessoa já não trabalha cá."]
+best = 0
+teach = "Quem arrancou deixou escrito o que correu mal. Quem não arrancou, não."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A montra não arranca.
+1. kubectl get pods
+2. kubectl describe pod e o nome: lê as últimas linhas.
+3. Emenda montra.yaml, na pasta loja, e entrega-o.
+A imagem certa é montra, versão 1.0.
+'''
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/montra:1.0": {"port": 5000, "text": "Montra"}, "registo.test/horario:1.0": {"port": 5000, "text": "Horario {HORARIO}", "needs": ["HORARIO"]}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > montra.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: montra
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: montra
+  template:
+    metadata:
+      labels:
+        app: montra
+    spec:
+      containers:
+        - name: montra
+          image: registo.test/mnotra:1.0
+FIM
+kubectl apply -f montra.yaml >/dev/null || exit 1
+sleep 1.5
+chown -R ops:ops /home/ops
+'''
+hints = ["O nome da imagem está na última linha do ficheiro.", "Um caso parecido: registo.test/pdaaria:1.4 passa a registo.test/padaria:1.4", "O fim da última linha fica assim, e depois é kubectl apply -f montra.yaml:\nimage: registo.test/montra:1.0"]
+cluster = true
+explanation = "Duas letras trocadas. O describe dizia que imagem procurou."
+[[exercises.goals]]
+name = "O ficheiro pede a imagem certa"
+test = '''
+cd /home/ops
+grep -q "image: registo.test/montra:1.0 *$" loja/montra.yaml && exit 0
+true && { echo "nota: Compara, letra a letra, o nome da imagem com registo.test/montra:1.0"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "A montra está pronta"
+test = '''
+cd /home/ops
+{ for i in $(seq 10); do kubectl get deployment montra -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -q 'montra:1.0' && [ "$(kubectl get deployment montra -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ] && break; sleep 0.2; done; kubectl get deployment montra -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -q 'montra:1.0' && [ "$(kubectl get deployment montra -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ]; } && exit 0
+grep -q "image: registo.test/montra:1.0 *$" loja/montra.yaml && { echo "nota: O ficheiro está certo. Falta entregá-lo: kubectl apply -f montra.yaml"; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Que ordem usas primeiro para saber porquê?"
+evidence = '''
+NAME               READY  STATUS
+padaria-5d8-q7w    0/1    ImagePullBackOff
+'''
+options = ["kubectl logs", "kubectl delete pod", "kubectl describe pod"]
+answer = 2
+explanation = "Não encontrou a imagem, por isso nunca arrancou: ainda não escreveu nada nos logs."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O horário arranca e morre, vezes sem conta. Descobre porquê com kubectl logs e o nome do pod. Emenda horario.yaml, na pasta loja, e entrega-o.
+'''
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/montra:1.0": {"port": 5000, "text": "Montra"}, "registo.test/horario:1.0": {"port": 5000, "text": "Horario {HORARIO}", "needs": ["HORARIO"]}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > horario.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: horario
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: horario
+  template:
+    metadata:
+      labels:
+        app: horario
+    spec:
+      containers:
+        - name: horario
+          image: registo.test/horario:1.0
+          env:
+            - name: HORA
+              value: "9-18"
+FIM
+kubectl apply -f horario.yaml >/dev/null || exit 1
+sleep 2
+chown -R ops:ops /home/ops
+'''
+hints = ["O programa diz o nome da variável que lhe falta. Compara-o com o que está em env.", "Um caso parecido: - name: MORAD passa a - name: MORADA", "A linha em env fica assim, e depois é kubectl apply -f horario.yaml:\n            - name: HORARIO"]
+cluster = true
+explanation = "O programa tinha escrito o que lhe faltava."
+[[exercises.goals]]
+name = "O programa recebe o valor que lhe faltava"
+test = '''
+cd /home/ops
+kubectl get deployment horario -o jsonpath='{.spec.template.spec.containers[0].env[*].name}' | grep -qw HORARIO && exit 0
+grep -q "name: HORARIO *$" loja/horario.yaml && { echo "nota: O ficheiro está certo. Falta entregá-lo: kubectl apply -f horario.yaml"; exit 1; }
+true && { echo "nota: Vê nos logs que variável falta. Em horario.yaml, o nome dela em env não é igual."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "O horário está pronto"
+test = '''
+cd /home/ops
+{ for i in $(seq 10); do [ "$(kubectl get deployment horario -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ] && break; sleep 0.2; done; [ "$(kubectl get deployment horario -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ]; } && exit 0
+exit 1
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Para emendar um pod que não arranca, basta apagá-lo."
+answer = false
+explanation = "Nasce outro igual, com o mesmo erro. Emenda-se o ficheiro e entrega-se."

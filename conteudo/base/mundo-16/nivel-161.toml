@@ -1,0 +1,128 @@
+id = "m16-n161"
+world = 16
+number = 161
+title = "A última linha primeiro"
+kind = "lesson"
+roadmap = "Python"
+format = "case"
+ticket = 161
+minutes = 8
+hook = "Os programas da biblioteca são ficheiros, e alguém os escreveu há anos. Hoje um deles parou. Já sabes escrever programas pequenos: agora vais emendar um dos outros."
+teaser = "Um programa de outra pessoa, e um erro de dez linhas."
+reference = '''
+python3 FICHEIRO.py corre um programa que está num ficheiro.
+print(...) mostra um valor no ecrã.
+Quando falha, o Python escreve um Traceback. Lê-se de baixo para cima.
+A última linha diz o que correu mal. Por cima está o ficheiro e a linha: line 4.
+No nano, Ctrl+C mostra em que linha estás.
+f"Total: {total}" mete um valor num texto.
+'''
+
+[[cards]]
+title = "Ler um Traceback"
+text = '''
+Traceback (most recent call last):
+  File "/home/ops/sopa.py", line 2, in <module>
+    print(pratto)
+NameError: name 'pratto' is not defined
+
+Última linha: não conhece pratto.
+Linha 2: é lá que está.
+'''
+
+[[cards]]
+title = "O caminho"
+text = '''
+python3 sopa.py     corre e falha
+nano sopa.py        emenda-se
+python3 sopa.py     corre outra vez
+'''
+
+[guess]
+prompt = "O Python escreveu várias linhas de erro. Por onde começas?"
+options = ["Pela primeira", "Pela última"]
+consequences = ["Essa diz só que vem aí um erro.", "Certo: é a que diz o que correu mal."]
+best = 1
+teach = "A última diz o que foi. As de cima dizem onde."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+1. python3 aviso.py
+2. Lê a última linha do erro e procura o número da linha.
+3. nano aviso.py, e emenda.
+4. Corre-o outra vez.
+'''
+setup = '''
+cd /home/ops
+cat > aviso.py <<'FIM'
+mensagem = "Hoje ha contos"
+print("Biblioteca de Vale de Nabos")
+print(mensagen)
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["O Python não conhece um nome que está na linha 3. Compara-o com o da linha 1.", "Um caso parecido: print(pratto) passa a print(prato)", "A linha 3 fica assim:\nprint(mensagem)"]
+explanation = "Uma letra. O erro dizia qual era o nome, e em que linha."
+[[exercises.goals]]
+name = "O programa corre e mostra as duas linhas"
+test = '''
+cd /home/ops
+[ "$(runuser -u ops -- timeout 5 python3 aviso.py 2>/dev/null | xargs)" = "Biblioteca de Vale de Nabos Hoje ha contos" ] && exit 0
+! runuser -u ops -- timeout 5 python3 aviso.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 aviso.py e lê a última linha."; exit 1; }
+true && { echo "nota: Já corre, mas tem de mostrar as duas linhas: o nome da biblioteca e Hoje ha contos."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Em que linha está o problema, e qual é?"
+evidence = '''
+Traceback (most recent call last):
+  File "/home/ops/livros.py", line 7, in <module>
+    print(livro["autor"])
+KeyError: 'autor'
+'''
+options = ["Na linha 7: a ficha não tem a chave autor", "Na linha 1: falta o ficheiro", "Na linha 7: falta uma aspa"]
+answer = 0
+explanation = "line 7 diz onde. KeyError: 'autor' diz que essa chave não existe."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+contas.py devia mostrar Total: 10. Corre-o, lê o erro e emenda a última linha.
+'''
+setup = '''
+cd /home/ops
+cat > contas.py <<'FIM'
+precos = [3, 5, 2]
+total = sum(precos)
+print("Total: " + total)
+FIM
+chown -R ops:ops /home/ops
+'''
+hints = ["Um texto não se soma a um número. Já meteste números em textos, com f antes da aspa.", "Um caso parecido: print(f\"Mesa: {mesa}\")", "A linha 3 fica assim:\nprint(f\"Total: {total}\")"]
+explanation = "O f antes da aspa deixa meter o número no texto."
+[[exercises.goals]]
+name = "O programa mostra Total: 10"
+test = '''
+cd /home/ops
+[ "$(runuser -u ops -- timeout 5 python3 contas.py 2>/dev/null | xargs)" = "Total: 10" ] && exit 0
+! runuser -u ops -- timeout 5 python3 contas.py 2>/dev/null >/dev/null && { echo "nota: O programa dá erro. Corre-o com python3 contas.py e lê a última linha."; exit 1; }
+true && { echo "nota: Já corre, mas tem de mostrar tal e qual: Total: 10"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "A conta continua a ser feita pelo programa"
+test = '''
+cd /home/ops
+sed "s/3, 5, 2/4, 4, 4/" contas.py > /tmp/.c.py; chmod 644 /tmp/.c.py; runuser -u ops -- timeout 5 python3 /tmp/.c.py 2>/dev/null | grep -q 12 && exit 0
+true && { echo "nota: O total tem de vir da conta, e não escrito à mão."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Num Traceback, a última linha diz o que correu mal."
+answer = true
+explanation = "E as de cima dizem em que ficheiro e em que linha."

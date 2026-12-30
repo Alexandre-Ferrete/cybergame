@@ -30,6 +30,8 @@ Um capítulo que mais do que uma área peça vai para `conteudo/base/` (a biblio
 | base 12 | Primeira rede: a passagem para as Redes | cyber, devops, backend | feito |
 | base 13 | Primeiro programa: a passagem para o Python | cyber, devops, backend | feito |
 | base 14 | Ficheiros que mandam: configuração, YAML, JSON e jq | cyber, devops, backend | feito |
+| base 15 | Do container ao pod: a passagem para o Kubernetes | devops | feito |
+| base 16 | Mudar um programa que já existe: ler o erro, condições, ciclos, JSON, try e código de saída | cyber, devops | feito |
 | frontend 1 | HTML | frontend | feito |
 | frontend 2 | CSS | frontend | feito |
 | — | JavaScript; TypeScript; ferramentas e testes; frameworks; desempenho e segurança da página | frontend | por fazer |

@@ -1,0 +1,177 @@
+id = "m15-n156"
+world = 15
+number = 156
+title = "Quem está a correr?"
+kind = "lesson"
+roadmap = "Infraestrutura como código"
+format = "case"
+ticket = 156
+minutes = 8
+hook = "O programa do catálogo caiu às três da manhã, e às três e um já estava outro no lugar dele. Ninguém se levantou. Há quem ache isto suspeito."
+teaser = "Cai um programa, aparece outro, e ninguém se levantou."
+reference = '''
+Uma imagem é um programa embrulhado com tudo o que precisa. A correr, chama-se container.
+O Kubernetes mantém containers a correr, sozinho, em várias máquinas.
+Pod: um container a correr no Kubernetes. É a peça mais pequena.
+kubectl é a ordem com que se fala com o Kubernetes.
+kubectl get pods mostra os pods. READY 1/1 quer dizer pronto.
+kubectl get deployments mostra quantos pods se pediram de cada programa.
+kubectl delete pod NOME apaga um pod. Se era preciso, nasce outro.
+'''
+
+[[cards]]
+title = "Ler a lista"
+text = '''
+$ kubectl get pods
+NAME                READY  STATUS
+padaria-7c9f-x2x    1/1    Running
+padaria-7c9f-k8b    1/1    Running
+
+Dois pods da padaria. O nome traz um fim inventado, para não haver dois iguais.
+'''
+
+[guess]
+prompt = "Um pod morreu durante a noite. O que faz o Kubernetes?"
+options = ["Põe outro no lugar dele", "Telefona a alguém"]
+consequences = ["Certo: pediram-lhe um, e ele mantém um.", "Podia. Mas primeiro trata do assunto."]
+best = 0
+teach = "Diz-se ao Kubernetes quantos se querem, e ele mantém esse número."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+1. Escreve kubectl get pods e conta os que começam por catalogo.
+2. Guarda o número em quantos.txt: echo, o número e > quantos.txt
+'''
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/montra:1.0": {"port": 5000, "text": "Montra"}, "registo.test/horario:1.0": {"port": 5000, "text": "Horario {HORARIO}", "needs": ["HORARIO"]}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > catalogo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: catalogo
+  template:
+    metadata:
+      labels:
+        app: catalogo
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:1.0
+FIM
+cat > montra.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: montra
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: montra
+  template:
+    metadata:
+      labels:
+        app: montra
+    spec:
+      containers:
+        - name: montra
+          image: registo.test/montra:1.0
+FIM
+kubectl apply -f catalogo.yaml >/dev/null || exit 1
+for i in $(seq 80); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 3 ] && break; sleep 0.2; done
+kubectl apply -f montra.yaml >/dev/null || exit 1
+for i in $(seq 80); do [ "$(kubectl get deployment montra -o jsonpath='{.status.readyReplicas}')" = 2 ] && break; sleep 0.2; done
+chown -R ops:ops /home/ops
+'''
+hints = ["A lista tem pods de dois programas.", "Um caso parecido: echo 7 > cadeiras.txt", "São três:\necho 3 > quantos.txt"]
+cluster = true
+explanation = "Três pods, três cópias do mesmo programa."
+[[exercises.goals]]
+name = "quantos.txt tem o número de pods do catálogo"
+test = '''
+cd /home/ops
+[ "$(xargs < quantos.txt 2>/dev/null)" = 3 ] && exit 0
+[ "$(xargs < quantos.txt 2>/dev/null)" = 5 ] && { echo "nota: Contaste todos. Os da montra não são do catálogo."; exit 1; }
+[ -f quantos.txt ] && { echo "nota: Não é esse o número. São as linhas que começam por catalogo."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O que é um pod?"
+options = ["Uma máquina do Kubernetes", "Um container a correr no Kubernetes", "Um ficheiro de configuração"]
+answer = 1
+explanation = "É a peça mais pequena com que o Kubernetes trabalha."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Vê com os teus olhos.
+1. kubectl get pods, e escolhe um dos catalogo.
+2. kubectl delete pod e o nome dele, inteiro.
+3. kubectl get pods outra vez.
+'''
+setup = '''
+mkdir -p /etc/cyberjogo; cat > /etc/cyberjogo/imagens.json <<'FIM'
+{"registo.test/catalogo:1.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/catalogo:2.0": {"port": 5000, "text": "Catalogo {versao}"}, "registo.test/montra:1.0": {"port": 5000, "text": "Montra"}, "registo.test/horario:1.0": {"port": 5000, "text": "Horario {HORARIO}", "needs": ["HORARIO"]}}
+FIM
+aglomerado || exit 1
+mkdir -p /home/ops/loja; cd /home/ops/loja
+cat > catalogo.yaml <<'FIM'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: catalogo
+  template:
+    metadata:
+      labels:
+        app: catalogo
+    spec:
+      containers:
+        - name: catalogo
+          image: registo.test/catalogo:1.0
+FIM
+kubectl apply -f catalogo.yaml >/dev/null || exit 1
+for i in $(seq 80); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}')" = 2 ] && break; sleep 0.2; done
+kubectl get pods -o name | sort > /root/antes
+chown -R ops:ops /home/ops
+'''
+hints = ["Para não escreveres o nome todo: escreve o princípio e carrega em Tab. Se não der, seleciona-o com o rato e copia.", "Um caso parecido: kubectl delete pod padaria-7c9f-x2x", "Com o nome que vires na tua lista, inteiro:\nkubectl delete pod catalogo-…"]
+cluster = true
+explanation = "Apagaste um, e nasceu outro com outro nome. Foi isto que aconteceu às três da manhã."
+[[exercises.goals]]
+name = "Apagaste um dos pods do catálogo"
+test = '''
+cd /home/ops
+kubectl get pods -o name | sort > /tmp/.agora; [ "$(comm -23 /root/antes /tmp/.agora | wc -l)" -ge 1 ] && exit 0
+true && { echo "nota: Ainda lá estão os mesmos. O nome tem de ser o inteiro, com o fim inventado."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "Há outra vez 2 prontos"
+test = '''
+cd /home/ops
+{ for i in $(seq 10); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 2 ] && break; sleep 0.2; done; [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 2 ]; } && exit 0
+exit 1
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Quando se apaga um pod que era preciso, nasce outro com o mesmo nome."
+answer = false
+explanation = "Nasce outro, mas com outro fim no nome."
