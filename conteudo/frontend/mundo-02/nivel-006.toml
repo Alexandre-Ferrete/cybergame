@@ -112,23 +112,31 @@ teach = "O mesmo ficheiro serve todas as páginas. Muda-se a cor das cortinas nu
 [[exercises.goals]]
 name = "A folha de estilos está ligada à página"
 test = '''
-pagina <<'JS'
+pagina <<'JS' && exit 0
 ve([...document.styleSheets].some((f) => f.href && f.href.endsWith("/css/estilo.css")) && estilo(document.body, "margin-left") === "24px");
 JS
+grep -q 'href="css/estilo.css"' /home/ops/site/index.html || echo 'nota: Em index.html, o href ainda não leva a css/estilo.css: primeiro a pasta, depois uma barra, depois o ficheiro.'
+exit 1
 '''
 [[exercises.goals]]
 name = "O título principal tem a cor pedida"
 test = '''
-pagina <<'JS'
+pagina <<'JS' && exit 0
 ve(estilo($("h1"), "color") === "rgb(124, 45, 18)");
 JS
+css_bem_escrito css/estilo.css || exit 1
+grep -q 'h1' /home/ops/site/css/estilo.css || echo 'nota: Em css/estilo.css ainda não há nenhuma regra para h1.'
+exit 1
 '''
 [[exercises.goals]]
 name = "O aviso tem o fundo pedido e está a negrito"
 test = '''
-pagina <<'JS'
+pagina <<'JS' && exit 0
 ve(estilo($(".aviso"), "background-color") === "rgb(254, 243, 199)" && Number(estilo($(".aviso"), "font-weight")) >= 600);
 JS
+css_bem_escrito css/estilo.css || exit 1
+grep -qE '^ *aviso *[{]' /home/ops/site/css/estilo.css && echo 'nota: aviso é uma classe: no CSS leva um ponto antes.'
+exit 1
 '''
 [[exercises.goals]]
 name = "Os outros parágrafos não mudam, e uma classe aviso nova também fica assim"
@@ -141,17 +149,16 @@ JS
 
 [[exercises]]
 type = "choice"
-prompt = "Duas regras falam do mesmo parágrafo. De que cor fica o texto?"
+prompt = "A Broa está verde, por causa da regra #loja p. Qual destas regras lhe ganha, e a põe vermelha?"
 evidence = '''
-<p class="nota">Volto já.</p>
+<div id="loja"> <p class="promocao">Broa</p> </div>
 
-.nota { color: green; }
-p     { color: black; }
+#loja p { color: green; }
 '''
-options = ["Preto: a regra p vem depois", "Verde: a classe pesa mais", "Uma mistura das duas"]
+options = [".promocao { color: red; }", "#loja .promocao { color: red; }", "#loja.promocao { color: red; }"]
 answer = 1
-explanation = "Uma classe pesa mais do que uma etiqueta. Vir depois só conta quando o peso é igual."
-teach = "E um id pesa mais do que as classes todas. É o que se passa a seguir."
+explanation = "Um id e uma classe pesam mais do que um id e uma etiqueta. Sem o espaço, procurava uma caixa loja que fosse, ela própria, promocao."
+teach = "Uma classe sozinha perde sempre contra um id, venha antes ou depois."
 
 [[exercises]]
 type = "lab"
@@ -212,9 +219,14 @@ teach = "Muita gente evita ids nos estilos por isto mesmo. Com classes, os pesos
 [[exercises.goals]]
 name = "O botão tem letras brancas e o fundo pedido"
 test = '''
-pagina <<'JS'
+pagina <<'JS' && exit 0
 ve(estilo($(".comprar"), "color") === "rgb(255, 255, 255)" && estilo($(".comprar"), "background-color") === "rgb(180, 83, 9)");
 JS
+css_bem_escrito estilo.css || exit 1
+F=/home/ops/site/estilo.css
+grep -qE '#menu[.]comprar' $F && { echo 'nota: Falta um espaço entre #menu e .comprar: assim procura um menu que seja, ele próprio, comprar.'; exit 1; }
+grep -qE '^ *#menu a *[{]' $F && grep -qE '^ *(a|nav a)?[.]comprar *[{]' $F && echo 'nota: A regra do menu tem um id, e pesa mais do que classes e etiquetas, venha antes ou depois.'
+exit 1
 '''
 [[exercises.goals]]
 name = "As outras ligações do menu continuam cinzentas"
@@ -272,7 +284,7 @@ footer {
 FIM
 liga-site
 '''
-hints = ["contraste '#c4bfba' '#ffffff' diz quanto falta à legenda. As plicas são precisas, por causa do #.", "O rodapé compara-se com o seu próprio fundo, #fef3c7, e não com o branco.", "Tons escuros da mesma família resultam: #57534e na legenda e #78350f no rodapé."]
+hints = ["O terminal abre-se no menu ☰, no canto do VS Code: Terminal, New Terminal. Lá, contraste '#c4bfba' '#ffffff' diz quanto falta à legenda. As plicas são precisas, por causa do #.", "O rodapé compara-se com o seu próprio fundo, #fef3c7, e não com o branco.", "Tons escuros da mesma família resultam: #57534e na legenda e #78350f no rodapé."]
 example = '''
 O terminal abre-se no menu ☰, no canto do VS Code: Terminal, New Terminal.
 contraste '#aaaaaa' '#ffffff'    2,32  é pouco
