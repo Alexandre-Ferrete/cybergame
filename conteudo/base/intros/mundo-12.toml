@@ -25,7 +25,7 @@ items = [
 level = "m12-n122"
 [[intros.scenes]]
 kind = "compare"
-title = "A última linha"
+title = "A linha com received"
 text = "É a que interessa."
 items = [
   { label = "3 received", note = "está lá e responde" },

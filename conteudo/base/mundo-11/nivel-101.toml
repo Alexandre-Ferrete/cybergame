@@ -55,7 +55,7 @@ setup = '''
 true
 '''
 hints = ["Se nada aparece quando escreves, clica primeiro na janela preta.", "Um caso parecido, para criar a pasta fotos: mkdir fotos", "Escreve isto, com um espaço no meio, e carrega em Enter:\nmkdir cartazes"]
-explanation = "Não disse nada, e criou a pasta. Escreve ls e vê-a."
+explanation = "Não disse nada, e criou a pasta. Com ls, vias a pasta."
 [[exercises.goals]]
 name = "Existe a pasta cartazes"
 test = '''
@@ -96,7 +96,7 @@ test = '''
 cd /home/ops
 [ -f .soneca ] && ! pgrep -u ops -f "sleep 100000" >/dev/null && exit 0
 [ ! -f .soneca ] && { echo "nota: Falta correr a ordem soneca."; exit 1; }
-true && { echo "nota: A Bibi ainda dorme. Clica na janela preta e carrega em Ctrl+C."; exit 1; }
+true && { echo "nota: A Bibi ainda dorme. Clica na janela preta e carrega em Ctrl+C. Se não mudar nada, carrega em Recomeçar."; exit 1; }
 exit 1
 '''
 [[exercises.goals]]

@@ -66,6 +66,7 @@ name = "ip.txt tem o endereço da tua máquina"
 test = '''
 cd /home/ops
 grep -qsxE " *10\.121\.1\.20(/24)? *" ip.txt && exit 0
+grep -qsF "10.121.1.20" ip.txt && { echo "nota: O endereço está aí, mas com mais coisas à volta. Escreve só o número."; exit 1; }
 grep -qs "127.0.0.1" ip.txt && { echo "nota: Esse é o da linha lo, que é a máquina a falar consigo própria. Procura eth0."; exit 1; }
 [ ! -s ip.txt ] && { echo "nota: Ainda não há nada em ip.txt."; exit 1; }
 true && { echo "nota: O número em ip.txt não é o da eth0. Só o endereço, sem mais nada."; exit 1; }

@@ -14,7 +14,7 @@ Cada permissão vale um número: ler 4, escrever 2, executar 1.
 Soma-se em cada grupo de três: rw- é 4+2=6, r-- é 4, --- é 0.
 chmod 640 FICHEIRO: o dono 6, o grupo 4, os outros 0.
 Cada ficheiro tem um dono e um grupo de pessoas.
-sudo chown DONO:GRUPO FICHEIRO muda-os.
+sudo chown DONO:GRUPO FICHEIRO muda-os. Sem sudo, a resposta é Operation not permitted: é o mesmo que não ter permissão.
 '''
 
 [[cards]]
@@ -88,8 +88,8 @@ name = "O dono é root e o grupo é leitura"
 test = '''
 cd /home/ops
 [ "$(stat -c %U:%G /srv/lista.txt)" = root:leitura ] && exit 0
-[ "$(stat -c %U:%G /srv/lista.txt)" = root:root ] && { echo "nota: O grupo ainda é root. É preciso sudo, porque o ficheiro é do root."; exit 1; }
-true && { echo "nota: O dono tem de ser root e o grupo leitura: root:leitura."; exit 1; }
+[ "$(stat -c %U:%G /srv/lista.txt)" = root:root ] && { echo "nota: O grupo ainda é root. É preciso sudo, e root:leitura escreve-se tudo junto."; exit 1; }
+true && { echo "nota: O dono tem de ser root e o grupo leitura. Escreve-se root:leitura, tudo junto."; exit 1; }
 exit 1
 '''
 

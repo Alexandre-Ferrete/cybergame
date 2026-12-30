@@ -34,6 +34,13 @@ def labs(level):
     return [(index, exercise) for index, exercise in enumerate(level.exercises, start=1) if exercise.type == "lab"]
 
 
+class TestNote(unittest.TestCase):
+    def test_a_note_starts_with_a_capital_but_never_changes_a_file_name(self):
+        self.assertEqual("Falta o sudo.", lab._note("nota: falta o sudo.\n"))
+        for text in ("ana.txt está vazio.", "~/ana.txt está vazio.", "./ola.sh não corre."):
+            self.assertEqual(text, lab._note(f"nota: {text}\n"))
+
+
 class TestFormat(unittest.TestCase):
     def parse(self, case=True, **changed):
         data = {**GOOD, **changed}

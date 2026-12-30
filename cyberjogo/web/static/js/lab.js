@@ -138,6 +138,8 @@ function drawLab(body, data) {
     }
   };
 
+  const sized = () => ({ columns: Math.max(20, term.cols), rows: Math.max(5, term.rows) });
+
   const open = async (fresh) => {
     if (!here()) return;
     reading++;
@@ -146,7 +148,8 @@ function drawLab(body, data) {
     if (term) fit.fit();
     if (code) code.src = "about:blank";         // o VS Code da máquina anterior ficava a tentar ligar-se
     let got;
-    try { got = await ask4("open", { columns: Math.max(20, term ? term.cols : 80), rows: Math.max(5, term ? term.rows : 24), fresh }); }
+    const size = term && sized();
+    try { got = await ask4("open", { ...(size || { columns: 80, rows: 24 }), fresh }); }
     catch (error) { if (here()) say(error.message, "Tentar outra vez", () => open(fresh)); return; }
     if (!here()) return;
     if (got.status === "build") return say(got.message, "Preparar a máquina", prepare);
@@ -158,6 +161,8 @@ function drawLab(body, data) {
     cover.hidden = true;
     if (page) { showCode(got.editor); page.watch(); return; }
     term.reset();
+    // A letra pode ter carregado enquanto a máquina abria: o tamanho que ela recebeu já não é o do ecrã.
+    if (JSON.stringify(size) !== JSON.stringify(sized())) ask4("resize", sized()).catch(() => {});
     term.focus();
     read();
   };
@@ -202,9 +207,10 @@ function drawLab(body, data) {
   // O xterm precisa de já estar na página para medir as letras.
   requestAnimationFrame(() => {
     if (!here()) return;
-    if (page) {   // o editor fica com o que sobra por baixo do pedido: mais alto, o browser descia até ele e escondia o pedido
-      const box = body.querySelector(".with-code");
-      box.style.setProperty("--topo", `${Math.round(box.getBoundingClientRect().top + window.scrollY)}px`);
+    // O ecrã fica com o que sobra por baixo do pedido: mais alto, o browser descia até ele e escondia o pedido, ou o fundo do nano ficava por ver.
+    const box = body.querySelector(".lab");
+    box.style.setProperty("--topo", `${Math.round(box.getBoundingClientRect().top + window.scrollY)}px`);
+    if (page) {
       open(false);
       return;
     }
@@ -233,7 +239,7 @@ function drawLab(body, data) {
         const before = [term.cols, term.rows].join();
         fit.fit();
         if (before !== [term.cols, term.rows].join() && cover.hidden) {
-          ask4("resize", { columns: Math.max(20, term.cols), rows: Math.max(5, term.rows) }).catch(() => {});
+          ask4("resize", sized()).catch(() => {});
         }
       }, 120);
     }).observe(screen);

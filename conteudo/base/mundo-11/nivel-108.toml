@@ -83,7 +83,7 @@ setup = '''
 printf 'Semana: 9h as 19h\nSabado: 10h as 13h\n' > /home/ops/horario.txt; chown -R ops:ops /home/ops
 '''
 hints = ["Seta para baixo até ao fim do texto.", "No fim: Ctrl+O, Enter, Ctrl+X.", "O ficheiro fica com três linhas. A última é:\nDomingo: fechado"]
-explanation = "Experimenta cat horario.txt para confirmares."
+explanation = "Com cat horario.txt, vias as três linhas."
 [[exercises.goals]]
 name = "A linha do domingo está no horário"
 test = '''

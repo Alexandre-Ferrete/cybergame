@@ -53,7 +53,7 @@ setup = '''
 true
 '''
 hints = ["Sem o > a palavra aparece no ecrã, e não fica guardada.", "Um caso parecido: echo Fechado > porta.txt", "Fica assim:\necho Aberto > aviso.txt"]
-explanation = "Escreve cat aviso.txt e vê o que ficou lá dentro."
+explanation = "Com cat aviso.txt, vias o que ficou lá dentro."
 [[exercises.goals]]
 name = "aviso.txt diz Aberto"
 test = '''
@@ -91,6 +91,7 @@ test = '''
 cd /home/ops
 [ "$(grep -c "^Ana " ana.txt 2>/dev/null)" = 3 ] && [ "$(wc -l < ana.txt)" = 3 ] && exit 0
 [ -f ana.txt ] && [ ! -s ana.txt ] && { echo "nota: ana.txt está vazio. O nome é Ana, com maiúscula, e o ficheiro é socios.txt."; exit 1; }
+[ -f ana.txt ] && { echo "nota: Só devem lá estar as linhas com Ana, com maiúscula, e são três."; exit 1; }
 exit 1
 '''
 [[exercises.goals]]

@@ -118,7 +118,8 @@ def _note(output: str) -> str:
     """A primeira linha que um teste escreve para o jogador: «nota: …», ou «linha 9: …», do valida."""
     found = re.search(r"^(?:nota: (.+)|(linha \d+: .+))$", output, re.MULTILINE)
     text = (found[1] or found[2]).strip()[:200] if found else ""
-    return text[:1].upper() + text[1:]
+    first = text.split(" ", 1)[0]
+    return text if re.search(r"[./~]\w", first) else text[:1].upper() + text[1:]   # ana.txt não é Ana.txt
 
 
 def _sweep() -> None:

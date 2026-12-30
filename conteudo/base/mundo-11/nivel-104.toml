@@ -87,7 +87,7 @@ name = "final.txt continua lá"
 test = '''
 cd /home/ops
 grep -qs final final.txt && exit 0
-true && { echo "nota: Apagaste o final.txt. Aqui dá para voltar atrás: carrega em Recomeçar."; exit 1; }
+true && { echo "nota: O final.txt perdeu-se: ou o apagaste, ou o mv escreveu por cima dele. Carrega em Recomeçar."; exit 1; }
 exit 1
 '''
 

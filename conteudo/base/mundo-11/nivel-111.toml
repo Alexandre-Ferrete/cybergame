@@ -68,7 +68,8 @@ explanation = "u é o dono, + dá, x é executar."
 name = "O dono pode executar ola.sh"
 test = '''
 cd /home/ops
-[ -x ola.sh ] && exit 0
+[ "$(stat -c %A ola.sh | cut -c4)" = x ] && exit 0
+[ -x ola.sh ] && { echo "nota: Deste a permissão a outros, e não ao dono. O dono é o u: chmod u+x"; exit 1; }
 exit 1
 '''
 [[exercises.goals]]
@@ -76,7 +77,7 @@ name = "O programa correu"
 test = '''
 cd /home/ops
 [ -f ola.txt ] && exit 0
-[ -x ola.sh ] && { echo "nota: Já pode correr. Falta corrê-lo: ponto, barra e o nome."; exit 1; }
+[ "$(stat -c %A ola.sh | cut -c4)" = x ] && { echo "nota: Já pode correr. Falta corrê-lo: ponto, barra e o nome."; exit 1; }
 exit 1
 '''
 
@@ -89,7 +90,7 @@ setup = '''
 echo 'Querido diario' > /home/ops/diario.txt; chmod 644 /home/ops/diario.txt; chown -R ops:ops /home/ops
 '''
 hints = ["Os outros são a letra o, de others, e tirar é o sinal -", "Um caso parecido, para tirar ao grupo: chmod g-r diario.txt", "Fica assim:\nchmod o-r diario.txt"]
-explanation = "Confirma com ls -l: as três últimas são agora ---."
+explanation = "Com ls -l, as três últimas são agora ---."
 [[exercises.goals]]
 name = "Os outros já não leem o diário, e o resto está igual"
 test = '''

@@ -80,7 +80,8 @@ setup = "true"
 name = "router.txt tem o endereço do router"
 test = '''
 cd /home/ops
-grep -qsxE " *10\.123\.1\.1 *" router.txt && exit 0
+[ "$(xargs < router.txt 2>/dev/null)" = 10.123.1.1 ] && exit 0
+grep -qsE "10\.123\.1\.1( |$)" router.txt && { echo "nota: O endereço está aí, mas com mais coisas à volta. Escreve só o número."; exit 1; }
 grep -qs "10.123.1.20" router.txt && { echo "nota: Esse é o teu endereço. O do router vem a seguir a default via."; exit 1; }
 [ ! -s router.txt ] && { echo "nota: Ainda não há nada em router.txt."; exit 1; }
 true && { echo "nota: Não é esse. Só o endereço que vem a seguir a default via."; exit 1; }

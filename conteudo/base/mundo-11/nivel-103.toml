@@ -99,4 +99,4 @@ exit 1
 type = "truefalse"
 prompt = "Depois de um cp, o ficheiro original desaparece."
 answer = false
-explanation = "Fica com dois. Quem muda de sítio é o mv, já a seguir."
+explanation = "Ficas com dois. Quem muda de sítio é o mv, já a seguir."

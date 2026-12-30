@@ -14,7 +14,7 @@ Uma ordem trabalha na pasta onde estás. pwd diz qual é.
 cd PASTA entra. cd .. sai para a de cima. cd sozinho volta à tua pasta.
 ~ é a tua pasta pessoal: ~/cartazes está lá dentro.
 Um caminho que começa por / parte do princípio de tudo, e serve em qualquer sítio: /srv/livros
-Num teclado português: / é Shift e 7. ~ está ao lado do Ç, e pede um espaço a seguir.
+Num teclado português: / é Shift e 7. ~ está duas teclas à direita do Ç, e pede um espaço a seguir.
 '''
 
 [[cards]]

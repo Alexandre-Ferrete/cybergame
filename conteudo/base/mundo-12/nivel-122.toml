@@ -11,7 +11,7 @@ hook = "Há três endereços num papel, e só um é da impressora nova. O Amílc
 teaser = "Três endereços num papel, e só um responde."
 reference = '''
 Na resposta do ping, conta a linha do fim: 3 received é bom, 0 received é mau.
-100% packet loss: não veio nenhuma resposta.
+100% packet loss: não veio nenhuma resposta. Costuma trazer Destination Host Unreachable: não se encontrou a máquina.
 Pode ser o número errado, a máquina desligada, o cabo, ou uma máquina que não quer responder.
 Um ping que falha é uma pista, e não uma sentença.
 '''
@@ -64,9 +64,10 @@ setup = "true"
 name = "impressora.txt tem o endereço que responde"
 test = '''
 cd /home/ops
-grep -qsxE " *10\.122\.1\.50 *" impressora.txt && exit 0
+[ "$(xargs < impressora.txt 2>/dev/null)" = 10.122.1.50 ] && exit 0
 [ ! -s impressora.txt ] && { echo "nota: Ainda não há nada em impressora.txt."; exit 1; }
-true && { echo "nota: Esse não é o endereço que responde. Escreve só o número certo."; exit 1; }
+[ "$(grep -oE "10\.122\.1\.[0-9]+" impressora.txt | sort -u | xargs)" = 10.122.1.50 ] && { echo "nota: O endereço está aí, mas com mais coisas à volta. Escreve só o número."; exit 1; }
+true && { echo "nota: Aí só pode estar um endereço: o que respondeu."; exit 1; }
 exit 1
 '''
 

@@ -47,7 +47,7 @@ title = "Onde estão as teclas"
 text = "Num teclado português."
 items = [
   { label = "/", note = "Shift e 7" },
-  { label = "~", note = "ao lado do Ç, e depois um espaço" },
+  { label = "~", note = "duas teclas à direita do Ç, e um espaço" },
   { label = ".", note = "ao lado da vírgula" },
 ]
 
