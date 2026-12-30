@@ -17,6 +17,7 @@ kubectl é a ordem com que se fala com o Kubernetes.
 kubectl get pods mostra os pods. READY 1/1 quer dizer pronto.
 kubectl get deployments mostra quantos pods se pediram de cada programa.
 kubectl delete pod NOME apaga um pod. Se era preciso, nasce outro.
+kubectl delete deployment NOME apaga o pedido, e os pods dele vão atrás.
 '''
 
 [[cards]]
@@ -112,7 +113,7 @@ type = "choice"
 prompt = "O que é um pod?"
 options = ["Uma máquina do Kubernetes", "Um container a correr no Kubernetes", "Um ficheiro de configuração"]
 answer = 1
-explanation = "É a peça mais pequena com que o Kubernetes trabalha."
+explanation = "É a peça mais pequena com que o Kubernetes trabalha. Quase sempre tem um só container."
 
 [[exercises]]
 type = "lab"
@@ -168,6 +169,7 @@ name = "Há outra vez 2 prontos"
 test = '''
 cd /home/ops
 { for i in $(seq 10); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 2 ] && break; sleep 0.2; done; [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 2 ]; } && exit 0
+! kubectl get deployment catalogo >/dev/null 2>&1 && { echo "nota: Apagaste o Deployment, e não um pod: já ninguém pede cópias. Recomeçar repõe-no."; exit 1; }
 exit 1
 '''
 

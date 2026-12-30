@@ -92,7 +92,8 @@ explanation = "Pediste três, e ele tratou do resto."
 name = "O ficheiro pede 3 cópias"
 test = '''
 cd /home/ops
-grep -qE "^  replicas: *3 *$" loja/catalogo.yaml && exit 0
+kubectl apply --dry-run=server -f loja/catalogo.yaml -o jsonpath='{.spec.replicas}' 2>/dev/null | grep -qxF '3' && exit 0
+! kubectl apply --dry-run=server -f loja/catalogo.yaml >/dev/null 2>&1 && { echo "nota: O ficheiro ainda não se lê bem: vê os espaços no início das linhas. kubectl apply -f catalogo.yaml diz porquê."; exit 1; }
 true && { echo "nota: Em catalogo.yaml, a linha tem de ficar replicas: 3, com os mesmos dois espaços no início."; exit 1; }
 exit 1
 '''
@@ -101,7 +102,7 @@ name = "Há 3 pods prontos"
 test = '''
 cd /home/ops
 { for i in $(seq 10); do [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 3 ] && break; sleep 0.2; done; [ "$(kubectl get deployment catalogo -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 3 ]; } && exit 0
-grep -qE "^  replicas: *3 *$" loja/catalogo.yaml && { echo "nota: O ficheiro está certo. Falta entregá-lo: kubectl apply -f catalogo.yaml"; exit 1; }
+kubectl apply --dry-run=server -f loja/catalogo.yaml -o jsonpath='{.spec.replicas}' 2>/dev/null | grep -qxF '3' && { echo "nota: O ficheiro está certo. Falta entregá-lo: kubectl apply -f catalogo.yaml"; exit 1; }
 exit 1
 '''
 
@@ -162,7 +163,8 @@ explanation = "Trocou os pods um a um, sem desligar o catálogo."
 name = "O ficheiro pede a versão 2.0"
 test = '''
 cd /home/ops
-grep -q "image: registo.test/catalogo:2.0 *$" loja/catalogo.yaml && exit 0
+kubectl apply --dry-run=server -f loja/catalogo.yaml -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -qxF 'registo.test/catalogo:2.0' && exit 0
+! kubectl apply --dry-run=server -f loja/catalogo.yaml >/dev/null 2>&1 && { echo "nota: O ficheiro ainda não se lê bem: vê os espaços no início das linhas. kubectl apply -f catalogo.yaml diz porquê."; exit 1; }
 true && { echo "nota: A linha tem de acabar em catalogo:2.0"; exit 1; }
 exit 1
 '''
@@ -171,7 +173,7 @@ name = "As 2 cópias correm a versão 2.0"
 test = '''
 cd /home/ops
 { for i in $(seq 10); do kubectl get deployment catalogo -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -q 'catalogo:2.0' && kubectl rollout status deployment/catalogo --timeout=5s >/dev/null 2>&1 && break; sleep 0.2; done; kubectl get deployment catalogo -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -q 'catalogo:2.0' && kubectl rollout status deployment/catalogo --timeout=5s >/dev/null 2>&1; } && exit 0
-grep -q "catalogo:2.0 *$" loja/catalogo.yaml && { echo "nota: O ficheiro está certo. Falta entregá-lo: kubectl apply -f catalogo.yaml"; exit 1; }
+kubectl apply --dry-run=server -f loja/catalogo.yaml -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -qxF 'registo.test/catalogo:2.0' && { echo "nota: O ficheiro está certo. Falta entregá-lo: kubectl apply -f catalogo.yaml"; exit 1; }
 exit 1
 '''
 

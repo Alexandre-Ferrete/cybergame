@@ -89,7 +89,8 @@ explanation = "A linha comprida em inglês dizia só isto: as etiquetas não bat
 name = "A montra está pronta"
 test = '''
 cd /home/ops
-{ for i in $(seq 10); do [ "$(kubectl get deployment montra -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ] && break; sleep 0.2; done; [ "$(kubectl get deployment montra -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ]; } && exit 0
+{ for i in $(seq 10); do [ "$(kubectl get deployment montra -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ] && break; sleep 0.2; done; [ "$(kubectl get deployment montra -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ]; } && kubectl apply --dry-run=server -f loja/montra.yaml -o jsonpath='{.spec.template.metadata.labels.app}' 2>/dev/null | grep -qxF 'montra' && exit 0
+kubectl get deployment montra >/dev/null 2>&1 && ! kubectl get deployment montra -o jsonpath='{.spec.template.metadata.labels.app}' | grep -qx montra && { echo "nota: As etiquetas batem, mas a montra ficou com a do catálogo. Carrega em Recomeçar e muda a de labels."; exit 1; }
 kubectl apply --dry-run=server -f loja/montra.yaml 2>&1 | grep -q "does not match" && { echo "nota: As duas etiquetas ainda não são iguais: uma está em matchLabels, a outra em labels."; exit 1; }
 ! kubectl apply --dry-run=server -f loja/montra.yaml >/dev/null 2>&1 && { echo "nota: O ficheiro ainda não se lê bem. kubectl apply -f montra.yaml diz porquê."; exit 1; }
 true && { echo "nota: O ficheiro já é aceite. Falta entregá-lo: kubectl apply -f montra.yaml"; exit 1; }
@@ -175,7 +176,8 @@ explanation = "Copiar, mudar tudo, confirmar com grep e entregar. A seguir fazes
 name = "Em montra.yaml já não há nada do catálogo"
 test = '''
 cd /home/ops
-! grep -q catalogo loja/montra.yaml && grep -q montra loja/montra.yaml && exit 0
+! grep -q catalogo loja/montra.yaml && kubectl apply --dry-run=server -f loja/montra.yaml -o jsonpath='{.metadata.name}' 2>/dev/null | grep -qxF 'montra' && exit 0
+! kubectl apply --dry-run=server -f loja/montra.yaml >/dev/null 2>&1 && { echo "nota: O ficheiro ainda não se lê bem: vê os espaços no início das linhas. kubectl apply -f montra.yaml diz porquê."; exit 1; }
 true && { echo "nota: Ainda sobra pelo menos um: grep -n catalogo montra.yaml diz a linha."; exit 1; }
 exit 1
 '''
@@ -184,7 +186,7 @@ name = "A montra está pronta, com a imagem dela"
 test = '''
 cd /home/ops
 { for i in $(seq 10); do kubectl get deployment montra -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -q 'montra:1.0' && [ "$(kubectl get deployment montra -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ] && break; sleep 0.2; done; kubectl get deployment montra -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -q 'montra:1.0' && [ "$(kubectl get deployment montra -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ]; } && exit 0
-! grep -q catalogo loja/montra.yaml && { echo "nota: O ficheiro está certo? Entrega-o: kubectl apply -f montra.yaml"; exit 1; }
+! grep -q catalogo loja/montra.yaml && { echo "nota: Já não sobra nada do catálogo. Vê se a imagem é registo.test/montra:1.0 e entrega o ficheiro."; exit 1; }
 exit 1
 '''
 [[exercises.goals]]
@@ -197,6 +199,6 @@ exit 1
 
 [[exercises]]
 type = "truefalse"
-prompt = "matchLabels e os labels do template têm de ser iguais."
+prompt = "O que está em matchLabels tem de estar também nos labels do template."
 answer = true
 explanation = "É assim que o Deployment reconhece os seus pods."

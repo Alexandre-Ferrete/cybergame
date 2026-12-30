@@ -87,7 +87,8 @@ explanation = "Duas letras trocadas. O describe dizia que imagem procurou."
 name = "O ficheiro pede a imagem certa"
 test = '''
 cd /home/ops
-grep -q "image: registo.test/montra:1.0 *$" loja/montra.yaml && exit 0
+kubectl apply --dry-run=server -f loja/montra.yaml -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -qxF 'registo.test/montra:1.0' && exit 0
+! kubectl apply --dry-run=server -f loja/montra.yaml >/dev/null 2>&1 && { echo "nota: O ficheiro ainda não se lê bem: vê os espaços no início das linhas. kubectl apply -f montra.yaml diz porquê."; exit 1; }
 true && { echo "nota: Compara, letra a letra, o nome da imagem com registo.test/montra:1.0"; exit 1; }
 exit 1
 '''
@@ -96,7 +97,7 @@ name = "A montra está pronta"
 test = '''
 cd /home/ops
 { for i in $(seq 10); do kubectl get deployment montra -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -q 'montra:1.0' && [ "$(kubectl get deployment montra -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ] && break; sleep 0.2; done; kubectl get deployment montra -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -q 'montra:1.0' && [ "$(kubectl get deployment montra -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ]; } && exit 0
-grep -q "image: registo.test/montra:1.0 *$" loja/montra.yaml && { echo "nota: O ficheiro está certo. Falta entregá-lo: kubectl apply -f montra.yaml"; exit 1; }
+kubectl apply --dry-run=server -f loja/montra.yaml -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -qxF 'registo.test/montra:1.0' && { echo "nota: O ficheiro está certo. Falta entregá-lo: kubectl apply -f montra.yaml"; exit 1; }
 exit 1
 '''
 
@@ -155,8 +156,9 @@ explanation = "O programa tinha escrito o que lhe faltava."
 name = "O programa recebe o valor que lhe faltava"
 test = '''
 cd /home/ops
-kubectl get deployment horario -o jsonpath='{.spec.template.spec.containers[0].env[*].name}' | grep -qw HORARIO && exit 0
-grep -q "name: HORARIO *$" loja/horario.yaml && { echo "nota: O ficheiro está certo. Falta entregá-lo: kubectl apply -f horario.yaml"; exit 1; }
+kubectl apply --dry-run=server -f loja/horario.yaml -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="HORARIO")].name}' 2>/dev/null | grep -qxF 'HORARIO' && kubectl get deployment horario -o jsonpath='{.spec.template.spec.containers[0].env[*].name}' | grep -qw HORARIO && exit 0
+! kubectl apply --dry-run=server -f loja/horario.yaml >/dev/null 2>&1 && { echo "nota: O ficheiro ainda não se lê bem: vê os espaços no início das linhas. kubectl apply -f horario.yaml diz porquê."; exit 1; }
+kubectl apply --dry-run=server -f loja/horario.yaml -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="HORARIO")].name}' 2>/dev/null | grep -qxF 'HORARIO' && { echo "nota: O ficheiro está certo. Falta entregá-lo: kubectl apply -f horario.yaml"; exit 1; }
 true && { echo "nota: Vê nos logs que variável falta. Em horario.yaml, o nome dela em env não é igual."; exit 1; }
 exit 1
 '''
@@ -165,6 +167,7 @@ name = "O horário está pronto"
 test = '''
 cd /home/ops
 { for i in $(seq 10); do [ "$(kubectl get deployment horario -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ] && break; sleep 0.2; done; [ "$(kubectl get deployment horario -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = 1 ]; } && exit 0
+kubectl get deployment horario -o jsonpath='{.spec.template.spec.containers[0].env[*].name}' | grep -qw HORARIO && [ -z "$(kubectl get deployment horario -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="HORARIO")].value}')" ] && { echo "nota: HORARIO chegou vazio ao programa. Em horario.yaml falta a linha value, por baixo do nome."; exit 1; }
 exit 1
 '''
 

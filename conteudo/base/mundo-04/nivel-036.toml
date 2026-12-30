@@ -192,7 +192,7 @@ for i in $(seq 60); do [ "$(kubectl get deployment festas -o jsonpath='{.status.
 kubectl delete pod -l app=festas --wait=false >/dev/null
 chown -R ops:ops /home/ops
 '''
-hints = ["Quem é que pede este pod? O nome dele não diz sorteio.", "Há uma opção que mostra também a imagem de cada Deployment."]
+hints = ["Quem é que pede este pod? O nome dele não diz sorteio.", "Há uma opção que mostra também a imagem de cada Deployment.", "Apaga-se o Deployment, e não o pod: kubectl delete deployment, e o nome dele."]
 explanation = "Apagar o pod era apagar o resultado. Apagado o Deployment, ninguém pede outro."
 teach = "O nome do pod começa pelo do Deployment. É o caminho mais curto para achar o dono."
 [[exercises.goals]]
