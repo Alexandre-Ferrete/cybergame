@@ -37,7 +37,8 @@ class CareerCase(unittest.TestCase):
         self.folder = Path(folder.name)
         self.start()
         if self.knows_the_basics:
-            self.devops.skip_chapter(INTRO, True)
+            for key in (INTRO, "base:11", "base:12"):
+                self.devops.skip_chapter(key, True)
 
     def start(self):
         """Abre o jogo com o que estiver guardado, como num arranque a sério."""
@@ -108,8 +109,8 @@ class TestOnce(CareerCase):
         keys = lambda career: [chapter["key"] for chapter in career.hub()["chapters"]]
         for career, area in ((self.cyber, "cyber"), (self.devops, "devops")):
             self.assertEqual(keys(career), [key if ":" in key else f"{area}:{key}" for key in AREAS[area].chapters])
-        self.assertEqual((keys(self.cyber)[:2], keys(self.cyber)[-1]), ([INTRO, "base:1"], "cyber:1"))
-        self.assertEqual((keys(self.devops)[:2], keys(self.devops)[-2:]), ([INTRO, "base:1"], ["devops:1", "base:9"]))
+        self.assertEqual(keys(self.cyber)[:6], [INTRO, "base:11", "base:1", "base:12", "base:2", "cyber:1"])
+        self.assertEqual(keys(self.devops)[:7], [INTRO, "base:11", "base:1", "base:12", "base:2", "devops:1", "base:3"])
 
     def test_a_shared_level_done_in_one_area_is_done_in_the_others(self):
         view = self.play(self.devops, "base:m01-n001")
@@ -413,6 +414,49 @@ class TestIntro(CareerCase):
         self.play(self.cyber, "base:m01-n001")
         self.start()
         self.assertEqual((self.states(), self.cyber.hub()["next"]), ({"open"}, "base:m10-n092"))
+
+
+class TestBridges(CareerCase):
+    """Um capítulo de passagem ajuda quem vai começar o seguinte, e não puxa para trás quem já lá está."""
+    knows_the_basics = False
+
+    def before_the_bridges(self):
+        self.games["base"].state.pop("bridges_checked")
+        self.games["base"].save()
+
+    def state_of(self, key):
+        return self.chapter(self.cyber, key)["state"]
+
+    def test_a_new_player_meets_each_one_before_what_it_prepares(self):
+        keys = [chapter.key for chapter in self.cyber.chapters]
+        for one, other in (("base:11", "base:1"), ("base:12", "base:2")):
+            self.assertEqual((keys.index(one) + 1, self.state_of(one)), (keys.index(other), "open"))
+
+    def test_who_already_played_what_comes_after_finds_only_that_one_skipped(self):
+        progress.record_result(self.games["base"].state, "m01-n001", 1.0, 2, NOW)
+        self.before_the_bridges()
+        self.start()
+        self.assertEqual((self.state_of("base:11"), self.state_of("base:12")), ("skipped", "open"))
+
+    def test_who_skipped_what_comes_after_does_not_need_it(self):
+        self.devops.skip_chapter("base:1", True)
+        self.before_the_bridges()
+        self.start()
+        self.assertEqual(self.state_of("base:11"), "skipped")
+
+    def test_who_goes_back_to_it_is_not_sent_away_again(self):
+        progress.record_result(self.games["base"].state, "m01-n001", 1.0, 2, NOW)
+        self.before_the_bridges()
+        self.start()
+        self.cyber.skip_chapter("base:11", False)
+        self.start()
+        self.assertEqual(self.state_of("base:11"), "open")
+
+    def test_what_comes_later_does_not_close_one_already_met(self):
+        progress.record_result(self.games["base"].state, "m01-n001", 1.0, 2, NOW)
+        self.games["base"].save()
+        self.start()
+        self.assertEqual(self.state_of("base:11"), "open")
 
 
 class TestSheet(CareerCase):

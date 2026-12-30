@@ -1,0 +1,98 @@
+id = "m11-n102"
+world = 11
+number = 102
+title = "Onde é que eu estou?"
+kind = "lesson"
+roadmap = "Linux"
+format = "case"
+ticket = 102
+minutes = 8
+hook = "O Amílcar criou ontem uma pasta para o verão. Hoje não a encontra. Está lá, só que dentro de outra, onde ele estava sem dar por isso."
+teaser = "Uma pasta criada no sítio errado, e ninguém deu por isso."
+reference = '''
+Uma ordem trabalha na pasta onde estás. pwd diz qual é.
+cd PASTA entra. cd .. sai para a de cima. cd sozinho volta à tua pasta.
+~ é a tua pasta pessoal: ~/cartazes está lá dentro.
+Um caminho que começa por / parte do princípio de tudo, e serve em qualquer sítio: /srv/livros
+Num teclado português: / é Shift e 7. ~ está ao lado do Ç, e pede um espaço a seguir.
+'''
+
+[[cards]]
+title = "Duas maneiras de dizer onde"
+text = '''
+cartazes/verao       a partir da pasta onde estás
+/srv/livros          a partir do princípio de tudo
+
+A barra no início faz toda a diferença.
+'''
+
+[[cards]]
+title = "Andar pelas pastas"
+text = '''
+cd cartazes    entra
+cd ..          sai para a de cima
+cd             volta à tua pasta
+pwd            onde estou?
+'''
+
+[guess]
+prompt = "Escreves mkdir verao. Onde fica a pasta?"
+options = ["Na tua pasta pessoal, sempre", "Na pasta onde estás"]
+consequences = ["Só se for lá que estás.", "Certo: por isso convém saber onde estás."]
+best = 1
+teach = "pwd diz onde estás. Uma ordem trabalha aí, se não lhe disseres outro sítio."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A pasta cartazes já existe. Cria a pasta verao dentro dela.
+1. cd cartazes
+2. mkdir verao
+'''
+setup = '''
+mkdir -p /home/ops/cartazes; chown -R ops:ops /home/ops
+'''
+hints = ["Repara no texto antes do $: muda quando entras numa pasta.", "Um caso parecido:\ncd fotos\nmkdir praia", "As duas ordens, cada uma com o seu Enter:\ncd cartazes\nmkdir verao"]
+explanation = "Entraste, e a ordem trabalhou lá dentro."
+[[exercises.goals]]
+name = "A pasta verao está dentro de cartazes"
+test = '''
+cd /home/ops
+[ -d cartazes/verao ] && exit 0
+[ -d verao ] && { echo "nota: Criaste verao fora de cartazes. Entra primeiro, com cd cartazes, e cria-a outra vez."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Qual destes caminhos serve em qualquer pasta onde estejas?"
+options = ["livros/novos", "/srv/livros", "novos"]
+answer = 1
+explanation = "Começa por /, que é o princípio de tudo. Os outros partem de onde estás."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Cria a pasta novos dentro de /srv/livros, sem saíres de onde estás. Escreve o caminho completo a seguir a mkdir.
+'''
+setup = '''
+mkdir -p /srv/livros; chown ops:ops /srv/livros
+'''
+hints = ["O caminho completo começa por / e acaba no nome da pasta nova.", "Um caso parecido: mkdir /srv/filmes/antigos", "Fica assim:\nmkdir /srv/livros/novos"]
+explanation = "Com o caminho completo, não interessa onde estás."
+[[exercises.goals]]
+name = "Existe a pasta /srv/livros/novos"
+test = '''
+cd /home/ops
+[ -d /srv/livros/novos ] && exit 0
+[ -d srv/livros/novos ] || [ -d srv ] || [ -d livros ] && { echo "nota: Falta a barra no início do caminho: /srv."; exit 1; }
+[ -d novos ] && { echo "nota: Criaste novos na tua pasta. Escreve o caminho todo."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Estás em cartazes/verao. Para onde te leva cd .. ?"
+options = ["Para cartazes", "Para a tua pasta pessoal", "Para verao"]
+answer = 0
+explanation = ".. é a pasta de cima. Um cd sem mais nada é que te leva à tua."

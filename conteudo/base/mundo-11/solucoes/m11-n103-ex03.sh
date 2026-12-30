@@ -1,0 +1,1 @@
+cp ~/cartaz.txt ~/gaveta

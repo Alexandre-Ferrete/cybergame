@@ -1,0 +1,113 @@
+id = "m11-n107"
+world = 11
+number = 107
+title = "Guardar o que aparece"
+kind = "lesson"
+roadmap = "Linux"
+format = "case"
+ticket = 107
+minutes = 8
+hook = "A Bibi mostra a lista dos sócios, e o Amílcar copia-a à mão para um caderno. Vai na letra C. A Bibi também sabe escrever."
+teaser = "O Amílcar copia o ecrã à mão. Vai na letra C."
+reference = '''
+echo TEXTO escreve esse texto no ecrã.
+ORDEM > FICHEIRO guarda num ficheiro o que ia aparecer no ecrã. O que lá estava desaparece.
+grep TEXTO FICHEIRO mostra só as linhas que têm esse texto.
+Se te esqueceres do ficheiro, o grep fica à espera: Ctrl+C.
+Num teclado português, > é Shift e a tecla à esquerda do Z.
+'''
+
+[[cards]]
+title = "Para dentro de um ficheiro"
+text = '''
+echo Fechado > aviso.txt
+
+echo Fechado    escreve Fechado
+>               em vez do ecrã, para um ficheiro
+aviso.txt       o ficheiro
+'''
+
+[[cards]]
+title = "Só algumas linhas"
+text = '''
+grep Silva socios.txt
+
+grep         procura
+Silva        este texto
+socios.txt   neste ficheiro
+'''
+
+[guess]
+prompt = "O que faz o sinal > numa ordem?"
+options = ["Guarda num ficheiro o que ia para o ecrã", "Diz que um número é maior"]
+consequences = ["Certo: aponta para onde vai o texto.", "Na escola, sim. Aqui é uma seta."]
+best = 0
+teach = "ORDEM > FICHEIRO. O ecrã fica calado e o ficheiro cheio."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Cria o ficheiro aviso.txt com a palavra Aberto lá dentro, usando echo e >
+'''
+setup = '''
+true
+'''
+hints = ["Sem o > a palavra aparece no ecrã, e não fica guardada.", "Um caso parecido: echo Fechado > porta.txt", "Fica assim:\necho Aberto > aviso.txt"]
+explanation = "Escreve cat aviso.txt e vê o que ficou lá dentro."
+[[exercises.goals]]
+name = "aviso.txt diz Aberto"
+test = '''
+cd /home/ops
+grep -qsx "Aberto *" aviso.txt && exit 0
+grep -qis aberto aviso.txt && { echo "nota: O ficheiro tem de dizer Aberto, com maiúscula e mais nada."; exit 1; }
+[ -f Aberto ] && { echo "nota: Trocaste a ordem: antes do > vem o texto, e depois o ficheiro."; exit 1; }
+[ -f aviso.txt ] && { echo "nota: aviso.txt existe, mas não diz Aberto."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "aviso.txt diz Aberto. Escreves echo Fechado > aviso.txt. O que fica no ficheiro?"
+options = ["Aberto e Fechado", "Só Fechado", "Só Aberto"]
+answer = 1
+explanation = "O > começa sempre de novo. O que lá estava desaparece."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O ficheiro socios.txt tem muitos nomes. Guarda em ana.txt só as linhas que têm Ana.
+1. Experimenta: grep Ana socios.txt
+2. Traz a mesma ordem com a seta para cima.
+3. Acrescenta no fim > ana.txt
+'''
+setup = '''
+cd /home/ops; printf 'Rui Costa\nAna Silva\nBruno Reis\nAna Lopes\nCarla Dias\nJoana Pinto\nAna Reis\nTelmo Cruz\n' > socios.txt; chown -R ops:ops /home/ops
+'''
+hints = ["Se ficar presa, sem mostrar nada, falta o nome do ficheiro: Ctrl+C.", "Um caso parecido: grep Rui socios.txt > rui.txt", "Fica assim:\ngrep Ana socios.txt > ana.txt"]
+explanation = "Joana não veio: tem ana, mas com minúscula. O grep liga a isso."
+[[exercises.goals]]
+name = "ana.txt tem as três linhas com Ana"
+test = '''
+cd /home/ops
+[ "$(grep -c "^Ana " ana.txt 2>/dev/null)" = 3 ] && [ "$(wc -l < ana.txt)" = 3 ] && exit 0
+[ -f ana.txt ] && [ ! -s ana.txt ] && { echo "nota: ana.txt está vazio. O nome é Ana, com maiúscula, e o ficheiro é socios.txt."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "socios.txt não mudou"
+test = '''
+cd /home/ops
+[ "$(wc -l < socios.txt)" = 8 ] && exit 0
+true && { echo "nota: Escreveste por cima de socios.txt. Carrega em Recomeçar."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O Amílcar escreveu isto e a Bibi ficou calada, sem voltar a mostrar ops@servidor. O que faz?"
+evidence = '''
+$ grep Ana
+'''
+options = ["Espera até amanhã", "Carrega em Ctrl+C e escreve também o ficheiro", "Escreve a mesma ordem mais depressa"]
+answer = 1
+explanation = "Sem ficheiro, o grep fica à espera que alguém lhe escreva o texto. Ctrl+C solta-o."

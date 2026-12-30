@@ -7,6 +7,11 @@ introducao = 10
 # Pasta do progresso, na pasta do utilizador. Mudá-la faz recomeçar a área.
 estado = ".cyberjogo-base"
 
+# Capítulos de passagem: cada um prepara outro. Quem já fez níveis desse outro encontra-os saltados.
+[passagens]
+11 = 1
+12 = 2
+
 [mundos]
 1 = "Linux e terminal"
 2 = "Redes"
@@ -18,6 +23,8 @@ estado = ".cyberjogo-base"
 8 = "Normas, equipas e rumo"
 9 = "Plataformas e entrega"
 10 = "Do zero"
+11 = "Primeiro terminal"
+12 = "Primeira rede"
 
 # Textos do motor que esta área diz de outra maneira.
 [textos]

@@ -1,6 +1,6 @@
 nome = "DevOps"
 ordem = 2
-capitulos = ["base:10", "base:1", "base:2", "base:3", "base:4", "base:5", "base:6", "1", "base:9"]
+capitulos = ["base:10", "base:11", "base:1", "base:12", "base:2", "1", "base:3", "base:4", "base:5", "base:6", "base:9"]
 # Pasta do progresso, na pasta do utilizador. Mudá-la faz recomeçar a área.
 estado = ".devopsjogo"
 autor_revisao = "baltasar"

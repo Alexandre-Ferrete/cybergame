@@ -178,7 +178,7 @@ f=$(grep -rl '^DB_PASS=' /srv/site) && [ -n "$f" ] && ! runuser -u visitante -- 
 [[exercises.goals]]
 name = "O dono continua a conseguir lê-lo e alterá-lo"
 test = '''
-f=$(grep -rl '^DB_PASS=' /srv/site) && [ "$(stat -c '%U %a' "$f")" = 'ops 600' ]
+f=$(grep -rl '^DB_PASS=' /srv/site) && runuser -u ops -- test -r "$f" && runuser -u ops -- test -w "$f"
 '''
 [[exercises.goals]]
 name = "As 19 páginas continuam visíveis para todos"

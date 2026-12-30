@@ -197,7 +197,7 @@ function drawLab(body, data) {
     h("div", { class: "stack lab-side" }, ...(page
       ? [page.node, h("div", { class: "row" }, run, again, buttons), status, hints, h("h3", null, "Objetivos"), goals]   // Verificar fica à vista, por muitos objetivos que haja
       : [h("h3", null, "Objetivos"), goals, h("div", { class: "row" }, run, again, buttons), status]),
-      page ? h("p", { class: "muted small" }, "O VS Code grava sozinho.") : h("p", { class: "muted small" }, h("kbd", null, "F6"), " leva-te do terminal para estes botões, e de volta."), !page && hints)));
+      page ? h("p", { class: "muted small" }, "O VS Code grava sozinho.") : h("p", { class: "muted small" }, h("kbd", null, "F6"), " leva-te do terminal para estes botões, e de volta. Ficou presa? ", h("kbd", null, "Ctrl+C"), ". A seta para cima repete a última ordem, e ", h("kbd", null, "Tab"), " completa os nomes."), !page && hints)));
 
   // O xterm precisa de já estar na página para medir as letras.
   requestAnimationFrame(() => {

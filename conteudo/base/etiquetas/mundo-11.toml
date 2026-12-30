@@ -1,0 +1,251 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m11-n101"
+[[levels.exercises]]
+id = "b11-mkdir"
+type = "lab"
+skill = "aplicar"
+topics = ["criar e mover"]
+tools = ["mkdir:usar"]
+[[levels.exercises]]
+id = "b11-command-not-found"
+type = "choice"
+skill = "analisar"
+topics = ["ler um erro"]
+[[levels.exercises]]
+id = "b11-ctrl-c"
+type = "lab"
+skill = "aplicar"
+topics = ["interromper"]
+tools = ["ctrl+c:usar"]
+[[levels.exercises]]
+id = "b11-silencio"
+type = "truefalse"
+skill = "recordar"
+topics = ["ler um erro"]
+
+[[levels]]
+id = "m11-n102"
+[[levels.exercises]]
+id = "b11-cd"
+type = "lab"
+skill = "aplicar"
+topics = ["navegar pastas", "criar e mover"]
+tools = ["cd:usar", "mkdir:usar"]
+[[levels.exercises]]
+id = "b11-caminho"
+type = "choice"
+skill = "compreender"
+topics = ["caminhos"]
+[[levels.exercises]]
+id = "b11-caminho-completo"
+type = "lab"
+skill = "aplicar"
+topics = ["caminhos", "criar e mover"]
+tools = ["mkdir:usar"]
+[[levels.exercises]]
+id = "b11-dois-pontos"
+type = "choice"
+skill = "compreender"
+topics = ["navegar pastas"]
+
+[[levels]]
+id = "m11-n103"
+[[levels.exercises]]
+id = "b11-cp"
+type = "lab"
+skill = "aplicar"
+topics = ["ler e copiar"]
+tools = ["cp:usar"]
+[[levels.exercises]]
+id = "b11-cp-ordem"
+type = "order"
+skill = "compreender"
+topics = ["ler e copiar"]
+[[levels.exercises]]
+id = "b11-cp-pasta"
+type = "lab"
+skill = "aplicar"
+topics = ["ler e copiar"]
+tools = ["cp:usar"]
+[[levels.exercises]]
+id = "b11-cp-original"
+type = "truefalse"
+skill = "recordar"
+topics = ["ler e copiar"]
+
+[[levels]]
+id = "m11-n104"
+[[levels.exercises]]
+id = "b11-mv"
+type = "lab"
+skill = "aplicar"
+topics = ["criar e mover"]
+tools = ["mv:usar"]
+[[levels.exercises]]
+id = "b11-mv-nome"
+type = "choice"
+skill = "compreender"
+topics = ["criar e mover"]
+[[levels.exercises]]
+id = "b11-rm"
+type = "lab"
+skill = "aplicar"
+topics = ["apagar com cuidado"]
+tools = ["rm:usar"]
+[[levels.exercises]]
+id = "b11-antes-rm"
+type = "choice"
+skill = "aplicar"
+topics = ["apagar com cuidado"]
+
+[[levels]]
+id = "m11-n106"
+[[levels.exercises]]
+id = "b11-asterisco"
+type = "choice"
+skill = "compreender"
+topics = ["padrões com *"]
+[[levels.exercises]]
+id = "b11-mv-asterisco"
+type = "lab"
+skill = "aplicar"
+topics = ["padrões com *", "criar e mover"]
+tools = ["mv:usar"]
+[[levels.exercises]]
+id = "b11-ls-antes"
+type = "choice"
+skill = "compreender"
+topics = ["padrões com *", "apagar com cuidado"]
+[[levels.exercises]]
+id = "b11-rm-asterisco"
+type = "lab"
+skill = "aplicar"
+topics = ["padrões com *", "apagar com cuidado"]
+tools = ["rm:usar"]
+
+[[levels]]
+id = "m11-n107"
+[[levels.exercises]]
+id = "b11-echo"
+type = "lab"
+skill = "aplicar"
+topics = ["guardar a resposta"]
+tools = ["echo:usar"]
+[[levels.exercises]]
+id = "b11-seta-substitui"
+type = "choice"
+skill = "compreender"
+topics = ["guardar a resposta"]
+[[levels.exercises]]
+id = "b11-grep"
+type = "lab"
+skill = "aplicar"
+topics = ["procurar texto", "guardar a resposta"]
+tools = ["grep:usar"]
+[[levels.exercises]]
+id = "b11-grep-preso"
+type = "choice"
+skill = "analisar"
+topics = ["interromper", "procurar texto"]
+
+[[levels]]
+id = "m11-n108"
+[[levels.exercises]]
+id = "b11-nano"
+type = "lab"
+skill = "aplicar"
+topics = ["editar um ficheiro"]
+tools = ["nano:usar"]
+[[levels.exercises]]
+id = "b11-nano-ordem"
+type = "order"
+skill = "compreender"
+topics = ["editar um ficheiro"]
+[[levels.exercises]]
+id = "b11-nano-linha"
+type = "lab"
+skill = "aplicar"
+topics = ["editar um ficheiro"]
+tools = ["nano:usar"]
+[[levels.exercises]]
+id = "b11-nano-sair"
+type = "choice"
+skill = "aplicar"
+topics = ["editar um ficheiro"]
+
+[[levels]]
+id = "m11-n109"
+[[levels.exercises]]
+id = "b11-denied"
+type = "choice"
+skill = "compreender"
+topics = ["permissões", "ler um erro"]
+[[levels.exercises]]
+id = "b11-sudo"
+type = "lab"
+skill = "aplicar"
+topics = ["sudo"]
+tools = ["sudo:usar"]
+[[levels.exercises]]
+id = "b11-quando-sudo"
+type = "choice"
+skill = "aplicar"
+topics = ["sudo"]
+[[levels.exercises]]
+id = "b11-sudo-nano"
+type = "lab"
+skill = "aplicar"
+topics = ["sudo", "editar um ficheiro"]
+tools = ["sudo:usar", "nano:usar"]
+
+[[levels]]
+id = "m11-n111"
+[[levels.exercises]]
+id = "b11-ler-permissoes"
+type = "choice"
+skill = "compreender"
+topics = ["permissões"]
+[[levels.exercises]]
+id = "b11-chmod-x"
+type = "lab"
+skill = "aplicar"
+topics = ["permissões"]
+tools = ["chmod:usar"]
+[[levels.exercises]]
+id = "b11-chmod-o"
+type = "lab"
+skill = "aplicar"
+topics = ["permissões"]
+tools = ["chmod:usar"]
+[[levels.exercises]]
+id = "b11-letras"
+type = "choice"
+skill = "recordar"
+topics = ["permissões"]
+
+[[levels]]
+id = "m11-n112"
+[[levels.exercises]]
+id = "b11-soma"
+type = "choice"
+skill = "aplicar"
+topics = ["permissões"]
+[[levels.exercises]]
+id = "b11-chmod-600"
+type = "lab"
+skill = "aplicar"
+topics = ["permissões"]
+tools = ["chmod:usar"]
+[[levels.exercises]]
+id = "b11-chown"
+type = "lab"
+skill = "aplicar"
+topics = ["permissões", "sudo"]
+tools = ["chown:usar"]
+[[levels.exercises]]
+id = "b11-640"
+type = "choice"
+skill = "compreender"
+topics = ["permissões"]

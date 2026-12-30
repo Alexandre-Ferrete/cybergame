@@ -1,0 +1,95 @@
+id = "m12-n123"
+world = 12
+number = 123
+title = "A mesma rua"
+kind = "lesson"
+roadmap = "Fundamentos de rede"
+format = "case"
+ticket = 123
+minutes = 8
+hook = "A Bibi fala com a impressora sem ajuda. Com o servidor da câmara, não. O Amílcar acha que estão zangados. Só moram em ruas diferentes."
+teaser = "Quem mora na mesma rua, e quem precisa de autocarro."
+reference = '''
+Um endereço tem duas partes: a rede, que é a rua, e a máquina, que é o número da porta.
+O /24 diz que os três primeiros números são a rua. Chama-se máscara.
+10.0.0.5/24 e 10.0.0.9/24 estão na mesma rua: falam diretamente.
+Para outra rua, passa-se pelo router, a que também se chama gateway.
+ip route mostra-o, na linha default via.
+'''
+
+[[cards]]
+title = "A rua e a porta"
+text = '''
+10.0.0.5/24
+
+10.0.0    a rua (a rede)
+5         a porta (a máquina)
+
+Com /24, a rua são os três primeiros números.
+'''
+
+[[cards]]
+title = "Para outra rua"
+text = '''
+ip route
+
+default via 10.0.0.1 dev eth0
+
+default via: tudo o que é para fora passa por 10.0.0.1, o router.
+'''
+
+[guess]
+prompt = "Como sabe a Bibi se outra máquina está na mesma rede?"
+options = ["Compara o princípio dos endereços", "Pergunta ao Amílcar"]
+consequences = ["Certo: com /24, os três primeiros números.", "Ele também não sabe, mas responde."]
+best = 0
+teach = "Princípio igual: falam diretamente. Diferente: passa-se pelo router."
+
+[[exercises]]
+type = "choice"
+prompt = "A tua máquina é 10.0.0.5/24. Com qual fala diretamente?"
+options = ["10.0.0.80", "10.0.1.5", "10.9.0.5"]
+answer = 0
+explanation = "Os três primeiros números são iguais: 10.0.0."
+
+[[exercises]]
+type = "choice"
+prompt = "Em 192.168.1.30/24, que parte é a rede?"
+options = ["192.168.1", "30", "192"]
+answer = 0
+explanation = "/24 são os três primeiros números. O 30 é a máquina."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+1. Escreve ip route e procura a linha que começa por default via.
+2. Guarda em router.txt o endereço que vem logo a seguir.
+'''
+setup = '''
+ip route replace default via 10.123.1.1 2>/dev/null || true
+'''
+hints = ["A outra linha, com 10.123.1.0/24, é a tua rua.", "Um caso parecido: echo 10.0.0.1 > router.txt", "Fica assim:\necho 10.123.1.1 > router.txt"]
+network = "10.123.1.0/24"
+address = "10.123.1.20"
+explanation = "Tudo o que é para fora da rua sai por ali."
+[[exercises.hosts]]
+name = "impressora"
+address = "10.123.1.50"
+setup = "true"
+[[exercises.goals]]
+name = "router.txt tem o endereço do router"
+test = '''
+cd /home/ops
+grep -qsxE " *10\.123\.1\.1 *" router.txt && exit 0
+grep -qs "10.123.1.20" router.txt && { echo "nota: Esse é o teu endereço. O do router vem a seguir a default via."; exit 1; }
+[ ! -s router.txt ] && { echo "nota: Ainda não há nada em router.txt."; exit 1; }
+true && { echo "nota: Não é esse. Só o endereço que vem a seguir a default via."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O endereço do router está errado. O que deixa de funcionar?"
+options = ["Falar com a impressora da mesma rede", "Falar com máquinas de outras redes", "Ligar a Bibi"]
+answer = 1
+explanation = "Na mesma rua não precisas do router. Para fora, é por ele que se passa."

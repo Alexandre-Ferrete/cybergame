@@ -1,0 +1,95 @@
+id = "m11-n109"
+world = 11
+number = 109
+title = "Com licença"
+kind = "lesson"
+roadmap = "Linux"
+format = "case"
+ticket = 109
+minutes = 8
+hook = "O Amílcar tentou criar uma pasta para as novidades. A Bibi respondeu «Permission denied». Ele pediu por favor. Ela respondeu o mesmo."
+teaser = "A Bibi diz que não. Falta a palavra mágica."
+reference = '''
+Permission denied: não tens autorização.
+root é o utilizador que pode tudo. Tu és o ops.
+sudo ORDEM faz só essa ordem como root.
+Usa sudo quando a ordem mexe no que é do sistema, e não na tua pasta.
+Nestas máquinas o sudo não pede palavra-passe. Noutras pede.
+'''
+
+[[cards]]
+title = "A mesma ordem, com licença"
+text = '''
+mkdir /srv/fotos
+  Permission denied
+
+sudo mkdir /srv/fotos
+  feito
+
+sudo só vale para aquela ordem.
+'''
+
+[guess]
+prompt = "A Bibi não deixa mexer numa pasta do sistema. O que falta?"
+options = ["Autorização", "Insistir"]
+consequences = ["Certo: há uma palavra para isso, sudo.", "À quinta vez, a resposta era a mesma."]
+best = 0
+teach = "sudo, antes da ordem, faz essa ordem como root, que pode tudo."
+
+[[exercises]]
+type = "choice"
+prompt = "A Bibi respondeu assim. O que quer dizer?"
+evidence = '''
+$ mkdir /srv/novidades
+mkdir: cannot create directory '/srv/novidades': Permission denied
+'''
+options = ["A pasta já existe", "Não tens autorização para mexer ali", "A ordem não existe"]
+answer = 1
+explanation = "Permission denied é falta de autorização. A ordem está bem escrita."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+1. Tenta criar a pasta /srv/novidades com mkdir, e lê a resposta.
+2. Traz a ordem com a seta para cima e acrescenta sudo, e um espaço, no início.
+'''
+setup = '''
+true
+'''
+hints = ["Para ires até ao princípio da linha, usa a seta para a esquerda.", "Um caso parecido: sudo mkdir /srv/fotos", "Fica assim:\nsudo mkdir /srv/novidades"]
+explanation = "A mesma ordem, agora com autorização."
+[[exercises.goals]]
+name = "Existe a pasta /srv/novidades"
+test = '''
+cd /home/ops
+[ -d /srv/novidades ] && exit 0
+[ -d novidades ] || [ -d srv ] && { echo "nota: Criaste-a na tua pasta. O caminho começa por /srv."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Em qual destas precisas de sudo?"
+options = ["Criar uma pasta na tua pasta pessoal", "Ler um ficheiro teu", "Mudar um ficheiro que é do root"]
+answer = 2
+explanation = "Na tua pasta mandas tu. Usar sudo sem precisar só aumenta os estragos possíveis."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O ficheiro /etc/biblioteca.conf é do root e diz porta=80. Muda para porta=8080. Usa sudo nano e o caminho completo.
+'''
+setup = '''
+printf 'nome=Vale de Nabos\nporta=80\n' > /etc/biblioteca.conf; chmod 644 /etc/biblioteca.conf
+'''
+hints = ["Sem sudo, em baixo aparece File is unwritable: podes ler, mas não gravar.", "Um caso parecido: sudo nano /etc/radio.conf", "Abre assim, muda o 80 para 8080, e no fim Ctrl+O, Enter, Ctrl+X:\nsudo nano /etc/biblioteca.conf"]
+explanation = "sudo nano junta as duas coisas: mudar um ficheiro, com autorização."
+[[exercises.goals]]
+name = "O ficheiro diz porta=8080"
+test = '''
+cd /home/ops
+grep -qx "porta=8080" /etc/biblioteca.conf && grep -qx "nome=Vale de Nabos" /etc/biblioteca.conf && exit 0
+ls | grep -q biblioteca && { echo "nota: Mudaste um ficheiro na tua pasta. O caminho completo é /etc/biblioteca.conf."; exit 1; }
+grep -qx "porta=80" /etc/biblioteca.conf && { echo "nota: Ainda diz porta=80. Sem sudo, o nano abre mas não consegue gravar."; exit 1; }
+exit 1
+'''

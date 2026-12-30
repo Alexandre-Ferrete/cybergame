@@ -10,7 +10,7 @@ minutes = 18
 hook = "Há tarefas que a Leonor repete todas as manhãs, sempre com os mesmos comandos. Escreves um script uma vez, e a Bibi passa a fazê-lo sozinha."
 teaser = "Se fizeste três vezes à mão, à quarta escreve um script."
 reference = '''
-nano FICHEIRO: editar. Ctrl+O e Enter gravam, Ctrl+X sai. Para procurar usa F6, porque Ctrl+W fecha o separador do browser.
+nano FICHEIRO: editar. Ctrl+O e Enter gravam, Ctrl+X sai. Se ao sair perguntar Save modified buffer?, Y grava (e depois Enter), N deita fora as mudanças.
 #!/bin/bash na primeira linha. chmod +x FICHEIRO e ./FICHEIRO para correr.
 nome="Ana" sem espaços à volta do =. "$nome" usa o valor. $1 é o 1.º argumento. $(COMANDO) é o resultado de um comando.
 if [ -d "$1" ]; then ... else ... fi. -d pasta, -f ficheiro, -z vazio, ! nega. -gt é maior do que, com números.

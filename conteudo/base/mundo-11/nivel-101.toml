@@ -1,0 +1,114 @@
+id = "m11-n101"
+world = 11
+number = 101
+title = "Agora é a sério"
+kind = "lesson"
+roadmap = "Linux"
+format = "case"
+ticket = 101
+minutes = 8
+hook = "A janela preta de há bocado era a fingir. Esta é mesmo a Bibi, a responder. Se a estragares, carregas em Recomeçar, e ela não guarda rancor."
+teaser = "A janela preta, agora ligada à Bibi."
+reference = '''
+Clica na janela preta, escreve uma ordem e carrega em Enter.
+mkdir NOME cria uma pasta.
+Quando corre bem, muitas vezes a Bibi não diz nada.
+Enganaste-te? Escreve outra vez. A seta para cima traz a última ordem.
+Ctrl+C interrompe uma ordem que nunca mais acaba.
+'''
+
+[[cards]]
+title = "Uma ordem"
+text = '''
+mkdir fotos
+
+mkdir   a ordem: cria uma pasta
+fotos   o nome da pasta
+
+Entre os dois há um espaço. No fim, Enter.
+'''
+
+[[cards]]
+title = "Se ficar presa"
+text = '''
+Escreves e a Bibi não faz nada? Ou nunca mais acaba?
+
+Ctrl+C interrompe.
+Quando voltas a ver ops@servidor, podes escrever outra vez.
+'''
+
+[guess]
+prompt = "Escreves uma ordem e a Bibi não responde nada. O que quer dizer?"
+options = ["Avariou", "Correu bem, talvez"]
+consequences = ["Não. Ela é só de poucas palavras.", "Certo: quando corre bem, muitas ordens calam-se."]
+best = 1
+teach = "No terminal, o silêncio costuma ser boa notícia."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+1. Clica na janela preta.
+2. Escreve mkdir cartazes e carrega em Enter.
+3. Carrega em Verificar.
+'''
+setup = '''
+true
+'''
+hints = ["Se nada aparece quando escreves, clica primeiro na janela preta.", "Um caso parecido, para criar a pasta fotos: mkdir fotos", "Escreve isto, com um espaço no meio, e carrega em Enter:\nmkdir cartazes"]
+explanation = "Não disse nada, e criou a pasta. Escreve ls e vê-a."
+[[exercises.goals]]
+name = "Existe a pasta cartazes"
+test = '''
+cd /home/ops
+[ -d cartazes ] && exit 0
+ls | grep -qix cartazes && { echo "nota: O nome é todo em minúsculas: cartazes."; exit 1; }
+ls | grep -qi cartaz && { echo "nota: Há uma pasta parecida. O nome certo é cartazes."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "A Bibi respondeu assim. O que aconteceu?"
+evidence = '''
+$ mkdi fotos
+bash: mkdi: command not found
+'''
+options = ["A pasta já existia", "A ordem está mal escrita", "A Bibi está desligada"]
+answer = 1
+explanation = "command not found: não conhece essa ordem. Falta o r em mkdir."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A ordem soneca põe a Bibi a dormir, e ela nunca mais acorda.
+1. Escreve soneca e carrega em Enter.
+2. Carrega em Ctrl+C para a interromper.
+3. Cria a pasta acordei.
+'''
+setup = '''
+printf '#!/bin/bash\necho sim > "$HOME/.soneca"\necho "A dormir... (Ctrl+C acorda-me)"\nexec sleep 100000\n' > /usr/local/bin/soneca; chmod 755 /usr/local/bin/soneca
+'''
+hints = ["Ctrl+C: carrega na tecla Ctrl e, sem a largar, na letra C.", "Sabes que resultou quando volta a aparecer ops@servidor.", "As três coisas, por ordem:\nsoneca\nCtrl+C\nmkdir acordei"]
+explanation = "Quando uma ordem fica presa, Ctrl+C quase sempre a solta."
+[[exercises.goals]]
+name = "Correste soneca e interrompeste-a"
+test = '''
+cd /home/ops
+[ -f .soneca ] && ! pgrep -u ops -f "sleep 100000" >/dev/null && exit 0
+[ ! -f .soneca ] && { echo "nota: Falta correr a ordem soneca."; exit 1; }
+true && { echo "nota: A Bibi ainda dorme. Clica na janela preta e carrega em Ctrl+C."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "Existe a pasta acordei"
+test = '''
+cd /home/ops
+[ -d acordei ] && exit 0
+exit 1
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Quando corre bem, uma ordem escreve sempre OK."
+answer = false
+explanation = "Muitas não dizem nada. Se houver um erro, isso sim, aparece escrito."

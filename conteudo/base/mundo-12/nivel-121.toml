@@ -1,0 +1,119 @@
+id = "m12-n121"
+world = 12
+number = 121
+title = "A morada da Bibi"
+kind = "lesson"
+roadmap = "Fundamentos de rede"
+format = "case"
+ticket = 121
+minutes = 8
+hook = "Alguém perguntou qual é a morada da Bibi. O Amílcar respondeu «cave, ao fundo, cuidado com o balde». Queriam a outra: a da rede."
+teaser = "A Bibi tem duas moradas. Uma tem quatro números."
+reference = '''
+Cada máquina numa rede tem um endereço: quatro números com pontos, como 10.0.0.5. Chama-se IP.
+ip addr mostra os teus. Procura eth0, a placa de rede, e a linha inet.
+O /24 que vem a seguir não faz parte do endereço. Já lá vamos.
+ping -c 3 ENDEREÇO pergunta três vezes se a outra máquina está aí.
+Sem o -c 3, o ping nunca mais acaba: Ctrl+C.
+'''
+
+[[cards]]
+title = "Ver o endereço"
+text = '''
+ip addr
+
+1: lo ...           a própria máquina: não interessa
+2: eth0 ...         a placa de rede
+   inet 10.0.0.5/24   o endereço é 10.0.0.5
+'''
+
+[[cards]]
+title = "Está aí alguém?"
+text = '''
+ping -c 3 10.0.0.9
+
+ping        pergunta se está aí
+-c 3        três vezes, e para
+10.0.0.9    a quem
+'''
+
+[guess]
+prompt = "Como se encontram dois computadores numa rede?"
+options = ["Pelo nome do dono", "Por um número, o endereço"]
+consequences = ["Era bonito, mas há muitas Marias.", "Certo: quatro números com pontos no meio."]
+best = 1
+teach = "Esse número é o endereço IP. ip addr mostra o da tua máquina."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+1. Escreve ip addr e procura eth0. O endereço vem a seguir a inet.
+2. Guarda-o em ip.txt: escreve echo, o endereço, e > ip.txt
+'''
+setup = '''
+true
+'''
+hints = ["Há duas partes: 1: lo e 2: eth0. Interessa a segunda.", "Um caso parecido: echo 10.0.0.5 > ip.txt", "O endereço começa por 10.121.1. Fica assim:\necho 10.121.1.20 > ip.txt"]
+network = "10.121.1.0/24"
+address = "10.121.1.20"
+explanation = "É por este número que as outras máquinas encontram a Bibi."
+[[exercises.hosts]]
+name = "impressora"
+address = "10.121.1.50"
+setup = "true"
+[[exercises.goals]]
+name = "ip.txt tem o endereço da tua máquina"
+test = '''
+cd /home/ops
+grep -qsxE " *10\.121\.1\.20(/24)? *" ip.txt && exit 0
+grep -qs "127.0.0.1" ip.txt && { echo "nota: Esse é o da linha lo, que é a máquina a falar consigo própria. Procura eth0."; exit 1; }
+[ ! -s ip.txt ] && { echo "nota: Ainda não há nada em ip.txt."; exit 1; }
+true && { echo "nota: O número em ip.txt não é o da eth0. Só o endereço, sem mais nada."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Qual é o endereço desta máquina?"
+evidence = '''
+2: eth0: <UP>
+    inet 10.0.0.5/24 brd 10.0.0.255
+'''
+options = ["10.0.0.5", "255", "eth0"]
+answer = 0
+explanation = "Vem a seguir a inet, antes da barra."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A impressora é a 10.121.3.50. Pergunta-lhe três vezes se está aí, e guarda a resposta em resposta.txt.
+1. ping -c 3 10.121.3.50
+2. A mesma ordem, com > resposta.txt no fim.
+'''
+setup = '''
+true
+'''
+hints = ["Com > a resposta vai para o ficheiro, e no ecrã não aparece nada.", "Um caso parecido: ping -c 3 10.0.0.9 > vizinha.txt", "Fica assim:\nping -c 3 10.121.3.50 > resposta.txt"]
+network = "10.121.3.0/24"
+address = "10.121.3.20"
+explanation = "64 bytes from 10.121.3.50: a impressora está lá e responde."
+[[exercises.hosts]]
+name = "impressora"
+address = "10.121.3.50"
+setup = "true"
+[[exercises.goals]]
+name = "resposta.txt mostra que a impressora respondeu"
+test = '''
+cd /home/ops
+grep -qs "bytes from 10.121.3.50" resposta.txt && exit 0
+grep -qs "100% packet loss" resposta.txt && { echo "nota: Ninguém respondeu. Confirma o endereço: 10.121.3.50."; exit 1; }
+[ -f resposta.txt ] && { echo "nota: resposta.txt não tem a resposta da impressora. O endereço é 10.121.3.50."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O Amílcar escreveu ping 10.121.3.50, sem -c 3, e as linhas nunca mais param. O que faz?"
+options = ["Desliga a impressora", "Carrega em Ctrl+C", "Fecha a biblioteca"]
+answer = 1
+explanation = "Sem -c, o ping pergunta para sempre. Ctrl+C interrompe."

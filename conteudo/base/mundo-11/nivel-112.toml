@@ -1,0 +1,101 @@
+id = "m11-n112"
+world = 11
+number = 112
+title = "O grupo e os números"
+kind = "lesson"
+roadmap = "Linux"
+format = "case"
+ticket = 112
+minutes = 8
+hook = "A Leonor escreveu 640 num papel e colou-o no ecrã. O Amílcar tentou ligar para lá. Não era um telefone: eram permissões."
+teaser = "640 não é um número de telefone."
+reference = '''
+Cada permissão vale um número: ler 4, escrever 2, executar 1.
+Soma-se em cada grupo de três: rw- é 4+2=6, r-- é 4, --- é 0.
+chmod 640 FICHEIRO: o dono 6, o grupo 4, os outros 0.
+Cada ficheiro tem um dono e um grupo de pessoas.
+sudo chown DONO:GRUPO FICHEIRO muda-os.
+'''
+
+[[cards]]
+title = "De letras a números"
+text = '''
+rw-   4+2 = 6
+r--   4
+---   0
+
+rw-r-----   é 640
+'''
+
+[[cards]]
+title = "Dono e grupo"
+text = '''
+sudo chown root:coro pautas.txt
+
+root   o dono
+coro   o grupo
+
+Entre os dois vão dois pontos, sem espaços.
+'''
+
+[guess]
+prompt = "Ler vale 4 e escrever vale 2. Quanto vale poder as duas?"
+options = ["6", "42"]
+consequences = ["Certo: soma-se. É o 6 de 640.", "Era poesia. Aqui soma-se."]
+best = 0
+teach = "Um número para o dono, um para o grupo e um para os outros."
+
+[[exercises]]
+type = "choice"
+prompt = "Que número é rw-r--r--?"
+options = ["644", "666", "421"]
+answer = 0
+explanation = "rw- é 6. r-- é 4, duas vezes."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+notas.txt está aberto a todos. Com números, deixa o dono ler e escrever, e mais ninguém fazer nada.
+'''
+setup = '''
+echo 'Notas' > /home/ops/notas.txt; chmod 666 /home/ops/notas.txt; chown -R ops:ops /home/ops
+'''
+hints = ["O dono: ler 4 mais escrever 2. O grupo: 0. Os outros: 0.", "Um caso parecido, com o grupo a ler: chmod 640 lista.txt", "Fica assim:\nchmod 600 notas.txt"]
+explanation = "6 para o dono, 0 para o grupo e 0 para os outros."
+[[exercises.goals]]
+name = "Só o dono lê e escreve notas.txt"
+test = '''
+cd /home/ops
+[ "$(stat -c %a notas.txt)" = 600 ] && exit 0
+[ "$(stat -c %a notas.txt)" = 640 ] && { echo "nota: O grupo ainda pode ler. Mais ninguém quer dizer 0 no grupo e 0 nos outros."; exit 1; }
+[ "$(stat -c %a notas.txt)" = 666 ] && { echo "nota: Ainda está aberto a todos."; exit 1; }
+true && { echo "nota: As letras têm de ficar rw-------. Vê com ls -l."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O grupo leitura precisa de ler /srv/lista.txt, que é do dono root e do grupo root. Muda o grupo para leitura. O dono continua a ser root.
+'''
+setup = '''
+groupadd leitura; echo 'Lista de leitura' > /srv/lista.txt; chown root:root /srv/lista.txt; chmod 640 /srv/lista.txt
+'''
+hints = ["Escreve-se dono, dois pontos, grupo. Sem espaços.", "Um caso parecido: sudo chown root:coro /srv/pautas.txt", "Fica assim:\nsudo chown root:leitura /srv/lista.txt"]
+explanation = "Agora quem é do grupo leitura já lê, porque o 4 do meio é para o grupo."
+[[exercises.goals]]
+name = "O dono é root e o grupo é leitura"
+test = '''
+cd /home/ops
+[ "$(stat -c %U:%G /srv/lista.txt)" = root:leitura ] && exit 0
+[ "$(stat -c %U:%G /srv/lista.txt)" = root:root ] && { echo "nota: O grupo ainda é root. É preciso sudo, porque o ficheiro é do root."; exit 1; }
+true && { echo "nota: O dono tem de ser root e o grupo leitura: root:leitura."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Um ficheiro está em 640. O que pode fazer quem é do grupo?"
+options = ["Ler e escrever", "Só ler", "Nada"]
+answer = 1
+explanation = "O número do meio é o do grupo: 4 é só ler."

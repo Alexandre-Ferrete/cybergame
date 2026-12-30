@@ -1,0 +1,99 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m12-n121"
+[[levels.exercises]]
+id = "b12-ip"
+type = "lab"
+skill = "aplicar"
+topics = ["endereço IP"]
+tools = ["ip:usar"]
+[[levels.exercises]]
+id = "b12-ler-inet"
+type = "choice"
+skill = "compreender"
+topics = ["endereço IP"]
+[[levels.exercises]]
+id = "b12-ping"
+type = "lab"
+skill = "aplicar"
+topics = ["ping"]
+tools = ["ping:usar"]
+[[levels.exercises]]
+id = "b12-ping-sem-c"
+type = "choice"
+skill = "aplicar"
+topics = ["ping", "interromper"]
+
+[[levels]]
+id = "m12-n122"
+[[levels.exercises]]
+id = "b12-loss"
+type = "choice"
+skill = "compreender"
+topics = ["ping"]
+[[levels.exercises]]
+id = "b12-qual"
+type = "lab"
+skill = "aplicar"
+topics = ["ping", "endereço IP"]
+tools = ["ping:usar"]
+[[levels.exercises]]
+id = "b12-primeiro"
+type = "choice"
+skill = "analisar"
+topics = ["ping"]
+[[levels.exercises]]
+id = "b12-avariada"
+type = "truefalse"
+skill = "recordar"
+topics = ["ping"]
+
+[[levels]]
+id = "m12-n123"
+[[levels.exercises]]
+id = "b12-mesma-rede"
+type = "choice"
+skill = "aplicar"
+topics = ["máscara"]
+[[levels.exercises]]
+id = "b12-mascara"
+type = "choice"
+skill = "compreender"
+topics = ["máscara"]
+[[levels.exercises]]
+id = "b12-router"
+type = "lab"
+skill = "aplicar"
+topics = ["router"]
+tools = ["ip:usar"]
+[[levels.exercises]]
+id = "b12-sem-router"
+type = "choice"
+skill = "analisar"
+topics = ["router"]
+
+[[levels]]
+id = "m12-n124"
+[[levels.exercises]]
+id = "b12-add"
+type = "lab"
+skill = "aplicar"
+topics = ["endereço IP"]
+tools = ["ip:usar"]
+[[levels.exercises]]
+id = "b12-peca"
+type = "choice"
+skill = "compreender"
+topics = ["máscara"]
+[[levels.exercises]]
+id = "b12-del"
+type = "lab"
+skill = "aplicar"
+topics = ["endereço IP"]
+tools = ["ip:usar"]
+[[levels.exercises]]
+id = "b12-trocar"
+type = "choice"
+skill = "aplicar"
+topics = ["endereço IP"]

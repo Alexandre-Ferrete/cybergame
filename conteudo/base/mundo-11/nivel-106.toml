@@ -1,0 +1,110 @@
+id = "m11-n106"
+world = 11
+number = 106
+title = "Todos de uma vez"
+kind = "lesson"
+roadmap = "Linux"
+format = "case"
+ticket = 106
+minutes = 8
+hook = "São sessenta fichas para arrumar. O Amílcar arruma uma por dia, para não cansar a Bibi. A este ritmo acaba depois do verão."
+teaser = "Sessenta ficheiros, uma só ordem."
+reference = '''
+* quer dizer: qualquer texto.
+*.txt são todos os que acabam em .txt. ata* são todos os que começam por ata.
+mv *.txt gaveta muda-os todos de uma vez.
+Experimenta primeiro com ls: ls *.tmp mostra o que rm *.tmp ia apagar.
+Num teclado português, * é Shift e a tecla +
+'''
+
+[[cards]]
+title = "O asterisco"
+text = '''
+*.jpg      tudo o que acaba em .jpg
+ferias*    tudo o que começa por ferias
+
+mv *.jpg album   muda todas as fotografias para album
+'''
+
+[[cards]]
+title = "Primeiro ver, depois mexer"
+text = '''
+ls *.bak
+rm *.bak
+
+O ls mostra a lista. Se estiver certa, o mesmo com rm.
+'''
+
+[guess]
+prompt = "O asterisco em *.txt quer dizer o quê?"
+options = ["Qualquer nome", "Um ficheiro chamado asterisco"]
+consequences = ["Certo: qualquer texto, desde que acabe em .txt.", "Era um nome estranho. Aqui vale por qualquer texto."]
+best = 0
+teach = "Com * falas de muitos ficheiros de uma só vez."
+
+[[exercises]]
+type = "choice"
+prompt = "Quais são apanhados por *.txt?"
+options = ["ata.txt e lista.txt", "foto.jpg e ata.txt", "txt.jpg"]
+answer = 0
+explanation = "Têm de acabar em .txt. txt.jpg acaba em .jpg."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Muda todos os ficheiros que acabam em .txt para a pasta textos, com uma só ordem. As fotografias ficam onde estão.
+'''
+setup = '''
+cd /home/ops; mkdir textos; for i in 01 02 03 04 05 06 07 08 09 10 11 12; do echo ficha $i > ficha-$i.txt; done; echo a > capa.jpg; echo b > sala.jpg; chown -R ops:ops /home/ops
+'''
+hints = ["Experimenta primeiro ls *.txt para veres quais são.", "Um caso parecido: mv *.jpg album", "Fica assim:\nmv *.txt textos"]
+explanation = "Doze ficheiros, uma ordem. Com sessenta era igual."
+[[exercises.goals]]
+name = "As 12 fichas estão na pasta textos"
+test = '''
+cd /home/ops
+[ "$(ls textos/*.txt 2>/dev/null | wc -l)" = 12 ] && ! ls *.txt >/dev/null 2>&1 && exit 0
+ls *.txt >/dev/null 2>&1 && ls textos/*.txt >/dev/null 2>&1 && { echo "nota: Ainda há fichas de fora, ou copiaste em vez de mudares de sítio."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "As duas fotografias ficaram onde estavam"
+test = '''
+cd /home/ops
+[ -f capa.jpg ] && [ -f sala.jpg ] && exit 0
+true && { echo "nota: As fotografias também foram. Usa *.txt em vez de * sozinho. Carrega em Recomeçar."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Porque é boa ideia fazer ls *.tmp antes de rm *.tmp?"
+options = ["O rm só funciona depois de um ls", "Vês o que ias apagar, sem apagar nada", "Fica mais rápido"]
+answer = 1
+explanation = "O padrão é o mesmo nas duas. Se a lista estiver certa, apagas descansado."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Apaga todos os ficheiros que acabam em .tmp. Tudo o resto fica.
+'''
+setup = '''
+cd /home/ops; for i in a b c d e; do echo lixo > $i.tmp; done; echo Horario > horario.txt; echo 'Sobre tmp' > tmp.txt; chown -R ops:ops /home/ops
+'''
+hints = ["Vê primeiro com ls *.tmp", "Um caso parecido: rm *.bak", "Fica assim:\nrm *.tmp"]
+explanation = "tmp.txt salvou-se: começa por tmp, mas não acaba em .tmp."
+[[exercises.goals]]
+name = "Já não há ficheiros .tmp"
+test = '''
+cd /home/ops
+! ls *.tmp >/dev/null 2>&1 && exit 0
+exit 1
+'''
+[[exercises.goals]]
+name = "horario.txt e tmp.txt continuam lá"
+test = '''
+cd /home/ops
+[ -f horario.txt ] && [ -f tmp.txt ] && exit 0
+true && { echo "nota: Apagaste ficheiros a mais. O padrão é *.tmp, com o ponto. Carrega em Recomeçar."; exit 1; }
+exit 1
+'''

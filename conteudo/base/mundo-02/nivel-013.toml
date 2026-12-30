@@ -65,7 +65,7 @@ teach = "Experimentar por IP separa os dois problemas num só passo."
 [[exercises]]
 type = "lab"
 prompt = '''
-Nenhum nome funciona. O servidor de nomes da biblioteca é o 10.13.1.53. Corrige /etc/resolv.conf até http://catalogo.biblioteca.test abrir. Não uses /etc/hosts.
+Nenhum nome funciona. O servidor de nomes da biblioteca é o 10.13.1.53. Corrige /etc/resolv.conf, com sudo nano, até http://catalogo.biblioteca.test abrir. Não uses /etc/hosts.
 '''
 network = "10.13.1.0/24"
 address = "10.13.1.20"
@@ -114,7 +114,7 @@ test = '''
 [[exercises]]
 type = "lab"
 prompt = '''
-O catálogo mudou de servidor. Nos outros computadores já abre o novo; na tua máquina, http://catalogo.biblioteca.test ainda mostra o antigo. Descobre porquê e corrige.
+O catálogo mudou de servidor. Nos outros computadores já abre o novo; na tua máquina, http://catalogo.biblioteca.test ainda mostra o antigo. Descobre porquê e corrige, com sudo nano.
 '''
 network = "10.13.2.0/24"
 address = "10.13.2.20"

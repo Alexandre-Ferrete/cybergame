@@ -1,0 +1,108 @@
+id = "m11-n111"
+world = 11
+number = 111
+title = "Quem lê e quem escreve"
+kind = "lesson"
+roadmap = "Linux"
+format = "case"
+ticket = 111
+minutes = 8
+hook = "O Amílcar pediu a lista dos ficheiros com detalhes. Apareceram letras e tracinhos, e ele achou que era a Bibi a ressonar. São as permissões."
+teaser = "Letras e tracinhos: quem pode o quê."
+reference = '''
+ls -l mostra os detalhes. As dez primeiras letras dizem quem pode o quê.
+A primeira é o tipo: - é um ficheiro, d é uma pasta. Depois vêm três grupos de três: o dono, o grupo e os outros.
+r é ler, w é escrever, x é executar. Um traço quer dizer que não pode.
+chmod muda: u é o dono, g o grupo, o os outros. + dá e - tira.
+./ola.sh corre um ficheiro da pasta onde estás.
+'''
+
+[[cards]]
+title = "Ler as letras"
+text = '''
+-rw-r--r--
+
+-      é um ficheiro
+rw-    o dono lê e escreve
+r--    o grupo só lê
+r--    os outros só leem
+'''
+
+[[cards]]
+title = "Dar e tirar"
+text = '''
+chmod u+x ola.sh       dá ao dono (u) a permissão de executar (x)
+chmod o-r diario.txt   tira aos outros (o) a de ler (r)
+'''
+
+[guess]
+prompt = "Num ficheiro lê-se rw-r--r--. Quem pode escrever nele?"
+options = ["Toda a gente", "Só o dono"]
+consequences = ["O w só aparece uma vez, no princípio.", "Certo: o w está nas três primeiras letras, as do dono."]
+best = 1
+teach = "Três letras para o dono, três para o grupo e três para os outros."
+
+[[exercises]]
+type = "choice"
+prompt = "O que podem os outros fazer com este ficheiro?"
+evidence = '''
+-rw-r----- 1 ops leitura 120 socios.txt
+'''
+options = ["Ler e escrever", "Só ler", "Nada"]
+answer = 2
+explanation = "As últimas três são ---. Nem ler podem."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+ola.sh é um programa, mas não corre: falta ao dono a permissão de executar.
+1. chmod u+x ola.sh
+2. Corre-o com ./ola.sh
+'''
+setup = '''
+printf '#!/bin/bash\necho sim > "$HOME/ola.txt"\necho "Bom dia, Vale de Nabos."\n' > /home/ops/ola.sh; chmod 644 /home/ops/ola.sh; chown -R ops:ops /home/ops
+'''
+hints = ["ls -l ola.sh mostra as letras, antes e depois.", "Um caso parecido:\nchmod u+x tocar.sh\n./tocar.sh", "As duas ordens:\nchmod u+x ola.sh\n./ola.sh"]
+explanation = "u é o dono, + dá, x é executar."
+[[exercises.goals]]
+name = "O dono pode executar ola.sh"
+test = '''
+cd /home/ops
+[ -x ola.sh ] && exit 0
+exit 1
+'''
+[[exercises.goals]]
+name = "O programa correu"
+test = '''
+cd /home/ops
+[ -f ola.txt ] && exit 0
+[ -x ola.sh ] && { echo "nota: Já pode correr. Falta corrê-lo: ponto, barra e o nome."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+diario.txt está à vista de toda a gente. Tira aos outros a permissão de ler. O resto fica igual.
+'''
+setup = '''
+echo 'Querido diario' > /home/ops/diario.txt; chmod 644 /home/ops/diario.txt; chown -R ops:ops /home/ops
+'''
+hints = ["Os outros são a letra o, de others, e tirar é o sinal -", "Um caso parecido, para tirar ao grupo: chmod g-r diario.txt", "Fica assim:\nchmod o-r diario.txt"]
+explanation = "Confirma com ls -l: as três últimas são agora ---."
+[[exercises.goals]]
+name = "Os outros já não leem o diário, e o resto está igual"
+test = '''
+cd /home/ops
+[ "$(stat -c %a diario.txt)" = 640 ] && exit 0
+[ "$(stat -c %a diario.txt)" = 644 ] && { echo "nota: Os outros ainda o podem ler."; exit 1; }
+true && { echo "nota: Mudou mais do que devia. Tem de ficar rw-r-----. Vê com ls -l, ou carrega em Recomeçar."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O que é que cada letra permite, em rwx?"
+options = ["Ler, escrever, executar", "Rápido, lento, parado", "Reservar, trocar, fechar"]
+answer = 0
+explanation = "r de read, w de write e x de execute."

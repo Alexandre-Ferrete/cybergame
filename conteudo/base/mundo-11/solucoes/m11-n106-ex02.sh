@@ -1,0 +1,1 @@
+cd ~; mv *.txt textos

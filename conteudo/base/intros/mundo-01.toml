@@ -207,7 +207,7 @@ title = "De comandos a script"
 text = "O que fazes à mão, escrito num ficheiro."
 items = [
   { label = "nano ola.sh", note = "escrever" },
-  { label = "Ctrl+O, Ctrl+X", note = "gravar e sair" },
+  { label = "Ctrl+O, Enter, Ctrl+X", note = "gravar e sair" },
   { label = "chmod +x ola.sh", note = "dar permissão" },
   { label = "./ola.sh", note = "correr" },
 ]

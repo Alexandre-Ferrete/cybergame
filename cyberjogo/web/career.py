@@ -17,6 +17,7 @@ from .spaced_desk import SpacedDesk
 
 SKIPPED = "skipped_worlds"         # no estado do jogo a que o capítulo pertence: saltar vale em todas as áreas
 INTRO_CHECKED = "intro_checked"    # no primeiro arranque decidiu-se se a introdução faz falta; daí em diante, manda o jogador
+BRIDGES_CHECKED = "bridges_checked"   # o mesmo, para cada capítulo de passagem
 
 
 @dataclasses.dataclass(frozen=True)
@@ -83,6 +84,7 @@ class Career:
         self.own.stands_in = self._stands_in
         self.spaced = SpacedDesk(self)
         self._skip_intro(games)
+        self._skip_bridges()
         for game in self.shared:
             game.listeners.append(self._credit)
         if self.own.sync_week():
@@ -106,6 +108,22 @@ class Career:
                 self._mark(chapter, True)
             else:
                 chapter.game.save()
+
+    def _skip_bridges(self) -> None:
+        """Um capítulo de passagem prepara outro. Quem já fez níveis desse outro encontra-o saltado, uma só vez."""
+        for chapter in self.chapters:
+            game = chapter.game
+            target = game.area.bridges.get(str(chapter.world))
+            kept = game.state.get(BRIDGES_CHECKED)
+            checked = kept if isinstance(kept, list) else []
+            if target is None or chapter.world in checked:
+                continue
+            game.state[BRIDGES_CHECKED] = [*checked, chapter.world]
+            ahead = next((found for found in self.chapters if found.game is game and found.world == target), None)
+            if ahead and not chapter.done and (ahead.done or ahead.skipped):
+                self._mark(chapter, True)
+            else:
+                game.save()
 
     def _stands_in(self, level_id: str) -> bool:
         owner, _, twin = self.area.replaced.get(level_id, "").partition(":")

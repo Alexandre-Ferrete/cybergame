@@ -1,0 +1,114 @@
+id = "m11-n108"
+world = 11
+number = 108
+title = "Mudar uma palavra"
+kind = "lesson"
+roadmap = "Linux"
+format = "case"
+ticket = 108
+minutes = 8
+hook = "O aviso diz «fechado», e a biblioteca está aberta desde as nove. O Amílcar abriu o ficheiro para o emendar. Já emendou. Não consegue sair."
+teaser = "Emendar é fácil. O difícil é sair."
+reference = '''
+nano FICHEIRO abre o ficheiro para o mudares.
+Anda com as setas: o rato não serve.
+Para gravar: Ctrl+O, e depois Enter para confirmar o nome.
+Para sair: Ctrl+X.
+Se ao sair perguntar Save modified buffer?, tens mudanças por gravar: Y grava, N deita fora. Depois do Y, Enter.
+Em baixo, ^ quer dizer Ctrl: ^X é Ctrl+X.
+'''
+
+[[cards]]
+title = "Gravar e sair"
+text = '''
+Ctrl+O    gravar
+Enter     confirmar o nome do ficheiro
+Ctrl+X    sair
+
+São três coisas. A do meio esquece-se muito.
+'''
+
+[[cards]]
+title = "Se perguntar ao sair"
+text = '''
+Save modified buffer?   Queres gravar as mudanças?
+
+Y    sim, e depois Enter
+N    não: ficam perdidas
+'''
+
+[guess]
+prompt = "No nano, em baixo, lê-se ^X Exit. O que é o ^?"
+options = ["A tecla Ctrl", "Uma seta para cima"]
+consequences = ["Certo: ^X é Ctrl+X, e sai.", "Parece. Mas quer dizer Ctrl."]
+best = 0
+teach = "Ctrl+O grava, com um Enter a seguir. Ctrl+X sai."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O aviso diz fechado, mas está aberto.
+1. nano aviso.txt
+2. Com as setas, vai até fechado, apaga-o e escreve aberto.
+3. Ctrl+O, Enter e Ctrl+X.
+'''
+setup = '''
+echo 'Hoje a biblioteca esta fechado ao publico.' | sed 's/a biblioteca esta/o balcao esta/' > /home/ops/aviso.txt; chown -R ops:ops /home/ops
+'''
+hints = ["No nano, o rato não serve: usa as setas. A tecla de apagar tira a letra antes do traço.", "Se no Ctrl+O aparecer File Name to Write, é só carregar em Enter.", "Tem de ficar assim:\nHoje o balcao esta aberto ao publico."]
+explanation = "Abrir, mudar, gravar, sair. É assim que se muda quase tudo num servidor."
+[[exercises.goals]]
+name = "O aviso diz que está aberto"
+test = '''
+cd /home/ops
+grep -qs "^Hoje o balcao esta aberto ao publico\.\?$" aviso.txt && exit 0
+grep -qs fechado aviso.txt && [ "$(ls | wc -l)" -gt 1 ] && { echo "nota: Gravaste com outro nome. Abre aviso.txt outra vez, e no Ctrl+O carrega só em Enter."; exit 1; }
+grep -qs fechado aviso.txt && { echo "nota: O ficheiro gravado ainda diz fechado. Faltou Ctrl+O e Enter?"; exit 1; }
+grep -qs aberto aviso.txt && { echo "nota: Está quase: só a palavra fechado é que muda. Vê com cat aviso.txt."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "order"
+prompt = "Mudaste o texto. Põe por ordem o que falta para gravares e saíres."
+items = ["Ctrl+O", "Enter", "Ctrl+X"]
+explanation = "Gravar, confirmar o nome, sair."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Falta uma linha no horário. Abre horario.txt com o nano, vai até ao fim e escreve, numa linha nova: Domingo: fechado
+'''
+setup = '''
+printf 'Semana: 9h as 19h\nSabado: 10h as 13h\n' > /home/ops/horario.txt; chown -R ops:ops /home/ops
+'''
+hints = ["Seta para baixo até ao fim do texto.", "No fim: Ctrl+O, Enter, Ctrl+X.", "O ficheiro fica com três linhas. A última é:\nDomingo: fechado"]
+explanation = "Experimenta cat horario.txt para confirmares."
+[[exercises.goals]]
+name = "A linha do domingo está no horário"
+test = '''
+cd /home/ops
+grep -qsx "Domingo: fechado *" horario.txt && exit 0
+grep -qis "domingo *: *fechado" horario.txt && { echo "nota: Está lá quase igual. Tem de ser tal e qual, numa linha só: Domingo: fechado"; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "As outras duas linhas não mudaram"
+test = '''
+cd /home/ops
+grep -qsx "Semana: 9h as 19h" horario.txt && grep -qsx "Sabado: 10h as 13h" horario.txt && exit 0
+true && { echo "nota: Uma das outras linhas mudou. Vê com cat horario.txt, ou carrega em Recomeçar."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Carregaste em Ctrl+X e apareceu isto. Queres ficar com o que escreveste. O que carregas?"
+evidence = '''
+Save modified buffer?
+ Y Yes
+ N No           ^C Cancel
+'''
+options = ["N", "Y, e depois Enter", "S, de sim"]
+answer = 1
+explanation = "Pergunta se queres gravar as mudanças. Y é de yes, sim em inglês."

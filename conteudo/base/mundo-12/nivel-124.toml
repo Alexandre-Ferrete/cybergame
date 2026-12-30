@@ -1,0 +1,121 @@
+id = "m12-n124"
+world = 12
+number = 124
+title = "Mudar de morada"
+kind = "lesson"
+roadmap = "Fundamentos de rede"
+format = "case"
+ticket = 124
+minutes = 8
+hook = "A Bibi acordou sem endereço. Está ligada, está bem-disposta, e ninguém a encontra. É como mudar de casa e tirar o número da porta."
+teaser = "Uma máquina sem número na porta."
+reference = '''
+sudo ip addr add ENDEREÇO/24 dev eth0 dá um endereço à placa eth0.
+sudo ip addr del ENDEREÇO/24 dev eth0 tira-o.
+A máscara, /24, vai sempre colada ao endereço.
+Uma placa pode ter mais do que um: dar um novo não tira o antigo.
+ip addr confirma.
+'''
+
+[[cards]]
+title = "Dar um endereço"
+text = '''
+sudo ip addr add 10.0.0.5/24 dev eth0
+
+sudo          mexe no sistema
+ip addr add   acrescenta um endereço
+10.0.0.5/24   qual, com a máscara
+dev eth0      a que placa
+'''
+
+[[cards]]
+title = "Tirar um endereço"
+text = '''
+sudo ip addr del 10.0.0.5/24 dev eth0
+
+del tira. O resto é igual.
+'''
+
+[guess]
+prompt = "Dás um endereço novo a uma placa. O que acontece ao antigo?"
+options = ["Fica lá também", "Desaparece"]
+consequences = ["Certo: uma placa pode ter vários. O antigo tira-se à parte.", "Não: é preciso tirá-lo, com del."]
+best = 0
+teach = "add acrescenta e del tira. São duas ordens."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A placa eth0 está sem endereço. Dá-lhe o 10.124.1.20/24.
+'''
+setup = '''
+ip addr flush dev eth0
+'''
+hints = ["São cinco peças: sudo, ip addr add, o endereço com /24, dev e eth0.", "Um caso parecido: sudo ip addr add 10.0.0.5/24 dev eth0", "Fica assim:\nsudo ip addr add 10.124.1.20/24 dev eth0"]
+network = "10.124.1.0/24"
+address = "10.124.1.20"
+explanation = "Com número na porta, já a encontram. Experimenta o ping à impressora."
+[[exercises.hosts]]
+name = "impressora"
+address = "10.124.1.50"
+setup = "true"
+[[exercises.goals]]
+name = "A eth0 tem o endereço 10.124.1.20/24"
+test = '''
+cd /home/ops
+[ "$(ip -4 -o addr show dev eth0 | awk "{print \$4}" | xargs)" = 10.124.1.20/24 ] && exit 0
+ip -4 addr show dev eth0 | grep -q "10.124.1.20/32" && { echo "nota: Falta o /24 colado ao endereço. Tira esse com: sudo ip addr del 10.124.1.20/32 dev eth0"; exit 1; }
+ip -4 addr show dev eth0 | grep -q inet && { echo "nota: A eth0 tem outro endereço, ou mais do que um. Vê com ip addr, ou carrega em Recomeçar."; exit 1; }
+true && { echo "nota: A eth0 ainda não tem endereço. Leva sudo no início."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "A impressora, 10.124.1.50, já responde"
+test = '''
+cd /home/ops
+ping -c1 -W1 10.124.1.50 >/dev/null && exit 0
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Para que serve o /24 nesta ordem?"
+evidence = '''
+sudo ip addr add 10.0.0.5/24 dev eth0
+'''
+options = ["Diz que parte do endereço é a rede", "É a hora", "É o número da placa"]
+answer = 0
+explanation = "É a máscara. Sem ela, a Bibi não sabia quem mora na mesma rua."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A eth0 ficou com dois endereços: 10.124.3.20/24, que está certo, e 10.124.3.99/24, que é de um portátil. Tira só o do portátil.
+'''
+setup = '''
+ip addr add 10.124.3.99/24 dev eth0
+'''
+hints = ["ip addr mostra os dois. Tira-se com del.", "Um caso parecido: sudo ip addr del 10.0.0.9/24 dev eth0", "Fica assim:\nsudo ip addr del 10.124.3.99/24 dev eth0"]
+network = "10.124.3.0/24"
+address = "10.124.3.20"
+explanation = "add e del: já sabes trocar um endereço. São as duas, uma a seguir à outra."
+[[exercises.hosts]]
+name = "impressora"
+address = "10.124.3.50"
+setup = "true"
+[[exercises.goals]]
+name = "A eth0 tem só o endereço 10.124.3.20/24"
+test = '''
+cd /home/ops
+[ "$(ip -4 -o addr show dev eth0 | awk "{print \$4}" | xargs)" = 10.124.3.20/24 ] && exit 0
+ip -4 addr show dev eth0 | grep -q "1.99/24" && ip -4 addr show dev eth0 | grep -q "1.20/24" && { echo "nota: Ainda lá estão os dois. É preciso sudo, e /24 colado ao endereço."; exit 1; }
+true && { echo "nota: Tiraste o endereço certo. Carrega em Recomeçar, e tira o que acaba em 99."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Queres trocar 10.0.0.5/24 por 10.0.0.6/24. O que fazes?"
+options = ["Só add com o novo", "del com o antigo e add com o novo", "Só del com o antigo"]
+answer = 1
+explanation = "add não tira o antigo. São duas ordens."

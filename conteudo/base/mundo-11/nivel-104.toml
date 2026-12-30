@@ -1,0 +1,99 @@
+id = "m11-n104"
+world = 11
+number = 104
+title = "Mudar de sítio e deitar fora"
+kind = "lesson"
+roadmap = "Linux"
+format = "case"
+ticket = 104
+minutes = 8
+hook = "O Amílcar apagou um rascunho e foi procurá-lo ao cesto dos papéis. O da Bibi não tem fundo: o que se apaga ali não volta."
+teaser = "A Bibi não tem cesto dos papéis."
+reference = '''
+mv ORIGEM DESTINO muda de sítio. O original deixa de estar onde estava.
+Com outro nome no destino, mv muda o nome: mv velho.txt novo.txt
+rm FICHEIRO apaga. Não há reciclagem.
+Antes de apagar, ls mostra o que lá está.
+'''
+
+[[cards]]
+title = "Mover e mudar o nome"
+text = '''
+mv foto.jpg album        vai para dentro da pasta album
+mv foto.jpg avo.jpg      passa a chamar-se avo.jpg
+'''
+
+[[cards]]
+title = "Apagar"
+text = '''
+rm lixo.txt
+
+Não pergunta e não há reciclagem. Lê o nome duas vezes antes do Enter.
+'''
+
+[guess]
+prompt = "Apagaste o ficheiro errado com rm. Onde o vais buscar?"
+options = ["À reciclagem", "A lado nenhum"]
+consequences = ["Aqui não há. Só se alguém tiver uma cópia.", "Certo: por isso se lê duas vezes antes do Enter."]
+best = 1
+teach = "rm apaga de vez. mv só muda de sítio ou de nome."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Muda recibo.txt para dentro da pasta arquivo.
+'''
+setup = '''
+mkdir -p /home/ops/arquivo; echo 'Recibo: 3 euros' > /home/ops/recibo.txt; chown -R ops:ops /home/ops
+'''
+hints = ["Escreve-se como o cp, com outra ordem no início.", "Um caso parecido: mv foto.jpg album", "Fica assim:\nmv recibo.txt arquivo"]
+explanation = "Saiu de um sítio e entrou no outro. Só há um."
+[[exercises.goals]]
+name = "O recibo está na pasta arquivo, e só lá"
+test = '''
+cd /home/ops
+grep -qs Recibo arquivo/recibo.txt && [ ! -e recibo.txt ] && exit 0
+[ -f arquivo/recibo.txt ] && { echo "nota: Ficaste com dois: cp copia, e mv é que muda de sítio."; exit 1; }
+grep -qs Recibo Arquivo && { echo "nota: Mudaste-lhe o nome para Arquivo. A pasta é arquivo, em minúsculas. Carrega em Recomeçar."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O que faz mv ata.txt reuniao.txt?"
+options = ["Junta os dois ficheiros", "Apaga os dois", "Muda o nome de ata.txt para reuniao.txt"]
+answer = 2
+explanation = "O destino é um nome novo, e não uma pasta. Por isso muda o nome."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Apaga rascunho.txt. O outro ficheiro, final.txt, tem de ficar.
+'''
+setup = '''
+echo rascunho > /home/ops/rascunho.txt; echo 'Versao final' > /home/ops/final.txt; chown -R ops:ops /home/ops
+'''
+hints = ["Só se escreve a ordem e o nome do ficheiro.", "Um caso parecido: rm lixo.txt", "Fica assim:\nrm rascunho.txt"]
+explanation = "Sem perguntas e sem reciclagem. Lê sempre o nome antes do Enter."
+[[exercises.goals]]
+name = "rascunho.txt já não existe"
+test = '''
+cd /home/ops
+[ ! -e rascunho.txt ] && exit 0
+exit 1
+'''
+[[exercises.goals]]
+name = "final.txt continua lá"
+test = '''
+cd /home/ops
+grep -qs final final.txt && exit 0
+true && { echo "nota: Apagaste o final.txt. Aqui dá para voltar atrás: carrega em Recomeçar."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Vais apagar um ficheiro com rm. O que fazes antes?"
+options = ["Desligas o ecrã", "Vês com ls se é mesmo esse", "Nada, há reciclagem"]
+answer = 1
+explanation = "ls não muda nada. É a melhor maneira de não te arrependeres."

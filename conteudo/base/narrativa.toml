@@ -416,3 +416,59 @@ elenco = ["bibi", "bibi", "bibi", "leonor", "bibi"]
 quem = "leonor"
 fala = "Se vier só uma pessoa, que traga cinco chapéus."
 elenco = ["leonor", "amilcar", "leonor", "leonor", "bibi"]
+[niveis.m11-n101]
+quem = "bibi"
+fala = "Podes escrever à vontade. Eu só mordo com os discos."
+elenco = ["leonor", "leonor", "leonor", "amilcar"]
+[niveis.m11-n102]
+quem = "amilcar"
+fala = "Eu perco-me na biblioteca, e fui eu que arrumei as estantes."
+elenco = ["leonor", "leonor", "leonor", "amilcar"]
+[niveis.m11-n103]
+quem = "leonor"
+fala = "Eu só pedi uma cópia. Recebi a carta, um pedido de desculpa e um clipe."
+elenco = ["leonor", "leonor", "leonor", "amilcar"]
+[niveis.m11-n104]
+quem = "amilcar"
+fala = "Pus um cesto de papéis ao lado da Bibi. Continua vazio, e o disco cheio."
+elenco = ["amilcar", "leonor", "leonor", "amilcar"]
+[niveis.m11-n106]
+quem = "leonor"
+fala = "Sessenta ficheiros, um a um. Ao décimo já sonhava com eles, acordada."
+elenco = ["leonor", "leonor", "amilcar", "leonor"]
+[niveis.m11-n107]
+quem = "amilcar"
+fala = "Passei a resposta para um papel. Duas folhas. À mão. Com setas."
+elenco = ["leonor", "leonor", "leonor", "leonor"]
+[niveis.m11-n108]
+quem = "leonor"
+fala = "Escrever é fácil. Sair do programa é que devia dar diploma."
+elenco = ["leonor", "leonor", "leonor", "amilcar"]
+[niveis.m11-n109]
+quem = "bibi"
+fala = "Não é má vontade. Há coisas em que só mexe quem manda."
+elenco = ["leonor", "leonor", "leonor", "amilcar"]
+[niveis.m11-n111]
+quem = "amilcar"
+fala = "rw-r--r--. Pensei que a Bibi estava a ressonar."
+elenco = ["leonor", "bibi", "leonor", "leonor"]
+[niveis.m11-n112]
+quem = "leonor"
+fala = "Quatro, dois, um. Não é uma contagem decrescente. Infelizmente."
+elenco = ["leonor", "leonor", "leonor", "amilcar"]
+[niveis.m12-n121]
+quem = "leonor"
+fala = "Eu sei onde mora a Bibi: na cave. Parece que não chega."
+elenco = ["leonor", "leonor", "leonor", "leonor"]
+[niveis.m12-n122]
+quem = "amilcar"
+fala = "Bati a três portas. Numa responderam. Nas outras deixei um bilhete."
+elenco = ["amilcar", "leonor", "leonor", "amilcar"]
+[niveis.m12-n123]
+quem = "leonor"
+fala = "Para a casa do lado vai-se a pé. Para a outra vila, apanha-se o autocarro."
+elenco = ["leonor", "leonor", "leonor", "amilcar"]
+[niveis.m12-n124]
+quem = "bibi"
+fala = "Mudei de morada três vezes esta manhã. Ainda não abri uma caixa."
+elenco = ["leonor", "leonor", "leonor", "amilcar"]

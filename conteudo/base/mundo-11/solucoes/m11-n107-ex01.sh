@@ -1,0 +1,1 @@
+echo Aberto > ~/aviso.txt

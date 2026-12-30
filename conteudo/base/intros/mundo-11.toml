@@ -1,0 +1,234 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m11-n101"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma ordem por dentro"
+text = "mkdir fotos"
+items = [
+  { label = "mkdir", note = "a ordem: cria uma pasta" },
+  { label = "espaço", note = "separa a ordem do nome" },
+  { label = "fotos", note = "o nome da pasta nova" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Se alguma coisa correr mal"
+text = "Aqui não estragas nada."
+items = [
+  { label = "Ctrl+C", note = "interrompe uma ordem presa" },
+  { label = "Seta para cima", note = "traz a última ordem" },
+  { label = "Pista", note = "a última mostra como fica" },
+  { label = "Recomeçar", note = "uma Bibi nova" },
+]
+
+[[intros]]
+level = "m11-n102"
+[[intros.scenes]]
+kind = "compare"
+title = "Dois caminhos"
+text = "A barra no início muda tudo."
+items = [
+  { label = "fotos/avo.jpg", note = "a partir de onde estás" },
+  { label = "/srv/fotos/avo.jpg", note = "a partir do princípio de tudo" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Atalhos"
+text = "Poupam muita escrita."
+items = [
+  { label = "..", note = "a pasta de cima" },
+  { label = "~", note = "a tua pasta pessoal" },
+  { label = "/", note = "o princípio de tudo" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Onde estão as teclas"
+text = "Num teclado português."
+items = [
+  { label = "/", note = "Shift e 7" },
+  { label = "~", note = "ao lado do Ç, e depois um espaço" },
+  { label = ".", note = "ao lado da vírgula" },
+]
+
+[[intros]]
+level = "m11-n103"
+[[intros.scenes]]
+kind = "parts"
+title = "Copiar"
+text = "cp lista.txt lista-nova.txt"
+items = [
+  { label = "cp", note = "a ordem: copia" },
+  { label = "lista.txt", note = "o que já existe" },
+  { label = "lista-nova.txt", note = "a cópia que vai nascer" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "O destino"
+text = "Pode ser um nome ou uma pasta."
+items = [
+  { label = "nova.txt", note = "a cópia chama-se nova.txt" },
+  { label = "gaveta", note = "a cópia fica dentro da gaveta" },
+]
+
+[[intros]]
+level = "m11-n104"
+[[intros.scenes]]
+kind = "compare"
+title = "Três ordens parecidas"
+text = "Origem primeiro, destino depois."
+items = [
+  { label = "cp", note = "copia: ficas com dois" },
+  { label = "mv", note = "muda de sítio ou de nome: ficas com um" },
+  { label = "rm", note = "apaga: ficas sem nenhum" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "mv faz duas coisas"
+text = "Depende do destino."
+items = [
+  { label = "mv foto.jpg album", note = "vai para a pasta album" },
+  { label = "mv foto.jpg avo.jpg", note = "muda de nome" },
+]
+
+[[intros]]
+level = "m11-n106"
+[[intros.scenes]]
+kind = "compare"
+title = "O asterisco"
+text = "Vale por qualquer texto."
+items = [
+  { label = "*.jpg", note = "praia.jpg, avo.jpg, gato.jpg" },
+  { label = "avo*", note = "avo.jpg, avo-e-neto.png" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Primeiro ver"
+text = "Sobretudo antes de apagar."
+items = [
+  { label = "ls *.bak", note = "mostra a lista" },
+  { label = "Está certa?", note = "lê os nomes" },
+  { label = "rm *.bak", note = "apaga esses" },
+]
+
+[[intros]]
+level = "m11-n107"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma seta"
+text = "echo Fechado > aviso.txt"
+items = [
+  { label = "echo Fechado", note = "escreve Fechado" },
+  { label = ">", note = "em vez do ecrã, vai para" },
+  { label = "aviso.txt", note = "este ficheiro" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Procurar linhas"
+text = "grep Silva socios.txt"
+items = [
+  { label = "grep", note = "mostra só as linhas com" },
+  { label = "Silva", note = "este texto" },
+  { label = "socios.txt", note = "neste ficheiro" },
+]
+
+[[intros]]
+level = "m11-n108"
+[[intros.scenes]]
+kind = "flow"
+title = "Mudar um ficheiro"
+text = "Do princípio ao fim."
+items = [
+  { label = "nano nota.txt", note = "abre" },
+  { label = "Setas", note = "para chegar à palavra" },
+  { label = "Ctrl+O e Enter", note = "grava" },
+  { label = "Ctrl+X", note = "sai" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Se ele perguntar"
+text = "Save modified buffer?"
+items = [
+  { label = "Y", note = "sim, grava; depois Enter" },
+  { label = "N", note = "não, deita as mudanças fora" },
+  { label = "Ctrl+C", note = "volta ao texto" },
+]
+
+[[intros]]
+level = "m11-n109"
+[[intros.scenes]]
+kind = "compare"
+title = "Dois utilizadores"
+text = "Na mesma máquina."
+items = [
+  { label = "ops", note = "és tu: mandas na tua pasta" },
+  { label = "root", note = "pode tudo, em todo o lado" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Pedir licença"
+text = "sudo mkdir /srv/fotos"
+items = [
+  { label = "sudo", note = "faz como root" },
+  { label = "mkdir /srv/fotos", note = "só esta ordem" },
+]
+
+[[intros]]
+level = "m11-n111"
+[[intros.scenes]]
+kind = "parts"
+title = "Três a três"
+text = "rw-r-----"
+items = [
+  { label = "rw-", note = "o dono lê e escreve" },
+  { label = "r--", note = "o grupo só lê" },
+  { label = "---", note = "os outros nada" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "As letras"
+text = "Um traço quer dizer que não pode."
+items = [
+  { label = "r", note = "ler" },
+  { label = "w", note = "escrever" },
+  { label = "x", note = "executar, isto é, correr" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Mudar uma permissão"
+text = "chmod u+x ola.sh"
+items = [
+  { label = "u", note = "ao dono" },
+  { label = "+", note = "dá" },
+  { label = "x", note = "a permissão de executar" },
+]
+
+[[intros]]
+level = "m11-n112"
+[[intros.scenes]]
+kind = "compare"
+title = "Quanto vale cada uma"
+text = "Soma-se em cada grupo de três."
+items = [
+  { label = "r, ler", note = "4" },
+  { label = "w, escrever", note = "2" },
+  { label = "x, executar", note = "1" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "640"
+text = "rw-r-----"
+items = [
+  { label = "6", note = "o dono: 4+2" },
+  { label = "4", note = "o grupo: só ler" },
+  { label = "0", note = "os outros: nada" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Mudar o dono e o grupo"
+text = "sudo chown root:coro pautas.txt"
+items = [
+  { label = "root", note = "o dono" },
+  { label = "coro", note = "o grupo" },
+  { label = "pautas.txt", note = "o ficheiro" },
+]

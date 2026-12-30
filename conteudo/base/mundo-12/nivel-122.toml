@@ -1,0 +1,84 @@
+id = "m12-n122"
+world = 12
+number = 122
+title = "Está aí alguém?"
+kind = "lesson"
+roadmap = "Fundamentos de rede"
+format = "case"
+ticket = 122
+minutes = 8
+hook = "Há três endereços num papel, e só um é da impressora nova. O Amílcar quer imprimir uma folha em cada um e ver em que sala sai."
+teaser = "Três endereços num papel, e só um responde."
+reference = '''
+Na resposta do ping, conta a linha do fim: 3 received é bom, 0 received é mau.
+100% packet loss: não veio nenhuma resposta.
+Pode ser o número errado, a máquina desligada, o cabo, ou uma máquina que não quer responder.
+Um ping que falha é uma pista, e não uma sentença.
+'''
+
+[[cards]]
+title = "Ler o fim do ping"
+text = '''
+3 packets transmitted, 3 received, 0% packet loss
+  respondeu sempre
+
+3 packets transmitted, 0 received, 100% packet loss
+  não respondeu
+'''
+
+[guess]
+prompt = "Um endereço não responde. A máquina está avariada?"
+options = ["De certeza", "Talvez, ou talvez não"]
+consequences = ["Calma: pode estar só desligada, ou o número errado.", "Certo: há várias razões, e verificam-se uma a uma."]
+best = 1
+teach = "Primeiro o número, depois se está ligada, depois o cabo."
+
+[[exercises]]
+type = "choice"
+prompt = "O que diz esta resposta?"
+evidence = '''
+--- 10.0.0.9 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss
+'''
+options = ["Está tudo bem", "Não veio nenhuma resposta", "A máquina respondeu devagar"]
+answer = 1
+explanation = "0 received: das três perguntas, nenhuma teve resposta."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A impressora nova é uma destas: 10.122.1.40, 10.122.1.50 ou 10.122.1.60. Faz ping a cada uma, com -c 1, e escreve em impressora.txt o endereço que responde.
+'''
+setup = '''
+true
+'''
+hints = ["As que não respondem demoram uns segundos até desistir.", "Um caso parecido:\nping -c 1 10.0.0.7\necho 10.0.0.7 > impressora.txt", "Responde a 10.122.1.50. Fica assim:\necho 10.122.1.50 > impressora.txt"]
+network = "10.122.1.0/24"
+address = "10.122.1.20"
+explanation = "Três perguntas, uma resposta. Poupaste três folhas."
+[[exercises.hosts]]
+name = "impressora"
+address = "10.122.1.50"
+setup = "true"
+[[exercises.goals]]
+name = "impressora.txt tem o endereço que responde"
+test = '''
+cd /home/ops
+grep -qsxE " *10\.122\.1\.50 *" impressora.txt && exit 0
+[ ! -s impressora.txt ] && { echo "nota: Ainda não há nada em impressora.txt."; exit 1; }
+true && { echo "nota: Esse não é o endereço que responde. Escreve só o número certo."; exit 1; }
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "A impressora não responde ao ping. O que verificas primeiro?"
+options = ["Se o número está bem escrito", "Se é preciso comprar outra", "Se a internet acabou"]
+answer = 0
+explanation = "É o mais simples e o mais comum. Depois vê-se se está ligada."
+
+[[exercises]]
+type = "truefalse"
+prompt = "Se uma máquina não responde ao ping, está avariada."
+answer = false
+explanation = "Pode estar desligada, ter outro número ou não querer responder."

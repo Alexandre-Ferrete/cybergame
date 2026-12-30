@@ -1,0 +1,102 @@
+id = "m11-n103"
+world = 11
+number = 103
+title = "Uma cópia para a Leonor"
+kind = "lesson"
+roadmap = "Linux"
+format = "case"
+ticket = 103
+minutes = 8
+hook = "A Leonor quer uma cópia da carta. O Amílcar fotografou o ecrã com o telemóvel, imprimiu a fotografia e foi levá-la a pé. Há um caminho mais curto."
+teaser = "Fotografar o ecrã não é fazer uma cópia."
+reference = '''
+cp ORIGEM DESTINO copia. Primeiro o que existe, depois o que vai nascer.
+Se o destino for uma pasta, a cópia fica lá dentro com o mesmo nome.
+O original fica onde está.
+A tecla Tab completa os nomes: escreve as primeiras letras e carrega nela.
+'''
+
+[[cards]]
+title = "Copiar"
+text = '''
+cp lista.txt lista-nova.txt
+
+lista.txt        o que já existe
+lista-nova.txt   a cópia
+
+cp lista.txt gaveta
+
+Se gaveta é uma pasta, a cópia fica lá dentro.
+'''
+
+[guess]
+prompt = "Para copiar, o que se diz primeiro?"
+options = ["O que já existe", "O nome da cópia"]
+consequences = ["Certo: primeiro de onde, depois para onde.", "Assim a Bibi procurava um ficheiro que ainda não há."]
+best = 0
+teach = "cp, a origem e o destino. Sempre por esta ordem."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Há um ficheiro carta.txt. Faz uma cópia dele com o nome copia.txt.
+'''
+setup = '''
+echo 'Exma. Leonor, segue a carta.' > /home/ops/carta.txt; chown -R ops:ops /home/ops
+'''
+hints = ["São três palavras: a ordem, o que existe e o nome da cópia.", "Um caso parecido: cp lista.txt lista-nova.txt", "Fica assim:\ncp carta.txt copia.txt"]
+explanation = "Primeiro a origem, depois o destino."
+[[exercises.goals]]
+name = "copia.txt é igual a carta.txt"
+test = '''
+cd /home/ops
+cmp -s carta.txt copia.txt && exit 0
+[ ! -f carta.txt ] && { echo "nota: A carta desapareceu: mv muda de sítio, e cp é que copia. Carrega em Recomeçar."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "carta.txt continua lá"
+test = '''
+cd /home/ops
+grep -q Leonor carta.txt && exit 0
+exit 1
+'''
+
+[[exercises]]
+type = "order"
+prompt = "Põe por ordem, para copiares foto.jpg para dentro da pasta album."
+items = ["cp", "foto.jpg", "album"]
+explanation = "A ordem, o que copias, e para onde."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Põe uma cópia de cartaz.txt dentro da pasta gaveta. O original fica onde está.
+'''
+setup = '''
+mkdir -p /home/ops/gaveta; echo 'Festa no sabado' > /home/ops/cartaz.txt; chown -R ops:ops /home/ops
+'''
+hints = ["O destino é o nome da pasta.", "Um caso parecido: cp foto.jpg album", "Fica assim:\ncp cartaz.txt gaveta"]
+explanation = "Como gaveta é uma pasta, a cópia foi lá para dentro."
+[[exercises.goals]]
+name = "Há uma cópia na gaveta"
+test = '''
+cd /home/ops
+cmp -s cartaz.txt gaveta/cartaz.txt && exit 0
+[ -f gaveta/cartaz.txt ] && { echo "nota: O original saiu do sítio. Carrega em Recomeçar e usa cp."; exit 1; }
+[ -f Gaveta ] && { echo "nota: A pasta chama-se gaveta, em minúsculas."; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "O original continua lá"
+test = '''
+cd /home/ops
+grep -q Festa cartaz.txt && exit 0
+exit 1
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Depois de um cp, o ficheiro original desaparece."
+answer = false
+explanation = "Fica com dois. Quem muda de sítio é o mv, já a seguir."

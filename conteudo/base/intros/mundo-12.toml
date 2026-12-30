@@ -1,0 +1,83 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m12-n121"
+[[intros.scenes]]
+kind = "parts"
+title = "Encontrar o endereço"
+text = "inet 10.0.0.5/24"
+items = [
+  { label = "inet", note = "aqui vem o endereço" },
+  { label = "10.0.0.5", note = "o endereço IP" },
+  { label = "/24", note = "ignora-o, por agora" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Está aí alguém?"
+text = "É o que faz o ping."
+items = [
+  { label = "ping -c 3 10.0.0.9", note = "pergunta três vezes" },
+  { label = "A outra responde", note = "64 bytes from 10.0.0.9" },
+  { label = "Ou não", note = "100% packet loss" },
+]
+
+[[intros]]
+level = "m12-n122"
+[[intros.scenes]]
+kind = "compare"
+title = "A última linha"
+text = "É a que interessa."
+items = [
+  { label = "3 received", note = "está lá e responde" },
+  { label = "0 received", note = "não veio resposta" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Se não responde"
+text = "Começa pelo mais simples."
+items = [
+  { label = "O número", note = "está bem escrito?" },
+  { label = "A máquina", note = "está ligada?" },
+  { label = "O cabo", note = "está no sítio?" },
+]
+
+[[intros]]
+level = "m12-n123"
+[[intros.scenes]]
+kind = "parts"
+title = "Um endereço por dentro"
+text = "10.0.0.5/24"
+items = [
+  { label = "10.0.0", note = "a rua: a rede" },
+  { label = "5", note = "a porta: a máquina" },
+  { label = "/24", note = "a rua são os três primeiros" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Perto e longe"
+text = "A partir de 10.0.0.5/24."
+items = [
+  { label = "10.0.0.9", note = "mesma rua: fala diretamente" },
+  { label = "10.0.7.9", note = "outra rua: vai pelo router" },
+]
+
+[[intros]]
+level = "m12-n124"
+[[intros.scenes]]
+kind = "parts"
+title = "Dar um endereço"
+text = "sudo ip addr add 10.0.0.5/24 dev eth0"
+items = [
+  { label = "sudo", note = "mexe no sistema" },
+  { label = "ip addr add", note = "acrescenta um endereço" },
+  { label = "10.0.0.5/24", note = "qual, com a máscara" },
+  { label = "dev eth0", note = "a que placa" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "add e del"
+text = "São independentes."
+items = [
+  { label = "add", note = "acrescenta; o antigo fica" },
+  { label = "del", note = "tira um endereço" },
+]
