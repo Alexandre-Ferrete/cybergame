@@ -1,6 +1,8 @@
-def experimenta(teste):
-    return teste()
+def espreita(teste):
+    if teste():
+        return "acorda"
+    return "espera"
 
 
 def chegou(chamadas, ja_vi):
-    return experimenta(lambda: len(chamadas) > ja_vi)
+    return espreita(lambda: len(chamadas) > ja_vi)

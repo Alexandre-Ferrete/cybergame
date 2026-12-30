@@ -69,36 +69,38 @@ teach = "Se só o servidor tem novidades, o SSE chega e é mais simples."
 [[exercises]]
 type = "code"
 prompt = '''
-experimenta(teste) faz a pergunta quando quiser: por isso recebe uma função, e não a resposta. Dá-lhe uma lambda que diga se há mais chamadas do que as que já vi.
+espreita(teste) faz a pergunta quando quiser: por isso recebe uma função, e não a resposta. Dá-lhe uma lambda que diga se há mais chamadas do que as que já vi.
 '''
 function = "chegou"
 starter = '''
-def experimenta(teste):
-    return teste()                # é aqui que a pergunta se faz
+def espreita(teste):
+    if teste():                   # é aqui que a pergunta se faz
+        return "acorda"
+    return "espera"
 
 
 def chegou(chamadas, ja_vi):
-    return experimenta(lambda: False)
+    return espreita(lambda: False)
 '''
 hints = ["lambda: e a seguir a pergunta. Muda só o que está depois dos dois pontos.", "len(chamadas) diz quantas há. Compara com ja_vi.", "Em vez de False: len(chamadas) > ja_vi. A palavra lambda e os dois pontos ficam."]
 example = '''
-experimenta(lambda: len(bolos) > 3)     recebe a pergunta
-experimenta(len(bolos) > 3)             recebe só True ou False
+espreita(lambda: len(bolos) > 3)     recebe a pergunta
+espreita(len(bolos) > 3)             recebe só True ou False
 '''
 explanation = "A lambda guarda a pergunta para mais tarde. Quem a recebe repete-a as vezes que precisar."
 teach = "É isto que wait_for quer: uma pergunta para ir repetindo enquanto espera."
 [[exercises.checks]]
 name = "Já vi uma, e há duas"
 args = [["Medeia", "Coro"], 1]
-expected = true
+expected = "acorda"
 [[exercises.checks]]
 name = "Já vi todas"
 args = [["Medeia"], 1]
-expected = false
+expected = "espera"
 [[exercises.checks]]
 name = "Ainda não há nenhuma"
 args = [[], 0]
-expected = false
+expected = "espera"
 
 [[exercises]]
 type = "lab"
@@ -139,7 +141,8 @@ D=$(mktemp -d); trap 'rm -r "$D"' EXIT; chmod 755 "$D"
 sed '' /home/ops/campainha.py > "$D/c.py"; runuser -u ops -- timeout 7 python3 "$D/c.py" > "$D/saiu" 2> "$D/erro"
 grep -qF "Esperei 1 segundos: ['Medeia']" "$D/saiu" && exit 0
 grep -q un-acquired "$D/erro" && { echo 'nota: O aviso está fora do with. Tem de levar os mesmos espaços que chamadas.append.'; exit 1; }
-grep -q Error "$D/erro" && { echo 'nota: O programa dá erro. Corre python3 ~/campainha.py e lê a última linha.'; exit 1; }
+grep -q Error "$D/erro" && { echo 'nota: O programa dá erro. Corre python3 ~/campainha.py e procura a linha que diz Error.'; exit 1; }
+grep -q 'notify\(_all\)\? *$' /home/ops/campainha.py && { echo 'nota: Faltam os parênteses: sem eles, a função não corre.'; exit 1; }
 echo 'nota: Ninguém acordou quem espera: falta aviso.notify_all() em contrarregra.'; exit 1
 '''
 [[exercises.goals]]
@@ -149,7 +152,8 @@ D=$(mktemp -d); trap 'rm -r "$D"' EXIT; chmod 755 "$D"
 sed 's/time.sleep(1)/time.sleep(2)/' /home/ops/campainha.py > "$D/c.py"; runuser -u ops -- timeout 7 python3 "$D/c.py" > "$D/saiu" 2> "$D/erro"
 grep -qF "Esperei 2 segundos: ['Medeia']" "$D/saiu" && exit 0
 grep -q un-acquired "$D/erro" && { echo 'nota: O aviso está fora do with. Tem de levar os mesmos espaços que chamadas.append.'; exit 1; }
-grep -q Error "$D/erro" && { echo 'nota: O programa dá erro. Corre python3 ~/campainha.py e lê a última linha.'; exit 1; }
+grep -q Error "$D/erro" && { echo 'nota: O programa dá erro. Corre python3 ~/campainha.py e procura a linha que diz Error.'; exit 1; }
+grep -q 'notify\(_all\)\? *$' /home/ops/campainha.py && { echo 'nota: Faltam os parênteses: sem eles, a função não corre.'; exit 1; }
 grep -q 'timeout=4' /home/ops/campainha.py || echo 'nota: O prazo tem de continuar a ser 4. O que falta é avisar.'; exit 1
 '''
 
@@ -201,8 +205,13 @@ prova <<'PY'
 import time, threading
 c.post("/chamadas", json={"quem": "Medeia"}); v = []
 def pede(): t = time.time(); r = J(m.app.test_client().get("/chamadas?depois=1")); v.append((r, time.time() - t))
-f = [threading.Thread(target=pede) for i in range(3)]; [x.start() for x in f]; time.sleep(1.2); assert not v, "respondeu antes"
-assert c.post("/chamadas", json={"quem": "Coro"}).status_code == 201; [x.join(3) for x in f]
+f = [threading.Thread(target=pede) for i in range(3)]; [x.start() for x in f]; time.sleep(1.2); codigo = open("app.py").read()
+if v: print("nota: O GET respondeu sem haver novidades. " + ("O teste do wait_for tem de comparar com depois." if "wait_for" in codigo else "Falta esperar, com aviso.wait_for."))
+assert not v, "respondeu antes"
+estado = c.post("/chamadas", json={"quem": "Coro"}).status_code
+if estado != 201: print("nota: O POST dá erro", estado, "e lê-se em ~/servidor.log. Se for do notify_all, tem de estar dentro do with aviso:")
+assert estado == 201; [x.join(3) for x in f]
+if not v or any(d >= 2 for r, d in v): print("nota: A novidade chegou, e ninguém acordou quem espera. No POST, falta aviso.notify_all()")
 assert len(v) == 3 and all(r == {"novas": ["Coro"], "total": 2} and d < 2 for r, d in v), v
 PY
 '''
@@ -250,7 +259,7 @@ for porta in portas:
 porta.abre()                    sem await não abre nada
 '''
 explanation = "Um for e um await. O await espera por este envio sem parar o resto do servidor."
-teach = "Na sala a sério, as pessoas entram e saem. É só isso que falta juntar."
+teach = "Na sala a sério, as pessoas entram e saem. Falta contar com quem sai a meio."
 [[exercises.checks]]
 name = "Três pessoas ouvem"
 args = [3, "É agora"]
@@ -313,7 +322,14 @@ def corre(teste):
     finally: s.kill()
 FIM
 '''
-hints = ["No segundo cartão está a lista de quem está ligado, com o try e o finally.", "Para enviar a todos: for outra in list(ligados): await outra.send(mensagem). O list faz uma cópia, porque alguém pode sair a meio.", "Enviar a quem acabou de cair dá websockets.ConnectionClosed. Apanha-o à volta de cada send. Para experimentar com duas pessoas, abre outro terminal."]
+example = '''
+for porta in list(portas):
+    try:
+        await porta.send("toc toc")
+    except websockets.ConnectionClosed:
+        pass                      esta fechou-se: segue para a próxima
+'''
+hints = ["No segundo cartão está a lista de quem está ligado, com o try e o finally.", "Para enviar a todos: for outra in list(ligados): await outra.send(mensagem). O list faz uma cópia, porque alguém pode sair a meio.", "Enviar a quem acabou de cair dá websockets.ConnectionClosed. Apanha-o à volta de cada send. Para experimentares: python3 ~/api/sala.py & e depois ~/fala.sh Ana"]
 explanation = "Cada pessoa entra na lista ao chegar e sai dela ao partir. Uma mensagem percorre a lista."
 teach = "Com dois servidores, cada um só conhece os seus. Aí, põe-se um Redis no meio, a passar as mensagens."
 [[exercises.goals]]
@@ -328,6 +344,10 @@ async def t():
         await b.send("oi"); assert [await ouve(x) for x in (a, b, d)] == [["oi"]] * 3 and await nada(a)
 corre(t)
 PY
+[ $? = 0 ] && exit 0
+python3 -c 'import ast; ast.parse(open("/home/ops/api/sala.py").read())' 2>/dev/null || { echo 'nota: O Python não consegue ler sala.py. Corre python3 ~/api/sala.py: o erro diz a linha.'; exit 1; }
+grep -q 'ligados\.add' /home/ops/api/sala.py || { echo 'nota: Ninguém entra em ligados. Cada ligação junta-se à lista mal chega, como no segundo cartão.'; exit 1; }
+echo 'nota: Cada mensagem tem de ir para todas as ligações que estão em ligados, uma vez a cada uma.'; exit 1
 '''
 [[exercises.goals]]
 name = "Quem sai não estraga a conversa dos outros"
@@ -343,6 +363,7 @@ async def t():
             await a.send(f"m{i}"); assert await ouve(a) == await ouve(b) == [f"m{i}"]
 corre(t)
 PY
+[ $? = 0 ] || { echo 'nota: Quando alguém cai, os outros deixam de receber. Cada send precisa do seu try, com except websockets.ConnectionClosed, dentro do for.'; exit 1; }
 '''
 [[exercises.goals]]
 name = "A lista de ligados fica certa quando alguém sai"

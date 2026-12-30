@@ -366,6 +366,8 @@ def explain(raw: dict, expected=None) -> str:
                 "escrito igual. Para lhe dar um valor é um só =.")
     if name == "TypeError" and "not supported between" in text and "'int'" in text and "'str'" in text:
         return "Comparaste um número com um texto. O número escreve-se sem aspas."
+    if name == "TypeError" and "'bool' object is not callable" in text:
+        return "Deste a resposta, e não a pergunta: falta a palavra lambda e os dois pontos antes dela."
     if name == "TypeError" and re.search(r"'(list|dict)' object is not callable", text):
         return "Para tirar uma coisa de uma lista ou de uma ficha, os parênteses são retos: [ ]"
     if name == "TypeError" and "unsupported operand" in text and "'int'" in text and "'list'" in text:

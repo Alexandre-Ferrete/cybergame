@@ -171,7 +171,9 @@ FIM
 name = "Um espetáculo que não existe dá 404"
 test = '''
 prova <<'FIM'
-r = c.post("/reservas", json={"espetaculo": 9, "lugares": 1}); assert r.status_code == 404 and J(r)["erro"]
+r = c.post("/reservas", json={"espetaculo": 9, "lugares": 1})
+if r.status_code >= 500: print("nota: Um espetáculo que não existe rebenta o programa (500). Confirma-o antes de ires a LIVRES.")
+assert r.status_code == 404 and J(r)["erro"]
 FIM
 '''
 [[exercises.goals]]

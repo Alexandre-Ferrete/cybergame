@@ -92,7 +92,7 @@ test = '''
 copia-base <<'FIM' && exit 0
 [ -n "$(ficheiro /home/ops/cave.sql)" ] && [ "$(ficheiro /home/ops/cave.sql | sort)" = "$(q "SELECT titulo FROM pecas WHERE sala = 'Cave'" | sort)" ]
 FIM
-grep -q '"Cave"' /home/ops/cave.sql && { echo 'nota: Em SQL, o texto leva plicas e não aspas.'; exit 1; }
+grep -qi '"cave"' /home/ops/cave.sql && { echo 'nota: Em SQL, o texto leva plicas e não aspas.'; exit 1; }
 grep -qi "'cave'" /home/ops/cave.sql && ! grep -q "'Cave'" /home/ops/cave.sql && { echo 'nota: O nome da sala tem de estar tal e qual: Cave, com maiúscula.'; exit 1; }
 [ -z "$(grep -v '^ *--' /home/ops/cave.sql | tr -d ' \n')" ] && { echo 'nota: cave.sql ainda não tem nenhuma pergunta. Grava com Ctrl+O e Enter.'; exit 1; }
 runuser -u ops -- psql -XAtq -v ON_ERROR_STOP=1 -c 'BEGIN READ ONLY' -f /home/ops/cave.sql palco >/dev/null 2>&1 || { echo 'nota: A base não percebe a pergunta. Corre psql palco -f ~/cave.sql e lê o erro.'; exit 1; }
@@ -132,9 +132,17 @@ teach = "Menos de 10 é < 10: o Otelo, a 10, fica de fora. Os limites merecem se
 [[exercises.goals]]
 name = "Saem as peças abaixo de 10, por preço e título"
 test = '''
-copia-base <<'FIM'
+copia-base <<'FIM' && exit 0
 [ "$(ficheiro /home/ops/baratas.sql)" = "$(q "SELECT titulo, preco FROM pecas WHERE preco < 10 ORDER BY preco, titulo")" ]
 FIM
+Q="SELECT titulo, preco FROM pecas WHERE preco < 10 ORDER BY preco, titulo"
+[ -z "$(grep -v '^ *--' /home/ops/baratas.sql | tr -d ' \n')" ] && { echo 'nota: O ficheiro ainda não tem nenhuma pergunta. Grava com Ctrl+O e Enter.'; exit 1; }
+runuser -u ops -- psql -XAtq -v ON_ERROR_STOP=1 -c 'BEGIN READ ONLY' -f /home/ops/baratas.sql palco >/dev/null 2>&1 || { echo 'nota: A base não percebe a pergunta. Corre psql palco -f ~/baratas.sql e lê o erro.'; exit 1; }
+tem=$(runuser -u ops -- psql -XAtq -c 'BEGIN READ ONLY' -f /home/ops/baratas.sql palco); quer=$(runuser -u ops -- psql -XAtq -c "$Q" palco)
+[ "$tem" = "$quer" ] && exit 1
+[ "$(echo "$tem" | sort)" = "$(echo "$quer" | sort)" ] && { echo 'nota: As linhas são estas. A ordem é que ainda não é a que se pede: vê o ORDER BY, com o desempate.'; exit 1; }
+[ "$(echo "$tem" | awk -F'|' '{print $2"|"$1}' | sort)" = "$(echo "$quer" | sort)" ] && { echo 'nota: As colunas estão trocadas: primeiro titulo, depois preco.'; exit 1; }
+echo 'nota: Compara com o pedido: as colunas titulo e preco, e só as peças que custam menos de 10. Uma peça a 10 fica de fora.'; exit 1
 '''
 [[exercises.goals]]
 name = "Continua certo quando entram peças novas"
@@ -169,9 +177,17 @@ teach = "Contar na base é melhor do que trazer tudo e contar no programa: viaja
 [[exercises.goals]]
 name = "Cada sala com as suas peças, por ordem"
 test = '''
-copia-base <<'FIM'
+copia-base <<'FIM' && exit 0
 [ "$(ficheiro /home/ops/salas.sql)" = "$(q "SELECT sala, count(*) FROM pecas GROUP BY sala ORDER BY count(*) DESC, sala")" ]
 FIM
+Q="SELECT sala, count(*) FROM pecas GROUP BY sala ORDER BY count(*) DESC, sala"
+[ -z "$(grep -v '^ *--' /home/ops/salas.sql | tr -d ' \n')" ] && { echo 'nota: O ficheiro ainda não tem nenhuma pergunta. Grava com Ctrl+O e Enter.'; exit 1; }
+runuser -u ops -- psql -XAtq -v ON_ERROR_STOP=1 -c 'BEGIN READ ONLY' -f /home/ops/salas.sql palco >/dev/null 2>&1 || { echo 'nota: A base não percebe a pergunta. Corre psql palco -f ~/salas.sql e lê o erro.'; exit 1; }
+tem=$(runuser -u ops -- psql -XAtq -c 'BEGIN READ ONLY' -f /home/ops/salas.sql palco); quer=$(runuser -u ops -- psql -XAtq -c "$Q" palco)
+[ "$tem" = "$quer" ] && exit 1
+[ "$(echo "$tem" | sort)" = "$(echo "$quer" | sort)" ] && { echo 'nota: As linhas são estas. A ordem é que ainda não é a que se pede: vê o ORDER BY, com o desempate.'; exit 1; }
+[ "$(echo "$tem" | awk -F'|' '{print $2"|"$1}' | sort)" = "$(echo "$quer" | sort)" ] && { echo 'nota: As colunas estão trocadas: primeiro a sala, depois a conta.'; exit 1; }
+echo 'nota: Compara com o pedido: uma linha por sala, com o nome dela e quantas peças tem.'; exit 1
 '''
 [[exercises.goals]]
 name = "Continua certo quando a Cave passa à frente"

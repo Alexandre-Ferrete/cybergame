@@ -160,7 +160,10 @@ def r(p, b):
     if u.path == "/pecas": return 200, json.dumps([{"id": i, "titulo": f"T{i}"} for i in sorted(int(x) for x in parse_qs(u.query)["ids"][0].split(","))])
     return 200, json.dumps({"id": int(u.path.split("/")[-1]), "titulo": "T" + u.path.split("/")[-1]})
 m.PECAS, v = serve(r)
-assert c.get("/programa").status_code == 200 and len(v) == 1, len(v)
+estado = c.get("/programa").status_code
+if estado >= 500: print("nota: GET /programa dá erro 500. Faz curl http://127.0.0.1:5000/programa e lê o fim de ~/servidor.log")
+elif len(v) > 1: print(f"nota: Ainda são {len(v)} idas ao serviço. O pede tem de ficar fora do ciclo, com os ids todos.")
+assert estado == 200 and len(v) == 1, len(v)
 PY
 '''
 [[exercises.goals]]
@@ -243,7 +246,7 @@ setsid python3 /srv/nacional.py </dev/null >/dev/null 2>&1 &
 liga-api
 '''
 example = '''
-O mesmo, com o tempo que faz. Um Fault não traz Graus.
+O mesmo, com o tempo que faz. Um Fault não traz Graus. "17.5" é um texto.
 
 try:
     raiz = ET.fromstring(envia(PERGUNTA.format(terra=terra)))
@@ -252,7 +255,7 @@ except urllib.error.URLError:
 graus = raiz.find(".//{urn:meteo}Graus")
 if graus is None:
     return jsonify({"erro": "terra desconhecida"}), 502
-return jsonify({"terra": terra, "graus": int(graus.text)})
+return jsonify({"terra": terra, "graus": float(graus.text)})
 '''
 hints = ["PEDIDO.format(codigo=codigo) põe o código no lugar, e envia(...) devolve o XML.", "O espaço de nomes está em ~/exemplo.xml: \".//{urn:bilheteira-nacional}Preco\"", "Há dois erros possíveis: o except urllib.error.URLError, e o find que dá None porque veio um Fault com código 200."]
 explanation = "Quem usa a tua API recebe JSON e nem sabe que há SOAP. Fica tudo escondido nesta rota."
@@ -264,7 +267,9 @@ prova <<'PY'
 E = '<x:Envelope xmlns:x="http://schemas.xmlsoap.org/soap/envelope/"><x:Body>%s</x:Body></x:Envelope>'
 for k, p in (("LX-204", "17.50"), ("ZZ-9", "3.25")):
     m.NACIONAL, v = serve(lambda a, b: (200, E % f'<R xmlns="urn:bilheteira-nacional"><Codigo>{k}</Codigo><Preco moeda="EUR">{p}</Preco></R>'))
-    r = c.get(f"/nacional/{k}"); assert r.status_code == 200 and J(r) == {"codigo": k, "preco": float(p)}, J(r)
+    r = c.get(f"/nacional/{k}")
+    if r.status_code >= 500 and r.status_code != 502: print("nota: Com uma resposta boa, o programa rebenta (500). Faz o pedido com curl, e lê o fim de ~/servidor.log")
+    assert r.status_code == 200 and J(r) == {"codigo": k, "preco": float(p)}, J(r)
     assert len(v) == 1 and v[0][0] == "POST" and f"<Codigo>{k}</Codigo>" in v[0][2]
 PY
 '''
@@ -274,7 +279,9 @@ test = '''
 prova <<'PY'
 F = '<x:Envelope xmlns:x="http://schemas.xmlsoap.org/soap/envelope/"><x:Body><x:Fault><faultstring>nada</faultstring></x:Fault></x:Body></x:Envelope>'
 for n in (500, 200):
-    m.NACIONAL, v = serve(lambda a, b: (n, F)); r = c.get("/nacional/XX"); assert r.status_code == 502 and J(r)["erro"], n
+    m.NACIONAL, v = serve(lambda a, b: (n, F)); r = c.get("/nacional/XX")
+    if r.status_code == 500: print("nota: Um Fault com código", n, "rebenta o programa. " + ("Falta apanhar urllib.error.URLError." if n == 500 else "Aí find dá None: confirma antes de usar .text"))
+    assert r.status_code == 502 and J(r)["erro"], n
 PY
 '''
 [[exercises.goals]]

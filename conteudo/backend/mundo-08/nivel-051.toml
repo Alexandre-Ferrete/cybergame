@@ -132,7 +132,8 @@ FIM
 chown -R ops:ops /home/ops
 '''
 example = '''
-"08:15 pão com manteiga".split()[0]          "08:15"
+"08:15 pão com manteiga".split()[0]             "08:15"
+[linha.split()[0] for linha in vendas]          as horas todas, numa lista
 
 90 pães. Um forno coze 40, e só se enche até metade: 40 * 0.5 = 20.
 90 / 20 = 4.5 fornos
@@ -147,6 +148,9 @@ name = "pico() dá o segundo com mais pedidos, e 0 se não houver nenhum"
 test = '''
 prova <<'PY'
 import contas as k
+r = k.pico(["21:00:07 GET /", "21:00:07 GET /pecas/3", "21:00:08 GET /"])
+if r == 1: print("nota: Estás a comparar linhas inteiras. Só interessa a hora: linha.split()[0]")
+elif r == 3: print("nota: Estás a contar os pedidos todos. Pede-se o segundo que tem mais.")
 assert k.pico(["21:00:01 GET /", "21:00:02 GET /", "21:00:02 GET /pecas/3", "21:00:05 GET /", "21:00:02 POST /x"]) == 3 and k.pico(["9:00:00 GET /"]) == 1 and k.pico([]) == 0
 assert k.pico([f"20:{i // 60:02}:{i % 60:02} GET /21:00:07" for i in range(300)] + ["21:00:07 GET /"] * 12) == 12
 PY
@@ -156,7 +160,10 @@ name = "servidores() respeita a ocupação e arredonda para cima"
 test = '''
 prova <<'PY'
 import contas as k
-v = [k.servidores(*a) for a in ((1000, 500, 1), (1001, 500, 1), (800, 500, 0.7), (47, 10, 0.7), (100, 40, 0.5))]; assert v == [2, 3, 3, 7, 5], v
+v = [k.servidores(*a) for a in ((1000, 500, 1), (1001, 500, 1), (800, 500, 0.7), (47, 10, 0.7), (100, 40, 0.5))]
+if k.servidores(700, 500, 0.35) < 3: print("nota: Falta a ocupação: cada máquina só se enche até cada_um * ocupacao.")
+elif v[1] == 2 or any(type(x) is not int for x in v): print("nota: Arredonda-se sempre para cima, com math.ceil. O round às vezes arredonda para baixo.")
+assert v == [2, 3, 3, 7, 5], v
 PY
 '''
 [[exercises.goals]]

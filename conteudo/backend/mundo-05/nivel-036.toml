@@ -82,7 +82,7 @@ name = "Há um commit novo, com a mudança em estilo.css"
 test = '''
 g() { runuser -u ops -- git -C /home/ops/site "$@"; }
 [ "$(g rev-parse HEAD~1 2>/dev/null)" = "$(cat /root/antes)" ] && [ "$(g diff --name-only HEAD~1 HEAD)" = estilo.css ] && g show HEAD:estilo.css | grep -q maroon && exit 0
-[ "$(g rev-parse HEAD)" != "$(cat /root/antes)" ] && { echo 'nota: Há mais do que a cor nesse commit, ou há commits a mais. Carrega em Recomeçar.'; exit 1; }
+[ "$(g rev-parse HEAD)" != "$(cat /root/antes)" ] && { echo 'nota: Pede-se um só commit novo, por cima do que já havia, e só com estilo.css. Carrega em Recomeçar.'; exit 1; }
 grep -q maroon /home/ops/site/estilo.css || { echo 'nota: estilo.css já não tem a mudança. Carrega em Recomeçar.'; exit 1; }
 g diff --cached --quiet && { echo 'nota: Ainda não há nada preparado. Falta o git add estilo.css'; exit 1; }
 echo 'nota: Está preparado, mas ainda não está guardado. Falta o git commit.'; exit 1
