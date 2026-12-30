@@ -30,11 +30,16 @@ class Editor:
         self._port = port
         self._server: _Server | None = None
         self._lock = threading.Lock()
+        self._open: dict[socket.socket, object] = {}      # cada ligação a passar bytes, e a máquina aonde vai
 
     def show(self, machine) -> int:
         """Passa a levar ao VS Code desta máquina e devolve a porta."""
         with self._lock:
             self.machine = machine
+            # O browser reaproveita ligações: uma da máquina anterior levava o token novo ao VS Code errado, e dava «Forbidden».
+            for request, other in list(self._open.items()):
+                if other is not machine:
+                    _cut(request)
             if self._server is None:
                 try:
                     self._server = _Server((HOST, self._port), _handler(self))
@@ -54,6 +59,25 @@ class Editor:
             server.server_close()
 
 
+    def join(self, request) -> object:
+        """A máquina que está à vista agora, e não a de quando a ligação se abriu: o browser abre-as antes de precisar."""
+        with self._lock:
+            if self.machine is not None:
+                self._open[request] = self.machine
+            return self.machine
+
+    def leave(self, request) -> None:
+        with self._lock:
+            self._open.pop(request, None)
+
+
+def _cut(request) -> None:
+    try:
+        request.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+
+
 def allowed(head: bytes, port: int) -> bool:
     """O primeiro pedido de cada ligação tem de ser para esta porta, e não pode vir de outra página."""
     names = {f"{HOST}:{port}", f"localhost:{port}"}
@@ -69,7 +93,7 @@ def allowed(head: bytes, port: int) -> bool:
 def _handler(editor: Editor) -> type[BaseRequestHandler]:
     class Handler(BaseRequestHandler):
         def handle(self) -> None:
-            head, machine = b"", editor.machine
+            head = b""
             self.request.settimeout(10)
             try:
                 while b"\r\n\r\n" not in head and len(head) < MAX_HEAD:
@@ -79,9 +103,16 @@ def _handler(editor: Editor) -> type[BaseRequestHandler]:
                     head += more
             except OSError:
                 return
-            if machine is None or not allowed(head.partition(b"\r\n\r\n")[0], self.server.server_address[1]):
+            machine = editor.join(self.request) if allowed(head.partition(b"\r\n\r\n")[0], self.server.server_address[1]) else None
+            if machine is None:
                 self.request.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
                 return
+            try:
+                self._carry(machine, head)
+            finally:
+                editor.leave(self.request)
+
+        def _carry(self, machine, head: bytes) -> None:
             self.request.settimeout(None)
             try:
                 pipe = machine.editor_pipe()

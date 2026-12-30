@@ -1461,7 +1461,17 @@ class TestExplain(unittest.TestCase):
                 ("def f():\n    print(1)\n", (), 1, "falta o return"),
                 ("def f():\n    return \"1\"\n", (), 1, "sem aspas"),
                 ("def f():\n    return \"aberto\"\n", (), "Aberto", "maiúsculas"),
-                ("def f():\n    return \"Olá,Ana\"\n", (), "Olá, Ana", "espaços")):
+                ("def f():\n    return \"Olá,Ana\"\n", (), "Olá, Ana", "espaços"),
+                ("def f():\n    a = 1\nreturn a\n", (), 1, "encostado à margem"),
+                ("def f():\n    Return 1\n", (), 1, "em minúsculas"),
+                ("def f(n):\n    return 2 x n\n", (1,), 2, "vezes é *"),
+                ("def f(d):\n    a = d[a]\n    return a\n", ({"a": 1},), 1, "leva aspas"),
+                ("def f(d):\n    return d[a]\n", ({"a": 1},), 1, "uma chave"),
+                ("def f(d):\n    d == 6\n    dias == 6\n    return 6\n", (1,), 6, "um só ="),
+                ("def f(n):\n    return \"Mesa {n}\"\n", (4,), "Mesa 4", "falta o f"),
+                ("def f(n):\n    return n < \"12\"\n", (4,), True, "sem aspas"),
+                ("def f(x):\n    return x(0)\n", ([1],), 1, "retos"),
+                ("def f(x):\n    t = 0\n    for n in x:\n        t = t + x\n    return t\n", ([1],), 1, "lista inteira")):
             with self.subTest(source):
                 self.assertIn(piece, self.explain(source, args, expected))
 

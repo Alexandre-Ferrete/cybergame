@@ -53,6 +53,7 @@ p           { color: black; }     uma etiqueta
 <div id="loja"> <p class="promocao">Broa</p> </div>
 
 Fica verde: o id pesa mais, mesmo vindo primeiro.
+Para a classe ganhar:  #loja .promocao { color: red; }
 '''
 
 [guess]
@@ -92,7 +93,7 @@ body {
 FIM
 liga-site
 '''
-hints = ["O caminho parte da pasta da página. O ficheiro está dentro de css.", "Abre css/estilo.css, à esquerda. Uma regra para h1, com color, e outra para .aviso, com duas linhas.", ".aviso { background-color: #fef3c7; font-weight: bold; }"]
+hints = ["O caminho parte da pasta da página. O ficheiro está dentro de css.", "À esquerda, carrega na pasta css e depois em estilo.css. Uma regra para h1, com color, e outra para .aviso, com duas linhas.", ".aviso { background-color: #fef3c7; font-weight: bold; }"]
 example = '''
 /* padaria.css */
 h1 {
@@ -259,7 +260,7 @@ liga-site
 '''
 hints = ["contraste '#c4bfba' '#ffffff' diz quanto falta à legenda. As plicas são precisas, por causa do #.", "O rodapé compara-se com o seu próprio fundo, #fef3c7, e não com o branco.", "Tons escuros da mesma família resultam: #57534e na legenda e #78350f no rodapé."]
 example = '''
-No terminal do VS Code:
+O terminal abre-se no menu ☰, no canto do VS Code: Terminal, New Terminal.
 contraste '#aaaaaa' '#ffffff'    2,32  é pouco
 contraste '#555555' '#ffffff'    7,46  chega
 

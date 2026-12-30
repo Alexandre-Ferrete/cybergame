@@ -68,9 +68,12 @@ explanation = "Quando a cor aparece, sabes que a folha está ligada."
 [[exercises.goals]]
 name = "A página usa a folha de estilos"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve(estilo($("h1"), "color") === "rgb(20, 83, 45)");
 JS
+h=$(grep -o 'href=[^>]*' $F | head -1 | cut -d'"' -f2); [ -n "$h" ] && [ ! -f "/home/ops/site/$h" ] && echo "nota: O href diz $h, e não há aí nenhum ficheiro com esse nome."
+exit 1
 '''
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
@@ -119,9 +122,12 @@ explanation = "É um caminho, como nas imagens: pasta, barra, ficheiro."
 [[exercises.goals]]
 name = "A página usa a folha que está na pasta css"
 test = '''
-pagina <<'JS'
+F=/home/ops/site/index.html
+pagina <<'JS' && exit 0
 ve(estilo($("h1"), "color") === "rgb(20, 83, 45)"); ve([...document.styleSheets].some((f) => f.href && f.href.endsWith("/css/estilo.css")));
 JS
+h=$(grep -o 'href=[^>]*' $F | head -1 | cut -d'"' -f2); [ -n "$h" ] && [ ! -f "/home/ops/site/$h" ] && echo "nota: O href diz $h, e não há aí nenhum ficheiro com esse nome."
+exit 1
 '''
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"

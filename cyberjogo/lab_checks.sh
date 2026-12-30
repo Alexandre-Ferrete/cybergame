@@ -6,16 +6,26 @@ css_bem_escrito() {
   n=$(awk '
     { l = $0; gsub(/\/\*[^*]*\*\//, "", l); sub(/[ \t]+$/, "", l) }
     l ~ /^[ \t]*$/ { next }
-    aberta && falta && l !~ /^[ \t]*[}]/ { print falta " o sinal ; no fim"; exit }
+    aberta && falta && l !~ /^[ \t]*[}]/ { print falta " o sinal ; no fim"; visto = 1; exit }
     { falta = 0 }
+    !aberta && l ~ /^[ \t]*</ { print NR "! no CSS, o nome escreve-se sem os sinais < e >: só a letra."; visto = 1; exit }
+    so && l !~ /^[ \t]*[{]/ { print so " a chaveta { depois do nome"; visto = 1; exit }
+    { so = 0 }
     l ~ /[{].*[}]/ { next }
-    l ~ /[{]$/ { if (aberta && l !~ /^[ \t]*[a-z-]+:/) { print NR - 1 " a chaveta } que fecha a regra de cima"; exit } if (l !~ /^[ \t]*@/) aberta = 1; next }
+    l ~ /[{]$/ { if (aberta && l !~ /^[ \t]*[a-z-]+:/) { print NR - 1 " a chaveta } que fecha a regra de cima"; visto = 1; exit } if (l !~ /^[ \t]*@/) aberta = 1; next }
     l ~ /^[ \t]*[}]/ { aberta = 0; next }
-    aberta && l !~ /:/ { print NR " o sinal : entre o nome e o valor"; exit }
-    aberta && l ~ /color: *([0-9a-fA-F][0-9a-fA-F][0-9a-fA-F])([0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]);?$/ && l ~ /[0-9]/ { print NR " o sinal # antes da cor"; exit }
-    aberta && l !~ /;$/ { falta = NR }
+    aberta && l !~ /:/ { print NR " o sinal : entre o nome e o valor"; visto = 1; exit }
+    aberta && l ~ /color: *([0-9a-fA-F][0-9a-fA-F][0-9a-fA-F])([0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]);?$/ && l ~ /[0-9]/ { print NR " o sinal # antes da cor"; visto = 1; exit }
+    aberta && l !~ /;$/ { falta = NR; next }
+    !aberta && l ~ /^[ \t]*[a-z-]+ *:(.*;$|[ \t])/ { print NR "! essa linha está fora das chavetas da regra."; visto = 1; exit }
+    !aberta && l !~ /^[ \t]*@/ && l !~ /,$/ { so = NR }          # a chaveta pode vir sozinha na linha a seguir
+    END { if (so && !visto) print so " a chaveta { depois do nome"; else if (aberta && !visto) print NR " a chaveta } que fecha a última regra" }
   ' "/home/ops/site/$1")
-  [ -z "$n" ] || { echo "nota: Em ${1##*/}, na linha ${n%% *}, falta ${n#* }."; return 1; }
+  case "$n" in
+    "") ;;
+    *!*) echo "nota: Em ${1##*/}, linha ${n%%!*}:${n#*!}"; return 1;;
+    *) echo "nota: Em ${1##*/}, na linha ${n%% *}, falta ${n#* }."; return 1;;
+  esac
 }
 
 # html_bem_escrito FICHEIRO: falha se houver etiquetas mal escritas, e diz a primeira, por palavras simples.

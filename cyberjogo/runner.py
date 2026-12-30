@@ -345,8 +345,10 @@ _PLAIN = (
     ("SyntaxError", "was never closed", "Há um parêntese que abre e não fecha."),
     ("SyntaxError", "instead of '='", "Para comparar são dois iguais: =="),
     ("SyntaxError", "forgot a comma", "Falta alguma coisa a meio: uma vírgula, um sinal, ou as aspas à volta de um texto."),
-    ("SyntaxError", "", "O Python não percebeu essa linha. Vê as aspas, os parênteses e os dois pontos, nela e na de cima."),
-    ("KeyError", "", "A ficha não tem essa chave. Tem de estar escrita tal e qual."),
+    ("SyntaxError", "outside function", "O return está encostado à margem. Dentro da função, começa 4 espaços mais à direita."),
+    ("SyntaxError", "", "O Python não percebeu essa linha. Vê, nela e na de cima: as aspas, os parênteses, os dois pontos, "
+                        "os sinais (vezes é *) e as palavras do Python, que são em minúsculas."),
+    ("KeyError", "", "A ficha não tem essa chave. O nome da chave leva aspas, e tem de estar escrito tal e qual."),
     ("IndexError", "", "A lista não tem essa posição. A primeira é a 0."),
 )
 
@@ -356,8 +358,18 @@ def explain(raw: dict, expected=None) -> str:
     name, text, got = (str(raw.get(key, "")) for key in ("exception", "text", "got"))
     if name in ("NameError", "UnboundLocalError"):
         found = re.search(r"'(\w+)'", text)
-        return found and name == "NameError" and (
-            f"O Python não conhece {found[1]}. Se é um texto, faltam-lhe as aspas. Se é um nome, vê se está escrito igual.") or ""
+        if not found:
+            return ""
+        if name == "UnboundLocalError":
+            return f"Usaste {found[1]} antes de ter um valor. Se é a chave de uma ficha, leva aspas."
+        return (f"O Python não conhece {found[1]}. Se é um texto ou uma chave, faltam-lhe as aspas. Se é um nome, vê se está "
+                "escrito igual. Para lhe dar um valor é um só =.")
+    if name == "TypeError" and "not supported between" in text and "'int'" in text and "'str'" in text:
+        return "Comparaste um número com um texto. O número escreve-se sem aspas."
+    if name == "TypeError" and re.search(r"'(list|dict)' object is not callable", text):
+        return "Para tirar uma coisa de uma lista ou de uma ficha, os parênteses são retos: [ ]"
+    if name == "TypeError" and "unsupported operand" in text and "'int'" in text and "'list'" in text:
+        return "Juntaste um número com a lista inteira. Dentro do for, usa o nome que dás a cada coisa da lista."
     if name == "TypeError" and "str" in text and "int" in text and ("concatenate" in text or "operand" in text):
         return "Juntaste um texto com um número. Para meter um número num texto, usa f\"...{numero}...\"."
     for kind, piece, meaning in _PLAIN:
@@ -368,6 +380,8 @@ def explain(raw: dict, expected=None) -> str:
     if got == "None" and expected is not None:
         return "None quer dizer nada. É o que sai quando falta o return: print mostra, return devolve."
     if isinstance(expected, str):
+        if re.search(r"\{\w+[^{}]*\}", got) and not re.search(r"\{\w+[^{}]*\}", expected):
+            return "As chavetas saíram tal e qual: falta o f colado à primeira aspa, f\"...\""
         if got == repr(expected.strip()) or "".join(got.split()) == "".join(repr(expected).split()):
             return "É quase isso: compara os espaços."
         if got.lower() == repr(expected).lower():

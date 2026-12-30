@@ -94,7 +94,12 @@ class TestFormat(unittest.TestCase):
                            ("h1 {\n  color: green\n  margin: 0;\n}\n", "linha 2, falta o sinal ;"),
                            ("h1 {\n  color: 7c2d12;\n}\n", "linha 2, falta o sinal #"),
                            ("h1 {\n  color green;\n}\n", "linha 2, falta o sinal :"),
-                           ("h1 {\n  color: green;\n\np {\n  color: red;\n}\n", "falta a chaveta }")):
+                           ("h1 {\n  color: green;\n\np {\n  color: red;\n}\n", "falta a chaveta }"),
+                           ("h1\n{\n  color: red;\n}\n", ""), ("h1,\nh2 {\n  color: red;\n}\n", ""), ('@import "a.css";\nli:hover { color: red; }\n', ""),
+                           ("<p> {\n  color: red;\n}\n", "sem os sinais < e >"),
+                           ("h1 {\n  color: red;\n}\nfont-size: 4px;\n", "linha 4: essa linha está fora"),
+                           ("li\n  color: red;\n}\n", "linha 1, falta a chaveta {"), ("p (\n  color: red;\n)\n", "linha 1, falta a chaveta {"),
+                           ("h1 {\n  color: red;\n", "a chaveta } que fecha")):
             with self.subTest(css), tempfile.TemporaryDirectory() as folder:
                 (Path(folder) / "e.css").write_text(css, encoding="utf-8")
                 done = subprocess.run(["bash", "-c", lab.CHECKS.replace("/home/ops/site", folder) + "\ncss_bem_escrito e.css"],

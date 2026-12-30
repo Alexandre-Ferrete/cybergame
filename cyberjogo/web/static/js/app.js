@@ -436,7 +436,7 @@ function drawOrder(body, ticket, answer) {
     list.replaceChildren(...ticket.items.map((item, i) => {
       const at = picked.indexOf(i);
       return h("button", { class: "option" + (at >= 0 ? " used" : ""), "aria-pressed": String(at >= 0), onclick: () => toggle(i) },
-        h("span", { class: "n" }, at >= 0 ? `${at + 1}.º` : "·"), h("span", null, item));
+        h("span", { class: "n" }, at >= 0 ? `${at + 1}.º` : "·"), h("span", { class: "asis" }, item));   // com os espaços do início: há linhas de código
     }));
     send.disabled = picked.length !== ticket.items.length;
     if (focus !== undefined) (send.disabled ? list.children[focus] : send).focus();
@@ -549,7 +549,7 @@ function drawCode(body, data) {
     const got = await request("code/check", { attempt: data.attempt });
     run.disabled = false;
     if (!got) report.replaceChildren();
-    else if (got.phase === "ticket") showReport(report, got.report);
+    else if (got.phase === "ticket") { showReport(report, got.report); report.scrollIntoView({ block: "nearest" }); }
     else render(got);
   });
   const run = h("button", { class: "primary", onclick: check }, "Testar ", h("kbd", null, "F5"));
@@ -563,9 +563,16 @@ function drawCode(body, data) {
   };
   const reload = h("button", { onclick: () => (area.value === clean ? load()
     : ask("Recarregar do ficheiro?", "Perdes o que escreveste aqui e ainda não foi guardado.", "Recarregar", load)) }, "Recarregar");
+  // Quem apaga o código fica sem saber o que lá estava, e o ficheiro já se gravou assim.
+  const restart = h("button", { onclick: () => ask("Voltar ao início?", "O código volta a ficar como estava quando abriste este exercício pela primeira vez. Perdes o que escreveste.",
+    "Voltar ao início", () => { area.value = file.start; area.repaint(); talk(); report.replaceChildren(); save(false); }) }, "Voltar ao início");
+  const printing = h("span", { hidden: "" }, " O print() não aparece aqui; conta o que a função devolve.");
+  const talk = () => { printing.hidden = !area.value.includes("print"); };
+  area.addEventListener("input", talk);
+  talk();
   body.append(numbered(area), h("p", { class: "muted small" }, "Guarda-se sozinho em ", h("code", null, file.path),
-    ". Também podes editá-lo no teu editor. O print() não aparece aqui; conta o que a função devolve."),
-  h("div", { class: "row" }, run, reload, buttons, status), report, hints, example);
+    ". Também podes editá-lo no teu editor.", printing),
+  h("div", { class: "row" }, run, restart, reload, buttons, status), report, hints, example);
 }
 
 /** A caixa de código com os números das linhas ao lado: os erros dizem em que linha estão. */
@@ -610,9 +617,11 @@ function showReport(box, report) {
     box.replaceChildren(h("div", { class: "ruled bad" }, h("h3", null, "Os testes não correram"), h("p", null, report.message)));
     return;
   }
+  const said = new Set();                   // a mesma explicação diz-se uma vez, por muitos testes que falhem
+  const once = (note) => note && !said.has(note) && said.add(note) && h("p", null, note);
   box.replaceChildren(h("p", null, h("b", null, `Passaram ${passed} de ${report.results.length} testes.`)),
     h("ul", { class: "checks" }, failed.map((r) => h("li", null, h("span", { class: "no" }, "✗ " + r.name),
-      h("pre", null, `  ${r.call}\n  ${r.detail}`), r.note && h("p", null, r.note)))));
+      h("pre", null, `  ${r.call}\n  ${r.detail}`), once(r.note)))));
 }
 
 // --- feedback ------------------------------------------------------------------------------

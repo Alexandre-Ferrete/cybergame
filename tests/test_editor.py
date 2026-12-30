@@ -77,6 +77,21 @@ class TestEditor(unittest.TestCase):
         client.close()
         self.assertIsNotNone(self.machine.pipes[0].wait(5))
 
+    def test_a_connection_opened_early_goes_to_the_machine_on_screen(self):
+        client, second = self.connect(), Machine()         # o browser abre ligações antes de precisar delas
+        self.editor.show(second)
+        head = self.head(f"Host: localhost:{self.port}")
+        client.sendall(head)
+        self.assertEqual(self.read(client, len(head)), head)
+        self.assertEqual((len(self.machine.pipes), len(second.pipes)), (0, 1))
+
+    def test_a_connection_to_the_machine_before_is_cut(self):
+        client, head = self.connect(), self.head(f"Host: localhost:{self.port}")
+        client.sendall(head)
+        self.read(client, len(head))
+        self.editor.show(Machine())
+        self.assertEqual(client.recv(10), b"")
+
     def test_closes_the_door_with_its_machine_and_not_with_another(self):
         self.editor.hide(Machine())
         self.connect()

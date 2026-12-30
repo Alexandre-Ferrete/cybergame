@@ -50,7 +50,7 @@ explanation = "A segunda linha guardou 5 na mesma caixa, e o 3 desapareceu."
 [[exercises]]
 type = "code"
 prompt = '''
-A multa é de 2 euros por dia. Afinal foram 6 dias e não 4. Muda só a linha dos dias.
+A multa é de 2 euros por dia. Afinal foram 7 dias e não 4. Muda só a linha dos dias.
 '''
 function = "multa"
 starter = '''
@@ -59,12 +59,12 @@ def multa():
     preco = 2
     return dias * preco
 '''
-hints = ["A última linha faz a conta sozinha: não lhe mexas.", "Um caso parecido: pessoas = 5 passa a pessoas = 8", "A linha 2 fica assim, com os quatro espaços no início:\n    dias = 6"]
+hints = ["A última linha faz a conta sozinha: não lhe mexas.", "Um caso parecido: pessoas = 5 passa a pessoas = 8", "A linha 2 fica assim, com os quatro espaços no início:\n    dias = 7"]
 explanation = "Mudaste um número, e a conta foi atrás."
 [[exercises.checks]]
-name = "São 12 euros"
+name = "São 14 euros"
 args = []
-expected = 12
+expected = 14
 
 [[exercises]]
 type = "code"

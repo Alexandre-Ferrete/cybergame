@@ -79,7 +79,7 @@ F=/home/ops/site/estilo.css
 pagina <<'JS' && exit 0
 ve(estilo($(".aviso"), "color") === "rgb(255, 0, 0)");
 JS
-grep -qE '^ *aviso' $F && echo 'nota: Falta o ponto antes de aviso.'; grep -qE '^ *[.] +aviso' $F && echo 'nota: O ponto fica encostado a aviso, sem espaço.'
+grep -qE '^ *aviso' $F && echo 'nota: Falta o ponto antes de aviso.'; grep -qE '^ *#aviso' $F && echo 'nota: Uma classe leva um ponto antes, e não um #.'; grep -qE '^ *[.] +aviso' $F && echo 'nota: O ponto fica encostado a aviso, sem espaço.'
 exit 1
 '''
 [[exercises.goals]]

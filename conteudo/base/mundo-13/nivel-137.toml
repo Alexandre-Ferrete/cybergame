@@ -118,7 +118,7 @@ def estado(dias):
     # escreve aqui o if, em duas linhas
     return "Em dia"
 '''
-hints = ["A primeira acaba em dois pontos. A segunda começa oito espaços mais à direita: o Enter põe-nos por ti.", "Um caso parecido:\n    if hora > 19:\n        return \"Fechada\"", "As duas linhas ficam assim:\n    if dias > 0:\n        return \"Atrasado\""]
+hints = ["A primeira acaba em dois pontos. A segunda leva oito espaços no início: o Enter põe-nos por ti.", "Um caso parecido:\n    if hora > 19:\n        return \"Fechada\"", "As duas linhas ficam assim:\n    if dias > 0:\n        return \"Atrasado\""]
 explanation = "Escreveste a primeira decisão. O resto da programação está cheio delas."
 [[exercises.checks]]
 name = "5 dias de atraso"

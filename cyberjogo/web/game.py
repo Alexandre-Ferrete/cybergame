@@ -767,7 +767,8 @@ class WebGame:
             path = self._code_path(attempt, index, exercise)
             if attempt.file_text is None:
                 attempt.file_text = read_player_file(path)
-            ticket["code_file"] = {"path": str(path), "text": attempt.file_text, "function": exercise.function}
+            ticket["code_file"] = {"path": str(path), "text": attempt.file_text, "function": exercise.function,
+                                   "start": exercise.starter}
         return ticket
 
     def _result(self, attempt: Attempt) -> dict:

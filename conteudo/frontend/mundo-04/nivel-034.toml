@@ -85,6 +85,7 @@ F=/home/ops/site/estilo.css
 pagina <<'JS' && exit 0
 const p = $$(".salas p").map((x) => x.getBoundingClientRect()); ve(p.length === 3 && p[0].top === p[1].top && p[1].top === p[2].top && p[0].left < p[1].left && p[1].left < p[2].left);
 JS
+grep -qE '[.]salas +p' $F && echo 'nota: O display: flex vai na regra .salas, que é a caixa, e não em .salas p.'
 grep -qF 'display: flex;' $F || { grep -qiF 'display: flex;' $F && echo 'nota: Compara as maiúsculas e as minúsculas: display: flex;'; } || echo 'nota: Em estilo.css ainda não está: display: flex;'
 exit 1
 '''

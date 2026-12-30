@@ -340,6 +340,7 @@ class TestCodeFiles(GameCase):
             view = self.to_ticket(self.reply(view))
         self.view = view
         self.path = Path(view["ticket"]["code_file"]["path"])
+        self.assertEqual(view["ticket"]["code_file"]["start"], self.path.read_text(encoding="utf-8"))   # para «Voltar ao início»
 
     def test_code_is_written_to_the_players_file(self):
         self.assertEqual(self.path, workspace.code_file(self.state_path, LEVELS[3], self.game.attempt.queue[0]))

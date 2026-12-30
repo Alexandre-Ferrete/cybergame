@@ -35,7 +35,7 @@ text = '''
 index.html    o que a página diz
 estilo.css    que aspeto tem
 
-Estão os dois à esquerda, em separadores. Clica num deles para o abrir.
+Estão os dois na lista à esquerda. Clica num deles para o abrir.
 '''
 
 [guess]

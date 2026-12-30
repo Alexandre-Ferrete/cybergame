@@ -1,4 +1,4 @@
 def multa():
-    dias = 6
+    dias = 7
     preco = 2
     return dias * preco
