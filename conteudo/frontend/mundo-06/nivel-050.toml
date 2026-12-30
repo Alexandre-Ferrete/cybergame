@@ -1,0 +1,370 @@
+id = "m06-n050"
+world = 6
+number = 50
+title = "Boss: o áudio-guia novo"
+kind = "zone_boss"
+roadmap = "JavaScript"
+format = "case"
+ticket = 50
+minutes = 40
+hook = "O Áudio-guia 2 manda toda a gente contra a mesma parede. A Perpétua quer trocá-lo por uma página, a tempo da visita das cinco. O aparelho está a ouvir isto."
+teaser = "Uma página vai reformar um aparelho. Ele já sabe."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+O que vem de fora: pode não chegar.
+O que as pessoas escrevem: pode ser qualquer coisa.
+O que a página sabe: perde-se ao recarregar.
+
+A Consola diz a linha dos erros. console.log mostra o que quiseres ver.
+
+Não há limite de tempo.
+'''
+
+[[cards]]
+title = "Uma coisa nova"
+text = '''
+O browser guarda textos para a próxima visita:
+
+localStorage.setItem("cor", "azul");     guarda
+localStorage.getItem("cor")              azul, ou null se não houver
+
+Uma lista passa a texto e volta:
+
+JSON.stringify(["pera", "uva"])          de lista para texto
+JSON.parse('["pera","uva"]')              de texto para lista
+'''
+
+[guess]
+prompt = "Um visitante escreve <Sapato sem par> no livro de visitas. O que deve aparecer?"
+options = ["Exatamente o que escreveu", "Uma etiqueta sapato, invisível"]
+consequences = ["Certo: o que as pessoas escrevem é texto, e nunca HTML.", "Foi o que aconteceu. O sapato voltou a perder-se."]
+best = 0
+teach = "textContent mostra o texto como está. innerHTML lê-o como se fosse a página."
+
+[boss]
+tool = "Auscultador reversível"
+flag = "FLAG{vire_a_esquerda_na_pagina}"
+emblem = ["##########", "#..####..#", "#.#....#.#", "#.#....#.#", "###....###", "###....###", "###....###", "##########"]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+No livro de visitas, escreve: vi o <Sapato sem par> e gostei. Falta um bocado. Em app.js, mostra cada comentário tal como foi escrito. E um comentário vazio, ou só com espaços, não entra na lista.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Livro de visitas</h1>
+  <form>
+    <label>Comentário <input id="comentario"></label>
+    <button>Deixar</button>
+  </form>
+  <ul></ul>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const campo = document.querySelector("#comentario");
+const lista = document.querySelector("ul");
+
+function deixa(evento) {
+  evento.preventDefault();
+  const li = document.createElement("li");
+  li.innerHTML = campo.value;
+  lista.append(li);
+  campo.value = "";
+}
+
+document.querySelector("form").addEventListener("submit", deixa);
+FIM
+liga-site
+'''
+hints = ["O innerHTML lê o texto como se fosse HTML. Já usaste outro nome para dar texto a uma etiqueta.", "Para os vazios: um if no princípio, a seguir ao preventDefault, que sai com return.", "\"   \".trim() dá \"\". Compara isso com ===."]
+example = '''
+Um recado no frigorífico:
+
+const recado = papel.value.trim();
+if (recado === "") return;
+nota.textContent = recado;
+'''
+explanation = "Com innerHTML, um visitante também podia pôr na página código que corria no browser dos outros."
+teach = "Chama-se XSS a esse ataque. Com textContent, o que uma pessoa escreve nunca passa de texto."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "O comentário aparece inteiro, com os sinais < e >"
+test = '''
+pagina_js <<'JS' && exit 0
+for (const t of ["vi o <Sapato sem par> e gostei", "<b>bom</b> & barato"]) { $("#comentario").value = t; await clica($("form button")); await pausa(40); const li = $$("ul > li").at(-1); ve(li && li.textContent.trim() === t && !li.children.length, t); }
+JS
+grep -q 'innerHTML' /home/ops/site/app.js && echo 'nota: Enquanto lá estiver innerHTML, o browser lê o comentário como se fosse HTML.'
+exit 1
+'''
+[[exercises.goals]]
+name = "Um comentário vazio, ou só com espaços, não entra"
+test = '''
+pagina_js <<'JS' && exit 0
+for (const t of ["", "   "]) { $("#comentario").value = t; await clica($("form button")); await pausa(40); ve($$("ul > li").length === 0, "vazio"); } $("#comentario").value = "bom"; await clica($("form button")); await pausa(40); ve($$("ul > li").length === 1);
+JS
+grep -q 'trim' /home/ops/site/app.js || echo 'nota: Um texto só com espaços não é igual a "". campo.value.trim() tira os espaços das pontas.'
+exit 1
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Marca duas salas como vistas e recarrega a página: perdem-se. Em app.js, guarda a lista vistas no localStorage, com o nome vistas, sempre que ela mudar. Ao abrir, começa com o que lá estiver, ou com uma lista vazia.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Salas vistas</h1>
+  <button data-sala="Cave">Vi a Cave</button>
+  <button data-sala="Sótão">Vi o Sótão</button>
+  <ul></ul>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+let vistas = [];
+const lista = document.querySelector("ul");
+
+function mostra() {
+  lista.replaceChildren();
+  for (const sala of vistas) {
+    const li = document.createElement("li");
+    li.textContent = sala;
+    lista.append(li);
+  }
+}
+
+function marca(evento) {
+  const sala = evento.target.dataset.sala;
+  if (vistas.includes(sala)) return;
+  vistas.push(sala);
+  mostra();
+}
+
+for (const botao of document.querySelectorAll("button")) {
+  botao.addEventListener("click", marca);
+}
+mostra();
+FIM
+liga-site
+'''
+hints = ["Guardar: a seguir ao push, com setItem e JSON.stringify. São os do segundo cartão.", "Ir buscar: na linha 1, com getItem e JSON.parse.", "Se não houver nada, JSON.parse(null) dá null. a ?? b dá b quando a é null: acaba a linha 1 com ?? [];"]
+example = '''
+O nome do gato, de uma visita para a outra:
+
+localStorage.setItem("gato", JSON.stringify({ nome: "Tareco" }));
+
+const gato = JSON.parse(localStorage.getItem("gato")) ?? { nome: "?" };
+'''
+explanation = "Fica só neste browser, e qualquer pessoa que o use pode vê-lo. Não é sítio para segredos."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "Depois de recarregar, as salas continuam lá"
+test = '''
+pagina_js <<'JS' && exit 0
+for (const b of $$("button")) await clica(b); await pausa(40); const w = await noutra(); ve($$("ul > li", w.document).map(texto).join() === "Cave,Sótão");
+JS
+grep -q 'setItem' /home/ops/site/app.js || { echo 'nota: Ainda nada se guarda. Falta localStorage.setItem, a seguir ao push.'; exit 1; }
+grep -q 'getItem' /home/ops/site/app.js || { echo 'nota: Guardar já guarda. Falta ir buscar com localStorage.getItem, na linha 1.'; exit 1; }
+grep -q 'stringify' /home/ops/site/app.js || { echo 'nota: O localStorage só guarda textos. A lista passa a texto com JSON.stringify.'; exit 1; }
+grep -q 'JSON.parse' /home/ops/site/app.js || { echo 'nota: O que vem de getItem é texto. Volta a ser lista com JSON.parse.'; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "Na primeira visita, começa vazia e funciona"
+test = '''
+pagina_js <<'JS'
+ve($$("ul > li").length === 0); await clica($("button")); await pausa(40); ve($$("ul > li").map(texto).join() === "Cave");
+JS
+'''
+[[exercises.goals]]
+name = "A mesma sala não entra duas vezes"
+test = '''
+pagina_js <<'JS'
+await clica($("button")); const w = await noutra(); await clica($("button", w.document)); await pausa(40); ve($$("ul > li", w.document).length === 1);
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Faz o guia, em app.js. Ao abrir, mostra as peças de dados/pecas.json. Ao escolher uma sala, só as dela; em Todas, todas. #conta diz quantas estão à vista: 3 peças, 1 peça. Se a lista não vier, #aviso diz A lista não chegou.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Guia do museu</h1>
+  <label>Sala
+    <select id="sala">
+      <option>Todas</option>
+      <option>Cave</option>
+      <option>Sótão</option>
+    </select>
+  </label>
+  <p id="conta"></p>
+  <p id="aviso" role="status"></p>
+  <ul></ul>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+mkdir -p /home/ops/site/dados
+cat > /home/ops/site/dados/pecas.json <<'FIM'
+[
+  { "nome": "Bule sem bico", "sala": "Cave", "ano": 1987 },
+  { "nome": "Sapato sem par", "sala": "Sótão", "ano": 1911 },
+  { "nome": "Escada de dois degraus", "sala": "Cave", "ano": 1954 }
+]
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const sala = document.querySelector("#sala");
+const conta = document.querySelector("#conta");
+const aviso = document.querySelector("#aviso");
+let pecas = [];
+
+const lista = document.querySelector("ul");
+
+function mostra(quais) {
+  lista.replaceChildren();
+  for (const peca of quais) {
+    const li = document.createElement("li");
+    li.textContent = peca.nome;
+    lista.append(li);
+  }
+}
+
+function escolhe() {
+}
+
+async function carrega() {
+}
+
+sala.addEventListener("change", escolhe);
+carrega();
+FIM
+liga-site
+'''
+hints = ["Começa por carrega: é a do nível anterior, mas guarda a lista em pecas, que já existe lá fora, sem const.", "Em escolhe: se sala.value for Todas, mostra(pecas). Se não, mostra só as filtradas. No fim de carrega, chama escolhe(), para a lista aparecer.", "A conta escreve-se dentro de mostra, com quais.length: um if para 1 peça, e um else para as outras."]
+example = '''
+A mercearia, com o mesmo desenho:
+
+let frutas = [];                                   cá fora, para todos
+
+async function vai() {
+  const resposta = await fetch("frutas.json");
+  frutas = await resposta.json();                  sem const
+  escolhe();
+}
+
+function escolhe() {
+  mostra(frutas.filter((f) => f.epoca === epoca.value));
+}
+'''
+explanation = "Pedir, guardar, escolher e mostrar. Quase todas as páginas com dados são isto."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "Ao abrir, mostra as peças do ficheiro"
+test = '''
+pagina_js <<'JS' && exit 0
+const w = await noutra(`window.fetch = async () => { return new Response('[{ "nome": "Vela", "sala": "Sótão", "ano": 1900 }, { "nome": "Mapa", "sala": "Cave", "ano": 1901 }, { "nome": "Luva", "sala": "Cave", "ano": 1902 }]', { status: 200 }); };`); await pausa(150); ve($$("ul > li", w.document).map(texto).join() === "Vela,Mapa,Luva"); await pausa(100); ve($$("ul > li").length === 3);
+JS
+grep -q 'pecas *= *await' /home/ops/site/app.js && grep -qE '(const|let) +pecas *= *await' /home/ops/site/app.js && echo 'nota: Dentro da função, const cria outra pecas, e a de fora fica vazia. Usa só pecas = …'
+exit 1
+'''
+[[exercises.goals]]
+name = "Ao escolher uma sala, só ficam as dela"
+test = '''
+pagina_js <<'JS'
+await pausa(150); const s = $("#sala"); for (const [v, n] of [["Cave", "Bule sem bico,Escada de dois degraus"], ["Sótão", "Sapato sem par"], ["Todas", "Bule sem bico,Sapato sem par,Escada de dois degraus"]]) { s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); await pausa(40); ve($$("ul > li").map(texto).join() === n, v); }
+JS
+'''
+[[exercises.goals]]
+name = "A conta acompanha, no singular e no plural"
+test = '''
+pagina_js <<'JS'
+await pausa(150); const s = $("#sala"); ve(texto($("#conta")) === "3 peças"); for (const [v, n] of [["Cave", "2 peças"], ["Sótão", "1 peça"], ["Todas", "3 peças"]]) { s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); await pausa(40); ve(texto($("#conta")) === n, v); }
+JS
+'''
+[[exercises.goals]]
+name = "Se a lista não vier, há aviso e não há erros"
+test = '''
+pagina_js <<'JS'
+for (const antes of [`window.fetch = async () => new Response("<h1>Erro</h1>", { status: 500 });`, `window.fetch = async () => { throw new TypeError("Failed to fetch"); };`]) { const w = await noutra(antes); await pausa(120); ve(texto($("#aviso", w.document)) === "A lista não chegou."); ve(!w.__erros.length, "erros"); w.frameElement.remove(); } await pausa(100); ve(texto($("#aviso")) === "");
+JS
+'''

@@ -1,0 +1,161 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m05-n036"
+[[intros.scenes]]
+kind = "compare"
+title = "Três ficheiros"
+text = "Cada um faz a sua parte."
+items = [
+  { label = "index.html", note = "o que diz" },
+  { label = "estilo.css", note = "que aspeto tem" },
+  { label = "app.js", note = "o que faz" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Uma ordem"
+text = "document.querySelector(\"h2\").textContent = \"Bom dia\";"
+items = [
+  { label = "querySelector(\"h2\")", note = "encontra o h2" },
+  { label = "textContent", note = "o texto dele" },
+  { label = "\"Bom dia\"", note = "o texto novo" },
+]
+
+[[intros]]
+level = "m05-n037"
+[[intros.scenes]]
+kind = "parts"
+title = "Guardar"
+text = "const cor = \"azul\";"
+items = [
+  { label = "const", note = "vou guardar" },
+  { label = "cor", note = "o nome" },
+  { label = "\"azul\"", note = "o que fica lá" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Com aspas ou sem elas"
+text = "Não é a mesma coisa."
+items = [
+  { label = "\"cor\"", note = "a palavra cor" },
+  { label = "cor", note = "o que está guardado: azul" },
+]
+
+[[intros]]
+level = "m05-n038"
+[[intros.scenes]]
+kind = "flow"
+title = "Primeiro escreve-se, depois chama-se"
+text = "São duas coisas."
+items = [
+  { label = "function apaga() { … }", note = "guarda as ordens" },
+  { label = "apaga();", note = "cumpre-as agora" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Com um espaço em branco"
+text = "sauda(\"Rosa\");"
+items = [
+  { label = "sauda", note = "qual receita" },
+  { label = "\"Rosa\"", note = "o que vai no espaço" },
+]
+
+[[intros]]
+level = "m05-n039"
+[[intros.scenes]]
+kind = "parts"
+title = "Prestar atenção"
+text = "botao.addEventListener(\"click\", toca);"
+items = [
+  { label = "botao", note = "a quem" },
+  { label = "\"click\"", note = "ao quê" },
+  { label = "toca", note = "e então cumpre isto" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Agora ou depois"
+text = "Os parênteses fazem a diferença."
+items = [
+  { label = "toca()", note = "agora mesmo" },
+  { label = "toca", note = "quando for preciso" },
+]
+
+[[intros]]
+level = "m05-n041"
+[[intros.scenes]]
+kind = "flow"
+title = "Somar um"
+text = "conta = conta + 1;"
+items = [
+  { label = "conta", note = "quanto lá está: 4" },
+  { label = "+ 1", note = "soma: 5" },
+  { label = "conta =", note = "guarda o 5" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "const ou let"
+text = "Depende de mudar."
+items = [
+  { label = "const", note = "fica sempre igual" },
+  { label = "let", note = "pode mudar" },
+]
+
+[[intros]]
+level = "m05-n042"
+[[intros.scenes]]
+kind = "flow"
+title = "Se"
+text = "if (graus > 30)"
+items = [
+  { label = "é verdade", note = "faz o que está em { }" },
+  { label = "é mentira", note = "faz o que está em else { }" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Perguntas"
+text = "Respondem sim ou não."
+items = [
+  { label = "a > 30", note = "mais do que 30" },
+  { label = "a >= 30", note = "30 ou mais" },
+  { label = "a === 30", note = "30 certos" },
+]
+
+[[intros]]
+level = "m05-n043"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma lista"
+text = "[\"pera\", \"uva\", \"kiwi\"]"
+items = [
+  { label = "\"pera\"", note = "número 0" },
+  { label = "\"uva\"", note = "número 1" },
+  { label = "\"kiwi\"", note = "número 2" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Perguntar à lista"
+text = "Com o nome dela."
+items = [
+  { label = "frutas[0]", note = "a primeira" },
+  { label = "frutas.length", note = "quantas são" },
+]
+
+[[intros]]
+level = "m05-n044"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma de cada vez"
+text = "for (const fruta of frutas)"
+items = [
+  { label = "fruta", note = "a de agora" },
+  { label = "frutas", note = "a lista toda" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Uma etiqueta nova"
+text = "Três passos."
+items = [
+  { label = "createElement", note = "cria-a" },
+  { label = "textContent", note = "escreve nela" },
+  { label = "append", note = "põe-na na página" },
+]

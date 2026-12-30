@@ -34,9 +34,9 @@ nome = "CSS"
 [[seccoes]]
 nome = "JavaScript"
 [seccoes.topicos]
-"O básico da linguagem" = []
-"Mexer na página (DOM)" = []
-"Pedir dados: fetch" = []
+"O básico da linguagem" = ["variáveis de JavaScript", "funções de JavaScript", "condições", "listas de JavaScript", "objetos de JavaScript"]
+"Mexer na página (DOM)" = ["DOM", "eventos", "formulários com JavaScript"]
+"Pedir dados: fetch" = ["fetch"]
 "TypeScript" = []
 
 [[seccoes]]

@@ -22,11 +22,52 @@
   };
 })();
 
+/** O que um erro de JavaScript quer dizer, para quem nunca viu nenhum. O Chrome e o Firefox dizem-no de maneiras diferentes. */
+const JS_ERRORS = [
+  [/is not valid JSON|JSON\.parse/, () => "A resposta não é JSON. Confirma o caminho do ficheiro."],
+  [/(\S+) is not defined/, (name) => `${name} não existe. Confirma o nome letra a letra, com as maiúsculas. Se for texto, faltam as aspas.`],
+  [/Cannot (?:read|set) properties of null|(?:is|of) null\b/, () => "O querySelector não encontrou nada na página. Compara o que está entre aspas com o index.html."],
+  [/Cannot (?:read|set) properties of undefined|is undefined\b/, () => "O que está antes do ponto ainda não tem valor nenhum."],
+  [/(\S+) is not a function/, (name) => `${name} não é uma função. Confirma o nome, letra a letra.`],
+  [/(\S+) is not iterable/, (name) => `${name} não é uma lista, e o for só percorre listas.`],
+  [/Assignment to constant variable|invalid assignment to const/, () => "Uma const não muda de valor. Para mudar, cria-se com let."],
+  [/Identifier '(.+)' has already been declared|redeclaration of \S+ (\S+)/, (one, other) => `${one || other} já foi criado. O const e o let só se escrevem da primeira vez.`],
+  [/Missing initializer in const|missing = in const/, () => "Uma const precisa logo de um valor: falta o sinal = e o que vem a seguir."],
+  [/missing \) after argument list/, () => "Falta um ) no fim, ou um + ou uma vírgula entre duas coisas."],
+  [/Unexpected end of input|missing } /, () => "O ficheiro acaba com uma chaveta } por fechar."],
+  [/Unexpected token '}'|got '}'/, () => "Há uma chaveta } a mais, ou falta alguma coisa antes dela."],
+  [/Invalid or unexpected token|string literal contains|unterminated string/i, () => "Há umas aspas por fechar, ou um sinal que não devia estar aqui."],
+  [/Unexpected (?:identifier|string|number)|unexpected token/i, () => "Falta alguma coisa antes disto: umas aspas, um +, uma vírgula ou um parêntese."],
+  [/Failed to fetch|NetworkError/, () => "O pedido não chegou a ter resposta."],
+];
+
+/** O que a página escreve na consola e os erros que dá, por baixo dela. Só se aceitam recados dela (web/preview.py). */
+function pageConsole(frame, address) {
+  const lines = h("div", { class: "console-lines", role: "log" }), node = h("div", { class: "page-console", hidden: true }, h("h4", null, "Consola"), lines);
+  const hear = ({ source, origin, data }) => {
+    if (source !== frame.contentWindow || origin + "/" !== address() || typeof data?.consola !== "string") return;
+    const text = String(data.texto), [file, line] = String(data.onde).split(":");
+    if (data.consola === "inicio") { lines.replaceChildren(); node.hidden = true; return; }
+    let shown;
+    if (data.consola === "falta") shown = [h("span", null, `Não encontrei ${text}. Confirma o nome e a pasta.`)];
+    else if (data.consola === "erro") {
+      const known = JS_ERRORS.map(([pattern, tell]) => { const found = pattern.exec(text); return found && tell(...found.slice(1)); }).find(Boolean);
+      shown = [h("strong", null, line ? `${file}, linha ${line}: ` : ""), h("span", null, known || "O programa parou aqui."), h("code", { class: "muted small" }, text)];
+    } else shown = [h("code", null, text)];
+    lines.append(h("p", { class: data.consola === "log" ? "" : "bad" }, ...shown));
+    node.hidden = false;
+    lines.scrollTop = lines.scrollHeight;
+  };
+  addEventListener("message", hear);
+  return { node, stop: () => removeEventListener("message", hear) };
+}
+
 /** A página do jogador ao vivo. Vem de outra porta (web/preview.py): aqui só se sabe o endereço dela e quando mudou. */
 function pagePanel(attempt, here, lost) {
   const frame = h("iframe", { title: "A tua página", sandbox: "allow-scripts allow-same-origin allow-forms allow-modals", referrerpolicy: "no-referrer" });
   const stage = h("div", { class: "page-stage" }, frame), note = h("span", { class: "muted small", role: "status" });
   const apart = h("a", { class: "small", target: "_blank", rel: "noopener noreferrer" }, "À parte");
+  const printed = pageConsole(frame, () => address);
   let address = "", path = "/", stamp = "", running = false, viewport = true, failed = 0;
   // A página tem a largura de um ecrã a sério e encolhe-se para caber no painel. Sem viewport, um telemóvel finge ter 980.
   const fit = () => {
@@ -69,11 +110,12 @@ function pagePanel(attempt, here, lost) {
       await new Promise((done) => setTimeout(done, 1500));
     }
     running = false;
+    if (!here()) printed.stop();
   };
   return { watch, node: h("section", { class: "page-panel", "aria-label": "A tua página" },
     h("div", { class: "row page-bar" }, h("h3", null, "Página"), sizes, dark, h("button", { class: "small", "aria-label": "Recarregar", title: "Recarregar", onclick: () => address && show() }, "↻"),
       h("button", { class: "small", onclick: () => { path = "/"; if (address) show(); } }, "Início"),
-      apart, note), stage) };
+      apart, note), stage, printed.node) };
 }
 
 function drawLab(body, data) {

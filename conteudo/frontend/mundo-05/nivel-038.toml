@@ -1,0 +1,181 @@
+id = "m05-n038"
+world = 5
+number = 38
+title = "A receita na gaveta"
+kind = "lesson"
+roadmap = "JavaScript"
+format = "case"
+ticket = 38
+minutes = 8
+hook = "O Firmino escreveu num papel como se abre o museu: luzes, porta, tabuleta. Guardou-o numa gaveta. O papel está muito bem escrito, e o museu continua fechado."
+teaser = "As instruções estão perfeitas. Ninguém as seguiu."
+reference = '''
+function abre() { … } guarda ordens com um nome. Ainda não acontece nada.
+abre(); manda cumpri-las. Os parênteses é que dizem agora.
+function anuncia(nome) { … } recebe um valor: anuncia("Bule") põe "Bule" em nome.
+As ordens da função ficam entre as chavetas { }.
+'''
+
+[[cards]]
+title = "Escrever e mandar"
+text = '''
+function apaga() {
+  document.querySelector("h2").textContent = "Escuro";
+}
+
+apaga();
+
+Sem a última linha, a receita fica na gaveta.
+'''
+
+[[cards]]
+title = "Uma receita com um espaço em branco"
+text = '''
+function sauda(nome) {
+  document.querySelector("h2").textContent = "Olá, " + nome;
+}
+
+sauda("Rosa");      Olá, Rosa
+sauda("Vicente");   Olá, Vicente
+'''
+
+[guess]
+prompt = "Escreveste uma receita e guardaste-a. O que há para jantar?"
+options = ["Nada, ainda", "O que está na receita"]
+consequences = ["Certo: escrever não é fazer.", "O papel era bom. Faltou o cozinheiro."]
+best = 0
+teach = "Uma função guarda ordens. Só acontecem quando alguém a chama."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A função abre está bem escrita, mas ninguém a chama. Em app.js, manda cumpri-la: escreve abre(); numa linha nova, por baixo da chaveta.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Fechado.</p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+function abre() {
+  document.querySelector("p").textContent = "Aberto até às seis.";
+}
+FIM
+liga-site
+'''
+hints = ["A linha nova fica fora das chavetas, no fim do ficheiro.", "Um caso parecido: apaga();", "A última linha fica assim:\n  abre();"]
+explanation = "Agora a receita saiu da gaveta."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "O parágrafo diz Aberto até às seis."
+test = '''
+pagina_js <<'JS' && exit 0
+ve(texto($("p")) === "Aberto até às seis.", texto($("p")));
+JS
+[ $(grep -o 'abre *()' /home/ops/site/app.js | wc -l) -lt 2 ] && echo 'nota: Falta a linha abre(); no fim do ficheiro, fora das chavetas.'
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "A função fecha existe. Qual destas linhas a manda cumprir?"
+options = ["fecha;", "fecha();", "function fecha;"]
+answer = 1
+explanation = "São os parênteses que dizem: agora."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A função anuncia recebe um nome. Em app.js, acrescenta no fim uma linha que a chame com o nome Bule sem bico.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Peça do dia</h1>
+  <p></p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+function anuncia(nome) {
+  document.querySelector("p").textContent = "Hoje: " + nome;
+}
+FIM
+liga-site
+'''
+hints = ["Fica por baixo da chaveta. O nome vai entre os parênteses, com aspas.", "Um caso parecido: sauda(\"Rosa\");", "A última linha fica assim:\n  anuncia(\"Bule sem bico\");"]
+explanation = "Amanhã muda-se o nome, e a receita é a mesma."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "O parágrafo diz Hoje: Bule sem bico"
+test = '''
+pagina_js <<'JS' && exit 0
+ve(texto($("p")) === "Hoje: Bule sem bico", texto($("p")));
+JS
+falta_codigo app.js 'anuncia("Bule sem bico")' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "A função continua a servir para outros nomes"
+test = '''
+pagina_js <<'JS'
+anuncia("Sapato"); ve(texto($("p")) === "Hoje: Sapato");
+JS
+'''
+
+[[exercises]]
+type = "order"
+prompt = "Põe por ordem, para a página dizer Olá."
+items = ["function sauda() {", "document.querySelector(\"p\").textContent = \"Olá\";", "}", "sauda();"]
+explanation = "Primeiro a função inteira, com a chaveta fechada. Depois, chamá-la."

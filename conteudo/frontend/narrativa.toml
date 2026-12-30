@@ -174,3 +174,55 @@ elenco = ["zeferina", "perpetua", "firmino", "firmino"]
 quem = "perpetua"
 fala = "O cartaz está aqui, neste guardanapo. Isto é uma seta. Isto é molho."
 elenco = ["zeferina", "firmino", "perpetua"]
+[niveis.m05-n036]
+quem = "perpetua"
+fala = "A tabuleta diz fechado. Eu estou cá dentro. Alguém está enganado."
+elenco = ["perpetua", "zeferina", "firmino", "perpetua"]
+[niveis.m05-n037]
+quem = "zeferina"
+fala = "Escrevi o preço em onze sítios. Mudou esta manhã."
+elenco = ["zeferina", "firmino", "perpetua", "zeferina"]
+[niveis.m05-n038]
+quem = "firmino"
+fala = "Tenho aqui os passos para abrir o museu. Ninguém me disse quando."
+elenco = ["firmino", "audio", "perpetua", "zeferina"]
+[niveis.m05-n039]
+quem = "firmino"
+fala = "Há um botão. Carrego nele todas as noites. Por hábito."
+elenco = ["firmino", "zeferina", "perpetua", "audio"]
+[niveis.m05-n041]
+quem = "audio"
+fala = "ENTROU UM VISITANTE. ENTROU UM VISITANTE. PERDI A CONTA."
+elenco = ["audio", "firmino", "perpetua", "zeferina"]
+[niveis.m05-n042]
+quem = "perpetua"
+fala = "Na sala dos bules cabem três pessoas. Ontem estavam sete e um bule a menos."
+elenco = ["perpetua", "audio", "zeferina", "firmino"]
+[niveis.m05-n043]
+quem = "zeferina"
+fala = "A primeira peça do armário é a número zero. Não fui eu que decidi."
+elenco = ["zeferina", "perpetua", "firmino", "audio"]
+[niveis.m05-n044]
+quem = "zeferina"
+fala = "Comprámos quarenta peças. Eu escrevia uma linha para cada. Já não escrevo."
+elenco = ["zeferina", "firmino", "zeferina", "perpetua"]
+[niveis.m06-n046]
+quem = "zeferina"
+fala = "Cada peça tem nome, sala, ano e uma história. A história são seis páginas."
+elenco = ["zeferina", "firmino", "perpetua", "zeferina"]
+[niveis.m06-n047]
+quem = "firmino"
+fala = "Procuro o sapato desde terça. O site também não o encontra."
+elenco = ["firmino", "zeferina", "firmino", "perpetua"]
+[niveis.m06-n048]
+quem = "perpetua"
+fala = "Peço dois bilhetes, e o site esquece-se de tudo. Inclusive de mim."
+elenco = ["perpetua", "audio", "perpetua", "zeferina"]
+[niveis.m06-n049]
+quem = "zeferina"
+fala = "Mandei a lista das peças. Mandei-a hoje. Se ainda não chegou, espere."
+elenco = ["zeferina", "audio", "perpetua", "firmino"]
+[niveis.m06-n050]
+quem = "audio"
+fala = "VOU SER SUBSTITUÍDO POR UMA PÁGINA. CONTINUE EM FRENTE."
+elenco = ["zeferina", "firmino", "audio"]

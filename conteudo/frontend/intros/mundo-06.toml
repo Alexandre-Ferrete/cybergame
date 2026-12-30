@@ -1,0 +1,103 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m06-n046"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma ficha"
+text = "{ nome: \"pera\", preco: 2 }"
+items = [
+  { label = "nome:", note = "como se chama a informação" },
+  { label = "\"pera\"", note = "a informação" },
+  { label = "fruta.nome", note = "como se vai buscar" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Filtrar"
+text = "frutas.filter((f) => f.preco < 3)"
+items = [
+  { label = "f", note = "pega numa fruta" },
+  { label = "f.preco < 3", note = "faz a pergunta" },
+  { label = "sim", note = "entra na lista nova" },
+]
+
+[[intros]]
+level = "m06-n047"
+[[intros.scenes]]
+kind = "flow"
+title = "A cada letra"
+text = "O mesmo caminho, de cada vez."
+items = [
+  { label = "input", note = "alguém escreveu" },
+  { label = "campo.value", note = "o que lá está" },
+  { label = "filter", note = "quais servem" },
+  { label = "mostra", note = "põe-nas na página" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Maiúsculas"
+text = "O includes distingue-as."
+items = [
+  { label = "\"Pera\".includes(\"pera\")", note = "não" },
+  { label = "\"Pera\".toLowerCase()", note = "pera" },
+]
+
+[[intros]]
+level = "m06-n048"
+[[intros.scenes]]
+kind = "flow"
+title = "Ao carregar em Enviar"
+text = "O browser tem um hábito."
+items = [
+  { label = "submit", note = "o formulário é enviado" },
+  { label = "recarrega", note = "é o que faz sempre" },
+  { label = "preventDefault()", note = "desta vez, não" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "O que vem do campo"
+text = "Parece um número."
+items = [
+  { label = "\"4\"", note = "é texto" },
+  { label = "Number(\"4\")", note = "é o número 4" },
+]
+
+[[intros]]
+level = "m06-n049"
+[[intros.scenes]]
+kind = "flow"
+title = "Ir buscar"
+text = "Cada await espera."
+items = [
+  { label = "await fetch(…)", note = "chega a resposta" },
+  { label = "await resposta.json()", note = "lê-se a lista" },
+  { label = "mostra(…)", note = "põe-se na página" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Correr mal"
+text = "De duas maneiras."
+items = [
+  { label = "404 ou 500", note = "veio uma resposta: vê resposta.ok" },
+  { label = "sem rede", note = "não veio nenhuma: vai para o catch" },
+]
+
+[[intros]]
+level = "m06-n050"
+[[intros.scenes]]
+kind = "compare"
+title = "O que uma pessoa escreve"
+text = "Mostra-se de duas maneiras."
+items = [
+  { label = "textContent", note = "tal como está" },
+  { label = "innerHTML", note = "lido como HTML: pode desaparecer, ou fazer coisas" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "Lembrar-se"
+text = "Entre uma visita e a seguinte."
+items = [
+  { label = "JSON.stringify", note = "lista para texto" },
+  { label = "localStorage", note = "guarda o texto" },
+  { label = "JSON.parse", note = "texto para lista" },
+]

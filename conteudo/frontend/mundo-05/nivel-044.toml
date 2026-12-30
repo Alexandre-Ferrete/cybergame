@@ -1,0 +1,204 @@
+id = "m05-n044"
+world = 5
+number = 44
+title = "Uma linha por peça"
+kind = "lesson"
+roadmap = "JavaScript"
+format = "case"
+ticket = 44
+minutes = 8
+hook = "A lista do site tem de mostrar todas as peças. A Zeferina ia escrever quarenta linhas iguais, só com o nome trocado. À décima segunda, adormeceu em cima do teclado."
+teaser = "Quarenta linhas iguais, e uma Zeferina a dormir."
+reference = '''
+for (const peca of pecas) { … } repete as ordens uma vez por cada peça. De cada vez, peca é a seguinte.
+document.createElement("li") cria uma etiqueta li, ainda fora da página.
+lista.append(li) põe-na dentro da lista, no fim.
+Sem o append, a etiqueta existe, mas não se vê.
+'''
+
+[[cards]]
+title = "Repetir"
+text = '''
+for (const fruta of frutas) {
+  console.log(fruta);
+}
+
+Escreve na Consola: pera, depois uva, depois kiwi.
+fruta é uma de cada vez. frutas é a lista toda.
+'''
+
+[[cards]]
+title = "Pôr na página"
+text = '''
+const mesa = document.querySelector("ol");
+
+for (const fruta of frutas) {
+  const li = document.createElement("li");   cria a etiqueta
+  li.textContent = fruta;                    escreve nela
+  mesa.append(li);                           põe-na na página
+}
+'''
+
+[guess]
+prompt = "Há quarenta peças para mostrar. Quantas vezes escreves a ordem?"
+options = ["Quarenta", "Uma, e o programa repete-a"]
+consequences = ["À décima segunda, a Zeferina ressonava.", "Certo: e com quatrocentas era igual."]
+best = 1
+teach = "O for repete as mesmas ordens para cada coisa de uma lista."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A página mostra três linhas a dizer peça. Em app.js, na linha 6, troca o texto entre aspas pelo nome da peça de cada vez: peca, sem aspas.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>No armário</h1>
+  <ul></ul>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const pecas = ["Bule", "Sapato", "Escada"];
+const lista = document.querySelector("ul");
+
+for (const peca of pecas) {
+  const li = document.createElement("li");
+  li.textContent = "peça";
+  lista.append(li);
+}
+FIM
+liga-site
+'''
+hints = ["Muda só a linha 6. As aspas saem, e peca escreve-se sem cedilha.", "Um caso parecido: li.textContent = fruta;", "A linha 6 fica assim:\n  li.textContent = peca;"]
+explanation = "As mesmas três ordens correram três vezes, de cada vez com outra peça."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "A lista mostra Bule, Sapato e Escada"
+test = '''
+pagina_js <<'JS' && exit 0
+ve($$("li").map(texto).join() === "Bule,Sapato,Escada");
+JS
+falta_codigo app.js 'textContent = peca' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "Com outras peças, mostra as outras"
+test = '''
+pagina_js <<'JS'
+const w = await noutra("", (c) => c.replace(/\[[^\]]*\]/, '["Vela", "Mapa"]')); ve($$("li", w.document).map(texto).join() === "Vela,Mapa");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Quantas vezes aparece Olá na Consola?"
+evidence = '''
+const frutas = ["pera", "uva", "kiwi"];
+
+for (const fruta of frutas) {
+  console.log("Olá");
+}
+'''
+options = ["Uma", "Três", "Nenhuma"]
+answer = 1
+explanation = "Uma por cada fruta da lista, mesmo sem usar o nome dela."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A lista está vazia, porque o for não faz nada. Em app.js, escreve lá dentro as três ordens: cria um li, dá-lhe o texto de peca e põe-no em lista.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>No armário</h1>
+  <ul></ul>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const pecas = ["Bule", "Sapato", "Escada"];
+const lista = document.querySelector("ul");
+
+for (const peca of pecas) {
+}
+FIM
+liga-site
+'''
+hints = ["São as três linhas do segundo cartão, com os nomes daqui: peca e lista.", "Um caso parecido:\n  const li = document.createElement(\"li\");\n  li.textContent = fruta;\n  mesa.append(li);", "As três linhas ficam assim:\n  const li = document.createElement(\"li\");\n  li.textContent = peca;\n  lista.append(li);"]
+explanation = "É assim que quase todas as páginas mostram listas: resultados, mensagens, produtos."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "A lista mostra Bule, Sapato e Escada"
+test = '''
+pagina_js <<'JS' && exit 0
+ve($$("ul > li").map(texto).join() === "Bule,Sapato,Escada");
+JS
+falta_codigo app.js 'createElement("li")' || exit 1
+falta_codigo app.js 'textContent = peca' || exit 1
+falta_codigo app.js 'lista.append(li)' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "Com outras peças, mostra as outras"
+test = '''
+pagina_js <<'JS'
+const w = await noutra("", (c) => c.replace(/\[[^\]]*\]/, '["Vela", "Mapa"]')); ve($$("ul > li", w.document).map(texto).join() === "Vela,Mapa");
+JS
+'''
+
+[[exercises]]
+type = "order"
+prompt = "Põe por ordem, para cada fruta aparecer na página."
+items = ["for (const fruta of frutas) {", "const li = document.createElement(\"li\");", "li.textContent = fruta;", "mesa.append(li);", "}"]
+explanation = "Criar, escrever e pôr na página, uma vez por cada fruta."

@@ -1,0 +1,209 @@
+id = "m05-n041"
+world = 5
+number = 41
+title = "Contar cabeças"
+kind = "lesson"
+roadmap = "JavaScript"
+format = "case"
+ticket = 41
+minutes = 8
+hook = "A Perpétua quer saber quantas pessoas estão no museu. O Firmino conta pelos dedos, e hoje vieram onze. O site tem um botão que conta sempre zero."
+teaser = "Vieram onze pessoas, e o contador diz zero."
+reference = '''
+let conta = 0; é como const, mas pode mudar.
+conta = conta + 1; vai buscar o que lá está, soma 1 e guarda o resultado no mesmo sítio.
+O let escreve-se uma vez, quando se cria. Depois é só o nome.
+Mudar o número não muda a página: é preciso escrevê-lo lá outra vez.
+'''
+
+[[cards]]
+title = "Um valor que muda"
+text = '''
+let bolos = 5;
+
+bolos = bolos - 1;     agora são 4
+bolos = bolos - 1;     agora são 3
+
+Lê-se da direita para a esquerda: pega em bolos, tira 1, guarda em bolos.
+'''
+
+[[cards]]
+title = "E mostrar"
+text = '''
+function come() {
+  bolos = bolos - 1;
+  document.querySelector("h2").textContent = bolos;
+}
+'''
+
+[guess]
+prompt = "Há 4 pessoas no museu e entra mais uma. Como sabes quantas são agora?"
+options = ["Conto-as todas outra vez", "Junto uma às que já lá estavam"]
+consequences = ["Também dá. Com onze, dá mais trabalho.", "Certo: o número de antes, mais um."]
+best = 1
+teach = "O programa guarda o número de antes, e muda-o de cada vez."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Carrega no botão: o número não sai do zero. Em app.js, na linha 4, falta somar 1. Acrescenta + 1 antes do ;
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>No museu</h1>
+  <p>0</p>
+  <button>Entrou alguém</button>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+let pessoas = 0;
+
+function entra() {
+  pessoas = pessoas;
+  document.querySelector("p").textContent = pessoas;
+}
+
+document.querySelector("button").addEventListener("click", entra);
+FIM
+liga-site
+'''
+hints = ["Muda só a linha 4.", "Um caso parecido: bolos = bolos + 1;", "A linha 4 fica assim:\n  pessoas = pessoas + 1;"]
+explanation = "O número fica guardado entre um clique e o seguinte, porque foi criado fora da função."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros 'button'
+'''
+[[exercises.goals]]
+name = "Cada clique soma um"
+test = '''
+pagina_js <<'JS' && exit 0
+for (const n of ["1", "2", "3"]) { await clica($("button")); await pausa(30); ve(texto($("p")) === n, texto($("p"))); }
+JS
+falta_codigo app.js 'pessoas + 1' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "Ao abrir, são zero"
+test = '''
+pagina_js <<'JS'
+ve(texto($("p")) === "0", texto($("p")));
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Ao carregar no botão, a Consola diz que uma const não muda. O que se corrige?"
+evidence = '''
+const bolos = 5;
+
+function come() {
+  bolos = bolos - 1;
+}
+'''
+options = ["let bolos = 5;", "const bolos = 4;", "bolos + 1 = bolos;"]
+answer = 0
+explanation = "O que vai mudar cria-se com let."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Há um botão novo, Saiu alguém, que já chama a função sai. Em app.js, completa-a: tira 1 a pessoas, e na linha seguinte mostra o número no parágrafo, como em entra.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>No museu</h1>
+  <p>0</p>
+  <button id="entrou">Entrou alguém</button>
+  <button id="saiu">Saiu alguém</button>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+let pessoas = 0;
+
+function entra() {
+  pessoas = pessoas + 1;
+  document.querySelector("p").textContent = pessoas;
+}
+
+function sai() {
+}
+
+document.querySelector("#entrou").addEventListener("click", entra);
+document.querySelector("#saiu").addEventListener("click", sai);
+FIM
+liga-site
+'''
+hints = ["São duas linhas dentro das chavetas de sai. Copia as de entra e muda um sinal.", "Um caso parecido: bolos = bolos - 1;", "As duas linhas ficam assim:\n  pessoas = pessoas - 1;\n  document.querySelector(\"p\").textContent = pessoas;"]
+explanation = "As duas funções mexem no mesmo número, porque ele está cá fora."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros 'button'
+'''
+[[exercises.goals]]
+name = "Entram três e sai um: ficam dois"
+test = '''
+pagina_js <<'JS' && exit 0
+for (const [b, n] of [["#entrou", "1"], ["#entrou", "2"], ["#entrou", "3"], ["#saiu", "2"]]) { await clica($(b)); await pausa(30); ve(texto($("p")) === n, texto($("p"))); }
+JS
+falta_codigo app.js 'pessoas - 1' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "Depois volta a entrar um: três"
+test = '''
+pagina_js <<'JS'
+for (const b of ["#entrou", "#entrou", "#entrou", "#saiu", "#entrou"]) await clica($(b)); await pausa(30); ve(texto($("p")) === "3");
+JS
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Depois de bolos = 3; a página passa a mostrar 3 sozinha."
+answer = false
+explanation = "O número mudou só no programa. Para se ver, é preciso escrevê-lo na página."

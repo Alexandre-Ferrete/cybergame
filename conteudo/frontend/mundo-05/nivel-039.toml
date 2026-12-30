@@ -1,0 +1,199 @@
+id = "m05-n039"
+world = 5
+number = 39
+title = "O interruptor da cave"
+kind = "lesson"
+roadmap = "JavaScript"
+format = "case"
+ticket = 39
+minutes = 8
+hook = "O site ganhou um botão para acender a luz da cave. O Firmino carregou nele catorze vezes. É um botão lindo, e não está ligado a nada."
+teaser = "Um botão lindo que não faz nada."
+reference = '''
+botao.addEventListener("click", acende); quer dizer: quando carregarem no botão, cumpre acende.
+"click" é o nome do que se espera. Há outros.
+A função vai sem parênteses: não é para agora, é para quando acontecer.
+'''
+
+[[cards]]
+title = "Quando carregarem, faz isto"
+text = '''
+const botao = document.querySelector("button");
+
+function toca() {
+  document.querySelector("h2").textContent = "Trrrim!";
+}
+
+botao.addEventListener("click", toca);
+
+botao      a quem se presta atenção
+"click"    o que se espera
+toca       a função que se cumpre
+'''
+
+[guess]
+prompt = "O botão está na página. O que falta para ele fazer alguma coisa?"
+options = ["Carregar com mais força", "Dizer que função se cumpre"]
+consequences = ["À décima quinta também não acendeu.", "Certo: um botão sozinho não sabe para que serve."]
+best = 1
+teach = "O HTML põe lá o botão. O JavaScript diz o que acontece quando se carrega nele."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Carrega no botão da página: a luz apaga-se outra vez. A última linha de app.js manda cumprir a função errada. Troca apaga por acende.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Cave</h1>
+  <p>A luz está apagada.</p>
+  <button>Acender</button>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const botao = document.querySelector("button");
+
+function acende() {
+  document.querySelector("p").textContent = "A luz está acesa.";
+}
+
+function apaga() {
+  document.querySelector("p").textContent = "A luz está apagada.";
+}
+
+botao.addEventListener("click", apaga);
+FIM
+liga-site
+'''
+hints = ["É a palavra a seguir à vírgula, na última linha.", "Um caso parecido: (\"click\", fecha) passa a (\"click\", abre).", "A última linha fica assim:\n  botao.addEventListener(\"click\", acende);"]
+explanation = "À décima quinta, acendeu. O Firmino pediu para ficar um bocadinho."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros 'button'
+'''
+[[exercises.goals]]
+name = "Ao carregar no botão, a luz acende"
+test = '''
+pagina_js <<'JS' && exit 0
+await clica($("button")); await pausa(30); ve(texto($("p")) === "A luz está acesa.");
+JS
+falta_codigo app.js '("click", acende)' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "Antes disso, está apagada"
+test = '''
+pagina_js <<'JS'
+ve(texto($("p")) === "A luz está apagada.", texto($("p")));
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Com esta linha, a campainha toca ao abrir a página, e o botão não faz nada. Porquê?"
+evidence = '''
+botao.addEventListener("click", toca());
+'''
+options = ["Falta um botão", "toca() cumpre-se logo ali", "click está mal escrito"]
+answer = 1
+explanation = "Com parênteses, a função corre naquele instante. Sem eles, fica à espera do clique."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Agora a função acende está pronta, mas o botão não está ligado a nada. Em app.js, acrescenta no fim a linha que manda cumprir acende quando carregarem em botao.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Cave</h1>
+  <p>A luz está apagada.</p>
+  <button>Acender</button>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const botao = document.querySelector("button");
+
+function acende() {
+  document.querySelector("p").textContent = "A luz está acesa.";
+}
+FIM
+liga-site
+'''
+hints = ["É a linha do cartão, com outra função. Fica no fim, fora das chavetas.", "Um caso parecido: botao.addEventListener(\"click\", toca);", "A última linha fica assim:\n  botao.addEventListener(\"click\", acende);"]
+explanation = "É a linha que mais vais escrever: a quem, o quê, e o que fazer."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros 'button'
+'''
+[[exercises.goals]]
+name = "Ao carregar no botão, a luz acende"
+test = '''
+pagina_js <<'JS' && exit 0
+await clica($("button")); await pausa(30); ve(texto($("p")) === "A luz está acesa.");
+JS
+grep -q 'acende() *)' /home/ops/site/app.js && { echo 'nota: Com parênteses, acende corre logo ao abrir a página. Ali dentro, vai sem eles.'; exit 1; }
+falta_codigo app.js 'botao.addEventListener(' || exit 1
+falta_codigo app.js '"click"' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "Antes disso, está apagada"
+test = '''
+pagina_js <<'JS' && exit 0
+ve(texto($("p")) === "A luz está apagada.", texto($("p")));
+JS
+grep -q 'acende() *)' /home/ops/site/app.js && echo 'nota: Com parênteses, acende corre logo ao abrir a página. Ali dentro, vai sem eles.'
+exit 1
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "A função dada ao addEventListener corre assim que a página abre."
+answer = false
+explanation = "Fica à espera. Corre sempre que o clique acontecer, as vezes que forem precisas."

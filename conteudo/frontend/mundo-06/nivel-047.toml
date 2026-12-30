@@ -1,0 +1,336 @@
+id = "m06-n047"
+world = 6
+number = 47
+title = "Procurar sem se levantar"
+kind = "lesson"
+roadmap = "JavaScript"
+format = "case"
+ticket = 47
+minutes = 12
+hook = "O site tem uma caixa de procura. Escreve-se bule, e não acontece nada. O Firmino escreveu mais alto, em maiúsculas, e chegou a pedir por favor."
+teaser = "Uma caixa de procura que não procura."
+reference = '''
+campo.value é o que está escrito no campo, agora.
+"input" é o que acontece a cada letra que se escreve ou apaga.
+texto.includes("bu") responde sim se o texto tiver bu lá dentro. Distingue maiúsculas.
+texto.toLowerCase() dá o mesmo texto em minúsculas.
+Quando não há resultados, diz-se. Uma página vazia parece avariada.
+'''
+
+[[cards]]
+title = "Ouvir o que se escreve"
+text = '''
+const campo = document.querySelector("input");
+
+function mudou() {
+  console.log(campo.value);
+}
+
+campo.addEventListener("input", mudou);
+
+A cada letra, a Consola mostra o que está no campo.
+'''
+
+[[cards]]
+title = "Tem lá dentro?"
+text = '''
+"Pera rocha".includes("rocha")                   sim
+"Pera rocha".includes("pera")                    não: o P é grande
+"Pera rocha".toLowerCase().includes("pera")      sim
+'''
+
+[guess]
+prompt = "Alguém procura BULE em maiúsculas. O que deve aparecer?"
+options = ["O bule", "Nada, está escrito de outra maneira"]
+consequences = ["Certo: quem procura não sabe como o escreveste.", "O Firmino acha isso uma falta de educação."]
+best = 0
+teach = "Antes de comparar, põe-se tudo em minúsculas dos dois lados."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em app.js, a função mudou já escreve no parágrafo o que está no campo, mas ninguém a chama. Liga-a: corre sempre que se escreve ou apaga uma letra em campo.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Procurar</h1>
+  <input aria-label="Procurar peça">
+  <p>Procuras: </p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const campo = document.querySelector("input");
+
+function mudou() {
+  document.querySelector("p").textContent = "Procuras: " + campo.value;
+}
+FIM
+liga-site
+'''
+hints = ["É um addEventListener, como num botão. Muda a quem e muda o quê.", "O que se espera chama-se \"input\".", "Quem ouve é campo, e o que se cumpre é mudou, sem parênteses."]
+example = '''
+Uma caixa que se marca e desmarca:
+
+const caixa = document.querySelector("#novas");
+
+function marcou() {
+  console.log(caixa.checked);
+}
+
+caixa.addEventListener("change", marcou);
+'''
+explanation = "O campo.value lê-se dentro da função, para ser o de agora e não o do princípio."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "O parágrafo acompanha o que se escreve"
+test = '''
+pagina_js <<'JS' && exit 0
+const campo = $("input"); campo.focus(); campo.select(); await escreve("bu"); await pausa(40); ve(texto($("p")) === "Procuras: bu"); await escreve("le"); await pausa(40); ve(texto($("p")) === "Procuras: bule");
+JS
+grep -q '"change"' /home/ops/site/app.js && { echo 'nota: change só acontece ao sair do campo. A cada letra, é input.'; exit 1; }
+grep -q 'mudou() *)' /home/ops/site/app.js && { echo 'nota: Ali dentro, mudou vai sem parênteses: não é para agora.'; exit 1; }
+falta_codigo app.js 'campo.addEventListener(' || exit 1
+falta_codigo app.js '"input"' || exit 1
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Alguém escreve bule no campo. A peça chama-se Bule sem bico. Que pergunta responde que sim?"
+options = ["\"Bule sem bico\".includes(\"bule\")", "\"Bule sem bico\".toLowerCase().includes(\"bule\")", "\"bule\".includes(\"Bule sem bico\")"]
+answer = 1
+explanation = "Em minúsculas, o nome passa a bule sem bico, e aí já lá está bule."
+teach = "A última está ao contrário: pergunta se o texto curto contém o comprido."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A função procura corre a cada letra, mas mostra sempre tudo. Em app.js, faz com que mostre só as peças cujo nome contém o que está em campo, sem distinguir maiúsculas de minúsculas.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Procurar</h1>
+  <input aria-label="Procurar peça">
+  <ul></ul>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const pecas = [
+  { nome: "Bule sem bico", sala: "Cave", ano: 1987 },
+  { nome: "Sapato sem par", sala: "Sótão", ano: 1911 },
+  { nome: "Escada de dois degraus", sala: "Cave", ano: 1954 },
+];
+
+const campo = document.querySelector("input");
+const lista = document.querySelector("ul");
+
+function mostra(quais) {
+  lista.replaceChildren();
+  for (const peca of quais) {
+    const li = document.createElement("li");
+    li.textContent = peca.nome;
+    lista.append(li);
+  }
+}
+
+function procura() {
+  const pedido = campo.value.toLowerCase();
+  mostra(pecas);
+}
+
+campo.addEventListener("input", procura);
+mostra(pecas);
+FIM
+liga-site
+'''
+hints = ["Já tens o pedido em minúsculas. Falta escolher as peças com filter.", "A pergunta faz-se a p.nome, também em minúsculas, com includes.", "Dentro do filter: p.nome.toLowerCase() e, a seguir, .includes(pedido)"]
+example = '''
+Procurar uma cidade:
+
+const letras = "por";
+const sim = cidades.filter((c) => c.nome.toLowerCase().includes(letras));
+
+Com Porto e Lisboa, dá só Porto.
+'''
+explanation = "Qualquer texto contém o texto vazio. Por isso, com o campo vazio, voltam todas."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "Ao escrever sapato, fica só o sapato"
+test = '''
+pagina_js <<'JS' && exit 0
+const campo = $("input"); campo.focus(); campo.select(); await escreve("sapato"); await pausa(40); ve($$("ul > li").map(texto).join() === "Sapato sem par");
+JS
+grep -q 'nome\.includes' /home/ops/site/app.js && { echo 'nota: O pedido está em minúsculas, e o nome da peça não. Têm de ficar os dois iguais.'; exit 1; }
+falta_codigo app.js 'filter(' || exit 1
+falta_codigo app.js 'toLowerCase()' || exit 1
+falta_codigo app.js 'includes(pedido)' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "SEM encontra as duas que têm sem no nome"
+test = '''
+pagina_js <<'JS'
+const campo = $("input"); campo.focus(); campo.select(); await escreve("SEM"); await pausa(40); ve($$("ul > li").map(texto).join() === "Bule sem bico,Sapato sem par");
+JS
+'''
+[[exercises.goals]]
+name = "Com o campo vazio, voltam todas"
+test = '''
+pagina_js <<'JS'
+const campo = $("input"); campo.focus(); campo.select(); await escreve("bule"); await pausa(40); campo.value = ""; campo.dispatchEvent(new Event("input", { bubbles: true })); await pausa(40); ve($$("ul > li").length === 3);
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Quem procura piano vê uma página vazia. Em app.js, quando mostra receber uma lista sem peças, escreve em #aviso: Nada com esse nome.
+Quando houver peças, #aviso fica sem texto.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Procurar</h1>
+  <input aria-label="Procurar peça">
+  <p id="aviso"></p>
+  <ul></ul>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const pecas = [
+  { nome: "Bule sem bico", sala: "Cave", ano: 1987 },
+  { nome: "Sapato sem par", sala: "Sótão", ano: 1911 },
+  { nome: "Escada de dois degraus", sala: "Cave", ano: 1954 },
+];
+
+const campo = document.querySelector("input");
+const aviso = document.querySelector("#aviso");
+const lista = document.querySelector("ul");
+
+function mostra(quais) {
+  lista.replaceChildren();
+  for (const peca of quais) {
+    const li = document.createElement("li");
+    li.textContent = peca.nome;
+    lista.append(li);
+  }
+}
+
+function procura() {
+  const pedido = campo.value.toLowerCase();
+  mostra(pecas.filter((p) => p.nome.toLowerCase().includes(pedido)));
+}
+
+campo.addEventListener("input", procura);
+mostra(pecas);
+FIM
+liga-site
+'''
+hints = ["Quantas peças recebeu? quais.length", "É um if com else, dentro da função mostra, fora do for.", "No else, o texto de aviso passa a \"\" : umas aspas sem nada dentro."]
+example = '''
+Um cesto que pode estar vazio:
+
+if (cesto.length === 0) {
+  nota.textContent = "O cesto está vazio.";
+} else {
+  nota.textContent = "";
+}
+'''
+explanation = "Uma lista vazia sem explicação parece uma avaria."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "Sem resultados, o aviso aparece"
+test = '''
+pagina_js <<'JS' && exit 0
+const campo = $("input"); campo.focus(); campo.select(); await escreve("piano"); await pausa(40); ve(texto($("#aviso")) === "Nada com esse nome.");
+JS
+falta_codigo app.js quais.length || exit 1
+falta_codigo app.js '"Nada com esse nome."' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "Com resultados, não há aviso"
+test = '''
+pagina_js <<'JS' && exit 0
+ve(texto($("#aviso")) === ""); const campo = $("input"); campo.focus(); campo.select(); await escreve("piano"); await pausa(40); campo.select(); await escreve("bule"); await pausa(40); ve(texto($("#aviso")) === "" && $$("ul > li").length === 1);
+JS
+echo 'nota: Quando volta a haver resultados, o aviso tem de ficar vazio outra vez. É o trabalho do else.'
+exit 1
+'''

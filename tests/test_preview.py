@@ -10,7 +10,7 @@ from cyberjogo import content, lab
 from cyberjogo.web.errors import GameError
 from cyberjogo.web.editor import Editor
 from cyberjogo.web.lab_desk import LabDesk
-from cyberjogo.web.preview import MAX_BODY, Preview
+from cyberjogo.web.preview import MAX_BODY, Preview, with_spy
 
 from .test_lab import FakeEngine
 
@@ -94,6 +94,21 @@ class TestPreview(unittest.TestCase):
         self.assertEqual(self.preview.path, "/salas.html")
         self.preview.show(Site())
         self.assertEqual(self.preview.path, "/")
+
+    def test_the_console_goes_only_with_the_page_in_the_panel(self):
+        page = b"<!DOCTYPE html>\n<html>\n<head>\n<title>Quase</title></head>"
+        self.site.answer = (200, "text/html; charset=utf-8", page, "")
+        self.assertEqual(self.ask()[2], page)                                      # aberta à parte, vai como está
+        shown = self.ask("GET", "/", Sec_Fetch_Dest="iframe")[2]
+        self.assertEqual(shown.count(b"\n"), page.count(b"\n"))                    # as linhas não mudam de número
+        self.assertTrue(shown.startswith(b"<!DOCTYPE html>\n<html>\n<head><script>"))
+        self.site.answer = (200, "text/css", b"h1 {}", "")
+        self.assertEqual(self.ask("GET", "/estilo.css", Sec_Fetch_Dest="iframe")[2], b"h1 {}")
+
+    def test_the_console_never_comes_before_the_doctype(self):
+        for page, start in ((b"<!doctype html><p>a", b"<!doctype html><script>"), (b"<p>a", b"<script>")):
+            with self.subTest(page):
+                self.assertTrue(with_spy(page).startswith(start))
 
     def test_big_requests_never_reach_the_machine(self):
         for size in (str(MAX_BODY + 1), "-1", "muito"):

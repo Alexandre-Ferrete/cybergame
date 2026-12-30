@@ -1,0 +1,376 @@
+id = "m06-n049"
+world = 6
+number = 49
+title = "A lista mora noutro sítio"
+kind = "lesson"
+roadmap = "JavaScript"
+format = "case"
+ticket = 49
+minutes = 14
+hook = "A lista das peças passou para um ficheiro à parte, que a Zeferina atualiza. O site pede-o, não espera pela resposta, e mostra o que tem: nada."
+teaser = "O site pediu a lista e não esperou por ela."
+reference = '''
+fetch("ficheiro.json") pede uma coisa ao servidor. Demora.
+await espera pela resposta antes de passar à linha seguinte. Só funciona numa função async.
+await resposta.json() lê o que veio e dá a lista.
+resposta.ok diz se correu bem. Um 404 ou um 500 também são respostas: o fetch não dá erro.
+Sem rede nenhuma, o fetch dá erro, e é o catch que o apanha.
+'''
+
+[[cards]]
+title = "Pedir e esperar"
+text = '''
+async function vai() {
+  const resposta = await fetch("frutas.json");
+  const frutas = await resposta.json();
+  mostra(frutas);
+}
+
+vai();
+
+Dois await: um pela resposta, outro para a ler.
+'''
+
+[[cards]]
+title = "Quando corre mal"
+text = '''
+try {
+  const resposta = await fetch("frutas.json");
+  if (!resposta.ok) throw new Error(resposta.status);
+  mostra(await resposta.json());
+} catch {
+  nota.textContent = "Hoje não há fruta.";
+}
+
+!        não
+throw    desiste, e salta para o catch
+'''
+
+[guess]
+prompt = "Pediste a lista ao servidor. Ele demora um segundo. O que mostras já?"
+options = ["A lista", "Que está a caminho"]
+consequences = ["Ainda não a tens. O site também não tinha.", "Certo: e a lista quando chegar."]
+best = 1
+teach = "Entre pedir e receber passa tempo. O programa tem de esperar pela resposta."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A lista já é pedida, mas não aparece: em app.js, a segunda linha da função carrega guarda a resposta inteira, e não a lista que vem dentro dela. Corrige-a.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Coleção</h1>
+  <ul></ul>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+mkdir -p /home/ops/site/dados
+cat > /home/ops/site/dados/pecas.json <<'FIM'
+[
+  { "nome": "Bule sem bico", "sala": "Cave", "ano": 1987 },
+  { "nome": "Sapato sem par", "sala": "Sótão", "ano": 1911 },
+  { "nome": "Escada de dois degraus", "sala": "Cave", "ano": 1954 }
+]
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const lista = document.querySelector("ul");
+
+function mostra(quais) {
+  lista.replaceChildren();
+  for (const peca of quais) {
+    const li = document.createElement("li");
+    li.textContent = peca.nome;
+    lista.append(li);
+  }
+}
+
+async function carrega() {
+  const resposta = await fetch("dados/pecas.json");
+  const pecas = resposta;
+  mostra(pecas);
+}
+
+carrega();
+FIM
+liga-site
+'''
+hints = ["A lista lê-se com .json(), no fim de resposta.", "Ler também demora. O que se põe antes, para esperar?", "A linha tem await, resposta e .json(), por esta ordem."]
+example = '''
+A previsão do tempo:
+
+async function tempo() {
+  const chegou = await fetch("tempo.json");
+  const dias = await chegou.json();
+  console.log(dias.length);
+}
+
+tempo();
+'''
+explanation = "O fetch traz a resposta: estado, cabeçalhos e corpo. O json lê o corpo."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "Aparecem as três peças do ficheiro"
+test = '''
+pagina_js <<'JS' && exit 0
+await pausa(150); ve($$("ul > li").map(texto).join() === "Bule sem bico,Sapato sem par,Escada de dois degraus");
+JS
+grep -q 'resposta\.json *()' /home/ops/site/app.js && ! grep -q 'await *resposta\.json' /home/ops/site/app.js && { echo 'nota: Ler a resposta também demora: falta outro await.'; exit 1; }
+falta_codigo app.js 'resposta.json()' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "Se o ficheiro mudar, a lista muda"
+test = '''
+pagina_js <<'JS'
+const w = await noutra(`window.fetch = async () => { return new Response('[{ "nome": "Vela", "sala": "Sótão", "ano": 1900 }, { "nome": "Mapa", "sala": "Cave", "ano": 1901 }, { "nome": "Luva", "sala": "Cave", "ano": 1902 }]', { status: 200 }); };`); await pausa(150); ve($$("ul > li", w.document).map(texto).join() === "Vela,Mapa,Luva");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O ficheiro foi apagado, e o servidor responde 404. O que faz o fetch?"
+options = ["Dá erro, e salta para o catch", "Entrega a resposta, com ok a falso", "Tenta outra vez"]
+answer = 1
+explanation = "Um 404 é uma resposta. Quem a quer tratar como erro tem de ver resposta.ok."
+teach = "Só quando não há resposta nenhuma, como sem rede, é que o fetch dá erro."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Às vezes o servidor responde com erro, e a página fica vazia. Em app.js, se resposta.ok for falso, escreve em #aviso A lista não chegou. e sai da função com return, antes de a ler.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Coleção</h1>
+  <p id="aviso" role="status"></p>
+  <ul></ul>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+mkdir -p /home/ops/site/dados
+cat > /home/ops/site/dados/pecas.json <<'FIM'
+[
+  { "nome": "Bule sem bico", "sala": "Cave", "ano": 1987 },
+  { "nome": "Sapato sem par", "sala": "Sótão", "ano": 1911 },
+  { "nome": "Escada de dois degraus", "sala": "Cave", "ano": 1954 }
+]
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const aviso = document.querySelector("#aviso");
+const lista = document.querySelector("ul");
+
+function mostra(quais) {
+  lista.replaceChildren();
+  for (const peca of quais) {
+    const li = document.createElement("li");
+    li.textContent = peca.nome;
+    lista.append(li);
+  }
+}
+
+async function carrega() {
+  const resposta = await fetch("dados/pecas.json");
+  const pecas = await resposta.json();
+  mostra(pecas);
+}
+
+carrega();
+FIM
+liga-site
+'''
+hints = ["O if fica entre as duas linhas que têm await.", "Falso pergunta-se com ! antes: !resposta.ok", "Lá dentro são duas linhas: o texto de aviso, e return;"]
+example = '''
+A previsão do tempo, com um servidor cansado:
+
+const chegou = await fetch("tempo.json");
+if (!chegou.ok) {
+  nota.textContent = "Olhe pela janela.";
+  return;
+}
+const dias = await chegou.json();
+'''
+explanation = "Sem o return, o programa tentava ler uma página de erro como se fosse uma lista."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "Com um 404 ou um 500, aparece o aviso, e sem erros"
+test = '''
+pagina_js <<'JS' && exit 0
+for (const n of [404, 500]) { const w = await noutra(`window.fetch = async () => new Response("<h1>Erro</h1>", { status: ${n} });`); await pausa(120); ve(texto($("#aviso", w.document)) === "A lista não chegou.", n); ve(!w.__erros.length, "erros"); w.frameElement.remove(); }
+JS
+grep -q '"A lista não chegou\."' /home/ops/site/app.js && grep -q 'resposta\.ok' /home/ops/site/app.js && ! grep -q 'return' /home/ops/site/app.js && { echo 'nota: O aviso já lá está. Falta sair com return, para não tentar ler a resposta.'; exit 1; }
+falta_codigo app.js resposta.ok || exit 1
+falta_codigo app.js '"A lista não chegou."' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "Quando corre bem, há lista e não há aviso"
+test = '''
+pagina_js <<'JS'
+await pausa(150); ve($$("ul > li").length === 3 && texto($("#aviso")) === "");
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Sem rede, nem chega resposta: o fetch dá erro e a função pára. Em app.js, apanha esse erro com try e catch. O aviso é o mesmo, para tudo: A lista não chegou.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Coleção</h1>
+  <p id="aviso" role="status"></p>
+  <ul></ul>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+mkdir -p /home/ops/site/dados
+cat > /home/ops/site/dados/pecas.json <<'FIM'
+[
+  { "nome": "Bule sem bico", "sala": "Cave", "ano": 1987 },
+  { "nome": "Sapato sem par", "sala": "Sótão", "ano": 1911 },
+  { "nome": "Escada de dois degraus", "sala": "Cave", "ano": 1954 }
+]
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const aviso = document.querySelector("#aviso");
+const lista = document.querySelector("ul");
+
+function mostra(quais) {
+  lista.replaceChildren();
+  for (const peca of quais) {
+    const li = document.createElement("li");
+    li.textContent = peca.nome;
+    lista.append(li);
+  }
+}
+
+async function carrega() {
+  const resposta = await fetch("dados/pecas.json");
+  if (!resposta.ok) {
+    aviso.textContent = "A lista não chegou.";
+    return;
+  }
+  const pecas = await resposta.json();
+  mostra(pecas);
+}
+
+carrega();
+FIM
+liga-site
+'''
+hints = ["Tudo o que a função faz hoje vai para dentro de try { }.", "A seguir à chaveta do try vem catch { }, com a linha do aviso lá dentro.", "O catch não precisa de parênteses: } catch {"]
+example = '''
+A previsão do tempo, com a trovoada em cima:
+
+try {
+  const chegou = await fetch("tempo.json");
+  const dias = await chegou.json();
+  console.log(dias.length);
+} catch {
+  nota.textContent = "Olhe pela janela.";
+}
+'''
+explanation = "Quem está do outro lado não quer saber se foi 500 ou a rede. Quer saber que não chegou."
+teach = "Com throw dentro do if, como no segundo cartão, o aviso escreve-se uma só vez."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "Sem rede, aparece o aviso, e sem erros"
+test = '''
+pagina_js <<'JS' && exit 0
+const w = await noutra(`window.fetch = async () => { throw new TypeError("Failed to fetch"); };`); await pausa(120); ve(texto($("#aviso", w.document)) === "A lista não chegou."); ve(!w.__erros.length, "erros");
+JS
+grep -q 'catch' /home/ops/site/app.js && echo 'nota: Sem rede, salta-se para o catch. É lá dentro que o aviso também tem de ser escrito.'
+falta_codigo app.js 'try {' || exit 1
+falta_codigo app.js catch || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "Com um 500, também"
+test = '''
+pagina_js <<'JS'
+const w = await noutra(`window.fetch = async () => new Response("<h1>Erro</h1>", { status: 500 });`); await pausa(120); ve(texto($("#aviso", w.document)) === "A lista não chegou."); ve(!w.__erros.length, "erros");
+JS
+'''
+[[exercises.goals]]
+name = "Quando corre bem, há lista e não há aviso"
+test = '''
+pagina_js <<'JS'
+await pausa(150); ve($$("ul > li").length === 3 && texto($("#aviso")) === "");
+JS
+'''

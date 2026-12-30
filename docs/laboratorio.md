@@ -102,6 +102,10 @@ O editor não fecha etiquetas, aspas nem parênteses sozinho: fica exatamente o 
 
 Nos objetivos, `pagina [CAMINHO] [--largura N]` abre a página num Chrome verdadeiro, sem janela, e corre o JavaScript que receber. Sai com 0 se ele chegar ao fim. Ajudas: `$`, `$$`, `ve(condição, "porquê")`, `texto`, `estilo`, `caixa`, `visivel`, `papel` (o que um leitor de ecrã diz), `largura`, `escuro`, `tecla`, `escreve`, `clica`, `passa`, `contraste` e `pausa`. Mede o que se vê, e não como foi escrito: `estilo` e `caixa` em vez de procurar no ficheiro. Com menos de 600 de largura, comporta-se como um telemóvel.
 
+Em JavaScript, `pagina_js` faz o mesmo e traz `await noutra(antes, muda)`: abre a página outra vez, com `antes` a correr primeiro (para trocar o `fetch`, por exemplo) e com `app.js` passado por `muda`, e devolve a janela dela. Serve para experimentar com outros dados, sem rede, ou depois de recarregar. `js_sem_erros [SELETOR]` falha se `app.js` der erro ao abrir ou ao carregar em cada um dos SELETOR, e diz a linha. `falta_codigo FICHEIRO TEXTO` dá a nota do que ainda lá não está. Estão em `cyberjogo/lab_checks.sh`, e não na imagem.
+
+Por baixo da página há uma consola: mostra os erros, explicados em português (`JS_ERRORS`, em `static/js/lab.js`), e o que se escrever com `console.log`. A página é que os conta, com um script que `cyberjogo/web/preview.py` lhe junta só quando é mostrada no painel.
+
 O jogador tem `valida [ficheiro]`, que mostra as etiquetas mal fechadas, e `contraste COR COR`. `museu PASTA nome...` põe lá os desenhos.
 
 A página do jogador é código dele a correr no browser dele. Por isso vem de outra porta (`cyberjogo/web/preview.py`), também só em `127.0.0.1`: para o browser é outro sítio, sem acesso ao jogo nem ao seu token, a CSP não a deixa pedir nada a mais ninguém, e não há service workers. É uma defesa contra enganos, não contra ataques: é o jogador que escreve a página, e o WebRTC, por exemplo, não passa pela CSP em todos os browsers. A porta fecha com a máquina.

@@ -1,0 +1,221 @@
+id = "m05-n042"
+world = 5
+number = 42
+title = "Lotação esgotada"
+kind = "lesson"
+roadmap = "JavaScript"
+format = "case"
+ticket = 42
+minutes = 8
+hook = "Na sala dos bules só cabem três pessoas. O site diz sempre que se pode entrar. Ontem entraram sete, e a coleção passou a ter um puzzle."
+teaser = "Cabem três. Entraram sete. Havia um bule."
+reference = '''
+if (pessoas >= 3) { … } cumpre o que está entre chavetas só se for verdade.
+else { … } é o que se faz se não for.
+>= maior ou igual. > maior. < menor. === igual.
+Um só = guarda um valor. Três === perguntam se é igual.
+'''
+
+[[cards]]
+title = "Se for verdade"
+text = '''
+if (graus > 30) {
+  document.querySelector("h2").textContent = "Leve água.";
+} else {
+  document.querySelector("h2").textContent = "Leve casaco.";
+}
+
+if     se
+else   se não
+'''
+
+[[cards]]
+title = "Perguntas"
+text = '''
+graus > 30      é maior do que 30?
+graus >= 30     é 30 ou mais?
+graus < 30      é menor?
+graus === 30    é igual?
+'''
+
+[guess]
+prompt = "Cabem três pessoas. Estão lá três. Deixas entrar mais uma?"
+options = ["Não", "Só uma, é magrinha"]
+consequences = ["Certo: com três, já está cheia.", "O bule também achou que havia espaço."]
+best = 0
+teach = "O programa precisa da regra exata: três ou mais é cheia."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A sala fica cheia com 3 pessoas, e o aviso só aparece com 30. Em app.js, corrige o número na linha do if. Depois carrega três vezes no botão.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Sala dos bules</h1>
+  <p id="conta">0</p>
+  <p id="aviso">Pode entrar.</p>
+  <button>Entrou alguém</button>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+let pessoas = 0;
+
+function entra() {
+  pessoas = pessoas + 1;
+  document.querySelector("#conta").textContent = pessoas;
+  if (pessoas >= 30) {
+    document.querySelector("#aviso").textContent = "Sala cheia.";
+  }
+}
+
+document.querySelector("button").addEventListener("click", entra);
+FIM
+liga-site
+'''
+hints = ["Está na linha 6.", "Um caso parecido: if (graus >= 10) passa a if (graus >= 25).", "A linha 6 fica assim:\n  if (pessoas >= 3) {"]
+explanation = "Maior ou igual a 3: com três certos, já avisa."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros 'button'
+'''
+[[exercises.goals]]
+name = "Com três pessoas, diz Sala cheia."
+test = '''
+pagina_js <<'JS' && exit 0
+for (let i = 0; i < 3; i++) await clica($("button")); await pausa(30); ve(texto($("#aviso")) === "Sala cheia.");
+JS
+falta_codigo app.js 'pessoas >= 3)' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "Com duas, ainda se pode entrar"
+test = '''
+pagina_js <<'JS'
+for (let i = 0; i < 2; i++) await clica($("button")); await pausa(30); ve(texto($("#conta")) === "2" && texto($("#aviso")) === "Pode entrar.");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Cabem 5. Com 5 pessoas certas, o aviso não aparece. Qual é a pergunta certa?"
+options = ["if (pessoas > 5)", "if (pessoas >= 5)", "if (pessoas < 5)"]
+answer = 1
+explanation = "5 não é maior do que 5. Mas é maior ou igual."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Quando sai alguém, o aviso devia voltar a Pode entrar. Em app.js, acrescenta um else ao if da função mostra, que escreva em #aviso o texto Pode entrar.
+Com o ponto final.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Sala dos bules</h1>
+  <p id="conta">0</p>
+  <p id="aviso">Pode entrar.</p>
+  <button id="entrou">Entrou alguém</button>
+  <button id="saiu">Saiu alguém</button>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+let pessoas = 0;
+
+function mostra() {
+  document.querySelector("#conta").textContent = pessoas;
+  if (pessoas >= 3) {
+    document.querySelector("#aviso").textContent = "Sala cheia.";
+  }
+}
+
+function entra() {
+  pessoas = pessoas + 1;
+  mostra();
+}
+
+function sai() {
+  pessoas = pessoas - 1;
+  mostra();
+}
+
+document.querySelector("#entrou").addEventListener("click", entra);
+document.querySelector("#saiu").addEventListener("click", sai);
+FIM
+liga-site
+'''
+hints = ["O else vem logo a seguir à chaveta que fecha o if, na mesma linha: } else {", "Um caso parecido:\n  } else {\n    document.querySelector(\"h2\").textContent = \"Leve casaco.\";\n  }", "A partir da linha 7, fica assim:\n  } else {\n    document.querySelector(\"#aviso\").textContent = \"Pode entrar.\";\n  }"]
+explanation = "Sem o else, o aviso ficava com o último texto que lá puseram."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros 'button'
+'''
+[[exercises.goals]]
+name = "Entram três e sai um: Pode entrar."
+test = '''
+pagina_js <<'JS' && exit 0
+for (const b of ["#entrou", "#entrou", "#entrou", "#saiu"]) await clica($(b)); await pausa(30); ve(texto($("#conta")) === "2" && texto($("#aviso")) === "Pode entrar.");
+JS
+falta_codigo app.js else || exit 1
+falta_codigo app.js '"Pode entrar."' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "Com três continua a dizer Sala cheia."
+test = '''
+pagina_js <<'JS'
+for (let i = 0; i < 3; i++) await clica($("#entrou")); await pausa(30); ve(texto($("#aviso")) === "Sala cheia.");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Qual destas pergunta se são exatamente 3 pessoas?"
+options = ["if (pessoas = 3)", "if (pessoas === 3)", "if (pessoas => 3)"]
+answer = 1
+explanation = "Um só = guarda o 3 em pessoas, sem perguntar nada."

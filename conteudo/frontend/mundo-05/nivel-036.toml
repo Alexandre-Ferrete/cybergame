@@ -1,0 +1,190 @@
+id = "m05-n036"
+world = 5
+number = 36
+title = "A tabuleta teimosa"
+kind = "lesson"
+roadmap = "JavaScript"
+format = "case"
+ticket = 36
+minutes = 8
+hook = "O museu abriu às dez, e o site continua a dizer que está fechado. A Perpétua já virou a tabuleta da porta. O site não reparou."
+teaser = "A porta diz aberto, e o site diz fechado."
+reference = '''
+O HTML diz o que está na página. O CSS diz que aspeto tem. O JavaScript muda-a enquanto está aberta.
+O JavaScript vive em app.js. A página vai buscá-lo com <script src="app.js" defer></script>.
+document.querySelector("h1") encontra o primeiro h1 da página.
+.textContent é o texto dele. Com = dá-se-lhe outro.
+O texto vai sempre entre aspas. No fim da linha, ;
+'''
+
+[[cards]]
+title = "Uma ordem"
+text = '''
+document.querySelector("h2").textContent = "Bom dia";
+
+document.querySelector("h2")   encontra o h2 na página
+.textContent                   o texto dele
+= "Bom dia";                   passa a ser este
+'''
+
+[[cards]]
+title = "Três ficheiros"
+text = '''
+index.html    o que a página diz
+estilo.css    que aspeto tem
+app.js        o que ela faz
+
+Se app.js tiver um erro, aparece a Consola por baixo da página, com a linha.
+'''
+
+[guess]
+prompt = "Quem consegue mudar uma página que já está aberta?"
+options = ["O JavaScript", "O guarda, com uma escada"]
+consequences = ["Certo: corre no browser, com a página à frente.", "O Firmino levou a escada. O ecrã não tem parte de cima."]
+best = 0
+teach = "O HTML e o CSS descrevem a página. O JavaScript dá-lhe ordens."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em app.js, a ordem escreve Fechado no título.
+1. Apaga a palavra Fechado e escreve Aberto. As aspas ficam.
+2. Olha para a página, à direita.
+3. Carrega em Verificar.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Inventos que quase mudaram o mundo.</p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+document.querySelector("h1").textContent = "Fechado";
+FIM
+liga-site
+'''
+hints = ["Muda só o que está entre aspas, no fim da linha.", "Um caso parecido: \"Bom dia\" passa a \"Boa noite\".", "A linha fica assim:\n  document.querySelector(\"h1\").textContent = \"Aberto\";"]
+explanation = "O index.html continua a dizer Museu do Quase. Foi o JavaScript que mudou o título, já com a página aberta."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "O título diz Aberto"
+test = '''
+pagina_js <<'JS' && exit 0
+ve(texto($("h1")) === "Aberto", texto($("h1")));
+JS
+falta_codigo app.js '"Aberto"' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "O parágrafo não mudou"
+test = '''
+pagina_js <<'JS'
+ve(texto($("p")) === "Inventos que quase mudaram o mundo.", texto($("p")));
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O que faz esta parte da ordem?"
+evidence = '''
+document.querySelector("h2")
+'''
+options = ["Cria um título novo", "Encontra o primeiro h2 da página", "Apaga o h2"]
+answer = 1
+explanation = "Só o encontra. O que lhe acontece vem a seguir ao ponto."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em app.js, acrescenta uma linha por baixo da primeira: o parágrafo (p) passa a dizer Entre, por favor.
+Com a vírgula e com o ponto final.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p>Voltamos já.</p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+document.querySelector("h1").textContent = "Aberto";
+FIM
+liga-site
+'''
+hints = ["É igual à linha 1, com outra etiqueta e outro texto.", "Um caso parecido, para um h2: document.querySelector(\"h2\").textContent = \"Até logo.\";", "A linha nova fica assim:\n  document.querySelector(\"p\").textContent = \"Entre, por favor.\";"]
+explanation = "As ordens cumprem-se de cima para baixo, uma por linha."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "O parágrafo diz Entre, por favor."
+test = '''
+pagina_js <<'JS' && exit 0
+ve(texto($("p")) === "Entre, por favor.", texto($("p")));
+JS
+falta_codigo app.js 'querySelector("p")' || exit 1
+falta_codigo app.js '"Entre, por favor."' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "O título continua a dizer Aberto"
+test = '''
+pagina_js <<'JS'
+ve(texto($("h1")) === "Aberto", texto($("h1")));
+JS
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Quando o JavaScript muda um título, o ficheiro index.html também muda."
+answer = false
+explanation = "Só muda a página aberta naquele browser. O ficheiro fica como estava."

@@ -290,6 +290,12 @@ main:has(.with-code) { max-width: 1760px; }
 .page-stage { height: clamp(11rem, 100vh - 37rem, 24rem); background: var(--deep); position: relative; overflow: hidden; }
 .page-stage iframe { position: absolute; top: 0; border: 0; background: #fff; color-scheme: light; transform-origin: 0 0; }   /* medidas em lab.js */
 .page-stage.phone { height: clamp(16rem, 100vh - 32rem, 32rem); }
+.page-console { border-top: 1px solid var(--line); background: var(--deep); padding: .35rem .6rem; }
+.page-console h4 { margin: 0; font-size: .75rem; color: var(--muted); }
+.console-lines { max-height: 7.5rem; overflow-y: auto; }
+.console-lines p { margin: .2rem 0; font-size: .85rem; overflow-wrap: anywhere; }
+.console-lines .bad { border-left: 3px solid var(--threat); padding-left: .45rem; }
+.console-lines .bad code { display: block; }
 .page-stage iframe.dark { color-scheme: dark; }   /* é isto que a página vê em prefers-color-scheme */
 .lab-screen { position: absolute; inset: .6rem .2rem .6rem .7rem; }
 .lab-cover { position: absolute; inset: 0; padding: 1.5rem; align-content: center; justify-items: center; text-align: center; background: var(--deep); }

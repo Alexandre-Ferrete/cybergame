@@ -19,6 +19,27 @@ SANDBOX = "allow-scripts allow-same-origin allow-forms allow-modals"
 CSP = ("default-src 'self' 'unsafe-inline' data: blob:; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; worker-src 'none'; "
        f"frame-ancestors http://127.0.0.1:* http://localhost:*; sandbox {SANDBOX}")
 VIEWPORT = re.compile(rb"<meta[^>]*\bname\s*=\s*[\"']?viewport\b", re.I)
+HEAD = re.compile(rb"<head[^>]*>|<!doctype[^>]*>", re.I)
+# Conta ao jogo o que a página escreve na consola e os erros que dá: quem começa não sabe abrir a do browser.
+# O Chrome não avisa a página dos erros que nascem dentro do fetch e do json: lançados outra vez daqui (own), já avisa, e com a linha.
+# Vai numa linha só, para os números das linhas de index.html não mudarem, e apaga-se a si próprio.
+SPY = """<script>(() => {
+let left = 100;
+const say = (kind, text, where = "") => { if (left-- > 0) parent.postMessage({ consola: kind, texto: String(text).slice(0, 500), onde: where }, "*"); };
+const place = (file, line) => (file || "").split(/[?#]/)[0].split("/").pop() + (line ? ":" + line : "");
+const show = (value) => { if (typeof value === "string") return value; if (value instanceof Element) return "<" + value.localName + ">"; if (value instanceof Error || typeof value === "function") return String(value); try { return JSON.stringify(value) ?? String(value); } catch { return String(value); } };
+say("inicio", "");
+addEventListener("error", (event) => {
+  if (event instanceof ErrorEvent) say("erro", event.message, event.lineno ? place(event.filename, event.lineno) || "index.html:" + event.lineno : "");
+  else if (event.target.localName) say("falta", place(event.target.src || event.target.href));
+}, true);
+addEventListener("unhandledrejection", ({ reason }) => { const [, file, line] = /([^/(\\s]+\\.js):(\\d+)/.exec(reason?.stack || "") || []; say("erro", reason, file ? file + ":" + line : ""); });
+const own = (at, name) => { const real = at[name]; at[name] = async function (...all) { try { return await real.apply(this, all); } catch (error) { throw new error.constructor(error.message); } }; };
+for (const name of ["log", "info", "warn", "error"]) { const real = console[name]; console[name] = (...all) => { say("log", all.map(show).join(" ")); real.apply(console, all); }; }
+own(window, "fetch");
+own(Response.prototype, "json");
+document.currentScript.remove();
+})()</script>""".replace("\n", " ").encode()
 CLOSED = "<!DOCTYPE html><meta charset=utf-8><title>Página fechada</title><p>Esta página já não está aberta."
 
 
@@ -62,6 +83,16 @@ class Preview:
             server.server_close()
 
 
+def with_spy(page: bytes) -> bytes:
+    """A página com o recado da consola logo no princípio, antes de qualquer script do jogador."""
+    found = HEAD.search(page)
+    # O <head> vem quase sempre a seguir ao DOCTYPE: é lá dentro que ele fica, se houver.
+    if found and not found.group().lower().startswith(b"<head"):
+        found = re.search(rb"<head[^>]*>", page, re.I) or found
+    at = found.end() if found else 0
+    return page[:at] + SPY + page[at:]
+
+
 def _handler(preview: Preview) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         timeout = 10
@@ -96,6 +127,8 @@ def _handler(preview: Preview) -> type[BaseHTTPRequestHandler]:
                 return self._answer(502, "text/plain; charset=utf-8", str(exc).encode())
             if self.command == "GET" and found[0] == 200 and self.headers.get("Sec-Fetch-Dest") == "iframe":
                 preview.seen(self.path, found[1], found[2])
+                if found[1].startswith("text/html"):
+                    found = (*found[:2], with_spy(found[2]), *found[3:])
             self._answer(*found)
 
         do_HEAD = do_POST = do_PUT = do_DELETE = do_PATCH = do_GET

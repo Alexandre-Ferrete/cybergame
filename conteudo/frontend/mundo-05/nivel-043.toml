@@ -1,0 +1,179 @@
+id = "m05-n043"
+world = 5
+number = 43
+title = "O armário das peças"
+kind = "lesson"
+roadmap = "JavaScript"
+format = "case"
+ticket = 43
+minutes = 8
+hook = "O museu tem um armário com as peças em fila. A Zeferina numerou-as a partir do zero, como fazem os programadores. O Firmino procura a primeira há uma hora."
+teaser = "A primeira peça é a número zero."
+reference = '''
+const pecas = ["Bule", "Sapato"]; guarda uma lista, por ordem, com vírgulas entre as peças.
+pecas[0] é a primeira. pecas[1] é a segunda.
+pecas.length diz quantas são.
+Cada texto tem as suas aspas. A vírgula fica fora delas.
+'''
+
+[[cards]]
+title = "Uma lista"
+text = '''
+const frutas = ["pera", "uva", "kiwi"];
+
+frutas[0]        pera
+frutas[1]        uva
+frutas.length    3
+'''
+
+[guess]
+prompt = "Numa lista de três coisas, qual é a número 1?"
+options = ["A primeira", "A segunda"]
+consequences = ["Era o que o Firmino achava.", "Certo: a primeira é a 0."]
+best = 1
+teach = "As listas contam a partir do zero."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Chegou uma peça. Em app.js, acrescenta Escada ao fim da lista, com as suas aspas e uma vírgula antes.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>No armário</h1>
+  <p></p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const pecas = ["Bule", "Sapato"];
+
+document.querySelector("p").textContent = pecas.length + " peças";
+FIM
+liga-site
+'''
+hints = ["Fica dentro dos parênteses retos, a seguir a \"Sapato\".", "Um caso parecido: [\"pera\", \"uva\"] passa a [\"pera\", \"uva\", \"kiwi\"].", "A linha 1 fica assim:\n  const pecas = [\"Bule\", \"Sapato\", \"Escada\"];"]
+explanation = "O número mudou sozinho: a linha 3 pergunta à lista quantas são."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "O parágrafo diz 3 peças"
+test = '''
+pagina_js <<'JS' && exit 0
+ve(texto($("p")) === "3 peças", texto($("p")));
+JS
+falta_codigo app.js '"Sapato", "Escada"]' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "A última é a Escada, e as outras continuam lá"
+test = '''
+pagina_js <<'JS'
+ve(JSON.stringify(pecas) === '["Bule","Sapato","Escada"]');
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O que é frutas[1]?"
+evidence = '''
+const frutas = ["pera", "uva", "kiwi"];
+'''
+options = ["pera", "uva", "kiwi"]
+answer = 1
+explanation = "A pera é a 0, e a uva é a 1."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em app.js, acrescenta uma linha no fim: o parágrafo mostra Peça do dia: e a primeira peça da lista. Vai buscá-la à lista, com o número dela.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p></p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const pecas = ["Relógio", "Bule", "Sapato"];
+FIM
+liga-site
+'''
+hints = ["Junta um texto e a primeira peça com +. O texto acaba com um espaço.", "Um caso parecido: document.querySelector(\"h2\").textContent = \"Fruta: \" + frutas[0];", "A linha nova fica assim:\n  document.querySelector(\"p\").textContent = \"Peça do dia: \" + pecas[0];"]
+explanation = "Amanhã troca-se a ordem do armário, e o site acompanha."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "O parágrafo diz Peça do dia: Relógio"
+test = '''
+pagina_js <<'JS' && exit 0
+ve(texto($("p")) === "Peça do dia: Relógio", texto($("p")));
+JS
+falta_codigo app.js '"Peça do dia: "' || exit 1
+falta_codigo app.js 'pecas[0]' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "Se a lista mudar, a peça do dia também muda"
+test = '''
+pagina_js <<'JS' && exit 0
+const w = await noutra("", (c) => c.replace('["Relógio"', '["Escada", "Relógio"')); ve(texto($("p", w.document)) === "Peça do dia: Escada");
+JS
+echo 'nota: Se a primeira peça da lista for outra, o parágrafo tem de a mostrar. Vai buscá-la com pecas[0].'
+exit 1
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Numa lista com 3 peças, pecas[3] é a última."
+answer = false
+explanation = "São a 0, a 1 e a 2. A pecas[3] não existe: dá undefined."

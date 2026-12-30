@@ -1,0 +1,201 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m05-n036"
+[[levels.exercises]]
+id = "fe5-tabuleta"
+type = "lab"
+skill = "aplicar"
+topics = ["DOM"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe5-encontra"
+type = "choice"
+skill = "compreender"
+topics = ["DOM"]
+[[levels.exercises]]
+id = "fe5-paragrafo"
+type = "lab"
+skill = "aplicar"
+topics = ["DOM"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe5-ficheiro"
+type = "truefalse"
+skill = "recordar"
+topics = ["DOM"]
+
+[[levels]]
+id = "m05-n037"
+[[levels.exercises]]
+id = "fe5-const"
+type = "lab"
+skill = "aplicar"
+topics = ["variáveis de JavaScript"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe5-junta"
+type = "choice"
+skill = "compreender"
+topics = ["variáveis de JavaScript"]
+[[levels.exercises]]
+id = "fe5-preco"
+type = "lab"
+skill = "aplicar"
+topics = ["variáveis de JavaScript"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe5-aspas"
+type = "truefalse"
+skill = "recordar"
+topics = ["variáveis de JavaScript"]
+
+[[levels]]
+id = "m05-n038"
+[[levels.exercises]]
+id = "fe5-chama"
+type = "lab"
+skill = "aplicar"
+topics = ["funções de JavaScript"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe5-parenteses"
+type = "choice"
+skill = "compreender"
+topics = ["funções de JavaScript"]
+[[levels.exercises]]
+id = "fe5-anuncia"
+type = "lab"
+skill = "aplicar"
+topics = ["funções de JavaScript"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe5-ordem-funcao"
+type = "order"
+skill = "compreender"
+topics = ["funções de JavaScript"]
+
+[[levels]]
+id = "m05-n039"
+[[levels.exercises]]
+id = "fe5-liga"
+type = "lab"
+skill = "aplicar"
+topics = ["eventos"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe5-agora"
+type = "choice"
+skill = "analisar"
+topics = ["eventos"]
+[[levels.exercises]]
+id = "fe5-ouve"
+type = "lab"
+skill = "aplicar"
+topics = ["eventos"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe5-quando"
+type = "truefalse"
+skill = "recordar"
+topics = ["eventos"]
+
+[[levels]]
+id = "m05-n041"
+[[levels.exercises]]
+id = "fe5-soma"
+type = "lab"
+skill = "aplicar"
+topics = ["variáveis de JavaScript", "eventos"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe5-let"
+type = "choice"
+skill = "analisar"
+topics = ["variáveis de JavaScript"]
+[[levels.exercises]]
+id = "fe5-sai"
+type = "lab"
+skill = "aplicar"
+topics = ["variáveis de JavaScript", "funções de JavaScript"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe5-mostra"
+type = "truefalse"
+skill = "recordar"
+topics = ["DOM", "variáveis de JavaScript"]
+
+[[levels]]
+id = "m05-n042"
+[[levels.exercises]]
+id = "fe5-se"
+type = "lab"
+skill = "aplicar"
+topics = ["condições"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe5-limite"
+type = "choice"
+skill = "analisar"
+topics = ["condições"]
+[[levels.exercises]]
+id = "fe5-senao"
+type = "lab"
+skill = "aplicar"
+topics = ["condições"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe5-igual"
+type = "choice"
+skill = "compreender"
+topics = ["condições"]
+
+[[levels]]
+id = "m05-n043"
+[[levels.exercises]]
+id = "fe5-lista"
+type = "lab"
+skill = "aplicar"
+topics = ["listas de JavaScript"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe5-indice"
+type = "choice"
+skill = "compreender"
+topics = ["listas de JavaScript"]
+[[levels.exercises]]
+id = "fe5-primeira"
+type = "lab"
+skill = "aplicar"
+topics = ["listas de JavaScript", "DOM"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe5-ultima"
+type = "truefalse"
+skill = "recordar"
+topics = ["listas de JavaScript"]
+
+[[levels]]
+id = "m05-n044"
+[[levels.exercises]]
+id = "fe5-for"
+type = "lab"
+skill = "aplicar"
+topics = ["listas de JavaScript", "DOM"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe5-vezes"
+type = "choice"
+skill = "compreender"
+topics = ["listas de JavaScript"]
+[[levels.exercises]]
+id = "fe5-cria"
+type = "lab"
+skill = "aplicar"
+topics = ["listas de JavaScript", "DOM"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe5-ordem-for"
+type = "order"
+skill = "compreender"
+topics = ["listas de JavaScript", "DOM"]

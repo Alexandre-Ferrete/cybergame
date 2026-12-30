@@ -1,0 +1,244 @@
+id = "m06-n046"
+world = 6
+number = 46
+title = "A ficha completa"
+kind = "lesson"
+roadmap = "JavaScript"
+format = "case"
+ticket = 46
+minutes = 12
+hook = "Saber o nome da peça não chega: os visitantes perguntam em que sala está. A Zeferina responde sempre. O problema é que responde durante quarenta minutos."
+teaser = "Onde está o bule? A resposta demora quarenta minutos."
+reference = '''
+{ nome: "Bule", ano: 1987 } é um objeto: várias informações sobre a mesma coisa, cada uma com o seu nome.
+peca.nome vai buscar uma delas.
+pecas.filter((p) => p.ano < 1950) dá uma lista nova, só com as que respondem que sim. A original não muda.
+(p) => p.ano < 1950 é uma função curta: recebe p e devolve a resposta.
+'''
+
+[[cards]]
+title = "Um objeto"
+text = '''
+const fruta = { nome: "pera", preco: 2 };
+
+fruta.nome      pera
+fruta.preco     2
+
+fruta.nome + ": " + fruta.preco + " euros"      pera: 2 euros
+'''
+
+[[cards]]
+title = "Escolher só algumas"
+text = '''
+const baratas = frutas.filter((f) => f.preco < 3);
+
+f             cada fruta, uma de cada vez
+=>            devolve
+f.preco < 3   a pergunta: fica quem responde que sim
+'''
+
+[guess]
+prompt = "Só queres ver as peças da cave. O que fazes às outras?"
+options = ["Apago-as da lista", "Faço outra lista, só com as da cave"]
+consequences = ["E amanhã alguém pergunta pelo sótão.", "Certo: a lista completa continua a fazer falta."]
+best = 1
+teach = "Filtrar dá uma lista nova e deixa a primeira em paz."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A lista mostra só os nomes. Em app.js, faz cada linha mostrar também a sala, entre parênteses, com um espaço antes. A primeira fica assim: Bule sem bico (Cave)
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Coleção</h1>
+  <ul></ul>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const pecas = [
+  { nome: "Bule sem bico", sala: "Cave", ano: 1987 },
+  { nome: "Sapato sem par", sala: "Sótão", ano: 1911 },
+  { nome: "Escada de dois degraus", sala: "Cave", ano: 1954 },
+];
+
+const lista = document.querySelector("ul");
+
+for (const peca of pecas) {
+  const li = document.createElement("li");
+  li.textContent = peca.nome;
+  lista.append(li);
+}
+FIM
+liga-site
+'''
+hints = ["A sala está em peca.sala. Junta-a com +, como no primeiro cartão.", "Os parênteses são texto, por isso levam aspas: \" (\" e \")\".", "São quatro bocados, com três sinais +: o nome, o texto que abre, a sala e o texto que fecha."]
+example = '''
+Uma lista de frutas, com o preço:
+
+li.textContent = fruta.nome + ": " + fruta.preco + " euros";
+
+Dá: pera: 2 euros
+'''
+explanation = "Cada volta do for tem a ficha inteira à mão, e não só o nome."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "Cada linha diz o nome e a sala"
+test = '''
+pagina_js <<'JS' && exit 0
+ve($$("ul > li").map(texto).join() === "Bule sem bico (Cave),Sapato sem par (Sótão),Escada de dois degraus (Cave)");
+JS
+falta_codigo app.js peca.sala || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "Com outras peças, mostra as salas delas"
+test = '''
+pagina_js <<'JS'
+const w = await noutra("", (c) => c.replace(/const pecas = \[[^\]]*\]/, 'const pecas = [{ nome: "Vela", sala: "Sótão", ano: 1900 }, { nome: "Mapa", sala: "Cave", ano: 1901 }, { nome: "Luva", sala: "Cave", ano: 1902 }]')); ve($$("ul > li", w.document).map(texto).join() === "Vela (Sótão),Mapa (Cave),Luva (Cave)");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Quais ficam em escolhidas?"
+evidence = '''
+const frutas = [
+  { nome: "pera", preco: 1 },
+  { nome: "uva", preco: 2 },
+  { nome: "kiwi", preco: 3 },
+];
+
+const escolhidas = frutas.filter((f) => f.preco < 3);
+'''
+options = ["pera e uva", "uva", "kiwi e uva"]
+answer = 0
+explanation = "Fica quem responde que sim a menos de 3: a pera custa 1, e a uva 2."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O Firmino só quer as peças da Cave. Em app.js, a última linha mostra todas. Faz com que mostra receba só as que têm sala igual a Cave.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Ronda da cave</h1>
+  <ul></ul>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const pecas = [
+  { nome: "Bule sem bico", sala: "Cave", ano: 1987 },
+  { nome: "Sapato sem par", sala: "Sótão", ano: 1911 },
+  { nome: "Escada de dois degraus", sala: "Cave", ano: 1954 },
+];
+
+const lista = document.querySelector("ul");
+
+function mostra(quais) {
+  lista.replaceChildren();
+  for (const peca of quais) {
+    const li = document.createElement("li");
+    li.textContent = peca.nome;
+    lista.append(li);
+  }
+}
+
+mostra(pecas);
+FIM
+liga-site
+'''
+hints = ["O filter faz-se à lista pecas, e o resultado é que vai para mostra.", "Igual escreve-se com três sinais: ===", "A pergunta é p.sala === e a palavra Cave entre aspas, com maiúscula."]
+example = '''
+Mostrar só as frutas de verão:
+
+const verao = frutas.filter((f) => f.epoca === "verão");
+mostra(verao);
+
+Ou tudo numa linha: o filter dentro dos parênteses de mostra.
+'''
+explanation = "A função mostra não mudou: recebeu outra lista."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "Só aparecem as peças da Cave"
+test = '''
+pagina_js <<'JS' && exit 0
+ve($$("ul > li").map(texto).join() === "Bule sem bico,Escada de dois degraus");
+JS
+falta_codigo app.js 'pecas.filter(' || exit 1
+falta_codigo app.js '"Cave"' || exit 1
+falta_codigo app.js === || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "Com outras peças, escolhe as certas"
+test = '''
+pagina_js <<'JS'
+const w = await noutra("", (c) => c.replace(/const pecas = \[[^\]]*\]/, 'const pecas = [{ nome: "Vela", sala: "Sótão", ano: 1900 }, { nome: "Mapa", sala: "Cave", ano: 1901 }, { nome: "Luva", sala: "Cave", ano: 1902 }]')); ve($$("ul > li", w.document).map(texto).join() === "Mapa,Luva");
+JS
+'''
+[[exercises.goals]]
+name = "A lista completa continua com três peças"
+test = '''
+pagina_js <<'JS'
+ve(pecas.length === 3);
+JS
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Depois de pecas.filter(…), a lista pecas fica mais curta."
+answer = false
+explanation = "O filter dá uma lista nova. A pecas fica como estava."

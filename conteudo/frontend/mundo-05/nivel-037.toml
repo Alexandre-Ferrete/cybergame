@@ -1,0 +1,180 @@
+id = "m05-n037"
+world = 5
+number = 37
+title = "Uma caixa com etiqueta"
+kind = "lesson"
+roadmap = "JavaScript"
+format = "case"
+ticket = 37
+minutes = 8
+hook = "O bilhete subiu para cinco euros. O preço aparece em onze legendas, e a Zeferina corrigiu dez. Um visitante encontrou a que faltava, e pagou menos."
+teaser = "Onze legendas com o preço, e uma está errada."
+reference = '''
+const preco = 4; guarda o número 4 com o nome preco.
+Depois, escreve-se preco, sem aspas, e o programa usa o que lá está guardado.
+Textos têm aspas: "Cave". Números não: 4.
+O + junta textos: "Custa " + preco dá Custa 4. Os espaços contam.
+'''
+
+[[cards]]
+title = "Guardar com um nome"
+text = '''
+const andar = 3;
+const cor = "azul";
+
+const    vou guardar
+andar    o nome que escolhi
+3        o que fica guardado
+'''
+
+[[cards]]
+title = "Juntar com +"
+text = '''
+"Fica no andar " + andar          Fica no andar 3
+"Fica no andar " + andar + "."    Fica no andar 3.
+
+O espaço antes das aspas é teu: sem ele, ficava "andar3".
+'''
+
+[guess]
+prompt = "O mesmo preço aparece em onze sítios. Onde o escreves?"
+options = ["Nos onze, com cuidado", "Num só, e os outros vão lá buscá-lo"]
+consequences = ["Correu bem dez vezes.", "Certo: muda-se num sítio, e muda em todos."]
+best = 1
+teach = "Um valor com nome escreve-se uma vez e usa-se as que forem precisas."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Hoje visita-se o Sótão, e não a Cave. Em app.js, muda só o que está guardado em sala, na linha 1.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+  <p></p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const sala = "Cave";
+document.querySelector("p").textContent = "Hoje visita-se: " + sala;
+FIM
+liga-site
+'''
+hints = ["A linha 2 não precisa de mudar: ela usa o que estiver em sala.", "Um caso parecido: const cor = \"azul\"; passa a const cor = \"verde\";", "A linha 1 fica assim:\n  const sala = \"Sótão\";"]
+explanation = "A linha 2 foi buscar o valor novo sozinha."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "O parágrafo diz Hoje visita-se: Sótão"
+test = '''
+pagina_js <<'JS' && exit 0
+ve(texto($("p")) === "Hoje visita-se: Sótão", texto($("p")));
+JS
+falta_codigo app.js '"Sótão"' || exit 1
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O que aparece?"
+evidence = '''
+const dias = 3;
+"Faltam " + dias + " dias"
+'''
+options = ["Faltam dias dias", "Faltam 3 dias", "Faltam + 3 + dias"]
+answer = 1
+explanation = "O nome dias, sem aspas, vale 3. A palavra dias, com aspas, escreve-se como está."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em app.js, a linha 2 já usa um valor chamado preco, que ainda não existe. Na linha 1, cria-o com const e guarda lá o número 5.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Bilheteira</h1>
+  <p></p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+
+document.querySelector("p").textContent = "Bilhete: " + preco + " euros";
+FIM
+liga-site
+'''
+hints = ["A Consola diz que preco não existe. Falta criá-lo antes de o usar.", "Um caso parecido: const andar = 3;", "A linha 1 fica assim:\n  const preco = 5;"]
+explanation = "Quando o preço mudar outra vez, muda-se um número, num sítio."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "O parágrafo diz Bilhete: 5 euros"
+test = '''
+pagina_js <<'JS' && exit 0
+ve(texto($("p")) === "Bilhete: 5 euros", texto($("p")));
+JS
+falta_codigo app.js 'const preco = 5' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "O 5 vem de preco"
+test = '''
+pagina_js <<'JS'
+const w = await noutra("", (c) => c.replace(/(preco\s*=\s*)["'`]?5["'`]?/, "$1 8")); ve(texto($("p", w.document)) === "Bilhete: 8 euros");
+JS
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "\"5\" e 5 são a mesma coisa para o JavaScript."
+answer = false
+explanation = "\"5\" é um texto: \"5\" + 1 dá \"51\". O 5 sem aspas é um número: 5 + 1 dá 6."

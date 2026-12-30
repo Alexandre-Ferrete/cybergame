@@ -26,6 +26,7 @@ Um capítulo que mais do que uma área peça vai para `conteudo/base/` (a biblio
 | backend 8 | System design | backend | feito |
 | frontend 3 | Primeira página: a passagem do zero para o HTML | frontend | feito |
 | frontend 4 | Primeira cor: a passagem do zero para o CSS | frontend | feito |
+| frontend 5 | Primeiro clique: a passagem do zero para o JavaScript | frontend | feito |
 | base 11 | Primeiro terminal: a passagem para o Linux | cyber, devops, backend | feito |
 | base 12 | Primeira rede: a passagem para as Redes | cyber, devops, backend | feito |
 | base 13 | Primeiro programa: a passagem para o Python | cyber, devops, backend | feito |
@@ -34,7 +35,8 @@ Um capítulo que mais do que uma área peça vai para `conteudo/base/` (a biblio
 | base 16 | Mudar um programa que já existe: ler o erro, condições, ciclos, JSON, try e código de saída | cyber, devops | feito |
 | frontend 1 | HTML | frontend | feito |
 | frontend 2 | CSS | frontend | feito |
-| — | JavaScript; TypeScript; ferramentas e testes; frameworks; desempenho e segurança da página | frontend | por fazer |
+| frontend 6 | JavaScript: a linguagem, a página, formulários, fetch | frontend | feito |
+| — | TypeScript; ferramentas e testes; frameworks; desempenho e segurança da página | frontend | por fazer |
 | — | Contentores e entrega contínua | devops | os contentores, o CI e o CD estão no capítulo próprio de DevOps; para backend, o CI e os contentores são explicados em «Git e entrega», sem Docker a correr |
 | — | Criptografia e autenticação; ataques | cyber, backend | por decidir: o assistente que escreve o jogo não os escreveu |
 

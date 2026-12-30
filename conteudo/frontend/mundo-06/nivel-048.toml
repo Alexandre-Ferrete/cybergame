@@ -1,0 +1,324 @@
+id = "m06-n048"
+world = 6
+number = 48
+title = "O formulário que fugia"
+kind = "lesson"
+roadmap = "JavaScript"
+format = "case"
+ticket = 48
+minutes = 12
+hook = "Na bilheteira do site, escreve-se quantas pessoas são e carrega-se em Calcular. A página pisca e fica em branco. A Perpétua já calculou o mesmo bilhete dezasseis vezes."
+teaser = "Carrega-se em Calcular, e a página pisca."
+reference = '''
+Ao enviar um formulário, o browser recarrega a página. evento.preventDefault() diz-lhe que não.
+"submit" acontece ao carregar no botão e também com Enter.
+campo.value é sempre texto, mesmo num campo de números. Number(campo.value) dá o número.
+|| lê-se ou: n < 1 || n > 10.
+return; sai da função ali mesmo.
+'''
+
+[[cards]]
+title = "Ficar na página"
+text = '''
+const formulario = document.querySelector("form");
+
+function envia(evento) {
+  evento.preventDefault();
+  console.log("Enviado!");
+}
+
+formulario.addEventListener("submit", envia);
+
+evento    o que aconteceu; o browser entrega-o à função
+'''
+
+[[cards]]
+title = "Texto ou número"
+text = '''
+campo.value                  "4"
+campo.value + 1              "41"
+Number(campo.value) + 1      5
+'''
+
+[guess]
+prompt = "O campo diz 2. O programa soma 1 e mostra 21. O que correu mal?"
+options = ["Juntou dois textos", "O computador não sabe somar"]
+consequences = ["Certo: o que vem de um campo é texto.", "Sabe. Ninguém lhe disse que eram números."]
+best = 0
+teach = "O + soma números, mas cola textos. Um campo dá sempre texto."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Carrega em Calcular: o total aparece e foge, porque o browser recarrega a página. Em app.js, a primeira linha da função calcula tem de lhe dizer que não o faça.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Bilheteira</h1>
+  <form>
+    <label>Pessoas <input id="pessoas" type="number" value="2"></label>
+    <button>Calcular</button>
+  </form>
+  <p id="total"></p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const campo = document.querySelector("#pessoas");
+const total = document.querySelector("#total");
+
+function calcula(evento) {
+  total.textContent = "Para " + campo.value + " pessoas.";
+}
+
+document.querySelector("form").addEventListener("submit", calcula);
+FIM
+liga-site
+'''
+hints = ["A função recebe evento. É a ele que se pede.", "No primeiro cartão está a linha, dentro de envia.", "A linha chama preventDefault, com parênteses, em evento."]
+example = '''
+Uma ligação que não deve sair da página:
+
+function abre(evento) {
+  evento.preventDefault();
+  console.log("Fico aqui.");
+}
+
+ligacao.addEventListener("click", abre);
+'''
+explanation = "O browser recarrega a página porque, antes do JavaScript, era a única maneira de enviar um formulário."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "O total aparece e fica"
+test = '''
+pagina_js <<'JS' && exit 0
+window.__fica = 1; const campo = $("#pessoas"); campo.value = "4"; await clica($("form button")); await pausa(80); await pausa(200); ve(window.__fica && texto($("#total")) === "Para 4 pessoas.");
+JS
+grep -q 'preventDefault' /home/ops/site/app.js && ! grep -q 'preventDefault *()' /home/ops/site/app.js && { echo 'nota: Faltam os parênteses: sem eles, preventDefault não se cumpre.'; exit 1; }
+falta_codigo app.js 'evento.preventDefault()' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "Com Enter também"
+test = '''
+pagina_js <<'JS'
+window.__fica = 1; $("#pessoas").focus(); await tecla("Enter"); await pausa(250); ve(window.__fica && texto($("#total")) === "Para 2 pessoas.");
+JS
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Quem escreve 3 no campo vê 35. Porquê?"
+evidence = '''
+total.textContent = campo.value + 5;
+'''
+options = ["O + colou dois textos", "O campo está avariado", "Falta preventDefault"]
+answer = 0
+explanation = "campo.value é o texto 3. Um texto + 5 dá o texto 35."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Há uma taxa de 1 euro por reserva, e cada bilhete custa 5. Para 2 pessoas, devia dar Total: 11 euros. Em app.js, corrige a conta.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Bilheteira</h1>
+  <form>
+    <label>Pessoas <input id="pessoas" type="number" value="2"></label>
+    <button>Calcular</button>
+  </form>
+  <p id="total"></p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const campo = document.querySelector("#pessoas");
+const total = document.querySelector("#total");
+
+function calcula(evento) {
+  evento.preventDefault();
+  const pessoas = campo.value;
+  total.textContent = "Total: " + pessoas * 5 + 1 + " euros";
+}
+
+document.querySelector("form").addEventListener("submit", calcula);
+FIM
+liga-site
+'''
+hints = ["Lê da esquerda para a direita: \"Total: \" + 10 já é texto. O + 1 a seguir cola-se.", "Faz a conta numa linha só dela, com const, e depois junta o resultado ao texto.", "A conta é Number(campo.value) * 5 + 1. O texto usa só o nome onde a guardaste."]
+example = '''
+Preço de um bolo com 2 euros de entrega:
+
+const bolos = Number(campo.value);
+const conta = bolos * 9 + 2;
+nota.textContent = "São " + conta + " euros";
+'''
+explanation = "O * converteu o texto em número sozinho. O + não faz isso: se houver um texto, cola."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "Duas pessoas pagam 11 euros"
+test = '''
+pagina_js <<'JS' && exit 0
+const campo = $("#pessoas"); campo.value = "2"; await clica($("form button")); await pausa(80); ve(texto($("#total")) === "Total: 11 euros");
+JS
+grep -q 'pessoas *\* *5 *+ *1 *+' /home/ops/site/app.js && { echo 'nota: O texto Total: vem primeiro, e o + a seguir cola em vez de somar. Faz a conta antes, noutra linha.'; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "Dez pessoas pagam 51 euros"
+test = '''
+pagina_js <<'JS'
+const campo = $("#pessoas"); campo.value = "10"; await clica($("form button")); await pausa(80); ve(texto($("#total")) === "Total: 51 euros");
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Alguém pediu -3 bilhetes. Em app.js, se pessoas for menor que 1 ou maior que 10, #erro diz Entre 1 e 10 pessoas. e #total fica vazio. Se estiver bem, #erro fica vazio.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Bilheteira</h1>
+  <form>
+    <label>Pessoas <input id="pessoas" type="number" value="2"></label>
+    <button>Calcular</button>
+  </form>
+  <p id="erro" role="alert"></p>
+  <p id="total"></p>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.js <<'FIM'
+const campo = document.querySelector("#pessoas");
+const total = document.querySelector("#total");
+const erro = document.querySelector("#erro");
+
+function calcula(evento) {
+  evento.preventDefault();
+  const pessoas = Number(campo.value);
+  const conta = pessoas * 5 + 1;
+  total.textContent = "Total: " + conta + " euros";
+}
+
+document.querySelector("form").addEventListener("submit", calcula);
+FIM
+liga-site
+'''
+hints = ["A pergunta tem duas partes, com || no meio: pessoas < 1 || pessoas > 10", "Se a resposta for sim: escreve o erro, esvazia o total. Se não: esvazia o erro, escreve o total.", "É um if com else. Esvaziar é dar \"\" ao textContent."]
+example = '''
+A idade para andar no comboio pequeno:
+
+if (idade < 3 || idade > 12) {
+  nota.textContent = "Só dos 3 aos 12.";
+  bilhete.textContent = "";
+} else {
+  nota.textContent = "";
+  bilhete.textContent = "Boa viagem!";
+}
+'''
+explanation = "O role alert faz o leitor de ecrã dizer o erro assim que ele aparece."
+teach = "Isto ajuda quem se engana. Não protege nada: quem recebe o pedido tem de confirmar outra vez."
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "Com -3, 0 e 11, aparece o erro e não há total"
+test = '''
+pagina_js <<'JS' && exit 0
+for (const n of ["-3", "0", "11"]) { $("#pessoas").value = n; await clica($("form button")); await pausa(50); ve(texto($("#erro")) === "Entre 1 e 10 pessoas." && texto($("#total")) === "", n); }
+JS
+falta_codigo app.js '||' || exit 1
+falta_codigo app.js '"Entre 1 e 10 pessoas."' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "De 1 a 10, dá o total e não há erro"
+test = '''
+pagina_js <<'JS'
+for (const [n, t] of [["1", "6"], ["10", "51"]]) { $("#pessoas").value = n; await clica($("form button")); await pausa(50); ve(texto($("#total")) === `Total: ${t} euros` && texto($("#erro")) === "", n); }
+JS
+'''
+[[exercises.goals]]
+name = "Depois de um erro, corrigir limpa-o"
+test = '''
+pagina_js <<'JS' && exit 0
+for (const n of ["11", "2"]) { $("#pessoas").value = n; await clica($("form button")); await pausa(50); } ve(texto($("#erro")) === "" && texto($("#total")) === "Total: 11 euros");
+JS
+echo 'nota: Depois de corrigir o número, o erro antigo tem de desaparecer, e o total voltar.'
+exit 1
+'''

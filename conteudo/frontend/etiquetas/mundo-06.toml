@@ -1,0 +1,125 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m06-n046"
+[[levels.exercises]]
+id = "fe6-ficha"
+type = "lab"
+skill = "aplicar"
+topics = ["objetos de JavaScript", "DOM"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe6-filtro"
+type = "choice"
+skill = "aplicar"
+topics = ["listas de JavaScript", "objetos de JavaScript"]
+[[levels.exercises]]
+id = "fe6-cave"
+type = "lab"
+skill = "aplicar"
+topics = ["listas de JavaScript", "objetos de JavaScript"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe6-original"
+type = "truefalse"
+skill = "recordar"
+topics = ["listas de JavaScript"]
+
+[[levels]]
+id = "m06-n047"
+[[levels.exercises]]
+id = "fe6-eco"
+type = "lab"
+skill = "aplicar"
+topics = ["eventos"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe6-minusculas"
+type = "choice"
+skill = "compreender"
+topics = ["listas de JavaScript"]
+[[levels.exercises]]
+id = "fe6-procura"
+type = "lab"
+skill = "aplicar"
+topics = ["listas de JavaScript", "eventos"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe6-vazio"
+type = "lab"
+skill = "aplicar"
+topics = ["condições", "DOM"]
+tools = ["vscode:usar", "js:escrever"]
+
+[[levels]]
+id = "m06-n048"
+[[levels.exercises]]
+id = "fe6-submit"
+type = "lab"
+skill = "aplicar"
+topics = ["formulários com JavaScript", "eventos"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe6-texto"
+type = "choice"
+skill = "analisar"
+topics = ["formulários com JavaScript", "variáveis de JavaScript"]
+[[levels.exercises]]
+id = "fe6-total"
+type = "lab"
+skill = "aplicar"
+topics = ["formulários com JavaScript", "variáveis de JavaScript"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe6-valida"
+type = "lab"
+skill = "aplicar"
+topics = ["formulários com JavaScript", "condições"]
+tools = ["vscode:usar", "js:escrever"]
+
+[[levels]]
+id = "m06-n049"
+[[levels.exercises]]
+id = "fe6-json"
+type = "lab"
+skill = "aplicar"
+topics = ["fetch"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe6-404"
+type = "choice"
+skill = "compreender"
+topics = ["fetch"]
+[[levels.exercises]]
+id = "fe6-ok"
+type = "lab"
+skill = "aplicar"
+topics = ["fetch", "condições"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe6-rede"
+type = "lab"
+skill = "aplicar"
+topics = ["fetch"]
+tools = ["vscode:usar", "js:escrever"]
+
+[[levels]]
+id = "m06-n050"
+[[levels.exercises]]
+id = "fe6-visitas"
+type = "lab"
+skill = "analisar"
+topics = ["DOM", "formulários com JavaScript"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe6-guarda"
+type = "lab"
+skill = "aplicar"
+topics = ["armazenamento do browser"]
+tools = ["vscode:usar", "js:escrever"]
+[[levels.exercises]]
+id = "fe6-guia"
+type = "lab"
+skill = "aplicar"
+topics = ["fetch", "listas de JavaScript", "eventos"]
+tools = ["vscode:usar", "js:escrever"]
