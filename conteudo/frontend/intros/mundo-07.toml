@@ -1,0 +1,101 @@
+# Intros dos níveis (docs/intros.md). Os exemplos são diferentes dos exercícios.
+
+[[intros]]
+level = "m07-n051"
+[[intros.scenes]]
+kind = "parts"
+title = "Um rótulo"
+text = "const andar: number = 3;"
+items = [
+  { label = "andar", note = "o nome" },
+  { label = ": number", note = "o que lá cabe" },
+  { label = "3", note = "o que lá está" },
+]
+[[intros.scenes]]
+kind = "flow"
+title = "De um ficheiro ao outro"
+text = "Acontece ao gravar."
+items = [
+  { label = "app.ts", note = "escreves, com tipos" },
+  { label = "os tipos", note = "são confirmados e saem" },
+  { label = "app.js", note = "corre no browser" },
+]
+
+[[intros]]
+level = "m07-n052"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma regra para as fichas"
+text = "type Fruta = { nome: string; epoca?: string };"
+items = [
+  { label = "Fruta", note = "o nome da regra" },
+  { label = "nome: string", note = "obrigatório" },
+  { label = "epoca?: string", note = "pode não vir" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Falta alguma coisa"
+text = "Depende do ponto de interrogação."
+items = [
+  { label = "nome", note = "aviso ao escrever a ficha" },
+  { label = "epoca?", note = "aviso se a usares sem confirmar" },
+]
+
+[[intros]]
+level = "m07-n053"
+[[intros.scenes]]
+kind = "parts"
+title = "Uma escolha"
+text = "type Cor = \"verde\" | \"vermelho\";"
+items = [
+  { label = "Cor", note = "o nome do tipo" },
+  { label = "\"verde\"", note = "um valor permitido" },
+  { label = "|", note = "ou" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "Texto livre ou escolha"
+text = "O que cabe em cada um."
+items = [
+  { label = "string", note = "qualquer texto, até com erros" },
+  { label = "Cor", note = "só os da lista" },
+]
+
+[[intros]]
+level = "m07-n054"
+[[intros.scenes]]
+kind = "flow"
+title = "Procurar"
+text = "Há dois fins possíveis."
+items = [
+  { label = "querySelector", note = "procura" },
+  { label = "encontrou", note = "é um elemento" },
+  { label = "não encontrou", note = "é null" },
+]
+[[intros.scenes]]
+kind = "compare"
+title = "if ou !"
+text = "Os dois calam o aviso."
+items = [
+  { label = "if (sino)", note = "confirma mesmo" },
+  { label = "sino!", note = "só promete" },
+]
+
+[[intros]]
+level = "m07-n055"
+[[intros.scenes]]
+kind = "compare"
+title = "Dois tipos de engano"
+text = "Cada um apanha-se de sua maneira."
+items = [
+  { label = "no teu código", note = "o TypeScript avisa ao escrever" },
+  { label = "no que vem de fora", note = "só se vê com o programa a correr" },
+]
+[[intros.scenes]]
+kind = "parts"
+title = "Ainda não sei"
+text = "function eFruta(x: unknown): x is Fruta"
+items = [
+  { label = "unknown", note = "pode ser qualquer coisa" },
+  { label = "x is Fruta", note = "a resposta: é, ou não é" },
+]

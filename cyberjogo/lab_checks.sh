@@ -81,6 +81,7 @@ await pausa(150); ve(!w.__erros.length, "ERRO " + w.__erros[0] + " FIM");
 JS
   ) && return 0
   onde=$(sed -n 's/.*ERRO \(.*\) FIM.*/\1/p' <<< "$onde" | head -1)
+  [ -f /home/ops/site/app.ts ] && onde=${onde/app.js/app.ts}       # as linhas são as mesmas (lab_tipos.js)
   [ -n "$onde" ] && echo "nota: O programa dá erro${onde:+ na linha ${onde##*:} de ${onde%%:*}}. A consola, por baixo da página, explica-o. Se não a vires, usa a página: há erros que só aparecem ao carregar num botão." | sed 's/ na linha 0 de [^ ]*//'
   return 1
 }
@@ -93,3 +94,8 @@ falta_codigo() {
   case "${todo,,}" in *"${procura,,}"*) echo "nota: Compara as maiúsculas e as minúsculas: $2"; return 1;; esac
   echo "nota: Em $1 ainda não está: $2"; return 1
 }
+
+# tipos_certos [exclamacao] [as]: falha se app.ts tiver erros de tipos ou os calar com any, e diz a linha. Com o nome de um atalho, também não o aceita.
+# tipos_com [atalhos] <<'TS': o mesmo, com esse TypeScript a seguir, numa cópia: usa as funções do jogador, e // @ts-expect-error por cima do que elas têm de recusar.
+tipos_com() { /opt/vscode/node --no-warnings /usr/local/lib/tipos.js confere "$@"; }
+tipos_certos() { tipos_com "$@" < /dev/null; }

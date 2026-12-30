@@ -52,27 +52,78 @@ const JS_ERRORS = [
   [/Failed to fetch|NetworkError/, () => "O pedido não chegou a ter resposta."],
 ];
 
+/** O mesmo para os erros de tipos: o número é o do TypeScript, e a frase inglesa traz os nomes entre plicas. */
+const TS_ERRORS = {
+  2322: (...n) => `Aqui só cabe ${n[1]}, e isto é ${n[0]}.`,
+  2345: (...n) => `A função pede ${n[1]}, e recebe ${n[0]}.`,
+  2339: (...n) => `Não há ${n[0]} em ${n[1]}. Confirma o nome, ou junta-o ao tipo.`,
+  2551: (...n) => `Não há ${n[0]} em ${n[1]}. Não será ${n[2]}?`,
+  2304: (...n) => `${n[0]} não existe aqui. Confirma o nome, com as maiúsculas.`,
+  2552: (...n) => `${n[0]} não existe aqui. Não será ${n[1]}?`,
+  2820: (...n) => `Aqui só cabe ${n[1]}, e isto é ${n[0]}. Não será ${n[2]}?`,
+  7006: (...n) => `Falta dizer o tipo de ${n[0]}: a seguir ao nome, dois pontos e o tipo.`,
+  7034: (...n) => `Falta dizer o tipo de ${n[0]}: a seguir ao nome, dois pontos e o tipo.`,
+  7005: (...n) => `Falta dizer o tipo de ${n[0]}: a seguir ao nome, dois pontos e o tipo.`,
+  2741: (...n) => `Falta ${n[0]}, que é obrigatório em ${n[2]}.`,
+  2739: (...n) => `Faltam informações obrigatórias em ${n[1]}.`,
+  2353: (...n) => `${n[0]} está a mais: não existe em ${n[1]}.`,
+  2561: (...n) => `${n[0]} não existe em ${n[1]}. Não será ${n[2]}?`,
+  2531: () => "O que está antes do ponto pode ser null. Confirma-o com um if antes de o usar.",
+  2532: () => "Isto pode ser undefined. Confirma-o com um if antes de o usar.",
+  18047: (...n) => `${n[0]} pode ser null. Confirma-o com um if antes de o usar.`,
+  18048: (...n) => `${n[0]} pode ser undefined. Confirma-o com um if antes de o usar.`,
+  18049: (...n) => `${n[0]} pode não existir. Confirma-o com um if antes de o usar.`,
+  18046: (...n) => `Ainda não se sabe o que é ${n[0]}. Confirma-o com um if antes de o usar.`,
+  2366: () => "Há um caso em que a função acaba sem devolver nada. Se já tratas todos com if, tira o if do último.",
+  2355: () => "A função promete devolver um valor, e não tem nenhum return.",
+  7030: () => "Há um caso em que a função acaba sem devolver nada. Se já tratas todos com if, tira o if do último.",
+  2367: (...n) => `Isto nunca pode ser verdade: compara ${n[0]} com ${n[1]}.`,
+  2554: () => "A função recebe valores a mais ou a menos.",
+  2588: (...n) => `${n[0]} é uma const, e não muda de valor.`,
+  2362: () => "Nesta conta, o que está à esquerda não é um número.",
+  2363: () => "Nesta conta, o que está à direita não é um número.",
+  2365: (...n) => `O ${n[0]} não se pode usar entre ${n[1]} e ${n[2]}.`,
+  2451: (...n) => `${n[0]} já foi criado. O const e o let só se escrevem da primeira vez.`,
+  2693: (...n) => `${n[0]} é um tipo, e aqui pede-se um valor.`,
+  2749: (...n) => `${n[0]} é um valor, e aqui pede-se um tipo.`,
+};
+const explainType = ({ code, text }) => {
+  const names = [...text.split("\n")[0].matchAll(/'((?:[^']|'(?=\w))*)'/g)].map((found) => found[1]);
+  if (code < 2000) return "Isto não está bem escrito. Procura nesta linha, ou no fim da de cima, um sinal a mais ou a menos.";
+  const missing = "\0", said = TS_ERRORS[code]?.(...names, missing, missing, missing) || missing;    // a frase inglesa pode trazer menos nomes do que esta pede
+  return said.includes(missing) ? "Os tipos não batem certo aqui. O original, em inglês, é este:" : said;
+};
+
 /** O que a página escreve na consola e os erros que dá, por baixo dela. Só se aceitam recados dela (web/preview.py). */
 function pageConsole(frame, address) {
-  const lines = h("div", { class: "console-lines", role: "log" }), node = h("div", { class: "page-console", hidden: true }, h("h4", null, "Consola"), lines);
+  const lines = h("div", { class: "console-lines", role: "log" }), types = h("div", { class: "console-lines", role: "status" });
+  const node = h("div", { class: "page-console", hidden: true }, h("h4", null, "Consola"), types, lines);
+  let typed = null;                              // em TypeScript, a lista dos erros de tipos; em JavaScript, null
+  const tidy = () => { node.hidden = !lines.childElementCount && !types.childElementCount; };
+  const type = (found) => {
+    if (JSON.stringify(found) === JSON.stringify(typed)) return;
+    typed = found;
+    types.replaceChildren(...(found || []).map((one) => h("p", { class: "bad" }, h("strong", null, `Tipos, linha ${one.line}: `), h("span", null, explainType(one)), h("code", { class: "muted small" }, one.text))));
+    tidy();
+  };
   const hear = ({ source, origin, data }) => {
     if (source !== frame.contentWindow || origin + "/" !== address() || typeof data?.consola !== "string") return;
     const text = String(data.texto).slice(0, 500), [file, line] = String(data.onde).slice(0, 100).split(":");
     if (lines.childElementCount > 130) return;     // a página pode mandar as que quiser
-    if (data.consola === "inicio") { lines.replaceChildren(); node.hidden = true; return; }
+    if (data.consola === "inicio") { lines.replaceChildren(); tidy(); return; }
     let shown;
     if (data.consola === "falta") shown = [h("span", null, `Não encontrei ${text}. Confirma o nome e a pasta.`)];
     else if (data.consola === "fora") shown = [h("span", null, `${text} vem de fora do site. Aqui, a página só usa os ficheiros dela.`)];
     else if (data.consola === "erro") {
       const known = JS_ERRORS.map(([pattern, tell]) => { const found = pattern.exec(text); return found && tell(...found.slice(1)); }).find(Boolean);
-      shown = [h("strong", null, line ? `${file}, linha ${line}: ` : ""), h("span", null, known || "Há um erro aqui. O original, em inglês, é este:"), h("code", { class: "muted small" }, text)];
+      shown = [h("strong", null, line ? `${typed ? file.replace("app.js", "app.ts") : file}, linha ${line}: ` : ""), h("span", null, known || "Há um erro aqui. O original, em inglês, é este:"), h("code", { class: "muted small" }, text)];
     } else shown = [h("code", null, text)];
     lines.append(h("p", { class: data.consola === "log" ? "" : "bad" }, ...shown));
     node.hidden = false;
     lines.scrollTop = lines.scrollHeight;
   };
   addEventListener("message", hear);
-  return { node, stop: () => removeEventListener("message", hear) };
+  return { node, type, stop: () => removeEventListener("message", hear) };
 }
 
 /** A página do jogador ao vivo. Vem de outra porta (web/preview.py): aqui só se sabe o endereço dela e quando mudou. */
@@ -110,6 +161,7 @@ function pagePanel(attempt, here, lost) {
           if (location.hostname === "127.0.0.1") got.address = got.address.replace("//127.0.0.1:", "//localhost:");
           const changed = got.stamp !== stamp || got.address !== address;
           ({ stamp, address, path, viewport } = got);
+          printed.type(got.types);
           apart.href = address + path.slice(1);
           fit();
           if (changed) show();

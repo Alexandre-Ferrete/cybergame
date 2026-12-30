@@ -104,6 +104,8 @@ Nos objetivos, `pagina [CAMINHO] [--largura N]` abre a página num Chrome verdad
 
 Em JavaScript, `pagina_js` faz o mesmo e traz `await noutra(antes, muda)`: abre a página outra vez, com `antes` a correr primeiro (para trocar o `fetch`, por exemplo) e com `app.js` passado por `muda`, e devolve a janela dela. Serve para experimentar com outros dados, sem rede, ou depois de recarregar. `js_sem_erros [SELETOR]` falha se `app.js` der erro ao abrir ou ao carregar em cada um dos SELETOR, e diz a linha. `falta_codigo FICHEIRO TEXTO` dá a nota do que ainda lá não está. Estão em `cyberjogo/lab_checks.sh`, e não na imagem.
 
+Em TypeScript, `liga-ts` vai na linha antes de `liga-site`. O jogador escreve `app.ts`, e a cada gravação nasce `app.js`, com as linhas no mesmo sítio. Os erros de tipos aparecem na consola da página, explicados em português (`TS_ERRORS`, em `lab.js`). `tipos_certos [exclamacao] [as]` falha se houver erros de tipos ou atalhos que os calem (`any`, `@ts-ignore` e, se pedidos, `!` e `as`). `tipos_com <<'TS'` junta esse código ao do jogador, numa cópia: com `// @ts-expect-error` por cima, confirma que o tipo recusa o que deve. Usa o TypeScript e o Node que já vêm com o VS Code da imagem (`cyberjogo/lab_tipos.js`).
+
 Por baixo da página há uma consola: mostra os erros, explicados em português (`JS_ERRORS`, em `static/js/lab.js`), e o que se escrever com `console.log`. A página é que os conta, com um script que `cyberjogo/web/preview.py` lhe junta só quando é mostrada no painel.
 
 O jogador tem `valida [ficheiro]`, que mostra as etiquetas mal fechadas, e `contraste COR COR`. `museu PASTA nome...` põe lá os desenhos.

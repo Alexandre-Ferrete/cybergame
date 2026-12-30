@@ -1,0 +1,239 @@
+id = "m07-n051"
+world = 7
+number = 51
+title = "Cada gaveta com o seu rótulo"
+kind = "lesson"
+roadmap = "TypeScript"
+format = "case"
+ticket = 51
+minutes = 12
+hook = "Um bilhete de 5 euros com 1 de taxa custou 51. Ninguém deu por nada durante um mês. O visitante também não: achou que incluía o bule."
+teaser = "Cinco mais um deu cinquenta e um. Durante um mês."
+reference = '''
+TypeScript é JavaScript com os tipos escritos. Avisa dos enganos enquanto escreves, antes de alguém abrir a página.
+Escreve-se em app.ts. A cada gravação nasce app.js, sem os tipos, e é esse que o browser corre. Não se mexe nele.
+const preco: number = 4; diz que em preco só cabem números.
+string é texto, number é número, boolean é true ou false.
+Numa função: function dobro(n: number): number. Depois dos parênteses vai o tipo do que devolve; void quer dizer nada.
+Um erro de tipos não pára a página. É um aviso, e quase sempre tem razão.
+'''
+
+[[cards]]
+title = "Dizer o que lá cabe"
+text = '''
+const andar: number = 3;
+const cor: string = "azul";
+
+andar      o nome
+: number   só cabem números
+
+const andar: number = "3";      a Consola avisa: aqui só cabe number
+'''
+
+[[cards]]
+title = "Nas funções"
+text = '''
+function dobro(n: number): number {
+  return n * 2;
+}
+
+dobro(4)       está bem
+dobro("4")     aviso: a função pede number, e recebe string
+'''
+
+[[cards]]
+title = "Dois ficheiros"
+text = '''
+app.ts     o que escreves, com os tipos
+app.js     nasce dele, sem os tipos; é o que o browser corre
+
+Os avisos aparecem na Consola, por baixo da página, e sublinhados a
+vermelho no VS Code.
+'''
+
+[guess]
+prompt = "Quando preferes saber que juntaste um texto a um número?"
+options = ["Ao escrever a linha", "Quando um visitante pagar 51 euros"]
+consequences = ["Certo: é para isso que serve o TypeScript.", "O visitante também preferia a outra."]
+best = 0
+teach = "Os tipos mostram o engano no sítio onde nasceu, e não onde deu mau resultado."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Cinco mais um está a dar 51. A Consola diz a linha e a razão. Em app.ts, corrige o valor de bilhete, sem mexer no tipo.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.ts <<'FIM'
+const bilhete: number = "5";
+const taxa: number = 1;
+
+const p = document.createElement("p");
+p.textContent = "Total: " + (bilhete + taxa) + " euros";
+document.body.append(p);
+FIM
+liga-ts
+liga-site
+'''
+hints = ["Está na linha 1. O tipo diz number, e o valor é um texto.", "O que faz de um valor um texto são as aspas.", "Tira as aspas à volta do 5."]
+example = '''
+O mesmo engano, noutro sítio:
+
+const andar: number = "3";     aviso
+const andar: number = 3;       certo
+'''
+explanation = "Em JavaScript, só se descobria ao ler a conta. Aqui, a linha 1 queixou-se sozinha."
+[[exercises.goals]]
+name = "Não há erros de tipos"
+test = '''
+tipos_certos
+'''
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "O total são 6 euros"
+test = '''
+pagina_js <<'JS' && exit 0
+ve(JSON.stringify($$("p").map(texto)) === '["Total: 6 euros"]', $$("p").map(texto).join());
+JS
+grep -q 'bilhete *: *string' /home/ops/site/app.ts && echo 'nota: O tipo de bilhete fica number. O que está errado é o valor.'
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Ninguém escreveu o tipo de sala. O que diz o TypeScript da segunda linha?"
+evidence = '''
+let sala = "Cave";
+sala = 3;
+'''
+options = ["Nada: não há tipo escrito", "Aqui só cabe string", "Que sala passa a ser number"]
+answer = 1
+explanation = "Ele viu que sala começou com um texto, e daí tirou o tipo."
+teach = "Só é preciso escrever o tipo onde ele não o consegue adivinhar, como nos parâmetros das funções."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A função frase não diz o que recebe. Em app.ts, escreve os tipos dos dois parâmetros: peca é um texto, e ano é um número.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.ts <<'FIM'
+function linha(texto: string): void {
+  const p = document.createElement("p");
+  p.textContent = texto;
+  document.body.append(p);
+}
+
+function frase(peca, ano) {
+  return peca + " (" + ano + ")";
+}
+
+linha(frase("Bule sem bico", 1987));
+FIM
+liga-ts
+liga-site
+'''
+hints = ["O tipo vai a seguir ao nome, com dois pontos, ainda dentro dos parênteses.", "Um texto é string. Um número é number.", "A forma é (peca: tipo, ano: tipo), com a vírgula no meio."]
+example = '''
+Uma função com dois parâmetros:
+
+function repete(palavra: string, vezes: number): string {
+  return palavra.repeat(vezes);
+}
+'''
+explanation = "Quem usar a função com os valores trocados fica a saber logo ali."
+[[exercises.goals]]
+name = "Não há erros de tipos"
+test = '''
+tipos_certos
+'''
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "frase aceita um texto e um número, e recusa o contrário"
+test = '''
+tipos_com <<'TS' && exit 0
+const certo: string = frase("Vela", 1900);
+// @ts-expect-error
+frase(1900, "Vela");
+// @ts-expect-error
+frase("Vela", "1900");
+// @ts-expect-error
+frase(1900, 1900);
+TS
+grep -q '|' /home/ops/site/app.ts && { echo 'nota: Cada parâmetro tem um só tipo: peca é um texto, e ano é um número.'; exit 1; }
+echo 'nota: frase recebe peca em texto e ano em número, por esta ordem, e devolve um texto.'
+exit 1
+'''
+[[exercises.goals]]
+name = "A página continua a mostrar a frase"
+test = '''
+pagina_js <<'JS'
+ve(JSON.stringify($$("p").map(texto)) === '["Bule sem bico (1987)"]', $$("p").map(texto).join());
+JS
+'''
+
+[[exercises]]
+type = "truefalse"
+prompt = "Com a página aberta, o TypeScript continua a confirmar os valores."
+answer = false
+explanation = "Os tipos saem quando se faz app.js. O browser nunca os vê."

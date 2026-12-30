@@ -1,0 +1,364 @@
+id = "m07-n052"
+world = 7
+number = 52
+title = "A ficha tem regras"
+kind = "lesson"
+roadmap = "TypeScript"
+format = "case"
+ticket = 52
+minutes = 14
+hook = "As fichas das peças foram feitas por três pessoas. Numa falta o ano, noutra a sala tem outro nome. O site mostra undefined, e um visitante perguntou onde fica."
+teaser = "Um visitante quer visitar a sala undefined."
+reference = '''
+type Fruta = { nome: string; preco: number }; dá um nome ao que uma ficha tem de trazer. Leva maiúscula.
+const pera: Fruta = { … } é recusada se faltar alguma coisa ou se um tipo não bater certo.
+Fruta[] é uma lista de frutas.
+epoca?: string pode não vir. Antes de a usar, confirma-se com um if.
+undefined é o valor do que não veio.
+'''
+
+[[cards]]
+title = "O que uma ficha tem"
+text = '''
+type Fruta = {
+  nome: string;
+  preco: number;
+};
+
+const pera: Fruta = { nome: "pera", preco: 2 };
+
+function mostra(fruta: Fruta) { … }      recebe uma
+function lista(frutas: Fruta[]) { … }    recebe várias
+'''
+
+[[cards]]
+title = "O que pode não vir"
+text = '''
+type Fruta = {
+  nome: string;
+  epoca?: string;
+};
+
+if (fruta.epoca === undefined) {
+  return "Há todo o ano";
+}
+
+Daqui para baixo, o TypeScript já sabe que epoca existe.
+'''
+
+[guess]
+prompt = "Uma ficha chega sem o ano. O que preferes?"
+options = ["Que o programa mostre undefined", "Que alguém avise ao escrever a ficha"]
+consequences = ["Fica ao fundo, à esquerda. Não tem porta.", "Certo: o tipo diz o que é obrigatório."]
+best = 1
+teach = "Um tipo é a lista do que uma ficha tem de trazer."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A lista mostra undefined, e a Consola aponta dois enganos. Em app.ts, corrige-os. A escada é de 1954. O tipo Peca está certo.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.ts <<'FIM'
+type Peca = {
+  nome: string;
+  sala: string;
+  ano: number;
+};
+
+const pecas: Peca[] = [
+  { nome: "Bule sem bico", sala: "Cave", ano: 1987 },
+  { nome: "Escada de dois degraus", sala: "Sótão" },
+];
+
+function linha(texto: string): void {
+  const p = document.createElement("p");
+  p.textContent = texto;
+  document.body.append(p);
+}
+
+for (const peca of pecas) {
+  linha(peca.nome + ", " + peca.ano + ", " + peca.sla);
+}
+FIM
+liga-ts
+liga-site
+'''
+hints = ["A Consola diz as duas linhas. Uma é a ficha da escada, e a outra é a do for.", "Na ficha falta uma informação obrigatória: põe-na como na de cima.", "Na linha do for há um nome mal escrito. Compara-o com o tipo Peca."]
+example = '''
+O mesmo, com frutas:
+
+const uva: Fruta = { nome: "uva" };              falta preco
+const uva: Fruta = { nome: "uva", preco: 2 };    certo
+
+uva.prco      não existe em Fruta
+uva.preco     certo
+'''
+explanation = "Em JavaScript, um nome mal escrito dá undefined, sem erro nenhum."
+[[exercises.goals]]
+name = "Não há erros de tipos"
+test = '''
+tipos_certos
+'''
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "As duas fichas aparecem completas"
+test = '''
+pagina_js <<'JS' && exit 0
+ve(JSON.stringify($$("p").map(texto)) === '["Bule sem bico, 1987, Cave","Escada de dois degraus, 1954, Sótão"]', $$("p").map(texto).join());
+JS
+tr -d ' ' < /home/ops/site/app.ts | grep -q 'ano:1954' || echo 'nota: A escada é de 1954. Na ficha, o ano escreve-se sem aspas.'
+exit 1
+'''
+[[exercises.goals]]
+name = "A regra das fichas não mudou"
+test = '''
+tipos_com <<'TS' && exit 0
+const certa: Peca = { nome: "a", sala: "b", ano: 1 };
+// @ts-expect-error
+const semAno: Peca = { nome: "a", sala: "b" };
+// @ts-expect-error
+const semSala: Peca = { nome: "a", ano: 1 };
+TS
+echo 'nota: O tipo Peca tem de ficar como estava: nome, sala e ano, todos obrigatórios.'
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "Qual destas cabe em Fruta?"
+evidence = '''
+type Fruta = {
+  nome: string;
+  preco: number;
+  epoca?: string;
+};
+'''
+options = ["{ nome: \"pera\" }", "{ nome: \"uva\", preco: 2 }", "{ nome: \"kiwi\", preco: \"3\" }"]
+answer = 1
+explanation = "À pera falta o preço, que é obrigatório. No kiwi, o preço é um texto. A epoca pode não vir."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A função ficha não diz o que recebe. Em app.ts, cria o tipo Peca, com nome e sala em texto e ano em número. Depois usa-o no parâmetro peca.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.ts <<'FIM'
+function linha(texto: string): void {
+  const p = document.createElement("p");
+  p.textContent = texto;
+  document.body.append(p);
+}
+
+function ficha(peca) {
+  return peca.nome + ", " + peca.sala + ", " + peca.ano;
+}
+
+linha(ficha({ nome: "Sapato sem par", sala: "Sótão", ano: 1911 }));
+FIM
+liga-ts
+liga-site
+'''
+hints = ["São duas mudanças: o tipo, antes da função, e o rótulo no parâmetro.", "No Manual, em O que uma ficha tem, está o tipo Fruta. O teu tem três linhas.", "No parâmetro: peca, dois pontos, e o nome do tipo."]
+example = '''
+type Livro = {
+  titulo: string;
+  paginas: number;
+};
+
+function resumo(livro: Livro): string {
+  return livro.titulo + ": " + livro.paginas + " páginas";
+}
+'''
+explanation = "O tipo escreve-se uma vez e serve para todas as funções que recebem peças."
+[[exercises.goals]]
+name = "Não há erros de tipos"
+test = '''
+tipos_certos
+'''
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "ficha aceita uma peça completa, e recusa as outras"
+test = '''
+tipos_com <<'TS' && exit 0
+const certa: Peca = { nome: "a", sala: "b", ano: 1 };
+const frase: string = ficha(certa);
+// @ts-expect-error
+ficha({ nome: "a", sala: "b" });
+// @ts-expect-error
+ficha({ nome: "a", sala: "b", ano: "1" });
+// @ts-expect-error
+ficha({ nome: 1, sala: "b", ano: 1 });
+// @ts-expect-error
+ficha({ nome: "a", sala: 2, ano: 1 });
+TS
+grep -qE '(type|interface) +Peca' /home/ops/site/app.ts || { echo 'nota: Falta criar o tipo Peca, com maiúscula, como o Fruta do Manual.'; exit 1; }
+grep -qE 'peca *: *Peca' /home/ops/site/app.ts || { echo 'nota: O tipo Peca já existe. Falta usá-lo no parâmetro peca da função.'; exit 1; }
+echo 'nota: Peca tem nome e sala em string e ano em number, os três obrigatórios.'
+exit 1
+'''
+[[exercises.goals]]
+name = "A página continua a mostrar a ficha"
+test = '''
+pagina_js <<'JS'
+ve(JSON.stringify($$("p").map(texto)) === '["Sapato sem par, Sótão, 1911"]', $$("p").map(texto).join());
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O restauro pode não vir, e a página mostra NaN. Em app.ts, quando a peça não o tiver, a função devolve Nunca foi restaurada. Sem ponto final.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.ts <<'FIM'
+const ESTE_ANO = 2026;
+
+type Peca = {
+  nome: string;
+  restauro?: number;
+};
+
+function estado(peca: Peca): string {
+  return "Restaurada há " + (ESTE_ANO - peca.restauro) + " anos";
+}
+
+function linha(texto: string): void {
+  const p = document.createElement("p");
+  p.textContent = texto;
+  document.body.append(p);
+}
+
+linha(estado({ nome: "Bule sem bico", restauro: 2016 }));
+linha(estado({ nome: "Sapato sem par" }));
+FIM
+liga-ts
+liga-site
+'''
+hints = ["Antes do return que já existe, pergunta se peca.restauro veio.", "O que não veio é igual a undefined, com três sinais.", "É um if que devolve a outra frase. A linha de baixo fica como está."]
+example = '''
+Uma alcunha que nem toda a gente tem:
+
+function chama(pessoa: Pessoa): string {
+  if (pessoa.alcunha === undefined) {
+    return pessoa.nome;
+  }
+  return pessoa.alcunha.toUpperCase();
+}
+'''
+explanation = "Depois do if, o TypeScript sabe que restauro é um número, e o aviso desaparece."
+[[exercises.goals]]
+name = "Não há erros de tipos"
+test = '''
+tipos_certos exclamacao
+'''
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "Cada peça tem a sua frase"
+test = '''
+pagina_js <<'JS' && exit 0
+ve(JSON.stringify($$("p").map(texto)) === '["Restaurada há 10 anos","Nunca foi restaurada"]', $$("p").map(texto).join());
+JS
+grep -q 'restauro?: *number' /home/ops/site/app.ts || { echo 'nota: O restauro continua a poder não vir: o ? fica no tipo.'; exit 1; }
+falta_codigo app.ts '"Nunca foi restaurada"' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "Uma peça sem restauro continua a ser aceite"
+test = '''
+tipos_com exclamacao <<'TS'
+const sem: Peca = { nome: "a" };
+const frase: string = estado(sem);
+TS
+'''

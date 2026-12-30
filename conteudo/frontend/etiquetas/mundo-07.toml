@@ -1,0 +1,124 @@
+# Etiquetas dos exercícios (docs/ficha.md).
+
+[[levels]]
+id = "m07-n051"
+[[levels.exercises]]
+id = "fe7-numero"
+type = "lab"
+skill = "analisar"
+topics = ["tipos de TypeScript"]
+tools = ["vscode:usar", "ts:escrever"]
+[[levels.exercises]]
+id = "fe7-inferido"
+type = "choice"
+skill = "compreender"
+topics = ["tipos de TypeScript"]
+[[levels.exercises]]
+id = "fe7-parametros"
+type = "lab"
+skill = "aplicar"
+topics = ["tipos de TypeScript"]
+tools = ["vscode:usar", "ts:escrever"]
+[[levels.exercises]]
+id = "fe7-apagados"
+type = "truefalse"
+skill = "recordar"
+topics = ["tipos de TypeScript"]
+
+[[levels]]
+id = "m07-n052"
+[[levels.exercises]]
+id = "fe7-ficha"
+type = "lab"
+skill = "analisar"
+topics = ["tipos de objetos"]
+tools = ["vscode:usar", "ts:escrever"]
+[[levels.exercises]]
+id = "fe7-cabe"
+type = "choice"
+skill = "compreender"
+topics = ["tipos de objetos"]
+[[levels.exercises]]
+id = "fe7-escreve-tipo"
+type = "lab"
+skill = "aplicar"
+topics = ["tipos de objetos"]
+tools = ["vscode:usar", "ts:escrever"]
+[[levels.exercises]]
+id = "fe7-opcional"
+type = "lab"
+skill = "aplicar"
+topics = ["tipos de objetos", "valores que podem faltar"]
+tools = ["vscode:usar", "ts:escrever"]
+
+[[levels]]
+id = "m07-n053"
+[[levels.exercises]]
+id = "fe7-estado"
+type = "lab"
+skill = "analisar"
+topics = ["uniões de tipos"]
+tools = ["vscode:usar", "ts:escrever"]
+[[levels.exercises]]
+id = "fe7-ou"
+type = "choice"
+skill = "analisar"
+topics = ["uniões de tipos"]
+[[levels.exercises]]
+id = "fe7-uniao"
+type = "lab"
+skill = "aplicar"
+topics = ["uniões de tipos"]
+tools = ["vscode:usar", "ts:escrever"]
+[[levels.exercises]]
+id = "fe7-esquecido"
+type = "lab"
+skill = "aplicar"
+topics = ["uniões de tipos"]
+tools = ["vscode:usar", "ts:escrever"]
+
+[[levels]]
+id = "m07-n054"
+[[levels.exercises]]
+id = "fe7-null"
+type = "lab"
+skill = "aplicar"
+topics = ["valores que podem faltar"]
+tools = ["vscode:usar", "ts:escrever"]
+[[levels.exercises]]
+id = "fe7-exclamacao"
+type = "choice"
+skill = "analisar"
+topics = ["valores que podem faltar"]
+[[levels.exercises]]
+id = "fe7-campo"
+type = "lab"
+skill = "aplicar"
+topics = ["valores que podem faltar", "tipos de TypeScript"]
+tools = ["vscode:usar", "ts:escrever"]
+[[levels.exercises]]
+id = "fe7-fora"
+type = "choice"
+skill = "analisar"
+topics = ["tipos de TypeScript", "valores que podem faltar"]
+
+[[levels]]
+id = "m07-n055"
+[[levels.exercises]]
+id = "fe7-contas"
+type = "lab"
+skill = "analisar"
+topics = ["tipos de TypeScript", "tipos de objetos", "valores que podem faltar"]
+tools = ["vscode:usar", "ts:escrever"]
+[[levels.exercises]]
+id = "fe7-guarda"
+type = "lab"
+skill = "aplicar"
+topics = ["tipos de TypeScript", "valores que podem faltar"]
+tools = ["vscode:usar", "ts:escrever"]
+[[levels.exercises]]
+id = "fe7-bilhetes"
+type = "lab"
+skill = "aplicar"
+topics = ["tipos de TypeScript", "tipos de objetos", "uniões de tipos"]
+tools = ["vscode:usar", "ts:escrever"]

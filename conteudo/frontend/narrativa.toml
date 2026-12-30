@@ -226,3 +226,23 @@ elenco = ["zeferina", "audio", "perpetua", "firmino"]
 quem = "audio"
 fala = "VOU SER SUBSTITUÍDO POR UMA PÁGINA. CONTINUE EM FRENTE."
 elenco = ["zeferina", "firmino", "audio"]
+[niveis.m07-n051]
+quem = "zeferina"
+fala = "Pus rótulos nas gavetas. Agora discordo da gaveta antes de a abrir."
+elenco = ["zeferina", "firmino", "zeferina", "perpetua"]
+[niveis.m07-n052]
+quem = "zeferina"
+fala = "Uma ficha sem ano não é uma ficha. É um boato."
+elenco = ["zeferina", "perpetua", "zeferina", "firmino"]
+[niveis.m07-n053]
+quem = "perpetua"
+fala = "A sala três está em obras. Ou emobras. Depende de quem escreveu."
+elenco = ["perpetua", "audio", "firmino", "perpetua"]
+[niveis.m07-n054]
+quem = "firmino"
+fala = "Fui apagar a luz da sala nova. A sala nova ainda não existe."
+elenco = ["firmino", "perpetua", "audio", "zeferina"]
+[niveis.m07-n055]
+quem = "perpetua"
+fala = "Vem aí uma inspeção. Quer o inventário. Eu também queria."
+elenco = ["perpetua", "zeferina", "perpetua"]

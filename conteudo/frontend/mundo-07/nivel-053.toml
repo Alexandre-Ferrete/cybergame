@@ -1,0 +1,358 @@
+id = "m07-n053"
+world = 7
+number = 53
+title = "Aberta, fechada ou em obras"
+kind = "lesson"
+roadmap = "TypeScript"
+format = "case"
+ticket = 53
+minutes = 14
+hook = "Uma sala só pode estar aberta, fechada ou em obras. No site há salas abertas, Abertas, fexadas e uma que está talvez. O Firmino abriu a talvez, para confirmar."
+teaser = "Uma sala está aberta, fechada ou talvez."
+reference = '''
+type Cor = "verde" | "vermelho"; só aceita esses dois textos. O | lê-se ou.
+number | string aceita os dois tipos, mas só deixa usar o que os dois sabem fazer, até perguntares qual é.
+typeof x === "string" pergunta se x é um texto.
+Quando uma função promete devolver string, o TypeScript avisa se houver um caso esquecido no switch.
+'''
+
+[[cards]]
+title = "Só estes"
+text = '''
+type Cor = "verde" | "amarelo" | "vermelho";
+
+const luz: Cor = "verde";       está bem
+const luz: Cor = "azul";        aviso
+const luz: Cor = "Verde";       aviso: as maiúsculas contam
+'''
+
+[[cards]]
+title = "Nenhum caso esquecido"
+text = '''
+function ordem(luz: Cor): string {
+  switch (luz) {
+    case "verde": return "Avance";
+    case "vermelho": return "Pare";
+  }
+}
+
+switch salta para o case igual a luz.
+Falta o amarelo. O TypeScript avisa que há um caso sem return.
+'''
+
+[guess]
+prompt = "Há três estados possíveis. Como evitas uma sala talvez?"
+options = ["Digo ao programa quais são os três", "Peço a todos que escrevam com cuidado"]
+consequences = ["Certo: qualquer outro dá logo aviso.", "Já se pediu. Há um cartaz. Tem um erro."]
+best = 0
+teach = "Um tipo pode ser uma lista curta dos valores permitidos."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Uma das salas aparece sem aviso nenhum. Em app.ts, segue o que diz a Consola e corrige o estado dessa sala.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.ts <<'FIM'
+type Estado = "aberta" | "fechada" | "em obras";
+
+type Sala = {
+  nome: string;
+  estado: Estado;
+};
+
+const salas: Sala[] = [
+  { nome: "Cave", estado: "aberta" },
+  { nome: "Sótão", estado: "emobras" },
+];
+
+function linha(texto: string): void {
+  const p = document.createElement("p");
+  p.textContent = texto;
+  document.body.append(p);
+}
+
+for (const sala of salas) {
+  if (sala.estado === "aberta") linha(sala.nome + ": entre");
+  if (sala.estado === "fechada") linha(sala.nome + ": volte amanhã");
+  if (sala.estado === "em obras") linha(sala.nome + ": traga capacete");
+}
+FIM
+liga-ts
+liga-site
+'''
+hints = ["A Consola diz a linha e sugere o nome certo.", "Compara com a linha 1, letra a letra.", "Falta um espaço."]
+example = '''
+O mesmo engano, num semáforo:
+
+type Cor = "verde" | "vermelho";
+
+const luz: Cor = "vermelo";      aviso: não será "vermelho"?
+'''
+explanation = "Com estado: string, este engano passava calado."
+[[exercises.goals]]
+name = "Não há erros de tipos"
+test = '''
+tipos_certos
+'''
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "As duas salas têm aviso"
+test = '''
+pagina_js <<'JS' && exit 0
+ve(JSON.stringify($$("p").map(texto)) === '["Cave: entre","Sótão: traga capacete"]', $$("p").map(texto).join());
+JS
+grep -qE 'Sótão.*(aberta|fechada)' /home/ops/site/app.ts && echo 'nota: O Sótão está em obras. O estado escreve-se como na linha 1.'
+exit 1
+'''
+[[exercises.goals]]
+name = "Só há três estados"
+test = '''
+tipos_com <<'TS' && exit 0
+const a: Estado[] = ["aberta", "fechada", "em obras"];
+// @ts-expect-error
+const b: Estado = "emobras";
+// @ts-expect-error
+const c: Estado = "talvez";
+TS
+echo 'nota: Os três estados da linha 1 estão certos. O engano está na lista das salas.'
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O TypeScript recusa a linha do return. Porquê?"
+evidence = '''
+function grande(codigo: number | string) {
+  return codigo.toUpperCase();
+}
+'''
+options = ["codigo pode ser um número, e números não têm toUpperCase", "Falta o tipo de codigo", "number | string não se pode escrever"]
+answer = 0
+explanation = "Só deixa usar o que os dois tipos sabem fazer."
+teach = "Com if (typeof codigo === \"string\") antes, lá dentro já é só texto, e toUpperCase passa."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A função preco aceita qualquer texto, e gigante paga como grande. Em app.ts, cria o tipo Tamanho, só com pequeno, médio e grande, e usa-o no parâmetro. Depois troca gigante por grande.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.ts <<'FIM'
+function preco(tamanho: string): number {
+  if (tamanho === "pequeno") return 2;
+  if (tamanho === "médio") return 4;
+  return 6;
+}
+
+function linha(texto: string): void {
+  const p = document.createElement("p");
+  p.textContent = texto;
+  document.body.append(p);
+}
+
+linha("Saco pequeno: " + preco("pequeno") + " euros");
+linha("Saco grande: " + preco("gigante") + " euros");
+FIM
+liga-ts
+liga-site
+'''
+hints = ["O tipo fica na primeira linha: type, o nome, = e os três textos com | no meio.", "No parâmetro, string dá lugar ao nome do tipo.", "A seguir, a Consola aponta a linha do gigante."]
+example = '''
+type Dia = "sábado" | "domingo";
+
+function horas(dia: Dia): number {
+  if (dia === "sábado") return 8;
+  return 4;
+}
+'''
+explanation = "Ao apertar o tipo, os enganos antigos mostraram-se sozinhos."
+[[exercises.goals]]
+name = "Não há erros de tipos"
+test = '''
+tipos_certos
+'''
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "preco só aceita os três tamanhos"
+test = '''
+tipos_com <<'TS' && exit 0
+const todos: Tamanho[] = ["pequeno", "médio", "grande"];
+const conta: number = preco(todos[0]);
+// @ts-expect-error
+preco("gigante");
+// @ts-expect-error
+const outro: Tamanho = "enorme";
+TS
+grep -qE 'type +Tamanho' /home/ops/site/app.ts || { echo 'nota: Falta criar o tipo Tamanho, com os três textos separados por |'; exit 1; }
+grep -qE 'tamanho *: *Tamanho' /home/ops/site/app.ts || { echo 'nota: O tipo já existe. Falta usá-lo no parâmetro tamanho, em vez de string.'; exit 1; }
+echo 'nota: Tamanho tem três textos e mais nenhum: pequeno, médio, com acento, e grande.'
+exit 1
+'''
+[[exercises.goals]]
+name = "Os preços continuam certos"
+test = '''
+pagina_js <<'JS'
+ve(JSON.stringify($$("p").map(texto)) === '["Saco pequeno: 2 euros","Saco grande: 6 euros"]', $$("p").map(texto).join());
+JS
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O museu passou a ter um terceiro estado, e a função aviso não o trata. Em app.ts, para em obras, devolve Traga capacete.
+Com o ponto final.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.ts <<'FIM'
+type Estado = "aberta" | "fechada" | "em obras";
+
+function aviso(estado: Estado): string {
+  switch (estado) {
+    case "aberta": return "Pode entrar.";
+    case "fechada": return "Volte amanhã.";
+  }
+}
+
+function linha(texto: string): void {
+  const p = document.createElement("p");
+  p.textContent = texto;
+  document.body.append(p);
+}
+
+linha(aviso("aberta"));
+linha(aviso("em obras"));
+FIM
+liga-ts
+liga-site
+'''
+hints = ["É mais um case, igual aos outros dois, com outro estado e outra frase.", "O estado escreve-se como na linha 1, com o espaço.", "Fica dentro das chavetas do switch, por baixo dos outros."]
+example = '''
+type Cor = "verde" | "amarelo" | "vermelho";
+
+function ordem(luz: Cor): string {
+  switch (luz) {
+    case "verde": return "Avance";
+    case "amarelo": return "Abrande";
+    case "vermelho": return "Pare";
+  }
+}
+'''
+explanation = "Quando aparecer um quarto estado, os avisos dizem onde falta tratá-lo."
+teach = "Com if, o TypeScript não faz esta conta: pede sempre um return no fim, que apanha também os novos, calado."
+[[exercises.goals]]
+name = "Não há erros de tipos"
+test = '''
+tipos_certos
+'''
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "Os três estados têm aviso"
+test = '''
+pagina_js <<'JS' && exit 0
+ve(aviso("aberta") === "Pode entrar." && aviso("fechada") === "Volte amanhã."); ve(JSON.stringify($$("p").map(texto)) === '["Pode entrar.","Traga capacete."]', $$("p").map(texto).join());
+JS
+falta_codigo app.ts '"Traga capacete."' || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "A função continua a prometer um texto"
+test = '''
+tipos_com <<'TS' && exit 0
+const frase: string = aviso("em obras");
+// @ts-expect-error
+aviso("talvez");
+TS
+grep -qE 'aviso *[(]estado: *Estado[)] *: *string *[{]' /home/ops/site/app.ts || echo 'nota: A primeira linha da função fica como estava: recebe Estado e devolve string.'
+exit 1
+'''

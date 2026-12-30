@@ -37,7 +37,7 @@ nome = "JavaScript"
 "O básico da linguagem" = ["variáveis de JavaScript", "funções de JavaScript", "condições", "listas de JavaScript", "objetos de JavaScript"]
 "Mexer na página (DOM)" = ["DOM", "eventos", "formulários com JavaScript"]
 "Pedir dados: fetch" = ["fetch"]
-"TypeScript" = []
+"TypeScript" = ["tipos de TypeScript", "tipos de objetos", "uniões de tipos", "valores que podem faltar"]
 
 [[seccoes]]
 nome = "Controlo de versões"

@@ -171,6 +171,35 @@ class TestRealMachines(unittest.TestCase):
         with self.assertRaises(lab.LabError):
             machine.page_stamp()
 
+    def test_typescript_becomes_a_page_and_its_errors_are_told(self):
+        machine = lab.Machine("""mkdir -p /home/ops/site
+echo '<!DOCTYPE html><title>x</title><script src="app.js" defer></script><p></p>' > /home/ops/site/index.html
+printf 'const n: number = "5";\\nconsole.log(n);\\n' > /home/ops/site/app.ts
+liga-ts
+liga-site""")
+        self.addCleanup(machine.close)
+
+        def wait(found):
+            limit = time.monotonic() + 15
+            while time.monotonic() < limit:
+                machine.page_stamp()
+                if found([(one["line"], one["code"]) for one in machine.type_errors]):
+                    return True
+                time.sleep(0.3)
+            return False
+
+        goals = [content.Goal("tipos", "tipos_certos"), content.Goal("recusa", "tipos_com <<'TS'\n// @ts-expect-error\nconst m: number = \"5\";\nTS")]
+        self.assertTrue(wait(lambda found: found == [(1, 2322)]))
+        found = machine.check(goals)
+        self.assertEqual([goal.passed for goal in found], [False, False])
+        self.assertIn("linha 1", found[0].note)
+        machine.run("printf 'const n: number = 5;\\nconsole.log(n);\\n' > ~/site/app.ts", lab.USER)
+        self.assertTrue(wait(lambda found: found == []))
+        self.assertEqual(machine.run("cat ~/site/app.js", lab.USER).stdout, "const n         = 5;\nconsole.log(n);\n")
+        self.assertEqual([goal.passed for goal in machine.check(goals)], [True, True])
+        machine.run("printf 'const n: any = 5;\\n' > ~/site/app.ts", lab.USER)
+        self.assertIn("any", machine.check(goals)[0].note)
+
 
 if __name__ == "__main__":
     unittest.main()

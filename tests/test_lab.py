@@ -2,6 +2,7 @@
 
 import ipaddress
 import itertools
+import json
 import os
 import re
 import subprocess
@@ -39,6 +40,16 @@ class TestNote(unittest.TestCase):
         self.assertEqual("Falta o sudo.", lab._note("nota: falta o sudo.\n"))
         for text in ("ana.txt está vazio.", "~/ana.txt está vazio.", "./ola.sh não corre."):
             self.assertEqual(text, lab._note(f"nota: {text}\n"))
+
+
+class TestTypeErrors(unittest.TestCase):
+    def test_what_the_machine_says_is_not_trusted(self):
+        good = {"line": 2, "code": 2322, "text": "x" * 900}
+        self.assertEqual(lab._type_errors(json.dumps([good])), [{"line": 2, "code": 2322, "text": "x" * 400}])
+        self.assertEqual(len(lab._type_errors(json.dumps([good] * 50))), 20)
+        for bad in ("", "[", "3", "null", "{}", "[1]", '[{"line": 1}]', '[{"line": "a", "code": 1, "text": ""}]', "[" * 9000):
+            with self.subTest(bad=bad[:30]):
+                self.assertEqual(lab._type_errors(bad), [])
 
 
 class TestFormat(unittest.TestCase):
@@ -182,6 +193,8 @@ class FakeEngine:
 
             def check(self, goals):
                 return [lab.GoalResult(goal.name, i in engine.passed) for i, goal in enumerate(goals)]
+
+            type_errors = []
 
             def page_stamp(self):
                 return "marca"

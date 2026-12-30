@@ -102,7 +102,8 @@ class LabDesk:
             raise GameError("Esta máquina já não está aberta.")
         if not exercise.page:
             raise GameError("Este ticket não tem página.", 404)
-        return {"address": self.preview.show(machine), "stamp": self._guarded(machine.page_stamp),
+        stamp = self._guarded(machine.page_stamp)
+        return {"address": self.preview.show(machine), "stamp": stamp, "types": machine.type_errors if "liga-ts" in exercise.setup else None,
                 "path": self.preview.path, "viewport": self.preview.viewport}
 
     def _drop(self) -> None:

@@ -1,0 +1,244 @@
+id = "m07-n054"
+world = 7
+number = 54
+title = "Pode não estar lá"
+kind = "lesson"
+roadmap = "TypeScript"
+format = "case"
+ticket = 54
+minutes = 14
+hook = "O mesmo programa serve duas páginas. Numa há um botão, na outra não. Nessa outra, o programa procura-o, não o encontra, e desiste de tudo, incluindo do horário."
+teaser = "O programa procurou um botão e nunca mais voltou."
+reference = '''
+querySelector pode não encontrar nada. Aí devolve null.
+if (botao) { … } só entra se botao existir. Lá dentro, o TypeScript já sabe que sim.
+querySelector<HTMLInputElement>("input") diz que elemento se espera. Só os campos têm value.
+Um ! no fim promete que existe, sem confirmar: se faltar, a página avaria na mesma.
+Os dados que vêm de fora não são confirmados por ninguém. O tipo é só uma promessa tua.
+'''
+
+[[cards]]
+title = "Existe?"
+text = '''
+const sino = document.querySelector("#sino");
+
+if (sino) {
+  sino.addEventListener("click", toca);
+}
+
+Sem o if, o TypeScript avisa: sino pode ser null.
+Com ele, a página que não tem sino continua a funcionar.
+'''
+
+[[cards]]
+title = "Que elemento é?"
+text = '''
+document.querySelector("#nome")
+    um elemento qualquer: sem value
+
+document.querySelector<HTMLInputElement>("#nome")
+    um campo: já tem value
+
+HTMLInputElement é o tipo da etiqueta input.
+'''
+
+[guess]
+prompt = "O programa procura um botão que nesta página não existe. O que deve fazer?"
+options = ["Passar à frente", "Parar tudo, em protesto"]
+consequences = ["Certo: o resto da página não tem culpa.", "Foi o que fez. O horário também desapareceu."]
+best = 0
+teach = "O que pode não existir confirma-se antes de usar."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Esta página não tem o botão #luz, e por isso o horário não aparece. Em app.ts, só ligues o botão se ele existir. Sem usar !
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.ts <<'FIM'
+function linha(texto: string): void {
+  const p = document.createElement("p");
+  p.textContent = texto;
+  document.body.append(p);
+}
+
+const botao = document.querySelector("#luz");
+botao.addEventListener("click", () => linha("Luz acesa"));
+
+linha("Aberto das 10 às 18");
+FIM
+liga-ts
+liga-site
+'''
+hints = ["O que pode ser null confirma-se com um if, com o nome entre parênteses.", "A linha do addEventListener é que vai para dentro das chavetas.", "A última linha, a do horário, fica fora do if."]
+example = '''
+Um sino que só há na página da entrada:
+
+const sino = document.querySelector("#sino");
+if (sino) {
+  sino.addEventListener("click", toca);
+}
+'''
+explanation = "O erro deixava o programa a meio. Agora, sem botão, segue para o horário."
+[[exercises.goals]]
+name = "Não há erros de tipos"
+test = '''
+tipos_certos exclamacao
+'''
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "O horário aparece nesta página"
+test = '''
+pagina_js <<'JS' && exit 0
+ve(JSON.stringify($$("p").map(texto)) === '["Aberto das 10 às 18"]', $$("p").map(texto).join());
+JS
+tr -d ' \n' < /home/ops/site/app.ts | grep -qE '10às18"[)];?[}]' && echo 'nota: O horário ficou dentro das chavetas do if. Passa-o para baixo delas.'
+exit 1
+'''
+[[exercises.goals]]
+name = "Numa página com o botão, ele funciona"
+test = '''
+pagina_js <<'JS' && exit 0
+document.body.insertAdjacentHTML("beforeend", '<button id="luz">Luz</button>'); const s = document.createElement("script"); s.type = "module"; s.textContent = await (await fetch("app.js")).text(); document.body.append(s); await pausa(120); $$("p").forEach((p) => p.remove()); await clica($("#luz")); await pausa(40); ve(JSON.stringify($$("p").map(texto)) === '["Luz acesa"]', $$("p").map(texto).join());
+JS
+echo 'nota: Numa página que tenha o botão, carregar nele tem de continuar a escrever Luz acesa.'
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "O aviso desapareceu com este !. E se a página não tiver nenhum h2?"
+evidence = '''
+document.querySelector("h2")!.textContent = "Novidades";
+'''
+options = ["Avaria na mesma, ao abrir a página", "O TypeScript cria um h2", "A linha é ignorada"]
+answer = 0
+explanation = "O ! só cala o aviso. O browser continua a encontrar null."
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A Consola diz que não há value em Element. Em app.ts, na linha do querySelector, diz que #pessoas é um campo: um HTMLInputElement.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Bilheteira</h1>
+  <label>Pessoas <input id="pessoas" type="number" value="2"></label>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.ts <<'FIM'
+const total = document.createElement("p");
+document.body.append(total);
+
+const campo = document.querySelector("#pessoas");
+
+if (campo) {
+  campo.addEventListener("input", () => {
+    total.textContent = "Total: " + Number(campo.value) * 5 + " euros";
+  });
+}
+FIM
+liga-ts
+liga-site
+'''
+hints = ["O tipo vai entre < e >, logo a seguir a querySelector e antes dos parênteses.", "No Manual, em Que elemento é, está a linha para #nome.", "Escreve-se com as maiúsculas todas: HTMLInputElement."]
+example = '''
+Uma caixa de escolha:
+
+const cor = document.querySelector<HTMLSelectElement>("#cor");
+if (cor) {
+  console.log(cor.value);
+}
+'''
+explanation = "Só tu sabes o que está no HTML. O TypeScript não o lê, e acredita no que lhe disseres."
+[[exercises.goals]]
+name = "Não há erros de tipos"
+test = '''
+tipos_certos
+'''
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "Ao escrever 4, o total são 20 euros"
+test = '''
+pagina_js <<'JS' && exit 0
+const c = $("#pessoas"); c.focus(); c.select(); await escreve("4"); await pausa(50); ve(JSON.stringify($$("p").map(texto)) === '["Total: 20 euros"]', $$("p").map(texto).join());
+JS
+falta_codigo app.ts HTMLInputElement || exit 1
+exit 1
+'''
+[[exercises.goals]]
+name = "O if continua lá, para as páginas sem o campo"
+test = '''
+pagina_js <<'JS' && exit 0
+document.querySelector("#pessoas").remove(); const s = document.createElement("script"); s.type = "module"; let mal = ""; addEventListener("error", (e) => { mal = e.message; }); s.textContent = await (await fetch("app.js")).text(); document.body.append(s); await pausa(120); ve(!mal, mal);
+JS
+echo 'nota: Numa página sem o campo, o programa não pode dar erro: o if fica.'
+exit 1
+'''
+
+[[exercises]]
+type = "choice"
+prompt = "No ficheiro, um dos anos vem como texto. O que acontece?"
+evidence = '''
+const pecas: Peca[] = await resposta.json();
+'''
+options = ["O TypeScript avisa ao gravar", "O browser recusa a lista", "Nada avisa, e a conta sai errada"]
+answer = 2
+explanation = "O tipo Peca[] é uma promessa tua. O ficheiro só chega com a página aberta, e aí já não há tipos."
+teach = "O que vem de fora confirma-se com código, e não com tipos. Fica para o boss."

@@ -36,7 +36,8 @@ Um capítulo que mais do que uma área peça vai para `conteudo/base/` (a biblio
 | frontend 1 | HTML | frontend | feito |
 | frontend 2 | CSS | frontend | feito |
 | frontend 6 | JavaScript: a linguagem, a página, formulários, fetch | frontend | feito |
-| — | TypeScript; ferramentas e testes; frameworks; desempenho e segurança da página | frontend | por fazer |
+| frontend 7 | TypeScript: tipos, objetos, uniões, valores que podem faltar | frontend | feito |
+| — | ferramentas e testes; frameworks; desempenho e segurança da página | frontend | por fazer |
 | — | Contentores e entrega contínua | devops | os contentores, o CI e o CD estão no capítulo próprio de DevOps; para backend, o CI e os contentores são explicados em «Git e entrega», sem Docker a correr |
 | — | Criptografia e autenticação; ataques | cyber, backend | por decidir: o assistente que escreve o jogo não os escreveu |
 

@@ -1,0 +1,402 @@
+id = "m07-n055"
+world = 7
+number = 55
+title = "Boss: o inventário"
+kind = "zone_boss"
+roadmap = "TypeScript"
+format = "case"
+ticket = 55
+minutes = 40
+hook = "A inspeção chega às cinco e quer contas certas. O inventário tem preços em texto, fichas a meio e uma caneca que talvez exista. A Perpétua fechou a loja."
+teaser = "Às cinco, alguém vai contar as canecas."
+
+[[cards]]
+title = "Antes de começar"
+text = '''
+Lê primeiro os avisos todos: às vezes, um engano dá dois.
+Não cales o TypeScript com any nem com @ts-ignore.
+O que vem de um ficheiro pode trazer qualquer coisa.
+
+Não há limite de tempo.
+'''
+
+[[cards]]
+title = "Uma coisa nova"
+text = '''
+unknown quer dizer: ainda não sei o que é. Não se usa sem confirmar.
+
+function eFruta(x: unknown): x is Fruta {
+  return typeof x === "object" && x !== null
+    && "nome" in x && typeof x.nome === "string"
+    && "preco" in x && typeof x.preco === "number";
+}
+
+x is Fruta     se devolver true, x é uma Fruta
+"nome" in x    há lá um nome?
+&&             e
+'''
+
+[guess]
+prompt = "O inventário vem num ficheiro feito à mão. Confias nele?"
+options = ["Confirmo cada ficha antes de a usar", "Confio, tem um tipo"]
+consequences = ["Certo: o tipo não lê o ficheiro.", "O ficheiro também tem uma nódoa de café. E um 9 que é um g."]
+best = 0
+teach = "Os tipos valem para o teu código. O que vem de fora confirma-se com o programa a correr."
+
+[boss]
+tool = "Etiquetadora automática"
+flag = "FLAG{so_cabe_o_que_diz_o_rotulo}"
+emblem = ["##########", "#........#", "#.######.#", "#...##...#", "#...##...#", "#...##...#", "#........#", "##########"]
+
+[[exercises]]
+type = "lab"
+prompt = '''
+A loja devia mostrar Total: 20 euros e, por baixo, Canecas: 1. Há quatro enganos em app.ts, e a Consola aponta-os. Corrige-os sem mudar o tipo Venda, sem any e sem !
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Loja do museu</h1>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.ts <<'FIM'
+type Venda = {
+  artigo: string;
+  quantidade: number;
+  preco: number;
+};
+
+const vendas: Venda[] = [
+  { artigo: "Postal", quantidade: 3, preco: 1 },
+  { artigo: "Íman", quantidade: 2, preco: "4" },
+  { artigo: "Caneca", qtd: 1, preco: 9 },
+];
+
+function linha(texto: string): void {
+  const p = document.createElement("p");
+  p.textContent = texto;
+  document.body.append(p);
+}
+
+function total(lista: Venda[]): number {
+  let soma = 0;
+  for (const venda of lista) {
+    soma = soma + venda.quantidade * venda.prco;
+  }
+  return soma;
+}
+
+linha("Total: " + total(vendas) + " euros");
+
+const caneca = vendas.find((v) => v.artigo === "Caneca");
+linha("Canecas: " + caneca.quantidade);
+FIM
+liga-ts
+liga-site
+'''
+hints = ["Dois estão nas fichas, um na conta e um na última linha.", "O find pode não encontrar nada: devolve undefined. O que pode não existir confirma-se.", "Na última linha: um if (caneca), com a linha lá dentro."]
+example = '''
+O find, com frutas:
+
+const uva = frutas.find((f) => f.nome === "uva");
+if (uva) {
+  console.log(uva.preco);
+}
+'''
+explanation = "Quatro enganos encontrados sem abrir a página. Em JavaScript, só se viam dois NaN ou undefined."
+[[exercises.goals]]
+name = "Não há erros de tipos"
+test = '''
+tipos_certos exclamacao
+'''
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "A página mostra o total e as canecas"
+test = '''
+pagina_js <<'JS'
+ve(JSON.stringify($$("p").map(texto)) === '["Total: 20 euros","Canecas: 1"]', $$("p").map(texto).join());
+JS
+'''
+[[exercises.goals]]
+name = "total faz a conta com outras vendas"
+test = '''
+pagina_js <<'JS'
+ve(total([{ artigo: "a", quantidade: 2, preco: 7 }, { artigo: "b", quantidade: 3, preco: 1 }]) === 17 && total([]) === 0);
+JS
+'''
+[[exercises.goals]]
+name = "O tipo Venda não mudou"
+test = '''
+tipos_com <<'TS' && exit 0
+const certa: Venda = { artigo: "a", quantidade: 1, preco: 2 };
+// @ts-expect-error
+const texto: Venda = { artigo: "a", quantidade: 1, preco: "2" };
+// @ts-expect-error
+const falta: Venda = { artigo: "a", preco: 2 };
+TS
+echo 'nota: O tipo Venda tem de ficar como estava. Corrige-se o que não cabe nele.'
+exit 1
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+O ficheiro traz fichas estragadas, e a página avaria. Em app.ts, completa ePeca: devolve true só se x tiver nome em texto e ano em número. Quem a chama já tira as outras da lista.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Museu do Quase</h1>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+mkdir -p /home/ops/site/dados
+cat > /home/ops/site/dados/inventario.json <<'FIM'
+[
+  { "nome": "Bule sem bico", "ano": 1987 },
+  { "nome": "Escada de dois degraus", "ano": "1954" },
+  null,
+  { "ano": 1920 },
+  { "nome": "Sapato sem par", "ano": 1911 }
+]
+FIM
+cat > /home/ops/site/app.ts <<'FIM'
+type Peca = {
+  nome: string;
+  ano: number;
+};
+
+function linha(texto: string): void {
+  const p = document.createElement("p");
+  p.textContent = texto;
+  document.body.append(p);
+}
+
+function ePeca(x: unknown): x is Peca {
+  return true;
+}
+
+async function carrega(): Promise<void> {
+  const resposta = await fetch("dados/inventario.json");
+  const fichas: unknown[] = await resposta.json();
+  for (const peca of fichas.filter(ePeca)) {
+    linha(peca.nome.toUpperCase() + ", " + peca.ano.toFixed());
+  }
+}
+
+carrega();
+FIM
+liga-ts
+liga-site
+'''
+hints = ["No Manual, em Uma coisa nova, está eFruta. Troca o preco pelo que Peca tem.", "A ordem conta: primeiro confirma-se que é um objeto e que não é null. Só depois se olha lá para dentro.", "São seis perguntas ligadas por &&: duas sobre x, duas sobre nome e duas sobre ano."]
+example = '''
+function eLivro(x: unknown): x is Livro {
+  return typeof x === "object" && x !== null
+    && "titulo" in x && typeof x.titulo === "string";
+}
+'''
+explanation = "Na fronteira, onde os dados entram, confirma-se. Daí para dentro, os tipos já podem ser levados a sério."
+teach = "Em projetos grandes, uma biblioteca como o Zod escreve estas perguntas por ti."
+[[exercises.goals]]
+name = "Não há erros de tipos"
+test = '''
+tipos_certos
+'''
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "Só aparecem as fichas boas"
+test = '''
+pagina_js <<'JS'
+await pausa(200); ve(JSON.stringify($$("p").map(texto)) === '["BULE SEM BICO, 1987","SAPATO SEM PAR, 1911"]', $$("p").map(texto).join());
+JS
+'''
+[[exercises.goals]]
+name = "ePeca responde certo a qualquer coisa"
+test = '''
+pagina_js <<'JS' && exit 0
+const sim = [{ nome: "a", ano: 1 }, { nome: "", ano: 0, sala: "Cave" }], nao = [null, undefined, 3, "a", [], {}, { nome: "a" }, { ano: 1 }, { nome: 1, ano: 1 }, { nome: "a", ano: "1" }, { nome: null, ano: 1 }]; for (const x of sim) ve(ePeca(x) === true, "sim " + JSON.stringify(x)); for (const x of nao) ve(!ePeca(x), "NAO " + JSON.stringify(x));
+JS
+pagina_js >/dev/null 2>&1 <<'JS' || { echo 'nota: ePeca(null) dá erro ou devolve true. O typeof de null também é object: junta x !== null, antes dos outros.'; exit 1; }
+ve(ePeca(null) === false);
+JS
+pagina_js >/dev/null 2>&1 <<'JS' || { echo 'nota: ePeca aceita uma ficha com o ano em texto, ou sem ano.'; exit 1; }
+ve(!ePeca({ nome: "a", ano: "1" }) && !ePeca({ nome: "a" }));
+JS
+pagina_js >/dev/null 2>&1 <<'JS' || { echo 'nota: ePeca aceita uma ficha sem nome, ou com um nome que não é texto.'; exit 1; }
+ve(!ePeca({ nome: 1, ano: 1 }) && !ePeca({ ano: 1 }));
+JS
+pagina_js >/dev/null 2>&1 <<'JS' || echo 'nota: Uma ficha com nome em texto e ano em número é boa, mesmo com o nome vazio, o ano 0 ou mais informações.'
+ve(ePeca({ nome: "", ano: 0, sala: "Cave" }));
+JS
+exit 1
+'''
+
+[[exercises]]
+type = "lab"
+prompt = '''
+Em app.ts, completa a bilheteira. Entrada só pode ser adulto (5 euros), criança (2) ou sénior (3). Pedido traz entrada, dessas três, e quantidade, em número. A função conta recebe uma lista de pedidos e devolve o total. Com 10 pessoas ou mais, desconta 5 euros.
+'''
+setup = '''
+mkdir -p /home/ops/site
+cat > /home/ops/site/index.html <<'FIM'
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Museu do Quase</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Bilheteira</h1>
+</body>
+</html>
+FIM
+cat > /home/ops/site/estilo.css <<'FIM'
+body {
+  font-family: "Liberation Sans", Arial, sans-serif;
+  margin: 24px;
+}
+
+button {
+  font-size: 1rem;
+  padding: 8px 16px;
+}
+FIM
+cat > /home/ops/site/app.ts <<'FIM'
+function linha(texto: string): void {
+  const p = document.createElement("p");
+  p.textContent = texto;
+  document.body.append(p);
+}
+
+function conta(pedidos) {
+  return 0;
+}
+
+linha("Família: " + conta([{ entrada: "adulto", quantidade: 2 }, { entrada: "criança", quantidade: 3 }]) + " euros");
+linha("Excursão: " + conta([{ entrada: "sénior", quantidade: 12 }]) + " euros");
+FIM
+liga-ts
+liga-site
+'''
+hints = ["Começa pelos tipos: Entrada é uma escolha entre três textos, e Pedido é uma ficha que usa Entrada.", "Dentro de conta, cria com let o total e as pessoas, os dois a zero. Um for soma aos dois.", "O preço de cada entrada fica bem numa função à parte, com um switch. O desconto é um if, depois do for."]
+example = '''
+A mercearia, com o mesmo desenho:
+
+type Fruta = "pera" | "uva";
+type Linha = { fruta: Fruta; quilos: number };
+
+function peso(linhas: Linha[]): number {
+  let quilos = 0;
+  for (const linha of linhas) quilos = quilos + linha.quilos;
+  return quilos;
+}
+'''
+explanation = "Primeiro os tipos, depois o código: quando eles estão certos, dizem quase tudo o que a função tem de fazer."
+[[exercises.goals]]
+name = "Não há erros de tipos"
+test = '''
+tipos_certos
+'''
+[[exercises.goals]]
+name = "O programa corre sem erros"
+test = '''
+js_sem_erros
+'''
+[[exercises.goals]]
+name = "Os tipos aceitam o que devem, e só isso"
+test = '''
+tipos_com as <<'TS' && exit 0
+const todas: Entrada[] = ["adulto", "criança", "sénior"];
+const um: Pedido = { entrada: "adulto", quantidade: 1 };
+const euros: number = conta([um]);
+// @ts-expect-error
+const a: Entrada = "bebé";
+// @ts-expect-error
+const b: Pedido = { entrada: "adulto" };
+// @ts-expect-error
+const c: Pedido = { entrada: "adulto", quantidade: "1" };
+// @ts-expect-error
+const d: Pedido = { entrada: "bebé", quantidade: 1 };
+// @ts-expect-error
+conta(um);
+TS
+grep -qE 'type +Entrada' /home/ops/site/app.ts || { echo 'nota: Começa pelo tipo Entrada, com os três textos separados por |'; exit 1; }
+grep -qE '(type|interface) +Pedido' /home/ops/site/app.ts || { echo 'nota: Falta o tipo Pedido, com entrada e quantidade.'; exit 1; }
+grep -qE 'pedidos *: *(Pedido *\[\]|Array<Pedido>)' /home/ops/site/app.ts || { echo 'nota: conta recebe uma lista: o tipo do parâmetro pedidos é Pedido[]'; exit 1; }
+exit 1
+'''
+[[exercises.goals]]
+name = "As contas estão certas"
+test = '''
+pagina_js <<'JS'
+const c = (...l) => conta(l.map(([entrada, quantidade]) => ({ entrada, quantidade }))); ve(c() === 0 && c(["adulto", 1]) === 5 && c(["criança", 1]) === 2 && c(["sénior", 1]) === 3 && c(["adulto", 2], ["criança", 3]) === 16);
+JS
+'''
+[[exercises.goals]]
+name = "O desconto é a partir de 10 pessoas, ao todo"
+test = '''
+pagina_js <<'JS' && exit 0
+const c = (...l) => conta(l.map(([entrada, quantidade]) => ({ entrada, quantidade }))); ve(c(["adulto", 9]) === 45 && c(["adulto", 10]) === 45 && c(["adulto", 4], ["criança", 6]) === 27 && c(["sénior", 12]) === 31);
+JS
+echo 'nota: Contam-se as pessoas de todos os pedidos juntos. Com 10 ou mais, tiram-se 5 euros ao total, uma só vez.'
+exit 1
+'''
+[[exercises.goals]]
+name = "A página mostra as duas contas"
+test = '''
+pagina_js <<'JS'
+ve(JSON.stringify($$("p").map(texto)) === '["Família: 16 euros","Excursão: 31 euros"]', $$("p").map(texto).join());
+JS
+'''

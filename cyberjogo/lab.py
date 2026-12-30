@@ -8,6 +8,7 @@ no fim. O jogador é `ops`, com sudo lá dentro. Este módulo não conhece o jog
 import codecs
 import concurrent.futures
 import hashlib
+import json
 import os
 import re
 import secrets
@@ -18,6 +19,31 @@ from dataclasses import dataclass
 from pathlib import Path
 
 IMAGE_DIR = Path(__file__).resolve().parent / "lab_image"
+# O que `liga-ts`, antes de `liga-site`, faz numa máquina: app.ts passa a app.js a cada gravação, e os erros de tipos ficam em TYPE_ERRORS.
+TYPE_ERRORS = "/tmp/tipos.json"
+TYPES = """cat > /usr/local/lib/tipos.js <<'FIMDOSTIPOS'
+""" + (Path(__file__).resolve().parent / "lab_tipos.js").read_text(encoding="utf-8") + """
+FIMDOSTIPOS
+liga-ts() {
+  cat > /home/ops/site/tsconfig.json <<'FIM'
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "es2022",
+    "moduleDetection": "force",
+    "types": []
+  },
+  "include": ["app.ts"]
+}
+FIM
+  mkdir -p /tmp/.vscode/data/Machine
+  echo '{"files.readonlyInclude": {"app.js": true}, "typescript.disableAutomaticTypeAcquisition": true}' > /tmp/.vscode/data/Machine/settings.json   # app.js nasce de app.ts
+  chown -R ops:ops /home/ops/site /tmp/.vscode
+  runuser -u ops -- /opt/vscode/node --no-warnings /usr/local/lib/tipos.js faz
+  (cd / && setsid runuser -u ops -- /opt/vscode/node --no-warnings /usr/local/lib/tipos.js vigia >/dev/null 2>&1 </dev/null &)
+}
+"""
 CHECKS = (Path(__file__).resolve().parent / "lab_checks.sh").read_text(encoding="utf-8")   # vai com cada teste: mudá-lo não obriga a refazer a imagem
 LABEL = "cyberjogo.lab"            # o valor é o processo do jogo que criou a máquina
 USER = "ops"
@@ -122,6 +148,15 @@ def _note(output: str) -> str:
     return text if re.search(r"[./~]\w", first) else text[:1].upper() + text[1:]   # ana.txt não é Ana.txt
 
 
+def _type_errors(text: str) -> list[dict]:
+    """Os erros de tipos que a máquina conta. O ficheiro é do jogador, que lá pode escrever o que quiser."""
+    try:
+        found = json.loads(text or "[]")
+        return [{"line": int(one["line"]), "code": int(one["code"]), "text": str(one["text"])[:400]} for one in found[:20]]
+    except (ValueError, TypeError, KeyError, OverflowError, RecursionError):
+        return []
+
+
 def _sweep() -> None:
     """Apaga o que sobrou de um jogo que foi morto à força. Uma rede esquecida impedia o exercício de abrir."""
     if _swept.is_set():
@@ -151,6 +186,7 @@ class Machine:
     def __init__(self, setup: str, network=None, cluster: bool = False) -> None:
         self.name = f"cyberjogo-lab-{secrets.token_hex(6)}"
         self.terminal: Terminal | None = None
+        self.type_errors: list[dict] = []      # os de app.ts, vistos em page_stamp
         self.editor = ""               # o token do VS Code desta máquina, quando está ligado
         self.network = network
         self.hosts = {host.name: f"{self.name}-{host.name}" for host in network.hosts} if network else {}
@@ -161,7 +197,7 @@ class Machine:
                                                   *(CLUSTER if cluster else PAGE if "liga-site" in setup else ())))
             else:
                 self._start_network()
-            if self.run(setup, timeout=CLUSTER_TIMEOUT if cluster else START_TIMEOUT).returncode:
+            if self.run((TYPES if "liga-ts" in setup else "") + setup, timeout=CLUSTER_TIMEOUT if cluster else START_TIMEOUT).returncode:
                 raise LabError("Não foi possível montar o exercício nesta máquina.")
         except (OSError, subprocess.TimeoutExpired):
             self.close()
@@ -242,12 +278,15 @@ class Machine:
     def page_stamp(self) -> str:
         """Muda quando algum ficheiro do site muda: é a deixa para mostrar a página outra vez."""
         try:
-            done = self.run("find ~/site -type f -not -path '*/node_modules/*' -printf '%T@ %s %P\\n' 2>/dev/null | sort | md5sum | cut -c1-32", USER)
+            done = self.run("find ~/site -type f -not -path '*/node_modules/*' -not -name '*.ts' -printf '%T@ %s %P\\n' 2>/dev/null | sort | md5sum | cut -c1-32; "
+                            f"head -c 20000 {TYPE_ERRORS} 2>/dev/null; true", USER)
         except (OSError, subprocess.TimeoutExpired):
             raise LabError("A máquina não respondeu.") from None
         if done.returncode:
             raise LabError("A máquina desligou-se.")
-        return done.stdout.strip()
+        stamp, _, types = done.stdout.partition("\n")
+        self.type_errors = _type_errors(types)
+        return stamp.strip()
 
     def alive(self) -> bool:
         try:
