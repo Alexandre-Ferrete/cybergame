@@ -67,7 +67,7 @@ teach = "Escreve sempre \"$f\", com aspas. O nome chega inteiro ao comando."
 [[exercises]]
 type = "lab"
 prompt = '''
-Escreve ~/contar.sh: recebe uma pasta e escreve só o número de ficheiros .txt que há lá dentro (sem contar as subpastas). Se a pasta não existir, avisa nos erros e termina com código 1.
+Completa ~/contar.sh, que já está começado: recebe uma pasta e escreve só o número de ficheiros .txt que há lá dentro (sem contar as subpastas). Se a pasta não existir, avisa nos erros e termina com código 1. Os comentários dizem o que falta.
 '''
 example = '''
 # Um script que conta as linhas de um ficheiro. >&2 escreve nos erros.
@@ -88,15 +88,29 @@ $ echo $?
 1
 '''
 setup = '''
-mkdir -p /home/ops/exemplo/dentro; cd /home/ops/exemplo; touch a.txt b.txt 'com espaco.txt' foto.png dentro/c.txt; chown -R ops:ops /home/ops/exemplo
+mkdir -p /home/ops/exemplo/dentro; cd /home/ops/exemplo; touch a.txt b.txt 'com espaco.txt' foto.png dentro/c.txt
+cat > /home/ops/contar.sh <<'FIM'
+#!/bin/bash
+# $1 é a pasta que se escreve a seguir ao nome: ./contar.sh exemplo
+if [ ! -d "$1" ]; then
+  echo "A pasta nao existe: $1"
+  # 1. Manda este aviso para os erros, com >&2 no fim da linha do echo.
+  # 2. Termina aqui, com código 1.
+fi
+# 3. Conta os ficheiros .txt da pasta "$1", só os dela.
+FIM
+chown -R ops:ops /home/ops/exemplo /home/ops/contar.sh; chmod 644 /home/ops/contar.sh
 '''
-hints = ["Começa pelo if: se $1 não for uma pasta, avisa e sai.", "find com -maxdepth 1 não entra nas subpastas, e wc -l conta as linhas.", "Não te esqueças das aspas em \"$1\" nem do chmod +x."]
+hints = ["O caso parecido faz o mesmo com um ficheiro: vê onde ele põe >&2 e exit.", "find com -maxdepth 1 não entra nas subpastas, e wc -l conta as linhas.", "Não te esqueças das aspas em \"$1\" nem do chmod +x."]
 explanation = "Um if para o caso mau, e um find | wc -l para o resto."
 teach = "Trata primeiro o que pode correr mal. O resto do script fica simples, porque já sabe que a pasta existe."
 [[exercises.goals]]
 name = "Com a pasta ~/exemplo, escreve 3"
 test = '''
-[ "$(runuser -u ops -- /home/ops/contar.sh /home/ops/exemplo | xargs)" = 3 ]
+[ "$(runuser -u ops -- /home/ops/contar.sh /home/ops/exemplo | xargs)" = 3 ] && exit 0
+[ -x /home/ops/contar.sh ] || { echo "nota: contar.sh ainda não se pode executar: falta o chmod."; exit 1; }
+[ "$(runuser -u ops -- /home/ops/contar.sh /home/ops/exemplo | xargs)" = 4 ] && echo "nota: Contou também o que está na subpasta. Vê a opção -maxdepth."
+exit 1
 '''
 [[exercises.goals]]
 name = "Funciona com outra pasta, mesmo com espaços no nome ou sem nenhum .txt"

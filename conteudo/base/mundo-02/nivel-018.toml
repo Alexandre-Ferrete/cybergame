@@ -142,7 +142,7 @@ web 80 '<h1>Biblioteca</h1>'
 iptables -A INPUT -i lo -j ACCEPT; iptables -A INPUT -s 10.18.2.66 -j DROP; iptables -A INPUT -p tcp --dport 80 -j DROP; iptables -A INPUT -p tcp --dport 80 -s 10.18.2.31 -j ACCEPT; iptables -A INPUT -p tcp --dport 80 -s 10.18.2.32 -j ACCEPT
 '''
 example = '''
-$ sudo iptables -L INPUT -n --line-numbers
+$ sudo iptables -nL INPUT --line-numbers
 1  DROP    tcp  0.0.0.0/0      tcp dpt:631
 2  ACCEPT  tcp  192.168.5.10   tcp dpt:631
 # A 1 apanha toda a gente antes de se chegar à 2. Passa para o fim.
