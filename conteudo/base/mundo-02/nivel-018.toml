@@ -205,12 +205,12 @@ morada 10.183.1.20/24; ip addr add 10.183.80.1/24 dev eth0; ip addr add 10.183.9
 '''
 example = '''
 # O que atravessa a máquina passa por FORWARD. Primeiro, as respostas.
-$ sudo iptables -A FORWARD -m conntrack \\
+$ sudo iptables -A FORWARD -m conntrack \
     --ctstate ESTABLISHED,RELATED -j ACCEPT
 # Depois, só o que se quer: a impressora, na porta 631.
 $ sudo iptables -A FORWARD -p tcp -d 192.168.80.9 --dport 631 -j ACCEPT
-# Tudo o resto fica de fora.
-$ sudo iptables -P FORWARD DROP
+# Tudo o resto fica de fora: muda-se a política da cadeia.
+$ sudo iptables -P CADEIA DROP
 '''
 hints = ["Os pacotes só atravessam a tua máquina: a cadeia é FORWARD.", "Uma ligação tem ida e volta. Há uma regra no manual para as respostas.", "Três ACCEPT (respostas, site, base de dados) e muda a política da cadeia (-P) para deitar fora o resto."]
 explanation = "Só atravessa o que tem regra, e as respostas voltam pela ligação já aceite."
