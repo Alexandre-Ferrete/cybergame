@@ -3,6 +3,7 @@
 import ipaddress
 import itertools
 import os
+import re
 import tempfile
 import threading
 import unittest
@@ -78,6 +79,15 @@ class TestFormat(unittest.TestCase):
     def test_only_in_case_levels(self):
         with self.assertRaisesRegex(content.ContentError, "case"):
             self.parse(case=False)
+
+    def test_the_check_functions_hide_no_program_of_the_exercises(self):
+        """Vão à frente de todos os testes: com o nome de um programa, corriam em vez dele."""
+        folder = Path(lab.__file__).resolve().parent
+        used = "".join(path.read_text(encoding="utf-8") for path in folder.parent.glob("conteudo/*/mundo-*/*.toml") if "/frontend/" not in path.as_posix())
+        for name in re.findall(r"^(\w+)\(\)", lab.CHECKS, re.MULTILINE):
+            with self.subTest(name):
+                self.assertNotRegex(used, rf"\b{name}\b")
+                self.assertFalse((folder / "lab_image" / name).exists())
 
     def test_the_solution_is_never_shown_nor_graded_by_text(self):
         for call in (lambda: grading.grade(self.parse(), "x"), lambda: grading.correct_answer_text(self.parse())):

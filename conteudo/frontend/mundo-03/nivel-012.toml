@@ -68,7 +68,7 @@ JS
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-etiquetas index.html
+html_bem_escrito index.html
 '''
 
 [[exercises]]
@@ -102,5 +102,5 @@ JS
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-etiquetas index.html
+html_bem_escrito index.html
 '''

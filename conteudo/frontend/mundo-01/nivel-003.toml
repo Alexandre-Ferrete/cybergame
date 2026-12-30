@@ -146,7 +146,7 @@ JS
 [[exercises.goals]]
 name = "Já não há div, nem etiquetas mal fechadas"
 test = '''
-etiquetas index.html && pagina <<'JS'
+html_bem_escrito index.html && pagina <<'JS'
 ve(!$("div"));
 JS
 '''
@@ -220,7 +220,7 @@ JS
 [[exercises.goals]]
 name = "O texto antigo saiu, e não há etiquetas mal fechadas"
 test = '''
-etiquetas index.html && pagina <<'JS'
+html_bem_escrito index.html && pagina <<'JS'
 ve(!$("pre") && $$("table").length === 1);
 JS
 '''

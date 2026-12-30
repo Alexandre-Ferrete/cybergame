@@ -107,7 +107,7 @@ teach = "Os name seguem no endereço ou no corpo do pedido. São o contrato com 
 [[exercises.goals]]
 name = "Cada campo tem um nome à vista, ligado a ele"
 test = '''
-etiquetas index.html && pagina <<'JS'
+html_bem_escrito index.html && pagina <<'JS'
 ve($$("form input").length === 3);
 for (const [i, nome] of ["Nome", "Email", "Pessoas"].entries()) {
   const l = $$("form input")[i].labels[0]; ve(l && visivel(l) && texto(l).replace(/[:*\s]+$/, "") === nome, nome);
@@ -199,7 +199,7 @@ JS
 [[exercises.goals]]
 name = "Estão num grupo com o título Tipo de visita"
 test = '''
-etiquetas index.html && pagina <<'JS'
+html_bem_escrito index.html && pagina <<'JS'
 const f = $("fieldset"); ve(f.querySelectorAll("input[type=radio]").length === 3);
 ve((await papel(f)).name.replace(/[:?\s]+$/, "") === "Tipo de visita");
 JS

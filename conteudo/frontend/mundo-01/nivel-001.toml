@@ -125,7 +125,7 @@ JS
 [[exercises.goals]]
 name = "O horário e a morada são dois parágrafos bem fechados"
 test = '''
-etiquetas index.html && pagina <<'JS'
+html_bem_escrito index.html && pagina <<'JS'
 ve($$("p").map(texto).filter(Boolean).join("|") === "Aberto das 10h às 18h|Rua do Engano, 3");
 JS
 '''
@@ -181,7 +181,7 @@ teach = "Escolhe o nível pelo lugar que ocupa, e não pelo tamanho. O tamanho m
 [[exercises.goals]]
 name = "As salas são títulos de segundo nível, bem fechados"
 test = '''
-etiquetas index.html && pagina <<'JS'
+html_bem_escrito index.html && pagina <<'JS'
 ve($$("h2").map(texto).join("|") === "Sala da Chuva|Sala da Mesa");
 JS
 '''
@@ -236,7 +236,7 @@ teach = "Quando algo fica estranho a partir de um ponto, o erro costuma estar me
 [[exercises.goals]]
 name = "Não há etiquetas mal fechadas"
 test = '''
-etiquetas index.html
+html_bem_escrito index.html
 '''
 [[exercises.goals]]
 name = "Só «quase» está em itálico"

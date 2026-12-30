@@ -1,7 +1,7 @@
 # Funções que os testes dos objetivos podem usar (docs/laboratorio.md). Correm como root e não mudam nada.
 
-# etiquetas FICHEIRO: falha se houver etiquetas mal escritas, e diz a primeira, por palavras simples.
-etiquetas() {
+# html_bem_escrito FICHEIRO: falha se houver etiquetas mal escritas, e diz a primeira, por palavras simples.
+html_bem_escrito() {
   local f="/home/ops/site/$1" n found
   [ -f "$f" ] || return 1
   found=$(valida "$f" | grep '^linha')

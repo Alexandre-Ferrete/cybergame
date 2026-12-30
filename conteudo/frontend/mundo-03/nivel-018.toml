@@ -75,7 +75,7 @@ exit 1
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-etiquetas index.html
+html_bem_escrito index.html
 '''
 
 [[exercises]]
@@ -114,7 +114,7 @@ exit 1
 [[exercises.goals]]
 name = "As etiquetas abrem e fecham bem"
 test = '''
-etiquetas index.html
+html_bem_escrito index.html
 '''
 
 [[exercises]]
